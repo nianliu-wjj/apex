@@ -9,6 +9,7 @@ use crate::{Color, FrameStats, PhysicalSize};
 #[derive(Debug)]
 pub struct HeadlessWindow {
     size: PhysicalSize,
+    scale: f32,
     color: Color,
     framebuffer: Framebuffer,
     scene: Scene,
@@ -22,6 +23,7 @@ impl HeadlessWindow {
     pub fn new(size: PhysicalSize, color: Color) -> Self {
         Self {
             size,
+            scale: 1.0,
             color,
             framebuffer: Framebuffer::default(),
             scene: Scene::default(),
@@ -34,6 +36,18 @@ impl HeadlessWindow {
     pub fn resize(&mut self, size: PhysicalSize) {
         self.pending |= self.size != size;
         self.size = size;
+    }
+
+    /// Changes the logical-to-physical pixel ratio, normally `1.0` in headless tests.
+    /// # Errors
+    /// Rejects ratios that the software renderer cannot use.
+    pub fn set_scale_factor(&mut self, scale: f32) -> Result<(), FramebufferError> {
+        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
+            return Err(FramebufferError::Scale(scale));
+        }
+        self.pending |= self.scale != scale;
+        self.scale = scale;
+        Ok(())
     }
 
     /// Changes the background. Multiple changes before a frame are coalesced.
@@ -65,7 +79,7 @@ impl HeadlessWindow {
         }
         let started = Instant::now();
         self.framebuffer
-            .draw(self.size, self.color, 1.0, &self.scene.paint_items())?;
+            .draw(self.size, self.color, self.scale, &self.scene.paint_items())?;
         self.scene.take_changes();
         self.pending = false;
         let rendered = self.size.is_drawable();

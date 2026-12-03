@@ -7,7 +7,7 @@ use apex_text::TextSystem;
 use crate::desktop::run_with;
 use crate::{
     AppEvent, Backend, Color, Element, ElementState, Event, FrameStats, MouseButton, PhysicalSize,
-    Reactive, RenderError, Scene, Ui, UiError, WindowOptions,
+    Reactive, RenderError, Scene, ScrollDelta, Ui, UiError, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -88,6 +88,11 @@ impl ViewHost {
         self.mounted.as_ref()
     }
 
+    /// Mutable input state for embedders and synthetic events.
+    pub fn ui_mut(&mut self) -> Option<&mut Ui> {
+        self.mounted.as_mut()
+    }
+
     /// Cancels the tracked view build and removes its mounted scene nodes, if any.
     /// # Errors
     /// Returns an error if the managed scene nodes have already been removed externally.
@@ -126,6 +131,19 @@ pub fn run_view(
             AppEvent::Window(Event::Focused(false)) => {
                 pressed = None;
                 return Ok(());
+            }
+            AppEvent::Window(Event::Scroll(delta)) => {
+                let delta = match delta {
+                    ScrollDelta::Lines(lines) => -lines.y * 36.0,
+                    ScrollDelta::Pixels(pixels) => -pixels.y,
+                };
+                if !host
+                    .ui_mut()
+                    .zip(pointer)
+                    .is_some_and(|(ui, point)| ui.scroll_by(point, delta as f32))
+                {
+                    return Ok(());
+                }
             }
             AppEvent::Window(Event::PointerButton(MouseButton::Left, state)) => {
                 let Some(ui) = host.ui() else {

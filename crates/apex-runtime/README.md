@@ -29,7 +29,7 @@ cargo doc --workspace --no-deps --locked
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
 | M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
-| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘 | 主题和状态样式、更多基础组件、动画、表单示例；静态模板绑定与按耗时调度 |
+| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘 | 主题和状态样式、更多基础组件、动画、表单示例；静态模板绑定与按耗时调度 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
 | M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
@@ -99,3 +99,12 @@ cargo test --locked -p apex-reactive
 计数器示例使用 `view!` 表达结构，`style!` 生成类型检查的布局和绘制属性赋值。`view!` 支持 Rust 表达式、`if`/`else`、带键 `for` 列表；测试验证分支替换、列表重排和插值变量作用域，文档编译测试拒绝无键列表、错误属性类型和非样式字段。Windows 与 WSL 均通过组件测试和宏文档测试。宏目前生成保留节点描述，不生成绕过 diff 的静态绑定。
 
 `#[component]` 将函数挂载为独立的响应范围。`Cx` 的 hook 按组件类型、父路径和兄弟键保留，子组件自己的信号更新不必重算父组件。`Props` 必须可克隆且拥有自己的数据；`Slot<T>` 可接收具名内容和参数，`apex_components::Event<T>`（运行时门面中为 `Emit<T>`，与窗口 `Event` 区分）把类型化事件送回调用者。Windows / WSL 的 `cargo test --locked -p apex-runtime --test component_hooks` 验证重排不丢状态、父级不重算、注入、slot 与 emit、卸载清理和错误的 hook 顺序。组件有单子节点布局容器；slot 闭包捕获调用端 Rust 变量，但求值依赖归接收组件。错误边界和异步组件仍待实现。
+
+### 堆叠与滚动列表
+
+```sh
+cargo run --locked -p apex-runtime --example list -- --software
+cargo test --locked -p apex-runtime --test viewport
+```
+
+`Stack` 将子节点放在同一格，后绘制的节点先命中。`Scroll` 的垂直滚轮偏移只更新几何和裁剪，不执行 Taffy 布局；内层到边界后，滚轮可交给外层。列表示例左键反转行顺序，滚轮滚动。Windows 与 WSL 的测试在 150% DPI 检查裁剪、层序、像素和命中；另验证内容缩短时收回偏移、嵌套滚动、滚到边界后不提交额外帧。此版本会保留所有列表节点，尚未实现虚拟化、滚动条和键盘滚动。

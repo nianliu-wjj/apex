@@ -50,6 +50,8 @@ pub(crate) struct Mounted {
     pub(crate) disabled: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) children: Vec<NodeId>,
+    parent: Option<NodeId>,
+    pub(crate) scroll: Scroll,
     owner: Rc<Owner>,
     depth: usize,
     scope: Option<Rc<Scope>>,
@@ -60,6 +62,12 @@ pub(crate) struct Mounted {
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) glyphs: Vec<NodeId>,
     pub(crate) geometry: Geometry,
+}
+
+#[derive(Default)]
+pub(crate) struct Scroll {
+    pub(crate) offset: f32,
+    pub(crate) max: f32,
 }
 
 impl Ui {
@@ -199,7 +207,7 @@ impl Ui {
     fn hit_subtree(&self, id: NodeId, point: Point) -> Option<NodeId> {
         let node = self.nodes.get(&id)?;
         let inside = self.bounds(id).is_some_and(|rect| rect.contains(point));
-        if node.paint.clip && !inside {
+        if node.clips_children() && !inside {
             return None;
         }
         node.children
@@ -207,6 +215,28 @@ impl Ui {
             .rev()
             .find_map(|child| self.hit_subtree(*child, point))
             .or(inside.then_some(id))
+    }
+
+    /// Scrolls at a logical window point. Positive displacement reveals content below.
+    /// If an inner viewport cannot move in that direction, tries its enclosing viewport.
+    /// Returns whether reprojection is needed; call [`Self::sync`] before the next frame.
+    pub fn scroll_by(&mut self, point: Point, delta: f32) -> bool {
+        if !delta.is_finite() || delta == 0.0 {
+            return false;
+        }
+        let mut next = self.hit_test(point);
+        while let Some(node) = next.and_then(|id| self.nodes.get_mut(&id)) {
+            if node.role == Role::Scroll {
+                let offset = (node.scroll.offset + delta).clamp(0.0, node.scroll.max);
+                if offset != node.scroll.offset {
+                    node.scroll.offset = offset;
+                    self.geometry_dirty = true;
+                    return true;
+                }
+            }
+            next = node.parent;
+        }
+        false
     }
 
     /// Runs the action of a mounted, enabled button. Returns whether an action ran.
@@ -325,8 +355,9 @@ impl Ui {
             )
         });
         let context = scope.as_ref().map_or(context, Rc::downgrade);
-        self.nodes
-            .insert(id, Mounted::new(element, owner, depth, scope, context));
+        let mut mounted = Mounted::new(element, owner, depth, scope, context);
+        mounted.parent = Some(parent);
+        self.nodes.insert(id, mounted);
         self.layout_dirty = true;
         self.paint_dirty.insert(id);
         self.reconcile(scene, id, children)?;
@@ -379,6 +410,10 @@ impl Ui {
 }
 
 impl Mounted {
+    pub(crate) fn clips_children(&self) -> bool {
+        self.paint.clip || self.role == Role::Scroll
+    }
+
     fn new(
         element: Element,
         owner: Rc<Owner>,
@@ -393,6 +428,8 @@ impl Mounted {
             disabled: element.disabled,
             activate: element.activate,
             children: Vec::new(),
+            parent: None,
+            scroll: Scroll::default(),
             owner,
             depth,
             scope,

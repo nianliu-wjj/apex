@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use apex_core::{Color, Rgba};
-use apex_layout::style::{Display, FlexDirection, LengthPercentage};
+use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
+use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
 use apex_scene::Fill;
@@ -15,6 +16,8 @@ use crate::{Cx, IntoView};
 pub enum Role {
     /// A grouping or layout node.
     Group,
+    /// A vertical scrolling viewport.
+    Scroll,
     /// Static text.
     Text,
     /// A control that invokes an action.
@@ -66,6 +69,32 @@ impl Element {
     /// Creates a vertical flex container.
     pub fn column(children: impl IntoIterator<Item = Self>) -> Self {
         Self::flex(FlexDirection::Column, children)
+    }
+
+    /// Overlaps children in one grid cell; later children paint above earlier ones.
+    pub fn stack(children: impl IntoIterator<Item = Self>) -> Self {
+        let mut element = Self::leaf(Role::Group, None);
+        element.style.display = Display::Grid;
+        element.children = children
+            .into_iter()
+            .map(|mut child| {
+                child.style.grid_row = line(1);
+                child.style.grid_column = line(1);
+                child
+            })
+            .collect();
+        element
+    }
+
+    /// Clips a vertically scrolling column. Give the viewport a bounded height with
+    /// [`Self::height`] or a constrained layout. Wrap items in a column to add spacing.
+    pub fn scroll(children: impl IntoIterator<Item = Self>) -> Self {
+        let mut content = Self::column(children);
+        content.style.flex_shrink = 0.0;
+        let mut element = Self::column([content]);
+        element.role = Role::Scroll;
+        element.style.overflow.y = Overflow::Scroll;
+        element
     }
 
     fn flex(direction: FlexDirection, children: impl IntoIterator<Item = Self>) -> Self {
@@ -155,6 +184,18 @@ impl Element {
     /// Applies a typed style transformation, such as one built with [`crate::style!`].
     pub fn styled(self, style: impl FnOnce(Self) -> Self) -> Self {
         style(self)
+    }
+
+    /// Sets the desired width in logical pixels.
+    pub fn width(mut self, width: f32) -> Self {
+        self.style.size.width = length(positive(width));
+        self
+    }
+
+    /// Sets the desired height in logical pixels.
+    pub fn height(mut self, height: f32) -> Self {
+        self.style.size.height = length(positive(height));
+        self
     }
 
     /// Sets padding on all sides in logical pixels.

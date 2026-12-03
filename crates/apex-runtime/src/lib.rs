@@ -14,8 +14,8 @@ pub use apex_components::{
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
-    DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, Window,
-    WindowOptions,
+    DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, ScrollDelta,
+    Window, WindowOptions,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,

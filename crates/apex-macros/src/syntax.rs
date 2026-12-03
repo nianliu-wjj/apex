@@ -59,7 +59,7 @@ impl Property {
             }) if n.suffix().is_empty()
                 && matches!(
                     name.to_string().as_str(),
-                    "padding" | "gap" | "radius" | "font_size"
+                    "padding" | "gap" | "radius" | "font_size" | "width" | "height"
                 ) =>
             {
                 let number = LitFloat::new(&format!("{}.0", n.base10_digits()), n.span());

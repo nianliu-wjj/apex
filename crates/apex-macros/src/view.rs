@@ -50,7 +50,7 @@ fn node(
     braced!(body in input);
     // shortcut: lower to retained descriptions; emit direct static bindings once compiled nodes exist.
     let node = match component.to_string().as_str() {
-        "Row" | "Column" => {
+        "Row" | "Column" | "Stack" | "Scroll" => {
             let constructor = Ident::new(&component.to_string().to_lowercase(), component.span());
             let items = children(root, &body, depth, false)?;
             quote!(#root::Element::#constructor(#items))

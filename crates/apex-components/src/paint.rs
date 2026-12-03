@@ -6,7 +6,7 @@ use apex_scene::{Node, Quad, Scene};
 use apex_text::{TextStyle, TextSystem};
 
 use crate::tree::Mounted;
-use crate::{Ui, UiError};
+use crate::{Role, Ui, UiError};
 
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
@@ -55,25 +55,51 @@ impl Ui {
     }
 
     fn refresh_geometry(&mut self, scale: f32, scaled: bool) -> Result<(), UiError> {
-        let mut stack = vec![(self.root, false)];
-        while let Some((id, hidden)) = stack.pop() {
+        let mut stack = vec![(self.root, false, 0.0)];
+        while let Some((id, hidden, offset)) = stack.pop() {
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             let bounds = (!hidden)
-                .then(|| self.layout.snapped_rect(id, scale))
-                .flatten();
+                .then(|| self.layout.rect(id))
+                .flatten()
+                .and_then(|rect| project(rect, offset, Some(scale)));
             let content = if bounds.is_some() && node.label.is_some() {
-                self.layout.content_rect(id)
+                self.layout
+                    .content_rect(id)
+                    .and_then(|rect| project(rect, offset, None))
             } else {
                 None
             };
             let geometry = Geometry { bounds, content };
-            let visual = node.label.is_some() || node.paint.background.is_some() || node.paint.clip;
+            let visual =
+                node.label.is_some() || node.paint.background.is_some() || node.clips_children();
             if visual && (node.geometry != geometry || scaled && content.is_some()) {
                 self.paint_dirty.insert(id);
             }
             node.geometry = geometry;
-            let hide_children = hidden || node.paint.clip && bounds.is_none();
-            stack.extend(node.children.iter().rev().map(|id| (*id, hide_children)));
+            if node.role == Role::Scroll {
+                let content = node
+                    .children
+                    .first()
+                    .and_then(|child| self.layout.rect(*child));
+                let viewport = self.layout.content_rect(id);
+                node.scroll.max = content.zip(viewport).map_or(0.0, |(content, viewport)| {
+                    let delta = content.edges()[3] - viewport.edges()[3];
+                    if delta.is_finite() {
+                        delta.max(0.0)
+                    } else {
+                        0.0
+                    }
+                });
+                node.scroll.offset = node.scroll.offset.min(node.scroll.max);
+            }
+            let hide_children = hidden || node.clips_children() && bounds.is_none();
+            let offset = offset + node.scroll.offset;
+            stack.extend(
+                node.children
+                    .iter()
+                    .rev()
+                    .map(|id| (*id, hide_children, offset)),
+            );
         }
         Ok(())
     }
@@ -104,6 +130,13 @@ impl Ui {
         self.stats.layouts += 1;
         Ok(())
     }
+}
+
+fn project(rect: Rect, offset: f32, scale: Option<f32>) -> Option<Rect> {
+    let [left, top, right, bottom] = rect.edges();
+    let [left, top, right, bottom] = [left, top - offset, right, bottom - offset]
+        .map(|edge| scale.map_or(edge, |scale| (edge * scale).round() / scale));
+    Rect::from_edges(left, top, right, bottom)
 }
 
 fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
@@ -175,7 +208,7 @@ fn paint(
             draw,
             clip: geometry
                 .bounds
-                .filter(|_| node.paint.clip || node.label.is_some()),
+                .filter(|_| node.clips_children() || node.label.is_some()),
             ..Node::default()
         },
     )?;

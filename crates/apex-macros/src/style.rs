@@ -18,6 +18,8 @@ pub(crate) fn expand(input: TokenStream) -> Result<TokenStream> {
                     | "padding"
                     | "radius"
                     | "clip"
+                    | "width"
+                    | "height"
             ) {
                 return Err(syn::Error::new(prop.name.span(), "unknown style property"));
             }
