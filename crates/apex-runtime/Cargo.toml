@@ -19,6 +19,7 @@ thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+apex-text.workspace = true
 apex-layout.workspace = true
 anyhow.workspace = true
 tracing-subscriber.workspace = true

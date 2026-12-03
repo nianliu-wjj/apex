@@ -28,7 +28,7 @@ cargo doc --workspace --no-deps --locked
 | 阶段 | 已验证 | 待完成或待验收 |
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整 | 图像文件解码、文本、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
+| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90% | 图像文件解码、彩色字形与亚像素、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
 | M2 响应式与组件模型 | — | 响应式、宏、样式和基础组件 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
@@ -67,4 +67,15 @@ cargo test --locked -p apex-software --test images
 cargo test --locked -p apex-render -- --ignored
 ```
 
-`Bitmap::new` 接收紧密排列的 RGBA8 sRGB 颜色或 8 位遮罩。`ImageQuad` 共享位图，可裁取图集区域、设置前景色并参与场景裁剪。Windows DX12 与 WSLg Vulkan 离屏测试将 GPU 逐通道像素与软件结果比较（容差 ±3/255），并验证同页相邻绘制合批、首帧上传 22 字节纹理、重绘时静态纹理和实例均不再上传。当前仅支持原始像素输入；文件解码与独立 GPU 驻留预算不在本次验证范围内。
+`Bitmap::new` 接收紧密排列的 RGBA8 sRGB 颜色或 8 位遮罩。`ImageQuad` 共享位图，可裁取图集区域、设置前景色并参与场景裁剪。Windows DX12 与 WSLg Vulkan 离屏测试将 GPU 逐通道像素与软件结果比较（容差 ±3/255），并验证同页相邻绘制合批、颜色与遮罩夹具首帧共上传 22 字节（字形图集另计）、重绘时静态纹理和实例均不再上传。当前仅支持原始像素输入；文件解码与独立 GPU 驻留预算不在本次验证范围内。
+
+## 文本整形与滚动缓存
+
+```sh
+cargo run --locked -p apex-runtime --example text_scroll
+cargo run --locked -p apex-runtime --example text_scroll -- --software
+cargo run --locked -p apex-runtime --example text_scroll -- --headless
+cargo test --locked -p apex-text
+```
+
+`TextSystem` 通过 Parley 整形，通过 Swash 光栅化字形遮罩。宽度不变时，移动或重新着色无需重新整形；DPI 变化只重建相应的字形位图。桌面窗口支持滚轮，示例文字依赖已安装字体。无头示例固定视口和宽度，检查首次出图、滚动后的像素变化以及空闲不重绘；97 帧中 Windows 和 WSL 均记录 462 次整形缓存命中 / 23 次未命中（95.26%），字形缓存命中均超过 99.89%。真实 GPU 离屏测试也验证了 150% DPI 的字形遮罩与软件路径逐通道相差不超过 3/255。彩色字形和亚像素光栅化尚未实现；示例仍会重建可见场景，缓存数据不代表整棵 UI 树无需重排。

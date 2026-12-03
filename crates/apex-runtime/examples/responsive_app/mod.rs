@@ -35,7 +35,7 @@ pub(crate) fn run(argument: Option<&str>) -> Result<()> {
     let mut grid = None;
     let mut failure = None;
     apex_runtime::run(
-        WindowOptions::new("Apex 路 Resize across 400 logical pixels", 640, 360),
+        WindowOptions::new("Apex · Resize across 400 logical pixels", 640, 360),
         backend,
         BACKGROUND,
         |context, event| {

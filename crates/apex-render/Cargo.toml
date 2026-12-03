@@ -16,5 +16,7 @@ tracing.workspace = true
 wgpu.workspace = true
 
 [dev-dependencies]
+apex-text.workspace = true
 apex-software.workspace = true
 pollster.workspace = true
+font-test-data.workspace = true

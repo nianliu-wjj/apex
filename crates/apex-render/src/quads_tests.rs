@@ -2,15 +2,16 @@ use std::error::Error;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use apex_core::{Color, PhysicalSize, Rect, Rgba};
+use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 use apex_scene::{Bitmap, BitmapFormat, Fill, ImageQuad, Node, Quad, Scene};
 use apex_software::Framebuffer;
+use apex_text::{TextStyle, TextSystem};
 
 use super::QuadRenderer;
 
 #[test]
 #[ignore = "requires a working native wgpu adapter; run explicitly to verify backend parity"]
-fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>> {
+fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>> {
     let instance = wgpu::Instance::default();
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
@@ -20,7 +21,7 @@ fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>
         width: 64,
         height: 48,
     };
-    let scale = 1.5;
+    let scale = 1.5_f32;
     let background = Color {
         red: 40,
         green: 50,
@@ -125,10 +126,44 @@ fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>
             },
         )?;
     }
+    let mut text = TextSystem::without_system_fonts();
+    text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let label = text.shape(
+        "illi",
+        TextStyle {
+            size: 9.0,
+            family: Some("Cantarell"),
+            ..TextStyle::default()
+        },
+        None,
+    )?;
+    let glyphs = text.paint(
+        &label,
+        Point { x: 4.0, y: 24.0 },
+        f64::from(scale),
+        Color {
+            red: 252,
+            green: 234,
+            blue: 114,
+        }
+        .into(),
+    )?;
+    assert_eq!(glyphs.len(), 4);
+    let atlas_bytes = glyphs[0].bitmap().bytes().len() as u64;
+    for glyph in glyphs {
+        scene.insert(
+            None,
+            Node {
+                draw: Some(glyph.into()),
+                layer: 1,
+                ..Node::default()
+            },
+        )?;
+    }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(bytes.instance_upload_bytes, 480);
-    assert_eq!(bytes.texture_upload_bytes, 22);
+    assert_eq!(bytes.instance_upload_bytes, 800);
+    assert_eq!(bytes.texture_upload_bytes, 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
         width: size.width,
         height: size.height,
@@ -167,7 +202,7 @@ fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>
             })],
             ..Default::default()
         });
-        assert_eq!(renderer.encode(&mut pass), 4);
+        assert_eq!(renderer.encode(&mut pass), 5);
     }
     encoder.copy_texture_to_buffer(
         texture.as_image_copy(),
@@ -196,6 +231,14 @@ fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>
     recv.recv_timeout(timeout)??;
     let mut software = Framebuffer::default();
     software.draw(size, background, scale, &items)?;
+    assert!(
+        software
+            .pixels()
+            .chunks_exact(64)
+            .skip(40)
+            .flatten()
+            .any(|&pixel| pixel != 0x0028321e)
+    );
     let rgba = readback.slice(..).get_mapped_range();
     for (index, (gpu, cpu)) in rgba.chunks_exact(4).zip(software.pixels()).enumerate() {
         let [_, red, green, blue] = cpu.to_be_bytes();

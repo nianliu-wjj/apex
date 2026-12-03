@@ -1,0 +1,19 @@
+[package]
+name = "apex-text"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+apex-core.workspace = true
+apex-scene.workspace = true
+lru.workspace = true
+parley.workspace = true
+swash.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+font-test-data.workspace = true

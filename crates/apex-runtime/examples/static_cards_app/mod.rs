@@ -37,7 +37,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut checked = false;
     let mut failure = None;
     apex_runtime::run(
-        WindowOptions::new("Apex 路 100 retained cards", WIDTH, HEIGHT),
+        WindowOptions::new("Apex · 100 retained cards", WIDTH, HEIGHT),
         backend,
         BACKGROUND,
         |context, event| match event {
