@@ -22,6 +22,10 @@ pub enum Role {
     Scroll,
     /// A scrolling list that mounts only a window of its rows.
     VirtualList,
+    /// A scrolling tree with keyed expansion and windowed items.
+    VirtualTree,
+    /// An item within a virtual tree.
+    TreeItem,
     /// A logical row within a virtual list.
     ListItem,
     /// A data table with a header and virtualized rows.
@@ -64,6 +68,7 @@ pub struct Element {
     pub(crate) handlers: Handlers,
     pub(crate) on_mount: Option<Mount>,
     pub(crate) children: Vec<Self>,
+    pub(crate) tree_item: Option<Box<crate::virtual_tree::TreeItem>>,
     pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
     pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
@@ -187,6 +192,7 @@ impl Element {
             handlers: Handlers::default(),
             on_mount: None,
             children: Vec::new(),
+            tree_item: None,
             rows: None,
             style: Style::default(),
             theme: None,

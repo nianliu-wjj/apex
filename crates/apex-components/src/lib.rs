@@ -16,6 +16,7 @@ mod table;
 mod theme;
 mod tree;
 mod virtual_list;
+mod virtual_tree;
 
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};
@@ -30,3 +31,4 @@ pub use props::{Event, Props, Slot};
 pub use table::TableColumn;
 pub use theme::{ColorToken, Theme};
 pub use tree::{ScrollStep, Ui, UiStats};
+pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

@@ -12,7 +12,7 @@ use apex_virtual::SizeTable;
 use crate::tree::validate;
 use crate::{Element, Role, Ui, UiError};
 
-const MAX_ROWS: usize = 10_000_000;
+pub(crate) const MAX_ROWS: usize = 10_000_000;
 const MAX_MOUNTED: usize = 1024;
 const OVERSCAN: usize = 4;
 const LAYOUT_PASSES: usize = 16;
@@ -31,7 +31,7 @@ pub(crate) struct Rows {
     dynamic: bool,
     sizes: Option<SizeTable>,
     build: Rc<BuildRow>,
-    range: Option<Range<usize>>,
+    pub(crate) range: Option<Range<usize>>,
 }
 
 impl Rows {
@@ -47,7 +47,7 @@ impl Rows {
         }
     }
 
-    fn edge(&self, row: usize) -> f64 {
+    pub(crate) fn edge(&self, row: usize) -> f64 {
         self.sizes
             .as_ref()
             .and_then(|sizes| sizes.offset_of(row))
@@ -278,10 +278,10 @@ impl Ui {
             return Ok(());
         }
         let (height, dynamic, depth) = (rows.height, rows.dynamic, node.depth + 1);
-        let role = if node.role == Role::TableBody {
-            Role::TableRow
-        } else {
-            Role::ListItem
+        let role = match node.role {
+            Role::TableBody => Role::TableRow,
+            Role::VirtualTree => Role::TreeItem,
+            _ => Role::ListItem,
         };
         let mut children = Vec::with_capacity(range.len());
         let mut keys = HashSet::with_capacity(range.len());
@@ -294,7 +294,7 @@ impl Ui {
             if !keys.insert(key.clone()) {
                 return Err(UiError::DuplicateKey(key));
             }
-            let mut wrapper = if role == Role::TableRow {
+            let mut wrapper = if role != Role::ListItem {
                 row
             } else {
                 Element::column([row])

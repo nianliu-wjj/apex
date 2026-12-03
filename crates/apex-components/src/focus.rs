@@ -72,8 +72,14 @@ impl Ui {
             self.traps.truncate(index);
             self.clear_press();
             self.restore_focus(previous);
-        } else if self.focused.is_some_and(|id| !self.is_focusable(id)) {
-            self.restore_focus(None);
+        } else if self.focused.is_some_and(|id| {
+            !self.is_focusable(id) || self.role(id) == Some(Role::TreeItem) && !self.can_focus(id)
+        }) {
+            let tree = self
+                .focused
+                .and_then(|id| self.tree_viewport(id))
+                .filter(|id| Some(*id) != self.focused);
+            self.restore_focus(tree);
         } else if self.focused.is_none() && self.focus_trap().is_some() {
             self.focus_next(false);
         }
@@ -131,7 +137,7 @@ impl Ui {
         let mut order = Vec::new();
         let mut pending = vec![self.focus_trap().unwrap_or(self.root)];
         while let Some(id) = pending.pop() {
-            if self.can_focus(id) {
+            if self.role(id) != Some(Role::TreeItem) && self.can_focus(id) {
                 order.push(id);
             }
             if let Some(children) = self.children(id) {
@@ -144,7 +150,8 @@ impl Ui {
         let next = self
             .focused
             .and_then(|id| {
-                let index = order.iter().position(|&candidate| candidate == id)?;
+                let tab_stop = self.tree_viewport(id).unwrap_or(id);
+                let index = order.iter().position(|&candidate| candidate == tab_stop)?;
                 order.get(index + 1).copied()
             })
             .or_else(|| order.first().copied());
@@ -296,7 +303,7 @@ impl Ui {
             && self.nodes.get(&id).is_some_and(|node| {
                 !node.disabled
                     && node.geometry.bounds.is_some()
-                    && (matches!(node.role, Role::Button | Role::TextInput)
+                    && (matches!(node.role, Role::Button | Role::TextInput | Role::TreeItem)
                         || node.is_keyboard_viewport())
             })
     }

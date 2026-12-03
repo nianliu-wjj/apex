@@ -50,6 +50,7 @@ pub struct Ui {
     pub(crate) pointer: PointerStyle,
     pub(crate) press: Option<Press>,
     pub(crate) file_hover: Option<NodeId>,
+    pub(crate) pending_tree_focus: Option<(NodeId, usize)>,
     pub(crate) virtual_lists: BTreeSet<NodeId>,
     reactive: Reactive,
     updates: Updates,
@@ -66,6 +67,7 @@ pub(crate) struct Mounted {
     pub(crate) children: Vec<NodeId>,
     pub(crate) parent: Option<NodeId>,
     pub(crate) scroll: Scroll,
+    pub(crate) tree_item: Option<Box<crate::virtual_tree::TreeItem>>,
     pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
     owner: Rc<Owner>,
     pub(crate) depth: usize,
@@ -155,6 +157,7 @@ impl Ui {
             pointer: PointerStyle::default(),
             press: None,
             file_hover: None,
+            pending_tree_focus: None,
             virtual_lists: BTreeSet::new(),
             reactive,
             updates: Updates::default(),
@@ -244,7 +247,11 @@ impl Ui {
     /// The authored label or static text for a mounted identity.
     #[must_use]
     pub fn label(&self, id: NodeId) -> Option<&str> {
-        self.nodes.get(&id)?.label.as_deref()
+        let node = self.nodes.get(&id)?;
+        node.tree_item
+            .as_ref()
+            .map(|item| item.label.as_ref())
+            .or(node.label.as_deref())
     }
 
     /// Finds the topmost mounted element at a logical window point, respecting clips.
@@ -356,8 +363,11 @@ impl Ui {
         true
     }
 
-    /// Runs the action of a mounted, enabled button. Returns whether an action ran.
+    /// Runs the action of a mounted, enabled button or toggles a visible tree branch. Returns whether an action ran.
     pub fn activate(&self, id: NodeId) -> bool {
+        if let Some((_, Some(expanded))) = self.tree_item(id) {
+            return self.set_tree_item_expanded(id, !expanded);
+        }
         if self.allows_input(id)
             && let Some(node) = self.nodes.get(&id)
             && !node.disabled
@@ -527,6 +537,7 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         node.activate = element.activate;
+        node.tree_item = element.tree_item;
         node.handlers = element.handlers;
         if let Some(mut rows) = element.rows {
             if let Some(previous) = node.rows.as_mut() {
@@ -548,7 +559,10 @@ impl Ui {
 
     fn forget(&mut self, id: NodeId) -> Result<(), UiError> {
         if self.focused == Some(id) {
-            self.focused = None;
+            self.focus(
+                self.tree_viewport(id)
+                    .filter(|&parent| parent != id && self.can_focus(parent)),
+            );
         }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
         if node.rows.is_some() {
@@ -572,12 +586,13 @@ impl Mounted {
 
     pub(crate) fn is_keyboard_viewport(&self) -> bool {
         matches!(self.role, Role::VirtualList | Role::TableBody) && self.scroll.max > 0.0
+            || self.role == Role::VirtualTree && !self.children.is_empty()
     }
 
     pub(crate) fn is_scrollable(&self) -> bool {
         matches!(
             self.role,
-            Role::Scroll | Role::VirtualList | Role::TableBody
+            Role::Scroll | Role::VirtualList | Role::VirtualTree | Role::TableBody
         )
     }
 
@@ -599,6 +614,7 @@ impl Mounted {
             children: Vec::new(),
             parent: None,
             scroll: Scroll::default(),
+            tree_item: element.tree_item,
             rows: element.rows,
             owner,
             depth,

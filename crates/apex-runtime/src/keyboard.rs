@@ -4,7 +4,9 @@ use apex_platform::{KeyEvent, SystemClipboard};
 
 use crate::clipboard::ClipboardEdit;
 use crate::keymap::Resolution;
-use crate::{Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, ScrollStep, TextCommand, Ui};
+use crate::{
+    Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, ScrollStep, TextCommand, TreeStep, Ui,
+};
 
 const WAIT: Duration = Duration::from_millis(750);
 
@@ -188,6 +190,23 @@ impl Keyboard {
                 return false;
             };
             if modifiers.is_empty() {
+                if matches!(
+                    ui.role(id),
+                    Some(crate::Role::TreeItem | crate::Role::VirtualTree)
+                ) {
+                    let tree = match key {
+                        Key::Named(NamedKey::ArrowUp) => Some(TreeStep::Previous),
+                        Key::Named(NamedKey::ArrowDown) => Some(TreeStep::Next),
+                        Key::Named(NamedKey::ArrowLeft) => Some(TreeStep::Parent),
+                        Key::Named(NamedKey::ArrowRight) => Some(TreeStep::Child),
+                        Key::Named(NamedKey::Home) => Some(TreeStep::First),
+                        Key::Named(NamedKey::End) => Some(TreeStep::Last),
+                        _ => None,
+                    };
+                    if let Some(step) = tree {
+                        return ui.tree_step(step);
+                    }
+                }
                 let step = match key {
                     Key::Named(NamedKey::ArrowUp) => Some(ScrollStep::Up),
                     Key::Named(NamedKey::ArrowDown) => Some(ScrollStep::Down),

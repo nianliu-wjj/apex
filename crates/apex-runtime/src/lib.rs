@@ -21,8 +21,8 @@ pub use animation::{
 };
 pub use apex_components::{
     ColorToken, Cx, Element, Event as Emit, FileDrag, IntoView, PointerEvent, PointerInput, Props,
-    Role, ScrollStep, Slot, TableColumn, TextCommand, Theme, Ui, UiError, UiStats, component,
-    style, view,
+    Role, ScrollStep, Slot, TableColumn, TextCommand, Theme, TreeEntry, TreeStep, Ui, UiError,
+    UiStats, VirtualTree, component, style, view,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

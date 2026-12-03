@@ -35,6 +35,17 @@ pub enum UiError {
     /// The virtual height index rejected a dimension or allocation.
     #[error(transparent)]
     VirtualSize(#[from] apex_virtual::SizeError),
+    /// A preorder tree source is larger than the supported row count.
+    #[error("Tree source exceeds the entry limit: {0} entries.")]
+    TreeSize(usize),
+    /// A forest root or descendant was declared at an invalid level.
+    #[error("Invalid preorder tree level {level} at index {index}.")]
+    TreeLevel {
+        /// Zero-based source index of the malformed entry.
+        index: usize,
+        /// Declared nesting level.
+        level: usize,
+    },
     /// A table's columns exceed supported counts or dimensions.
     #[error("A table needs 1..=64 named columns with widths in 1..=1,000,000 logical pixels.")]
     TableColumns,

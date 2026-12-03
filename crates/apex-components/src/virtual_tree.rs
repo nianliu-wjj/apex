@@ -1,0 +1,308 @@
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use apex_core::NodeId;
+use apex_layout::style_helpers::length;
+use apex_reactive::{Reactive, Signal};
+
+use crate::{Element, Role, Ui, UiError};
+
+/// A labeled record in a virtual tree's preorder source.
+pub struct TreeEntry {
+    key: Rc<str>,
+    label: Rc<str>,
+    level: u8,
+}
+
+impl TreeEntry {
+    /// Creates an entry with a persistent unique key and zero-based nesting level.
+    /// An entry is a branch if the next entry is one level deeper.
+    pub fn new(key: impl Into<Rc<str>>, label: impl Into<Rc<str>>, level: u8) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            level,
+        }
+    }
+}
+
+struct Source {
+    entries: Vec<TreeEntry>,
+    ends: Vec<usize>,
+    branches: HashMap<Rc<str>, usize>,
+}
+
+/// An immutable tree source with keyed, reactive expansion state.
+#[derive(Clone)]
+pub struct VirtualTree {
+    source: Rc<Source>,
+    expanded: Signal<HashSet<usize>>,
+}
+
+pub(crate) struct TreeItem {
+    pub(crate) label: Rc<str>,
+    level: usize,
+    parent: Option<usize>,
+    expanded: Option<bool>,
+    model: VirtualTree,
+    index: usize,
+}
+
+/// Navigation within the open projection of a virtual tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeStep {
+    /// Focus the preceding visible item.
+    Previous,
+    /// Focus the following visible item.
+    Next,
+    /// Collapse an open branch or focus the closed item's parent.
+    Parent,
+    /// Expand a closed branch or focus the open branch's first child.
+    Child,
+    /// Focus the first item.
+    First,
+    /// Focus the last item.
+    Last,
+}
+
+impl VirtualTree {
+    /// Validates a preorder forest and starts with every branch collapsed.
+    /// Use the same graph as the UI that renders [`Self::view`].
+    ///
+    /// ```
+    /// use apex_components::{TreeEntry, UiError, VirtualTree};
+    /// use apex_reactive::Reactive;
+    /// # fn main() -> Result<(), UiError> {
+    /// let graph = Reactive::default();
+    /// let tree = VirtualTree::new(&graph, vec![
+    ///     TreeEntry::new("src", "Source", 0),
+    ///     TreeEntry::new("lib", "lib.rs", 1),
+    /// ])?;
+    /// assert!(tree.set_expanded("src", true));
+    /// let view = tree.view(28.0)?.height(240.0);
+    /// # let _ = view;
+    /// # Ok(())
+    /// # }
+    /// ```
+    /// # Errors
+    /// Rejects repeated keys, more than ten million entries, or an invalid level
+    /// (roots are zero; depth increases by at most one and levels are below 64).
+    pub fn new(graph: &Reactive, entries: Vec<TreeEntry>) -> Result<Self, UiError> {
+        let len = entries.len();
+        if len > crate::virtual_list::MAX_ROWS {
+            return Err(UiError::TreeSize(len));
+        }
+        let mut ends = vec![len; len];
+        let mut parents = Vec::<usize>::new();
+        let mut keys = HashSet::with_capacity(len);
+        let mut branches = HashMap::new();
+        for (index, entry) in entries.iter().enumerate() {
+            let level = usize::from(entry.level);
+            if level > parents.len() || level >= 64 {
+                return Err(UiError::TreeLevel { index, level });
+            }
+            if !keys.insert(entry.key.as_ref()) {
+                return Err(UiError::DuplicateKey(entry.key.to_string()));
+            }
+            while parents.len() > level {
+                if let Some(previous) = parents.pop() {
+                    ends[previous] = index;
+                }
+            }
+            if entries
+                .get(index + 1)
+                .is_some_and(|next| next.level == entry.level + 1)
+            {
+                branches.insert(Rc::clone(&entry.key), index);
+            }
+            parents.push(index);
+        }
+        Ok(Self {
+            source: Rc::new(Source {
+                entries,
+                ends,
+                branches,
+            }),
+            expanded: graph.signal(HashSet::new()),
+        })
+    }
+
+    /// Opens or closes a branch by key, returning whether it changed.
+    /// Hidden descendant branches retain their expansion state.
+    pub fn set_expanded(&self, key: &str, expanded: bool) -> bool {
+        self.source
+            .branches
+            .get(key)
+            .is_some_and(|&index| self.set_branch(index, expanded))
+    }
+
+    fn set_branch(&self, index: usize, expanded: bool) -> bool {
+        let mut changed = false;
+        self.expanded.update(|open| {
+            changed = if expanded {
+                open.insert(index)
+            } else {
+                open.remove(&index)
+            };
+        });
+        changed
+    }
+
+    /// Builds the projected viewport; call inside a component to subscribe to expansion.
+    /// Specify a definite viewport height with [`Element::height`].
+    /// # Errors
+    /// Returns an error for invalid row heights, as in [`Element::virtual_list`].
+    pub fn view(&self, height: f32) -> Result<Element, UiError> {
+        let expanded = self.expanded.get();
+        let mut visible = Vec::new();
+        let mut parents = [0; 64];
+        let mut index = 0;
+        // shortcut: rebuild the open projection on expansion, not on scroll;
+        // use an order-statistic index when high fanout changes need sublinear updates.
+        while let Some(entry) = self.source.entries.get(index) {
+            let level = usize::from(entry.level);
+            let parent = level.checked_sub(1).map(|level| parents[level]);
+            parents[level] = visible.len();
+            let end = self.source.ends[index];
+            let branch = end > index + 1;
+            let open = branch.then(|| expanded.contains(&index));
+            visible.push((index, parent, open));
+            index = if open == Some(false) { end } else { index + 1 };
+        }
+        let model = self.clone();
+        let mut tree = Element::virtual_list(visible.len(), height, move |row| {
+            let (index, parent, expanded) = visible[row];
+            let entry = &model.source.entries[index];
+            let level = usize::from(entry.level);
+            let marker = match expanded {
+                Some(true) => "▾ ",
+                Some(false) => "▸ ",
+                None => "",
+            };
+            let mut item =
+                Element::text(format!("{marker}{}", entry.label)).key(Rc::clone(&entry.key));
+            item.style.padding.left = length(8.0 + 16.0 * level as f32);
+            item.tree_item = Some(Box::new(TreeItem {
+                label: Rc::clone(&entry.label),
+                level,
+                parent,
+                expanded,
+                model: model.clone(),
+                index,
+            }));
+            item
+        })?;
+        tree.role = Role::VirtualTree;
+        Ok(tree)
+    }
+}
+
+impl Ui {
+    /// The zero-based level of a mounted item and its expansion state (`None` for leaves).
+    #[must_use]
+    pub fn tree_item(&self, id: NodeId) -> Option<(usize, Option<bool>)> {
+        let item = self.nodes.get(&id)?.tree_item.as_ref()?;
+        Some((item.level, item.expanded))
+    }
+
+    /// Opens or closes a visible branch through the same route as pointer and keyboard input.
+    pub fn set_tree_item_expanded(&self, id: NodeId, expanded: bool) -> bool {
+        self.can_focus(id)
+            && self
+                .nodes
+                .get(&id)
+                .and_then(|node| node.tree_item.as_ref())
+                .is_some_and(|item| {
+                    item.expanded.is_some() && item.model.set_branch(item.index, expanded)
+                })
+    }
+
+    pub(crate) fn tree_viewport(&self, id: NodeId) -> Option<NodeId> {
+        let node = self.nodes.get(&id)?;
+        match node.role {
+            Role::VirtualTree => Some(id),
+            Role::TreeItem => node.parent,
+            _ => None,
+        }
+    }
+
+    /// Navigates the focused tree; offscreen destinations take focus after [`Self::sync`].
+    pub fn tree_step(&mut self, step: TreeStep) -> bool {
+        let Some(focused) = self.focused else {
+            return false;
+        };
+        let Some(tree) = self.tree_viewport(focused).filter(|&id| self.can_focus(id)) else {
+            return false;
+        };
+        let Some(rows) = self.nodes.get(&tree).and_then(|node| node.rows.as_ref()) else {
+            return false;
+        };
+        let Some(last) = self.list_size(tree).and_then(|size| size.checked_sub(1)) else {
+            return false;
+        };
+        let current = self
+            .virtual_row_position(focused)
+            .map(|(position, _)| position - 1);
+        let index = match (step, current) {
+            (TreeStep::First, _) | (TreeStep::Next | TreeStep::Child, None) => 0,
+            (TreeStep::Last, _) | (TreeStep::Previous, None) => last,
+            (TreeStep::Previous, Some(index)) => index.saturating_sub(1),
+            (TreeStep::Next, Some(index)) => (index + 1).min(last),
+            (TreeStep::Parent | TreeStep::Child, Some(index)) => {
+                let Some(item) = self
+                    .nodes
+                    .get(&focused)
+                    .and_then(|node| node.tree_item.as_ref())
+                else {
+                    return false;
+                };
+                match (step, item.expanded) {
+                    (TreeStep::Parent, Some(true)) => {
+                        return self.set_tree_item_expanded(focused, false);
+                    }
+                    (TreeStep::Child, Some(false)) => {
+                        return self.set_tree_item_expanded(focused, true);
+                    }
+                    (TreeStep::Child, Some(true)) => (index + 1).min(last),
+                    (TreeStep::Parent, _) => item.parent.unwrap_or(index),
+                    _ => return false,
+                }
+            }
+            _ => return false,
+        };
+        let Some((offset, _)) = self.scroll_position(tree) else {
+            return false;
+        };
+        let start = rows.edge(index);
+        let end = rows.edge(index + 1);
+        let window = self
+            .layout
+            .content_rect(tree)
+            .map_or(0.0, |rect| f64::from(rect.size()[1]));
+        let next_offset = offset.max(end - window).min(start);
+        if self.scroll_to(tree, next_offset) {
+            self.pending_tree_focus = Some((tree, index));
+            true
+        } else {
+            self.focus_tree_row(tree, index)
+        }
+    }
+
+    pub(crate) fn finish_tree_focus(&mut self) {
+        if let Some((tree, index)) = self.pending_tree_focus.take()
+            && self.focused.and_then(|id| self.tree_viewport(id)) == Some(tree)
+        {
+            self.focus_tree_row(tree, index);
+        }
+    }
+
+    fn focus_tree_row(&mut self, tree: NodeId, index: usize) -> bool {
+        self.nodes
+            .get(&tree)
+            .and_then(|node| {
+                let start = node.rows.as_ref()?.range.as_ref()?.start;
+                node.children.get(index.checked_sub(start)?).copied()
+            })
+            .is_some_and(|row| self.focus(Some(row)))
+    }
+}

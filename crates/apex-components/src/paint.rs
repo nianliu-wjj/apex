@@ -50,6 +50,7 @@ impl Ui {
         }
         self.viewport = Some((size, scale));
         self.refresh_focus();
+        self.finish_tree_focus();
         self.reset_outside_press();
         self.refresh_pointer_style();
         while let Some(id) = self.paint_dirty.first().copied() {
@@ -204,8 +205,8 @@ impl Appearance {
     fn background(self, node: &Mounted) -> Option<Fill> {
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
-            Role::Button if self.pressed => Some(ColorToken::Pressed),
-            Role::Button if self.hovered => Some(ColorToken::Hover),
+            Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
+            Role::Button | Role::TreeItem if self.hovered => Some(ColorToken::Hover),
             Role::Button => Some(ColorToken::Action),
             Role::TextInput => Some(ColorToken::Surface),
             _ => None,

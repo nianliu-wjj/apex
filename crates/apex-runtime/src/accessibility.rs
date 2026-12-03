@@ -89,6 +89,9 @@ impl Accessibility {
         match (request.action, request.data) {
             (Action::Focus, _) => ui.focus(Some(id)),
             (Action::Click, _) => ui.activate(id),
+            (action @ (Action::Expand | Action::Collapse), _) => {
+                ui.set_tree_item_expanded(id, action == Action::Expand)
+            }
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
             (action @ (Action::ScrollDown | Action::ScrollUp), data) => {
                 let step = match (action, data) {
@@ -154,6 +157,8 @@ fn project(
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
         Role::ListItem => AccessRole::ListItem,
+        Role::VirtualTree => AccessRole::Tree,
+        Role::TreeItem => AccessRole::TreeItem,
         Role::Table => AccessRole::Table,
         Role::TableBody => AccessRole::RowGroup,
         Role::TableRow => AccessRole::Row,
@@ -175,6 +180,13 @@ fn project(
         && let Some(total) = ui.list_size(id)
     {
         node.set_size_of_set(total);
+    }
+    let tree_item = ui.tree_item(id);
+    if let Some((level, expanded)) = tree_item {
+        node.set_level(level);
+        if let Some(expanded) = expanded {
+            node.set_expanded(expanded);
+        }
     }
     if let Some((rows, columns)) = ui.table_dimensions(id) {
         node.set_row_count(rows);
@@ -205,7 +217,17 @@ fn project(
             Role::TextInput => {
                 node.add_action(Action::SetValue);
             }
-            Role::Scroll | Role::VirtualList | Role::TableBody => {
+            Role::TreeItem => {
+                if let Some((_, Some(expanded))) = tree_item {
+                    node.add_action(Action::Click);
+                    node.add_action(if expanded {
+                        Action::Collapse
+                    } else {
+                        Action::Expand
+                    });
+                }
+            }
+            Role::Scroll | Role::VirtualList | Role::VirtualTree | Role::TableBody => {
                 if let Some((offset, max)) = ui.scroll_position(id).filter(|(_, max)| *max > 0.0) {
                     node.set_scroll_y(offset * units);
                     node.set_scroll_y_min(0.0);

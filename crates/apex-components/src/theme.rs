@@ -131,9 +131,13 @@ impl Ui {
             .position
             .and_then(|point| self.hit_test(point))
             .filter(|id| {
-                self.nodes
-                    .get(id)
-                    .is_some_and(|node| node.role == Role::Button && !node.disabled)
+                self.nodes.get(id).is_some_and(|node| {
+                    !node.disabled
+                        && (node.role == Role::Button
+                            || self
+                                .tree_item(*id)
+                                .is_some_and(|(_, expanded)| expanded.is_some()))
+                })
             });
         let pressed = hovered.filter(|id| self.pointer.capture == Some(*id));
         if (self.pointer.hovered, self.pointer.pressed) == (hovered, pressed) {

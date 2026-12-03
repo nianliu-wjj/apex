@@ -296,3 +296,45 @@ fn virtual_viewport_scrolls_from_keyboard_and_assistive_focus() -> anyhow::Resul
     );
     Ok(())
 }
+
+#[test]
+fn tree_arrows_take_precedence_over_scroll_fallback() -> anyhow::Result<()> {
+    use crate::{Reactive, TreeEntry, ViewHost, VirtualTree};
+
+    let graph = Reactive::default();
+    let model = VirtualTree::new(
+        &graph,
+        vec![
+            TreeEntry::new("root", "Folder", 0),
+            TreeEntry::new("leaf", "Leaf", 1),
+        ],
+    )?;
+    let mut host = ViewHost::new(graph, move || {
+        let model = model.clone();
+        Element::component(move |_| Ok(model.view(24.0)?.height(60.0)))
+    });
+    let size = PhysicalSize {
+        width: 200,
+        height: 100,
+    };
+    let mut scene = Scene::default();
+    let mut keyboard = Keyboard::new(Keymap::default());
+    for key in [
+        NamedKey::Tab,
+        NamedKey::ArrowDown,
+        NamedKey::ArrowRight,
+        NamedKey::ArrowRight,
+    ] {
+        host.sync(&mut scene, size, 1.0)?;
+        let ui = host.ui_mut().context("tree UI")?;
+        let stroke = Stroke {
+            chord: KeyChord::new(Key::Named(key), ModifiersState::empty()),
+            text: None,
+            repeat: false,
+        };
+        assert!(keyboard.press(ui, stroke, Instant::now()), "{key:?}");
+    }
+    let ui = host.ui().context("focused tree")?;
+    assert_eq!(ui.focused().and_then(|id| ui.label(id)), Some("Leaf"));
+    Ok(())
+}

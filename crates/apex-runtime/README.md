@@ -213,3 +213,13 @@ Windows Release 记录（i7-14700HX，960 × 540 物理像素，150% DPI）：�
 | 每次跳 211 行 | 2.21 ms | 4.13 ms | 4.87 ms | 7.96 ms |
 
 此测量不等于整帧 `< 4 ms` 验收，远跳的高分位也已超过 4 ms。
+
+
+## 虚拟树
+
+```sh
+cargo run --locked -p apex-runtime --example virtual_tree
+cargo test --locked -p apex-runtime --test virtual_tree
+```
+
+`VirtualTree` 接受含全局唯一键和深度的先序记录，跳过折叠的子树，只挂载视口及过扫区的行。Tab 聚焦整棵树，↑/↓ 在已展开的行之间移动，←/→ 折叠、展开或切换到父/子项，Home/End 可在未挂载行之间跳转。指针与 AccessKit 的展开/折叠共用模型，收起父项不会遗忘子项状态。测试覆盖 10 万条记录全部展开时首屏只挂载 8 行，以及末项焦点和层级语义。当前数据源不可原地重排，每次展开/折叠线性重建可见项索引，尚未做桌面屏幕阅读器实测。
