@@ -8,7 +8,7 @@ use crate::desktop::run_with;
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameStats,
-    PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, WindowOptions,
+    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -20,6 +20,7 @@ pub struct ViewHost {
     owner: apex_reactive::Owner,
     pending: Rc<RefCell<Option<Element>>>,
     mounted: Option<Ui>,
+    keymap: Keymap,
 }
 
 impl ViewHost {
@@ -40,7 +41,15 @@ impl ViewHost {
             owner,
             pending,
             mounted: None,
+            keymap: Keymap::default(),
         }
+    }
+
+    /// Registers the application's window commands and bindings for [`run_view`].
+    #[must_use]
+    pub fn with_keymap(mut self, keymap: Keymap) -> Self {
+        self.keymap = keymap;
+        self
     }
 
     /// Flushes dependent callbacks, reconciles the newest view and updates scene geometry.
@@ -116,7 +125,7 @@ pub fn run_view(
     background: Color,
     mut host: ViewHost,
 ) -> Result<FrameStats, DesktopError<RenderError>> {
-    let mut input = NativeInput::default();
+    let mut input = NativeInput::new(std::mem::take(&mut host.keymap));
     let mut projection = Accessibility::default();
     let mut accessible = false;
     let title = options.title().to_owned();
@@ -125,42 +134,43 @@ pub fn run_view(
         backend,
         background,
         move |window, event| {
-            match event {
+            let sync = match event {
                 AppEvent::Ready
-                | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {}
+                | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
+                AppEvent::Frame(now) => host.ui_mut().is_some_and(|ui| input.timeout(ui, now)),
                 AppEvent::Window(Event::Accessibility(event)) => match event {
                     AccessibilityEvent::InitialTreeRequested => {
                         projection.reset();
                         accessible = true;
+                        true
                     }
                     AccessibilityEvent::AccessibilityDeactivated => {
                         projection.reset();
                         accessible = false;
-                        return Ok(());
+                        false
                     }
-                    AccessibilityEvent::ActionRequested(request) => {
-                        if !host
-                            .ui_mut()
-                            .is_some_and(|ui| projection.perform(ui, request))
-                        {
-                            return Ok(());
-                        }
-                    }
+                    AccessibilityEvent::ActionRequested(request) => host
+                        .ui_mut()
+                        .is_some_and(|ui| projection.perform(ui, request)),
                 },
                 AppEvent::Window(event) => {
                     let Some(ui) = host.ui_mut() else {
                         return Ok(());
                     };
-                    if !input.handle(ui, event)? {
-                        return Ok(());
-                    }
+                    input.handle(ui, event)?
                 }
                 _ => return Ok(()),
-            }
-            let size = window.window().physical_size();
+            };
             let scale = window.window().scale_factor();
-            window.update_scene(|scene| host.sync(scene, size, scale))?;
+            if sync {
+                let size = window.window().physical_size();
+                window.update_scene(|scene| host.sync(scene, size, scale))?;
+            }
             if let Some(ui) = host.ui() {
+                window.schedule_frame_at(input.deadline(ui));
+                if !sync {
+                    return Ok(());
+                }
                 input.refresh_ime(ui, window.window());
                 // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
                 let units = if cfg!(target_os = "macos") {

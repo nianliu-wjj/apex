@@ -8,6 +8,8 @@ mod clipboard;
 mod desktop;
 mod headless;
 mod input;
+mod keyboard;
+mod keymap;
 mod presence;
 mod presenter;
 mod stats;
@@ -24,7 +26,8 @@ pub use apex_components::{
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     AccessibilityEvent, Clipboard, ClipboardError, DispatchError, Dispatcher, ElementState, Event,
-    Key, MouseButton, NamedKey, ScrollDelta, SystemClipboard, Window, WindowOptions, accesskit,
+    Key, ModifiersState, MouseButton, NamedKey, ScrollDelta, SystemClipboard, Window,
+    WindowOptions, accesskit,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
@@ -36,6 +39,7 @@ pub use apex_scene::{
 };
 pub use desktop::{AppEvent, WindowContext, run, run_with};
 pub use headless::HeadlessWindow;
+pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use presence::Presence;
 pub use presenter::{Backend, RenderError};
 pub use stats::FrameStats;

@@ -1,0 +1,273 @@
+use std::time::{Duration, Instant};
+
+use apex_platform::{KeyEvent, SystemClipboard};
+
+use crate::clipboard::ClipboardEdit;
+use crate::keymap::Resolution;
+use crate::{Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, TextCommand, Ui};
+
+const WAIT: Duration = Duration::from_millis(750);
+
+pub(crate) struct Stroke {
+    chord: KeyChord,
+    text: Option<String>,
+    repeat: bool,
+}
+
+impl Stroke {
+    pub(crate) fn new(event: KeyEvent, modifiers: ModifiersState) -> Self {
+        Self {
+            chord: KeyChord::new(event.logical_key, modifiers),
+            text: event.text.map(|text| text.to_string()),
+            repeat: event.repeat,
+        }
+    }
+}
+
+#[derive(PartialEq, Eq)]
+struct Origin {
+    focused: Option<NodeId>,
+    modal: Option<NodeId>,
+    editing: bool,
+}
+
+impl Origin {
+    fn of(ui: &Ui) -> Self {
+        Self {
+            focused: ui.focused(),
+            modal: ui.focus_trap(),
+            editing: ui.accepts_text(),
+        }
+    }
+}
+
+struct Pending {
+    origin: Origin,
+    strokes: Vec<Stroke>,
+    deadline: Instant,
+}
+
+pub(crate) struct Keyboard {
+    keymap: Keymap,
+    pending: Option<Pending>,
+    clipboard: Option<SystemClipboard>,
+}
+
+impl Keyboard {
+    pub(crate) fn new(keymap: Keymap) -> Self {
+        Self {
+            keymap,
+            pending: None,
+            clipboard: None,
+        }
+    }
+
+    pub(crate) fn cancel(&mut self) {
+        self.pending = None;
+    }
+
+    pub(crate) fn deadline(&mut self, ui: &Ui) -> Option<Instant> {
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| ui.is_composing() || pending.origin != Origin::of(ui))
+        {
+            self.cancel();
+        }
+        self.pending.as_ref().map(|pending| pending.deadline)
+    }
+
+    pub(crate) fn timeout(&mut self, ui: &mut Ui, now: Instant) -> bool {
+        self.deadline(ui).is_some_and(|deadline| now >= deadline) && self.flush(ui)
+    }
+
+    pub(crate) fn flush(&mut self, ui: &mut Ui) -> bool {
+        if self.deadline(ui).is_none() {
+            return false;
+        }
+        let Some(pending) = self.pending.take() else {
+            return false;
+        };
+        let mut changed = false;
+        for stroke in pending.strokes {
+            if pending.origin != Origin::of(ui) {
+                break;
+            }
+            changed |= self.fallback(ui, &stroke);
+        }
+        changed
+    }
+
+    pub(crate) fn press(&mut self, ui: &mut Ui, stroke: Stroke, now: Instant) -> bool {
+        let mut changed = self.timeout(ui, now);
+        if ui.is_composing() {
+            return changed | self.fallback(ui, &stroke);
+        }
+        let key = stroke.chord.key();
+        if matches!(
+            key,
+            Key::Named(
+                NamedKey::Shift
+                    | NamedKey::Control
+                    | NamedKey::Alt
+                    | NamedKey::AltGraph
+                    | NamedKey::Super
+                    | NamedKey::Meta
+                    | NamedKey::Hyper
+            )
+        ) {
+            return changed;
+        }
+        if *key == Key::Named(NamedKey::Escape) && self.pending.is_some() {
+            self.cancel();
+            return changed;
+        }
+        let mods = stroke.chord.modifiers();
+        // A dead key or printable AltGr text must not start an application command.
+        if matches!(key, Key::Dead(_))
+            || (ui.accepts_text()
+                && mods.control_key()
+                && mods.alt_key()
+                && stroke
+                    .text
+                    .as_deref()
+                    .is_some_and(|text| text.chars().any(|ch| !ch.is_control())))
+        {
+            return changed | self.flush(ui) | self.fallback(ui, &stroke);
+        }
+        if let Some(pending) = &mut self.pending {
+            if stroke.repeat {
+                return changed;
+            }
+            let chords = pending
+                .strokes
+                .iter()
+                .map(|stroke| &stroke.chord)
+                .chain([&stroke.chord]);
+            match self.keymap.resolve(pending.strokes.len() + 1, chords, ui) {
+                Resolution::Pending => {
+                    pending.strokes.push(stroke);
+                    pending.deadline = now + WAIT;
+                    return changed;
+                }
+                Resolution::Run(id) => {
+                    self.cancel();
+                    return changed | self.keymap.invoke(id, ui);
+                }
+                Resolution::Unbound => changed |= self.flush(ui),
+            }
+        }
+        match self.keymap.resolve(1, std::iter::once(&stroke.chord), ui) {
+            Resolution::Pending if !stroke.repeat => {
+                self.pending = Some(Pending {
+                    origin: Origin::of(ui),
+                    strokes: vec![stroke],
+                    deadline: now + WAIT,
+                });
+                changed
+            }
+            Resolution::Run(id) if !stroke.repeat => changed | self.keymap.invoke(id, ui),
+            Resolution::Pending | Resolution::Run(_) => changed,
+            Resolution::Unbound => changed | self.fallback(ui, &stroke),
+        }
+    }
+
+    fn fallback(&mut self, ui: &mut Ui, stroke: &Stroke) -> bool {
+        let key = stroke.chord.key();
+        let modifiers = stroke.chord.modifiers();
+        let shift = modifiers.shift_key();
+        if ui.is_composing() {
+            return *key == Key::Named(NamedKey::Escape)
+                && ui.edit_text(TextCommand::CancelComposition);
+        }
+        if *key == Key::Named(NamedKey::Tab) {
+            return ui.focus_next(shift);
+        }
+        if !ui.accepts_text() {
+            return !stroke.repeat
+                && matches!(key, Key::Named(NamedKey::Enter | NamedKey::Space))
+                && ui.focused().is_some_and(|id| ui.activate(id));
+        }
+        let shortcut = if cfg!(target_os = "macos") {
+            modifiers.super_key()
+        } else {
+            modifiers.control_key()
+        };
+        if shortcut
+            && !shift
+            && !modifiers.alt_key()
+            && let Key::Character(character) = key
+            && let Some(edit) = ClipboardEdit::from_key(character)
+        {
+            if stroke.repeat || !edit.can_apply(ui) {
+                return false;
+            }
+            return match self.clipboard_edit(ui, edit) {
+                Ok(changed) => changed,
+                Err(error) => {
+                    tracing::debug!(%error, "System clipboard operation did not complete");
+                    false
+                }
+            };
+        }
+        let command = match key {
+            Key::Named(NamedKey::Backspace) => TextCommand::Backspace,
+            Key::Named(NamedKey::Delete) => TextCommand::Delete,
+            Key::Named(NamedKey::ArrowLeft) => TextCommand::Previous(shift),
+            Key::Named(NamedKey::ArrowRight) => TextCommand::Next(shift),
+            Key::Named(NamedKey::Home) => TextCommand::Start(shift),
+            Key::Named(NamedKey::End) => TextCommand::End(shift),
+            Key::Character(character)
+                if shortcut && !modifiers.alt_key() && character.eq_ignore_ascii_case("a") =>
+            {
+                TextCommand::SelectAll
+            }
+            Key::Character(character)
+                if shortcut && !modifiers.alt_key() && character.eq_ignore_ascii_case("z") =>
+            {
+                if shift {
+                    TextCommand::Redo
+                } else {
+                    TextCommand::Undo
+                }
+            }
+            Key::Character(character)
+                if !cfg!(target_os = "macos")
+                    && shortcut
+                    && !shift
+                    && !modifiers.alt_key()
+                    && character.eq_ignore_ascii_case("y") =>
+            {
+                TextCommand::Redo
+            }
+            // Winit's text excludes ASCII control chords; retain printable AltGr input.
+            _ => {
+                let Some(text) = stroke.text.as_deref() else {
+                    return false;
+                };
+                if modifiers.super_key() || (modifiers.control_key() && !modifiers.alt_key()) {
+                    return false;
+                }
+                TextCommand::Insert(text)
+            }
+        };
+        ui.edit_text(command)
+    }
+
+    fn clipboard_edit(
+        &mut self,
+        ui: &mut Ui,
+        edit: ClipboardEdit,
+    ) -> Result<bool, crate::ClipboardError> {
+        if self.clipboard.is_none() {
+            self.clipboard = Some(SystemClipboard::new()?);
+        }
+        self.clipboard
+            .as_mut()
+            .map_or(Ok(false), |clipboard| edit.apply(ui, clipboard))
+    }
+}
+
+#[cfg(test)]
+#[path = "keyboard_tests.rs"]
+mod tests;

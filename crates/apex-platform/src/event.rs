@@ -71,7 +71,11 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
                 ScrollDelta::Pixels(logical_point(delta.x, delta.y, scale))
             }
         }),
-        WindowEvent::KeyboardInput { event, .. } => Event::Keyboard(event),
+        WindowEvent::KeyboardInput {
+            event,
+            is_synthetic: false,
+            ..
+        } => Event::Keyboard(event),
         WindowEvent::ModifiersChanged(modifiers) => Event::Modifiers(modifiers.state()),
         WindowEvent::Ime(ime) => Event::Ime(ime),
         WindowEvent::Occluded(occluded) => Event::Occluded(occluded),

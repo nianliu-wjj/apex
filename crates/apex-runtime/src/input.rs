@@ -1,22 +1,41 @@
-use apex_platform::{Ime, KeyEvent, ModifiersState, SystemClipboard};
+use std::time::Instant;
 
-use crate::clipboard::ClipboardEdit;
+use apex_platform::{Ime, ModifiersState};
+
+use crate::keyboard::{Keyboard, Stroke};
 
 use crate::{
-    ElementState, Event, Key, MouseButton, NamedKey, NodeId, Point, PointerInput, Rect,
-    ScrollDelta, TextCommand, Ui, UiError, Window,
+    ElementState, Event, Keymap, MouseButton, NodeId, Point, PointerInput, Rect, ScrollDelta,
+    TextCommand, Ui, UiError, Window,
 };
 
-#[derive(Default)]
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
     modifiers: ModifiersState,
-    clipboard: Option<SystemClipboard>,
+    keyboard: Keyboard,
     ime_target: Option<NodeId>,
     ime_area: Option<Rect>,
 }
 
 impl NativeInput {
+    pub(crate) fn new(keymap: Keymap) -> Self {
+        Self {
+            keyboard: Keyboard::new(keymap),
+            pointer: None,
+            modifiers: ModifiersState::empty(),
+            ime_target: None,
+            ime_area: None,
+        }
+    }
+
+    pub(crate) fn deadline(&mut self, ui: &Ui) -> Option<Instant> {
+        self.keyboard.deadline(ui)
+    }
+
+    pub(crate) fn timeout(&mut self, ui: &mut Ui, now: Instant) -> bool {
+        self.keyboard.timeout(ui, now)
+    }
+
     pub(crate) fn handle(&mut self, ui: &mut Ui, event: Event) -> Result<bool, UiError> {
         match event {
             Event::PointerMoved(position) => {
@@ -31,6 +50,7 @@ impl NativeInput {
             Event::Focused(false) => {
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
+                self.keyboard.cancel();
                 return Ok(ui.pointer_input(PointerInput::Cancel, None)? | ui.window_focus(false));
             }
             Event::Focused(true) => return Ok(ui.window_focus(true)),
@@ -52,7 +72,10 @@ impl NativeInput {
                 };
                 return ui.pointer_input(input, self.pointer);
             }
-            Event::Keyboard(event) => return Ok(self.keyboard(ui, &event)),
+            Event::Keyboard(event) if event.state == ElementState::Pressed => {
+                let stroke = Stroke::new(event, self.modifiers);
+                return Ok(self.keyboard.press(ui, stroke, Instant::now()));
+            }
             Event::Ime(ime) if ui.accepts_text() => {
                 let command = match &ime {
                     Ime::Enabled => return Ok(false),
@@ -63,7 +86,9 @@ impl NativeInput {
                     },
                     Ime::Commit(text) => TextCommand::Commit(text),
                 };
-                return Ok(ui.edit_text(command));
+                let target = ui.focused();
+                let replayed = self.keyboard.flush(ui);
+                return Ok(replayed | (target == ui.focused() && ui.edit_text(command)));
             }
             _ => return Ok(false),
         }
@@ -89,104 +114,5 @@ impl NativeInput {
             }
             self.ime_area = area;
         }
-    }
-
-    fn keyboard(&mut self, ui: &mut Ui, event: &KeyEvent) -> bool {
-        if event.state != ElementState::Pressed {
-            return false;
-        }
-        let key = &event.logical_key;
-        let shift = self.modifiers.shift_key();
-        if ui.is_composing() {
-            return *key == Key::Named(NamedKey::Escape)
-                && ui.edit_text(TextCommand::CancelComposition);
-        }
-        if *key == Key::Named(NamedKey::Tab) {
-            return ui.focus_next(shift);
-        }
-        if !ui.accepts_text() {
-            return !event.repeat
-                && matches!(key, Key::Named(NamedKey::Enter | NamedKey::Space))
-                && ui.focused().is_some_and(|id| ui.activate(id));
-        }
-        let shortcut = if cfg!(target_os = "macos") {
-            self.modifiers.super_key()
-        } else {
-            self.modifiers.control_key()
-        };
-        if shortcut
-            && !shift
-            && !self.modifiers.alt_key()
-            && let Key::Character(character) = key
-            && let Some(edit) = ClipboardEdit::from_key(character)
-        {
-            if event.repeat || !edit.can_apply(ui) {
-                return false;
-            }
-            return match self.clipboard_edit(ui, edit) {
-                Ok(changed) => changed,
-                Err(error) => {
-                    tracing::debug!(%error, "System clipboard operation did not complete");
-                    false
-                }
-            };
-        }
-        let command = match key {
-            Key::Named(NamedKey::Backspace) => TextCommand::Backspace,
-            Key::Named(NamedKey::Delete) => TextCommand::Delete,
-            Key::Named(NamedKey::ArrowLeft) => TextCommand::Previous(shift),
-            Key::Named(NamedKey::ArrowRight) => TextCommand::Next(shift),
-            Key::Named(NamedKey::Home) => TextCommand::Start(shift),
-            Key::Named(NamedKey::End) => TextCommand::End(shift),
-            Key::Character(character)
-                if shortcut && !self.modifiers.alt_key() && character.eq_ignore_ascii_case("a") =>
-            {
-                TextCommand::SelectAll
-            }
-            Key::Character(character)
-                if shortcut && !self.modifiers.alt_key() && character.eq_ignore_ascii_case("z") =>
-            {
-                if shift {
-                    TextCommand::Redo
-                } else {
-                    TextCommand::Undo
-                }
-            }
-            Key::Character(character)
-                if !cfg!(target_os = "macos")
-                    && shortcut
-                    && !shift
-                    && !self.modifiers.alt_key()
-                    && character.eq_ignore_ascii_case("y") =>
-            {
-                TextCommand::Redo
-            }
-            // Winit's text excludes ASCII control chords; retain printable AltGr input.
-            _ => {
-                let Some(text) = event.text.as_deref() else {
-                    return false;
-                };
-                if self.modifiers.super_key()
-                    || (self.modifiers.control_key() && !self.modifiers.alt_key())
-                {
-                    return false;
-                }
-                TextCommand::Insert(text)
-            }
-        };
-        ui.edit_text(command)
-    }
-
-    fn clipboard_edit(
-        &mut self,
-        ui: &mut Ui,
-        edit: ClipboardEdit,
-    ) -> Result<bool, crate::ClipboardError> {
-        if self.clipboard.is_none() {
-            self.clipboard = Some(SystemClipboard::new()?);
-        }
-        self.clipboard
-            .as_mut()
-            .map_or(Ok(false), |clipboard| edit.apply(ui, clipboard))
     }
 }
