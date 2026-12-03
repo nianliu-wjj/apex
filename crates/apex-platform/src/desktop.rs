@@ -97,10 +97,16 @@ impl<A: DesktopApp> Handler<'_, A> {
         }
         let Some(window) = &self.window else { return };
         let closing = matches!(event, Event::CloseRequested);
+        #[cfg(feature = "logging")]
+        let _input_span = apex_log::span!(apex_log::Level::Debug, "apex.input").enter();
         if let Err(error) = self.app.event(window, event) {
+            #[cfg(feature = "logging")]
+            apex_log::error!(target: "apex.platform", error = ?error, "desktop callback failed");
             self.error = Some(DesktopError::Callback(error));
             event_loop.exit();
         } else if closing {
+            #[cfg(feature = "logging")]
+            apex_log::info!(target: "apex.platform", "window close requested");
             event_loop.exit();
         } else if let Some(adapter) = &mut self.accessibility
             && let Some(update) = self.app.take_accessibility_update()

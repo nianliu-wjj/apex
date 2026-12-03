@@ -62,9 +62,15 @@ impl Presenter {
     pub(crate) fn new(window: &Window, backend: Backend) -> Result<Self, RenderError> {
         if backend != Backend::Software {
             match pollster::block_on(GpuSurface::new(window.clone())) {
-                Ok(surface) => return Ok(Self::Gpu(Box::new(surface))),
+                Ok(surface) => {
+                    #[cfg(feature = "logging")]
+                    apex_log::info!(target: "apex.render", "GPU presenter initialized");
+                    return Ok(Self::Gpu(Box::new(surface)));
+                }
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
+                    #[cfg(feature = "logging")]
+                    apex_log::warn!(target: "apex.render", error = ?error, "GPU initialization failed; falling back to software");
                     tracing::warn!(?error, "GPU initialization failed; switching to software")
                 }
             }
@@ -75,6 +81,8 @@ impl Presenter {
     fn software(window: &Window) -> Result<Self, RenderError> {
         let context = Context::new(window.clone())?;
         let surface = Surface::new(&context, window.clone())?;
+        #[cfg(feature = "logging")]
+        apex_log::info!(target: "apex.render", "software presenter ready");
         tracing::info!("Apex software presenter ready");
         Ok(Self::Software(SoftwarePresenter {
             surface,
@@ -89,6 +97,8 @@ impl Presenter {
         backend: Backend,
         items: &[PaintItem],
     ) -> Result<Draw, RenderError> {
+        #[cfg(feature = "logging")]
+        let _submit_span = apex_log::span!(apex_log::Level::Debug, "apex.render.submit").enter();
         if let Self::Gpu(surface) = self {
             match surface.draw(
                 window.physical_size(),
@@ -98,12 +108,22 @@ impl Presenter {
                 || window.pre_present_notify(),
             ) {
                 Ok(GpuDraw::Presented(frame)) => {
+                    #[cfg(feature = "logging")]
+                    apex_log::debug!(
+                        target: "apex.render",
+                        draw_calls = frame.draw_calls,
+                        instance_upload_bytes = frame.instance_upload_bytes,
+                        texture_upload_bytes = frame.texture_upload_bytes,
+                        "GPU frame presented"
+                    );
                     return Ok(Draw::Presented(Backend::Gpu, Some(frame)));
                 }
                 Ok(GpuDraw::Retry) => return Ok(Draw::Retry),
                 Ok(GpuDraw::Idle) => return Ok(Draw::Idle),
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
+                    #[cfg(feature = "logging")]
+                    apex_log::warn!(target: "apex.render", error = ?error, "GPU presentation failed; switching to software");
                     tracing::warn!(?error, "GPU presentation failed; switching to software");
                     *self = Self::software(window)?;
                 }

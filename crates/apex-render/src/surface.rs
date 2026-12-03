@@ -135,10 +135,14 @@ impl GpuSurface {
         device.set_device_lost_callback(move |reason, message| {
             if reason != wgpu::DeviceLostReason::Destroyed {
                 callback_flag.store(true, Ordering::Release);
+                #[cfg(feature = "logging")]
+                apex_log::warn!(target: "apex.render", reason = ?reason, "GPU device lost");
                 tracing::warn!(?reason, %message, "Apex GPU device lost");
             }
         });
         let info = adapter.get_info();
+        #[cfg(feature = "logging")]
+        apex_log::info!(target: "apex.render", backend = ?info.backend, "GPU device ready");
         tracing::info!(adapter = %info.name, backend = ?info.backend, "Apex GPU device ready");
         Ok(Self {
             surface,

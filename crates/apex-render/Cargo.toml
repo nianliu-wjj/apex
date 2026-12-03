@@ -7,8 +7,13 @@ rust-version.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+logging = ["dep:apex-log"]
+
 [dependencies]
 apex-core.workspace = true
+apex-log = { workspace = true, optional = true }
 apex-scene.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true

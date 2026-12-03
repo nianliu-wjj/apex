@@ -61,10 +61,20 @@ impl ViewHost {
         size: PhysicalSize,
         scale: f64,
     ) -> Result<(), UiError> {
+        #[cfg(feature = "logging")]
+        let _frame_span = apex_log::span!(
+            apex_log::Level::Debug,
+            "apex.frame",
+            width = size.width,
+            height = size.height,
+        )
+        .enter();
         let mut budget = EFFECT_BUDGET;
         loop {
             let flush = self.graph.flush(budget);
             if flush.pending {
+                #[cfg(feature = "logging")]
+                apex_log::warn!(target: "apex.frame", "reactive effect turn budget exhausted");
                 // shortcut: report runaway effects until the native driver has a separate continuation queue.
                 return Err(UiError::EffectBudget);
             }
@@ -80,10 +90,16 @@ impl ViewHost {
             let Some(ui) = &mut self.mounted else { break };
             let changed = view.is_some();
             if let Some(view) = view {
+                #[cfg(feature = "logging")]
+                let _reconcile = apex_log::span!(apex_log::Level::Debug, "apex.reconcile").enter();
                 ui.set_view(scene, view)?;
             }
             if !ui.apply_component_updates(scene)? && !changed {
-                ui.sync(scene, size, scale)?;
+                {
+                    #[cfg(feature = "logging")]
+                    let _layout = apex_log::span!(apex_log::Level::Debug, "apex.layout").enter();
+                    ui.sync(scene, size, scale)?;
+                }
                 // A virtual viewport can mount row scopes only after layout.
                 if !self.graph.flush(0).pending {
                     break;

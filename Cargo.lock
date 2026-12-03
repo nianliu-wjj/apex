@@ -232,6 +232,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-log"
+version = "0.1.0"
+
+[[package]]
 name = "apex-macros"
 version = "0.1.0"
 dependencies = [
@@ -248,6 +252,7 @@ dependencies = [
  "accesskit",
  "accesskit_winit",
  "apex-core",
+ "apex-log",
  "arboard",
  "raw-window-handle",
  "thiserror 2.0.21",
@@ -267,6 +272,7 @@ name = "apex-render"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-log",
  "apex-scene",
  "apex-software",
  "apex-text",
@@ -286,6 +292,7 @@ dependencies = [
  "apex-components",
  "apex-core",
  "apex-layout",
+ "apex-log",
  "apex-platform",
  "apex-reactive",
  "apex-render",
