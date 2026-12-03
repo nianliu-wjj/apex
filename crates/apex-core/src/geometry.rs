@@ -27,3 +27,55 @@ pub struct Point {
     /// Vertical coordinate, increasing downwards.
     pub y: f64,
 }
+/// A finite axis-aligned rectangle in logical pixels with strictly positive area.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+}
+
+impl Rect {
+    /// Builds a rectangle from its origin and size, rejecting non-finite or empty endpoints.
+    #[must_use]
+    pub fn from_xywh(x: f32, y: f32, width: f32, height: f32) -> Option<Self> {
+        Self::from_edges(x, y, x + width, y + height)
+    }
+
+    /// Builds a rectangle from its edges. Returns `None` for non-finite or empty bounds.
+    #[must_use]
+    pub fn from_edges(left: f32, top: f32, right: f32, bottom: f32) -> Option<Self> {
+        let width = right - left;
+        let height = bottom - top;
+        (width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0).then_some(Self {
+            left,
+            top,
+            right,
+            bottom,
+        })
+    }
+
+    /// Returns `[left, top, right, bottom]` in logical pixels.
+    #[must_use]
+    pub const fn edges(self) -> [f32; 4] {
+        [self.left, self.top, self.right, self.bottom]
+    }
+
+    /// Returns `[width, height]` in logical pixels.
+    #[must_use]
+    pub fn size(self) -> [f32; 2] {
+        [self.right - self.left, self.bottom - self.top]
+    }
+
+    /// Returns the visible intersection, if it has positive area.
+    #[must_use]
+    pub fn intersect(self, other: Self) -> Option<Self> {
+        Self::from_edges(
+            self.left.max(other.left),
+            self.top.max(other.top),
+            self.right.min(other.right),
+            self.bottom.min(other.bottom),
+        )
+    }
+}

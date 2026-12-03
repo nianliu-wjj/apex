@@ -1,0 +1,13 @@
+[package]
+name = "apex-scene"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+apex-core.workspace = true
+slotmap.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

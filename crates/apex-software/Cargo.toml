@@ -9,4 +9,5 @@ workspace = true
 
 [dependencies]
 apex-core.workspace = true
+apex-scene.workspace = true
 thiserror.workspace = true

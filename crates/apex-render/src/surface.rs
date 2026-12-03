@@ -2,8 +2,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use apex_core::{Color, PhysicalSize};
+use apex_scene::PaintItem;
 use thiserror::Error;
 use wgpu::{CompositeAlphaMode, SurfaceError, TextureFormat};
+
+use crate::quads::QuadRenderer;
 
 /// GPU initialization or presentation failed.
 #[derive(Debug, Error)]
@@ -21,6 +24,20 @@ pub enum GpuError {
     /// Surface presentation is not supported by the selected device.
     #[error("The selected adapter does not support presentation to this window.")]
     UnsupportedSurface,
+    /// The surface offers no sRGB format for correct alpha blending.
+    #[error("The surface provides no sRGB format.")]
+    UnsupportedFormat,
+    /// The logical-to-physical scale cannot be used for rendering.
+    #[error("Invalid GPU raster scale: {0}.")]
+    Scale(f32),
+    /// The scene exceeds the device's per-buffer instance capacity.
+    #[error("The scene contains {count} instances; the device limit is {limit}.")]
+    Instances {
+        /// Number of submitted instances.
+        count: usize,
+        /// Maximum number of drawable instances.
+        limit: u64,
+    },
     /// The physical extent exceeds the GPU's texture dimension limit.
     #[error("The window size {0:?} exceeds the GPU surface dimension limit ({1}).")]
     Extent(PhysicalSize, u32),
@@ -32,6 +49,15 @@ pub enum GpuError {
     DeviceLost,
 }
 
+/// Measurements for one successfully presented GPU frame.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct GpuFrame {
+    /// Instanced draw submissions, excluding the clear operation.
+    pub draw_calls: u32,
+    /// Bytes written to the instance buffer, excluding viewport uniforms.
+    pub instance_upload_bytes: u64,
+}
+
 /// A wgpu surface with its own device and queue.
 pub struct GpuSurface {
     surface: wgpu::Surface<'static>,
@@ -39,6 +65,7 @@ pub struct GpuSurface {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     configured_size: Option<PhysicalSize>,
+    quads: Option<QuadRenderer>,
     lost: Arc<AtomicBool>,
 }
 
@@ -63,13 +90,11 @@ impl GpuSurface {
             .get_default_config(&adapter, 1, 1)
             .ok_or(GpuError::UnsupportedSurface)?;
         let capabilities = surface.get_capabilities(&adapter);
-        if let Some(srgb) = capabilities
+        config.format = capabilities
             .formats
             .into_iter()
             .find(TextureFormat::is_srgb)
-        {
-            config.format = srgb;
-        }
+            .ok_or(GpuError::UnsupportedFormat)?;
         if capabilities
             .alpha_modes
             .contains(&CompositeAlphaMode::Opaque)
@@ -99,6 +124,7 @@ impl GpuSurface {
             queue,
             config,
             configured_size: None,
+            quads: None,
             lost,
         })
     }
@@ -113,8 +139,29 @@ impl GpuSurface {
         color: Color,
         before_present: impl FnOnce(),
     ) -> Result<bool, GpuError> {
+        Ok(self.draw(size, color, 1.0, &[], before_present)?.is_some())
+    }
+
+    /// Clears and draws a retained scene in painter's order before presenting.
+    /// `None` means the surface was non-drawable or temporarily unavailable.
+    /// # Errors
+    /// Returns an error for invalid viewport or scene data, device loss or swapchain failure.
+    pub fn draw(
+        &mut self,
+        size: PhysicalSize,
+        color: Color,
+        scale: f32,
+        items: &[PaintItem],
+        before_present: impl FnOnce(),
+    ) -> Result<Option<GpuFrame>, GpuError> {
+        if scale <= 0.0
+            || !scale.is_finite()
+            || !(size.width.max(size.height) as f32 / scale).is_finite()
+        {
+            return Err(GpuError::Scale(scale));
+        }
         if !size.is_drawable() {
-            return Ok(false);
+            return Ok(None);
         }
         if self.lost.load(Ordering::Acquire) {
             return Err(GpuError::DeviceLost);
@@ -130,7 +177,7 @@ impl GpuSurface {
             Ok(texture) => texture,
             Err(SurfaceError::Timeout) => {
                 tracing::debug!("GPU surface timed out before creating a frame");
-                return Ok(false);
+                return Ok(None);
             }
             Err(error) => return Err(GpuError::Acquire(error)),
         };
@@ -142,14 +189,18 @@ impl GpuSurface {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Apex frame"),
             });
-        let [r, g, b] = if self.config.format.is_srgb() {
-            color.linear_rgb()
-        } else {
-            [color.red, color.green, color.blue].map(|channel| f64::from(channel) / 255.0)
-        };
+        let mut frame = GpuFrame::default();
+        if !items.is_empty() {
+            let quads = self
+                .quads
+                .get_or_insert_with(|| QuadRenderer::new(&self.device, self.config.format));
+            frame.instance_upload_bytes =
+                quads.prepare(&self.device, &self.queue, size, scale, items)?;
+        }
+        let [r, g, b] = color.linear_rgb();
         {
-            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Apex clear"),
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Apex paint"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &view,
                     resolve_target: None,
@@ -161,6 +212,11 @@ impl GpuSurface {
                 })],
                 ..Default::default()
             });
+            if !items.is_empty()
+                && let Some(quads) = &self.quads
+            {
+                frame.draw_calls = quads.encode(&mut pass);
+            }
         }
         self.queue.submit([encoder.finish()]);
         before_present();
@@ -168,7 +224,7 @@ impl GpuSurface {
             self.configured_size = None;
         }
         texture.present();
-        Ok(true)
+        Ok(Some(frame))
     }
 
     fn acquire(&mut self, size: PhysicalSize) -> Result<wgpu::SurfaceTexture, SurfaceError> {

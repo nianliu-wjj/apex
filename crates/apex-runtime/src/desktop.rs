@@ -1,4 +1,5 @@
 use apex_platform::{DesktopApp, DesktopError, run_window};
+use apex_scene::{PaintItem, Scene};
 
 use crate::presenter::Presenter;
 use crate::{Backend, Color, Dispatcher, Event, FrameStats, RenderError, Window, WindowOptions};
@@ -20,6 +21,8 @@ pub struct WindowContext<'a> {
     window: &'a Window,
     dispatcher: &'a Dispatcher,
     background: &'a mut Color,
+    scene: &'a mut Scene,
+    scene_dirty: &'a mut bool,
 }
 
 impl WindowContext<'_> {
@@ -33,6 +36,13 @@ impl WindowContext<'_> {
     #[must_use]
     pub const fn dispatcher(&self) -> &Dispatcher {
         self.dispatcher
+    }
+
+    /// Borrows the retained scene to edit it and requests a redraw.
+    pub fn scene_mut(&mut self) -> &mut Scene {
+        *self.scene_dirty = true;
+        self.window.request_redraw();
+        self.scene
     }
 
     /// Changes the window background and invalidates the frame only when the color changes.
@@ -58,6 +68,9 @@ pub fn run(
         background,
         callback,
         graphics: None,
+        scene: Scene::default(),
+        items: Vec::new(),
+        scene_dirty: false,
         stats: FrameStats::default(),
     };
     run_window(options, &mut app)?;
@@ -69,6 +82,9 @@ struct App<F> {
     background: Color,
     callback: F,
     graphics: Option<(Dispatcher, Presenter)>,
+    scene: Scene,
+    items: Vec<PaintItem>,
+    scene_dirty: bool,
     stats: FrameStats,
 }
 
@@ -81,6 +97,8 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
             window,
             dispatcher,
             background: &mut self.background,
+            scene: &mut self.scene,
+            scene_dirty: &mut self.scene_dirty,
         };
         (self.callback)(&mut context, AppEvent::Ready);
         self.graphics = Some((dispatcher.clone(), presenter));
@@ -95,11 +113,21 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
             window,
             dispatcher,
             background: &mut self.background,
+            scene: &mut self.scene,
+            scene_dirty: &mut self.scene_dirty,
         };
         match event {
             Event::Redraw => {
-                if let Some(backend) = presenter.draw(window, *context.background, self.backend)? {
-                    self.stats.record(backend == Backend::Gpu);
+                if *context.scene_dirty {
+                    context.scene.take_changes();
+                    *context.scene_dirty = false;
+                    // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
+                    self.items = context.scene.paint_items();
+                }
+                if let Some((backend, gpu)) =
+                    presenter.draw(window, *context.background, self.backend, &self.items)?
+                {
+                    self.stats.record(gpu);
                     (self.callback)(&mut context, AppEvent::Presented(backend, self.stats));
                 }
             }

@@ -1,3 +1,4 @@
+use apex_scene::Scene;
 use apex_software::{Framebuffer, FramebufferError};
 
 use crate::{Color, FrameStats, PhysicalSize};
@@ -8,6 +9,7 @@ pub struct HeadlessWindow {
     size: PhysicalSize,
     color: Color,
     framebuffer: Framebuffer,
+    scene: Scene,
     pending: bool,
     stats: FrameStats,
 }
@@ -20,6 +22,7 @@ impl HeadlessWindow {
             size,
             color,
             framebuffer: Framebuffer::default(),
+            scene: Scene::default(),
             pending: true,
             stats: FrameStats::default(),
         }
@@ -37,6 +40,12 @@ impl HeadlessWindow {
         self.color = color;
     }
 
+    /// Borrows the retained scene for editing and schedules a frame.
+    pub fn scene_mut(&mut self) -> &mut Scene {
+        self.pending = true;
+        &mut self.scene
+    }
+
     /// Draws pending work once, returning `false` for an idle or non-drawable window.
     /// # Errors
     /// Returns an error if the framebuffer cannot be resized. The request remains pending.
@@ -44,11 +53,13 @@ impl HeadlessWindow {
         if !self.pending {
             return Ok(false);
         }
-        self.framebuffer.clear(self.size, self.color)?;
+        self.framebuffer
+            .draw(self.size, self.color, 1.0, &self.scene.paint_items())?;
+        self.scene.take_changes();
         self.pending = false;
         let rendered = self.size.is_drawable();
         if rendered {
-            self.stats.record(false);
+            self.stats.record(None);
         }
         Ok(rendered)
     }

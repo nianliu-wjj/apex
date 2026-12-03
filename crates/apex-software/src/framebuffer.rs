@@ -1,7 +1,10 @@
 use std::collections::TryReserveError;
 
 use apex_core::{Color, PhysicalSize};
+use apex_scene::PaintItem;
 use thiserror::Error;
+
+use crate::raster;
 
 /// Why a software framebuffer could not be resized.
 #[derive(Debug, Error)]
@@ -9,6 +12,9 @@ pub enum FramebufferError {
     /// The requested extent exceeds the maximum supported number of pixels.
     #[error("Software framebuffer exceeds the 16,777,216-pixel limit: {0:?}.")]
     Extent(PhysicalSize),
+    /// The logical-to-physical scale cannot be used for rasterization.
+    #[error("Invalid software raster scale: {0}.")]
+    Scale(f32),
     /// The allocation failed; the previous framebuffer remains intact.
     #[error("Could not allocate a software framebuffer.")]
     Allocation(#[from] TryReserveError),
@@ -39,6 +45,27 @@ impl Framebuffer {
         self.pixels.resize(count, 0);
         self.pixels.fill(color.rgb32());
         self.size = size;
+        Ok(())
+    }
+
+    /// Clears and draws retained primitives in painter's order.
+    ///
+    /// # Errors
+    /// Returns an error if the scale is invalid or the framebuffer cannot be resized.
+    pub fn draw(
+        &mut self,
+        size: PhysicalSize,
+        background: Color,
+        scale: f32,
+        items: &[PaintItem],
+    ) -> Result<(), FramebufferError> {
+        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
+            return Err(FramebufferError::Scale(scale));
+        }
+        self.clear(size, background)?;
+        if size.is_drawable() {
+            raster::draw(&mut self.pixels, size, scale, items);
+        }
         Ok(())
     }
 

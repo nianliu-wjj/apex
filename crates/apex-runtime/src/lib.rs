@@ -5,11 +5,13 @@ mod headless;
 mod presenter;
 mod stats;
 
-pub use apex_core::{Color, PhysicalSize};
+pub use apex_core::{Color, PhysicalSize, Rect, Rgba};
 pub use apex_platform::{
     DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, Window,
     WindowOptions,
 };
+pub use apex_render::GpuFrame;
+pub use apex_scene::{Fill, Node, NodeId, Quad, Scene, SceneError};
 pub use desktop::{AppEvent, WindowContext, run};
 pub use headless::HeadlessWindow;
 pub use presenter::{Backend, RenderError};

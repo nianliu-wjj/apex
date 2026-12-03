@@ -1,3 +1,4 @@
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -34,6 +35,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
         start: Instant::now(),
         first_frame: None,
         timer: None,
+        presented: Arc::new(Mutex::new(FrameStats::default())),
         idle,
         color: BLUE,
     };
@@ -45,15 +47,15 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     )
     .map_err(|error| anyhow::anyhow!("Run Apex hello on the desktop: {error:?}"))?;
     if idle {
-        let first = app.first_frame.context("No desktop frame was presented")?;
+        app.first_frame.context("No desktop frame was presented")?;
         let timer = app.timer.context("Idle check did not start")?;
-        timer
+        let baseline = timer
             .join()
             .map_err(|_| anyhow::anyhow!("Idle check timer panicked"))?
-            .context("Close the window after the idle interval")?;
+            .context("Idle check failed")?;
         ensure!(
-            stats == first,
-            "Expected zero frames and submissions after first presentation: {first:?} -> {stats:?}"
+            stats == baseline,
+            "Expected zero frames and submissions during the 10 s idle interval: {baseline:?} -> {stats:?}"
         );
     }
     tracing::info!(
@@ -68,7 +70,8 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
 struct Hello {
     start: Instant,
     first_frame: Option<FrameStats>,
-    timer: Option<thread::JoinHandle<Result<(), apex_runtime::DispatchError>>>,
+    timer: Option<thread::JoinHandle<Result<FrameStats>>>,
+    presented: Arc<Mutex<FrameStats>>,
     idle: bool,
     color: Color,
 }
@@ -79,7 +82,13 @@ impl Hello {
             AppEvent::Ready => {
                 tracing::info!(scale = context.window().scale_factor(), size = ?context.window().physical_size(), "Apex window ready");
             }
-            AppEvent::Presented(backend, stats) if self.first_frame.is_none() => {
+            AppEvent::Presented(backend, stats) => {
+                if let Ok(mut latest) = self.presented.lock() {
+                    *latest = stats;
+                }
+                if self.first_frame.is_some() {
+                    return;
+                }
                 self.first_frame = Some(stats);
                 tracing::info!(
                     ?backend,
@@ -88,9 +97,18 @@ impl Hello {
                 );
                 if self.idle {
                     let dispatcher = context.dispatcher().clone();
+                    let presented = Arc::clone(&self.presented);
                     self.timer = Some(thread::spawn(move || {
+                        // Some compositors request a second frame while mapping the window.
+                        thread::sleep(Duration::from_secs(1));
+                        let baseline = *presented
+                            .lock()
+                            .map_err(|_| anyhow::anyhow!("Frame counters lock poisoned"))?;
                         thread::sleep(Duration::from_secs(10));
-                        dispatcher.request_close()
+                        dispatcher
+                            .request_close()
+                            .context("Close the window after the idle interval")?;
+                        Ok(baseline)
                     }));
                 }
             }

@@ -9,6 +9,12 @@ workspace = true
 
 [dependencies]
 apex-core.workspace = true
+apex-scene.workspace = true
+bytemuck.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 wgpu.workspace = true
+
+[dev-dependencies]
+apex-software.workspace = true
+pollster.workspace = true

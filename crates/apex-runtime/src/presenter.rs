@@ -1,7 +1,8 @@
 use std::num::NonZeroU32;
 
 use apex_platform::Window;
-use apex_render::{GpuError, GpuSurface};
+use apex_render::{GpuError, GpuFrame, GpuSurface};
+use apex_scene::PaintItem;
 use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
 use thiserror::Error;
@@ -77,12 +78,17 @@ impl Presenter {
         window: &Window,
         color: Color,
         backend: Backend,
-    ) -> Result<Option<Backend>, RenderError> {
+        items: &[PaintItem],
+    ) -> Result<Option<(Backend, Option<GpuFrame>)>, RenderError> {
         if let Self::Gpu(surface) = self {
-            match surface.clear(window.physical_size(), color, || {
-                window.pre_present_notify()
-            }) {
-                Ok(drew) => return Ok(drew.then_some(Backend::Gpu)),
+            match surface.draw(
+                window.physical_size(),
+                color,
+                window.scale_factor() as f32,
+                items,
+                || window.pre_present_notify(),
+            ) {
+                Ok(frame) => return Ok(frame.map(|frame| (Backend::Gpu, Some(frame)))),
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
                     tracing::warn!(?error, "GPU presentation failed; switching to software");
@@ -91,9 +97,9 @@ impl Presenter {
             }
         }
         match self {
-            Self::Software(presenter) => {
-                Ok(presenter.draw(window, color)?.then_some(Backend::Software))
-            }
+            Self::Software(presenter) => Ok(presenter
+                .draw(window, color, items)?
+                .then_some((Backend::Software, None))),
             Self::Gpu(_) => Ok(None), // GPU branch returns or installs the fallback above.
         }
     }
@@ -105,14 +111,20 @@ pub(crate) struct SoftwarePresenter {
 }
 
 impl SoftwarePresenter {
-    fn draw(&mut self, window: &Window, color: Color) -> Result<bool, RenderError> {
+    fn draw(
+        &mut self,
+        window: &Window,
+        color: Color,
+        items: &[PaintItem],
+    ) -> Result<bool, RenderError> {
         let size = window.physical_size();
         let (Some(width), Some(height)) =
             (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
         else {
             return Ok(false);
         };
-        self.framebuffer.clear(size, color)?;
+        self.framebuffer
+            .draw(size, color, window.scale_factor() as f32, items)?;
         self.surface.resize(width, height)?;
         let mut buffer = self.surface.buffer_mut()?;
         let pixels = self.framebuffer.pixels();

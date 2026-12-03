@@ -75,6 +75,9 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 [[package]]
 name = "apex-core"
 version = "0.1.0"
+dependencies = [
+ "slotmap",
+]
 
 [[package]]
 name = "apex-platform"
@@ -91,6 +94,10 @@ name = "apex-render"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-scene",
+ "apex-software",
+ "bytemuck",
+ "pollster",
  "thiserror 2.0.21",
  "tracing",
  "wgpu",
@@ -104,6 +111,7 @@ dependencies = [
  "apex-core",
  "apex-platform",
  "apex-render",
+ "apex-scene",
  "apex-software",
  "pollster",
  "softbuffer",
@@ -113,10 +121,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-scene"
+version = "0.1.0"
+dependencies = [
+ "apex-core",
+ "slotmap",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-software"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-scene",
  "thiserror 2.0.21",
 ]
 
@@ -466,6 +484,12 @@ dependencies = [
  "libc",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "find-msvc-tools"
@@ -1630,6 +1654,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slotmap"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038"
+dependencies = [
+ "version_check",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1675,8 +1708,11 @@ version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3"
 dependencies = [
+ "as-raw-xcb-connection",
  "bytemuck",
+ "fastrand",
  "js-sys",
+ "memmap2",
  "ndk",
  "objc2 0.6.5",
  "objc2-core-foundation",
@@ -1685,9 +1721,12 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "raw-window-handle",
  "redox_syscall 0.5.18",
+ "rustix 1.1.6",
  "tiny-xlib",
  "tracing",
  "wasm-bindgen",
+ "wayland-backend",
+ "wayland-client",
  "wayland-sys",
  "web-sys",
  "windows-sys 0.61.2",

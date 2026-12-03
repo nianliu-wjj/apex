@@ -31,3 +31,30 @@ impl Color {
         })
     }
 }
+
+/// A straight-alpha sRGB color.
+///
+/// Zero-invariant POD exemption: both the color and alpha accept their entire range.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Rgba {
+    /// Encoded opaque color channels before alpha is applied.
+    pub color: Color,
+    /// Opacity, from zero (transparent) to 255 (opaque).
+    pub alpha: u8,
+}
+
+impl From<Color> for Rgba {
+    fn from(color: Color) -> Self {
+        Self { color, alpha: 255 }
+    }
+}
+
+impl Rgba {
+    /// Returns linear-light `[r, g, b, a]` with premultiplied alpha.
+    #[must_use]
+    pub fn linear_premultiplied(self) -> [f32; 4] {
+        let [r, g, b] = self.color.linear_rgb();
+        let a = f32::from(self.alpha) / 255.0;
+        [r as f32 * a, g as f32 * a, b as f32 * a, a]
+    }
+}
