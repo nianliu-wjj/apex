@@ -16,12 +16,11 @@ macro_rules! __apex_log_munch {
             static __APEX_CALLSITE: $crate::Callsite =
                 $crate::Callsite::new(__APEX_LEVEL, $target, file!(), line!());
             if __APEX_CALLSITE.is_enabled() {
-                let __apex_fields: &[$crate::Field<'_>] = &[$($field),*];
                 $crate::dispatch_record(
                     __APEX_LEVEL,
                     $target,
                     format_args!($fmt $(, $arg)*),
-                    __apex_fields,
+                    &[$($field),*],
                     file!(),
                     line!(),
                 );

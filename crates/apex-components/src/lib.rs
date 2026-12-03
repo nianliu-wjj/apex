@@ -3,12 +3,15 @@
 extern crate self as apex_components;
 
 mod component;
+mod config;
 mod drag;
 mod edit;
 mod element;
 mod error;
 mod focus;
+mod form;
 mod macros;
+mod overlay;
 mod paint;
 mod pointer;
 mod props;
@@ -22,10 +25,19 @@ mod virtual_tree;
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
 pub use component::{Cx, IntoView};
+pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use drag::FileDrag;
 pub use edit::TextCommand;
 pub use element::{Element, Role};
 pub use error::UiError;
+pub use form::{
+    AsyncFieldRule, FieldRule, FieldState, FormModel, FormValidationReport, ValidationIssue,
+    ValidationSeverity, ValidationTrigger, form_item,
+};
+pub use overlay::{
+    OverlayEntry, OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement,
+    compute_overlay_rect, overlay_surface,
+};
 pub use pointer::{PointerEvent, PointerInput};
 pub use props::{Event, Props, Slot};
 pub use table::TableColumn;

@@ -1,0 +1,416 @@
+//! Inheritable UI configuration (`ConfigProvider`), design tokens, RTL direction, and density.
+
+use std::rc::Rc;
+
+use apex_core::Color;
+
+use crate::{Cx, Theme};
+
+/// Reading and layout flow direction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Direction {
+    /// Left-to-right text and flex layout flow.
+    #[default]
+    Ltr,
+    /// Right-to-left text and mirrored flex layout flow.
+    Rtl,
+}
+
+/// Visual spacing density scale applied across recipes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Density {
+    /// Tighter padding and smaller control heights for dense data tools.
+    Compact,
+    /// Balanced default desktop spacing.
+    #[default]
+    Comfortable,
+    /// Generous padding for touch or presentation views.
+    Spacious,
+}
+
+impl Density {
+    /// Returns the spacing multiplier applied to base design tokens.
+    #[must_use]
+    pub const fn scale(self) -> f32 {
+        match self {
+            Self::Compact => 0.75,
+            Self::Comfortable => 1.0,
+            Self::Spacious => 1.25,
+        }
+    }
+}
+
+/// Semantic visual tokens beyond the base color palette (spacing, radius, typography, status colors).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DesignTokens {
+    spacing_unit: f32,
+    radius_sm: f32,
+    radius_md: f32,
+    radius_lg: f32,
+    font_size_sm: f32,
+    font_size_md: f32,
+    font_size_lg: f32,
+    success: Color,
+    warning: Color,
+    danger: Color,
+    info: Color,
+}
+
+impl Default for DesignTokens {
+    fn default() -> Self {
+        Self::LIGHT
+    }
+}
+
+impl DesignTokens {
+    /// Default light-mode design token set.
+    pub const LIGHT: Self = Self {
+        spacing_unit: 8.0,
+        radius_sm: 4.0,
+        radius_md: 6.0,
+        radius_lg: 10.0,
+        font_size_sm: 13.0,
+        font_size_md: 15.0,
+        font_size_lg: 18.0,
+        success: Color::rgb(22, 138, 72),
+        warning: Color::rgb(196, 125, 16),
+        danger: Color::rgb(200, 44, 52),
+        info: Color::rgb(35, 108, 198),
+    };
+
+    /// Default dark-mode design token set with high-contrast status accents.
+    pub const DARK: Self = Self {
+        spacing_unit: 8.0,
+        radius_sm: 4.0,
+        radius_md: 6.0,
+        radius_lg: 10.0,
+        font_size_sm: 13.0,
+        font_size_md: 15.0,
+        font_size_lg: 18.0,
+        success: Color::rgb(78, 206, 128),
+        warning: Color::rgb(245, 186, 66),
+        danger: Color::rgb(244, 108, 114),
+        info: Color::rgb(112, 178, 255),
+    };
+
+    /// Returns the base spacing unit scaled by `density`.
+    #[must_use]
+    pub fn spacing(self, multiplier: f32, density: Density) -> f32 {
+        (self.spacing_unit * multiplier * density.scale()).max(0.0)
+    }
+
+    /// Small corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_sm(self) -> f32 {
+        self.radius_sm
+    }
+
+    /// Medium corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_md(self) -> f32 {
+        self.radius_md
+    }
+
+    /// Large corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_lg(self) -> f32 {
+        self.radius_lg
+    }
+
+    /// Small text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_sm(self) -> f32 {
+        self.font_size_sm
+    }
+
+    /// Body text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_md(self) -> f32 {
+        self.font_size_md
+    }
+
+    /// Heading text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_lg(self) -> f32 {
+        self.font_size_lg
+    }
+
+    /// Semantic success color.
+    #[must_use]
+    pub const fn success(self) -> Color {
+        self.success
+    }
+
+    /// Semantic warning color.
+    #[must_use]
+    pub const fn warning(self) -> Color {
+        self.warning
+    }
+
+    /// Semantic error / danger color.
+    #[must_use]
+    pub const fn danger(self) -> Color {
+        self.danger
+    }
+
+    /// Semantic informational accent color.
+    #[must_use]
+    pub const fn info(self) -> Color {
+        self.info
+    }
+}
+
+/// Complete resolved UI configuration propagated through `ConfigProvider`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UiConfig {
+    theme: Theme,
+    tokens: DesignTokens,
+    locale: Rc<str>,
+    direction: Direction,
+    density: Density,
+    z_index_base: u32,
+    reduced_motion: bool,
+    reduced_transparency: bool,
+    version: u64,
+}
+
+impl Default for UiConfig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl UiConfig {
+    /// Creates the default light LTR comfortable configuration.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            theme: Theme::LIGHT,
+            tokens: DesignTokens::LIGHT,
+            locale: Rc::from("en-US"),
+            direction: Direction::Ltr,
+            density: Density::Comfortable,
+            z_index_base: 1000,
+            reduced_motion: false,
+            reduced_transparency: false,
+            version: 1,
+        }
+    }
+
+    /// Merges a parent [`UiConfig`] with child [`ConfigOverrides`], bumping the token version on change.
+    #[must_use]
+    pub fn merge(parent: &Self, overrides: &ConfigOverrides) -> Self {
+        let mut next = parent.clone();
+        let mut changed = false;
+        if let Some(theme) = overrides.theme
+            && next.theme != theme
+        {
+            next.theme = theme;
+            changed = true;
+        }
+        if let Some(tokens) = overrides.tokens
+            && next.tokens != tokens
+        {
+            next.tokens = tokens;
+            changed = true;
+        }
+        if let Some(locale) = &overrides.locale
+            && next.locale != *locale
+        {
+            next.locale = Rc::clone(locale);
+            changed = true;
+        }
+        if let Some(direction) = overrides.direction
+            && next.direction != direction
+        {
+            next.direction = direction;
+            changed = true;
+        }
+        if let Some(density) = overrides.density
+            && next.density != density
+        {
+            next.density = density;
+            changed = true;
+        }
+        if let Some(z_base) = overrides.z_index_base
+            && next.z_index_base != z_base
+        {
+            next.z_index_base = z_base;
+            changed = true;
+        }
+        if let Some(rm) = overrides.reduced_motion
+            && next.reduced_motion != rm
+        {
+            next.reduced_motion = rm;
+            changed = true;
+        }
+        if let Some(rt) = overrides.reduced_transparency
+            && next.reduced_transparency != rt
+        {
+            next.reduced_transparency = rt;
+            changed = true;
+        }
+        if changed {
+            next.version = next.version.saturating_add(1);
+        }
+        next
+    }
+
+    /// Returns the active color palette.
+    pub const fn theme(&self) -> Theme {
+        self.theme
+    }
+
+    /// Returns the active design token metrics.
+    #[must_use]
+    pub const fn tokens(&self) -> DesignTokens {
+        self.tokens
+    }
+
+    /// Returns the active BCP-47 locale tag (for example `"zh-CN"` or `"ar-SA"`).
+    #[must_use]
+    pub fn locale(&self) -> &str {
+        &self.locale
+    }
+
+    /// Returns the active layout direction.
+    #[must_use]
+    pub const fn direction(&self) -> Direction {
+        self.direction
+    }
+
+    /// Returns the active spacing density.
+    #[must_use]
+    pub const fn density(&self) -> Density {
+        self.density
+    }
+
+    /// Returns the base z-index assigned to new overlays in this scope.
+    #[must_use]
+    pub const fn z_index_base(&self) -> u32 {
+        self.z_index_base
+    }
+
+    /// Returns whether animations should collapse to immediate transitions.
+    #[must_use]
+    pub const fn reduced_motion(&self) -> bool {
+        self.reduced_motion
+    }
+
+    /// Returns whether translucent/vibrancy materials should degrade to solid surfaces.
+    #[must_use]
+    pub const fn reduced_transparency(&self) -> bool {
+        self.reduced_transparency
+    }
+
+    /// Monotonically incremented token version for fast invalidation without component rebuilds.
+    #[must_use]
+    pub const fn version(&self) -> u64 {
+        self.version
+    }
+}
+
+/// Partial overrides applied by a nested [`ConfigProvider`].
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct ConfigOverrides {
+    theme: Option<Theme>,
+    tokens: Option<DesignTokens>,
+    locale: Option<Rc<str>>,
+    direction: Option<Direction>,
+    density: Option<Density>,
+    z_index_base: Option<u32>,
+    reduced_motion: Option<bool>,
+    reduced_transparency: Option<bool>,
+}
+
+impl ConfigOverrides {
+    /// Creates an empty override set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Overrides the color theme palette.
+    #[must_use]
+    pub const fn theme(mut self, theme: Theme) -> Self {
+        self.theme = Some(theme);
+        self
+    }
+
+    /// Overrides spacing, radius, typography, and status tokens.
+    #[must_use]
+    pub const fn tokens(mut self, tokens: DesignTokens) -> Self {
+        self.tokens = Some(tokens);
+        self
+    }
+
+    /// Overrides the BCP-47 locale identifier.
+    #[must_use]
+    pub fn locale(mut self, locale: impl Into<Rc<str>>) -> Self {
+        self.locale = Some(locale.into());
+        self
+    }
+
+    /// Overrides LTR / RTL layout direction.
+    #[must_use]
+    pub const fn direction(mut self, direction: Direction) -> Self {
+        self.direction = Some(direction);
+        self
+    }
+
+    /// Overrides component spacing density.
+    #[must_use]
+    pub const fn density(mut self, density: Density) -> Self {
+        self.density = Some(density);
+        self
+    }
+
+    /// Overrides the base z-index for overlays spawned within this scope.
+    #[must_use]
+    pub const fn z_index_base(mut self, z_index_base: u32) -> Self {
+        self.z_index_base = Some(z_index_base);
+        self
+    }
+
+    /// Overrides the reduced-motion accessibility preference.
+    #[must_use]
+    pub const fn reduced_motion(mut self, reduced_motion: bool) -> Self {
+        self.reduced_motion = Some(reduced_motion);
+        self
+    }
+
+    /// Overrides the reduced-transparency accessibility preference.
+    #[must_use]
+    pub const fn reduced_transparency(mut self, reduced_transparency: bool) -> Self {
+        self.reduced_transparency = Some(reduced_transparency);
+        self
+    }
+}
+
+/// Scoped provider helper that merges parent and child [`UiConfig`] via [`Cx::provide`]/[`Cx::inject`].
+pub struct ConfigProvider;
+
+impl ConfigProvider {
+    /// Merges `overrides` onto the nearest ancestor [`UiConfig`] (or default) and provides it to descendants.
+    pub fn provide(cx: &mut Cx<'_>, overrides: &ConfigOverrides) -> UiConfig {
+        let parent = Self::current(cx);
+        let merged = UiConfig::merge(&parent, overrides);
+        #[cfg(feature = "logging")]
+        apex_log::info!(
+            target: "apex.components.config",
+            version = merged.version(),
+            direction = ?merged.direction(),
+            density = ?merged.density(),
+            "ConfigProvider scope merged"
+        );
+        cx.provide(merged.clone());
+        merged
+    }
+
+    /// Resolves the nearest [`UiConfig`] in scope, falling back to [`UiConfig::default`].
+    #[must_use]
+    pub fn current(cx: &Cx<'_>) -> UiConfig {
+        cx.inject::<UiConfig>()
+            .map_or_else(UiConfig::default, |cfg| (*cfg).clone())
+    }
+}

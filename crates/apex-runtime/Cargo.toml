@@ -9,7 +9,7 @@ workspace = true
 
 [features]
 default = []
-logging = ["dep:apex-log", "apex-platform/logging", "apex-render/logging"]
+logging = ["dep:apex-log", "apex-components/logging", "apex-platform/logging", "apex-render/logging"]
 
 [dependencies]
 apex-components.workspace = true
