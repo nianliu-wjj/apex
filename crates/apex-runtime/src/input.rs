@@ -22,8 +22,9 @@ impl NativeInput {
             Event::Modifiers(state) => self.modifiers = state,
             Event::Focused(false) => {
                 self.pressed = None;
+                self.pointer = None;
                 self.modifiers = ModifiersState::empty();
-                return Ok(ui.focus(None));
+                return Ok(ui.focus(None) | ui.pointer_style(None, None));
             }
             Event::Scroll(delta) => {
                 let dy = match delta {
@@ -38,12 +39,12 @@ impl NativeInput {
                 let hit = self.pointer.and_then(|point| ui.hit_test(point));
                 if state == ElementState::Pressed {
                     self.pressed = hit;
-                    return ui.focus_at(self.pointer, self.modifiers.shift_key());
+                    return Ok(ui.focus_at(self.pointer, self.modifiers.shift_key())?
+                        | ui.pointer_style(self.pointer, self.pressed));
                 }
-                return Ok(self
-                    .pressed
-                    .take()
-                    .is_some_and(|id| hit == Some(id) && ui.activate(id)));
+                let pressed = self.pressed.take();
+                return Ok(pressed.is_some_and(|id| hit == Some(id) && ui.activate(id))
+                    | ui.pointer_style(self.pointer, None));
             }
             Event::Keyboard(event) => return Ok(self.keyboard(ui, &event)),
             Event::Ime(ime) => {
@@ -58,9 +59,9 @@ impl NativeInput {
                 };
                 return Ok(ui.edit_text(command));
             }
-            _ => {}
+            _ => return Ok(false),
         }
-        Ok(false)
+        Ok(ui.pointer_style(self.pointer, self.pressed))
     }
 
     pub(crate) fn refresh_ime(&mut self, ui: &Ui, window: &Window) {

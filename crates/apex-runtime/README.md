@@ -29,7 +29,7 @@ cargo doc --workspace --no-deps --locked
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
 | M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
-| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘；单行表单示例 | 主题和状态样式、更多基础组件、动画；静态模板绑定与按耗时调度 |
+| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘；单行表单示例；主题作用域、颜色 token、悬停/按压/焦点/禁用样式；颜色不重排，宽度改动只触发布局与绘制 | 动画；静态模板绑定与按耗时调度 |
 | M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑与 IME 组合的无头像素和状态测试 | 原生 IME 实测、焦点域、事件传播、剪贴板、拖放和无障碍适配 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
 | M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
@@ -117,3 +117,5 @@ cargo test --locked -p apex-runtime --test text_input
 ```
 
 表单由 `TextInput(value: ..., on_change: ...)` 报告提交后的值。输入、删除、方向键、Home/End、Shift 选择、Ctrl/Cmd+A、Tab 和 Shift+Tab 不需要重新布局。应用将新值写回信号；输入法预编辑只画在控件内部，确认时才发出值变化。焦点退出会取消未提交的组合。只支持单行，不支持多行、可视双向文本导航、撤销或剪贴板。测试注入编辑命令，核对 150% DPI 字形、选区、输入法取消和提交的像素及状态；不能代替原生输入法和候选窗口验收。
+
+点击表单中的 **Switch theme** 切换明暗配色。`Element::theme` 设置子树调色板，`Ui::set_theme` 设置窗口默认调色板（不会重跑组件），`style!` 支持 `background_token` 和 `foreground_token`。`cargo test --locked -p apex-runtime --test theme` 用真实软件像素验证明暗配色、局部调色板、悬停、按压、焦点和禁用，并核对布局、构建计数及相同主题不产生帧。Windows 和 WSL 已通过；当前主题只提供颜色 token，字体与尺寸 token 和系统主题自动切换未实现。

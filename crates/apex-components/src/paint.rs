@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use apex_core::{Color, NodeId, PhysicalSize, Point, Rect};
+use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::{AvailableSpace, Measurement, Size};
 use apex_scene::{Fill, Node, Primitive, Quad, Scene};
 use apex_text::{ShapedText, TextStyle, TextSystem};
@@ -8,7 +8,7 @@ use apex_text::{ShapedText, TextStyle, TextSystem};
 use crate::edit::Edit;
 
 use crate::tree::Mounted;
-use crate::{Role, Ui, UiError};
+use crate::{ColorToken, Role, Theme, Ui, UiError};
 
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
@@ -46,16 +46,16 @@ impl Ui {
             self.layout_dirty = false;
             self.geometry_dirty = false;
         }
+        self.refresh_pointer_style();
         while let Some(id) = self.paint_dirty.first().copied() {
+            let appearance = Appearance {
+                theme: self.theme_for(id),
+                focused: self.focused == Some(id),
+                hovered: self.pointer.hovered == Some(id),
+                pressed: self.pointer.pressed == Some(id),
+            };
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
-            paint(
-                scene,
-                &mut self.text,
-                id,
-                node,
-                scale,
-                self.focused == Some(id),
-            )?;
+            paint(scene, &mut self.text, id, node, scale, appearance)?;
             self.paint_dirty.remove(&id);
             self.stats.painted += 1;
         }
@@ -187,18 +187,58 @@ fn measure(
     }))
 }
 
+#[derive(Clone, Copy)]
+struct Appearance {
+    theme: Theme,
+    focused: bool,
+    hovered: bool,
+    pressed: bool,
+}
+
+impl Appearance {
+    fn background(self, node: &Mounted) -> Option<Fill> {
+        let token = match node.role {
+            Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
+            Role::Button if self.pressed => Some(ColorToken::Pressed),
+            Role::Button if self.hovered => Some(ColorToken::Hover),
+            Role::Button => Some(ColorToken::Action),
+            Role::TextInput => Some(ColorToken::Surface),
+            _ => None,
+        };
+        let color = node.paint.background.map_or_else(
+            || token.map(|token| self.theme.color(token).into()),
+            |source| Some(source.resolve(self.theme)),
+        );
+        color.map(Fill::Solid)
+    }
+
+    fn foreground(self, node: &Mounted) -> Rgba {
+        let token = match node.role {
+            Role::Button | Role::TextInput if node.disabled => ColorToken::OnDisabled,
+            Role::Button => ColorToken::OnAction,
+            _ => ColorToken::Text,
+        };
+        node.paint.foreground.map_or_else(
+            || self.theme.color(token).into(),
+            |source| source.resolve(self.theme),
+        )
+    }
+}
+
 fn paint(
     scene: &mut Scene,
     text: &mut TextSystem,
     id: NodeId,
     node: &mut Mounted,
     scale: f64,
-    focused: bool,
+    appearance: Appearance,
 ) -> Result<(), UiError> {
     let geometry = node.geometry;
+    let foreground = appearance.foreground(node);
+    let focused = appearance.focused;
     let draw = geometry
         .bounds
-        .zip(node.paint.background)
+        .zip(appearance.background(node))
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(node.paint.radius).into());
     let mut ink = Vec::new();
     if let Some(content) = geometry.content
@@ -229,31 +269,30 @@ fn paint(
                         .then(|| Rect::from_xywh(0.0, 0.0, 1.0, node.font_size))
                         .flatten()
                 });
-            let position = field_decoration(edit, &shaped, content, cursor, focused, &mut ink);
+            let position = field_decoration(edit, &shaped, content, cursor, appearance, &mut ink);
             origin.x = f64::from(left - edit.horizontal_offset);
             position
         } else {
             None
         };
         ink.extend(
-            text.paint(&shaped, origin, scale, node.paint.foreground)?
+            text.paint(&shaped, origin, scale, foreground)?
                 .into_iter()
                 .map(|glyph| visual(glyph, clip)),
         );
         if let Some(caret) = caret {
-            ink.push(visual(
-                Quad::new(caret, Fill::Solid(node.paint.foreground)),
-                clip,
-            ));
+            ink.push(visual(Quad::new(caret, Fill::Solid(foreground)), clip));
         }
     }
     if focused && let Some(bounds) = geometry.bounds {
         let [left, _, right, bottom] = bounds.edges();
         if let Some(bar) = Rect::from_edges(left, bottom - 2.0, right, bottom) {
-            ink.push(visual(
-                Quad::new(bar, Fill::Solid(Color::rgb(38, 104, 207).into())),
-                None,
-            ));
+            let color = if node.role == Role::Button {
+                foreground
+            } else {
+                appearance.theme.color(ColorToken::Focus).into()
+            };
+            ink.push(visual(Quad::new(bar, Fill::Solid(color)), None));
         }
     }
     scene.update(
@@ -286,7 +325,7 @@ fn field_decoration(
     shaped: &ShapedText,
     content: Rect,
     cursor: Option<Rect>,
-    focused: bool,
+    appearance: Appearance,
     ink: &mut Vec<Node>,
 ) -> Option<Rect> {
     if let Some(cursor) = cursor {
@@ -300,7 +339,7 @@ fn field_decoration(
     let origin_x = left - edit.horizontal_offset;
     let range = edit.decoration_range();
     let composing = edit.composing();
-    if focused && !range.is_empty() {
+    if appearance.focused && !range.is_empty() {
         for rect in shaped.selection(range) {
             let [left, top_edge, right, bottom] = rect.edges();
             let top_edge = if composing { bottom - 1.0 } else { top_edge };
@@ -310,11 +349,12 @@ fn field_decoration(
                 right + origin_x,
                 bottom + top,
             ) {
-                let color = if composing {
-                    Color::rgb(38, 104, 207)
+                let token = if composing {
+                    ColorToken::Focus
                 } else {
-                    Color::rgb(176, 210, 247)
+                    ColorToken::Selection
                 };
+                let color = appearance.theme.color(token);
                 ink.push(visual(
                     Quad::new(rect, Fill::Solid(color.into())),
                     Some(content),
@@ -332,7 +372,7 @@ fn field_decoration(
         )
     });
     edit.cursor_rect = caret.and_then(|rect| rect.intersect(content));
-    caret.filter(|_| focused)
+    caret.filter(|_| appearance.focused)
 }
 
 fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {

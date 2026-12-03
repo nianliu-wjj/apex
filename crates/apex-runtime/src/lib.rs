@@ -10,8 +10,8 @@ mod stats;
 mod view;
 
 pub use apex_components::{
-    Cx, Element, Event as Emit, IntoView, Props, Role, Slot, TextCommand, Ui, UiError, UiStats,
-    component, style, view,
+    ColorToken, Cx, Element, Event as Emit, IntoView, Props, Role, Slot, TextCommand, Theme, Ui,
+    UiError, UiStats, component, style, view,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

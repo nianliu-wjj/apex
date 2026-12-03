@@ -1,15 +1,15 @@
 use std::rc::Rc;
 
-use apex_core::{Color, Rgba};
+use apex_core::Rgba;
 use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
 use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
-use apex_scene::Fill;
 
 use crate::component::Build;
 use crate::edit::Field;
-use crate::{Cx, IntoView};
+use crate::theme::ColorSource;
+use crate::{ColorToken, Cx, IntoView, Theme};
 
 /// The intrinsic semantic role of a mounted element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +50,7 @@ pub struct Element {
     pub(crate) children: Vec<Self>,
     pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
+    pub(crate) theme: Option<Theme>,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
 }
@@ -58,8 +59,8 @@ pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct PaintStyle {
-    pub(crate) background: Option<Fill>,
-    pub(crate) foreground: Rgba,
+    pub(crate) background: Option<ColorSource>,
+    pub(crate) foreground: Option<ColorSource>,
     pub(crate) radius: f32,
     pub(crate) clip: bool,
 }
@@ -118,8 +119,6 @@ impl Element {
     pub fn button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
         let mut element = Self::leaf(Role::Button, Some(label.into()))
             .padding(8.0)
-            .background(Color::rgb(35, 88, 178).into())
-            .foreground(Color::rgb(255, 255, 255).into())
             .radius(6.0);
         element.activate = Some(Rc::new(activate));
         element
@@ -138,8 +137,7 @@ impl Element {
             .width(240.0)
             .height(36.0)
             .padding(8.0)
-            .radius(4.0)
-            .background(Color::rgb(255, 255, 255).into());
+            .radius(4.0);
         element.field = Some(Field {
             value: value.into(),
             on_change: Rc::new(on_change),
@@ -172,9 +170,10 @@ impl Element {
             on_mount: None,
             children: Vec::new(),
             style: Style::default(),
+            theme: None,
             paint: PaintStyle {
                 background: None,
-                foreground: Color::rgb(28, 35, 47).into(),
+                foreground: None,
                 radius: 0.0,
                 clip: false,
             },
@@ -247,13 +246,31 @@ impl Element {
 
     /// Sets a solid background without affecting layout.
     pub const fn background(mut self, color: Rgba) -> Self {
-        self.paint.background = Some(Fill::Solid(color));
+        self.paint.background = Some(ColorSource::Literal(color));
         self
     }
 
     /// Sets the node's text color without affecting layout.
     pub const fn foreground(mut self, color: Rgba) -> Self {
-        self.paint.foreground = color;
+        self.paint.foreground = Some(ColorSource::Literal(color));
+        self
+    }
+
+    /// Paints the background with a token from the nearest theme.
+    pub const fn background_token(mut self, token: ColorToken) -> Self {
+        self.paint.background = Some(ColorSource::Token(token));
+        self
+    }
+
+    /// Paints text with a token from the nearest theme.
+    pub const fn foreground_token(mut self, token: ColorToken) -> Self {
+        self.paint.foreground = Some(ColorSource::Token(token));
+        self
+    }
+
+    /// Sets the palette for this element and descendants without another theme.
+    pub const fn theme(mut self, theme: Theme) -> Self {
+        self.theme = Some(theme);
         self
     }
 

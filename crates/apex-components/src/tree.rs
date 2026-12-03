@@ -13,7 +13,8 @@ use crate::component::{Scope, Updates};
 use crate::edit::{Edit, valid_text};
 use crate::element::PaintStyle;
 use crate::paint::Geometry;
-use crate::{Element, Role, UiError};
+use crate::theme::PointerStyle;
+use crate::{Element, Role, Theme, UiError};
 
 const MAX_DEPTH: usize = 128;
 
@@ -41,6 +42,8 @@ pub struct Ui {
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
+    pub(crate) theme: Theme,
+    pub(crate) pointer: PointerStyle,
     reactive: Reactive,
     updates: Updates,
 }
@@ -61,6 +64,7 @@ pub(crate) struct Mounted {
     context: Weak<Scope>,
     style: Style,
     pub(crate) paint: PaintStyle,
+    pub(crate) theme: Option<Theme>,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
@@ -119,6 +123,8 @@ impl Ui {
             viewport: None,
             stats: UiStats::default(),
             focused: None,
+            theme: Theme::default(),
+            pointer: PointerStyle::default(),
             reactive,
             updates: Updates::default(),
         })
@@ -396,7 +402,12 @@ impl Ui {
         {
             self.paint_dirty.insert(id);
         }
-        node.disabled = element.disabled;
+        if node.disabled != element.disabled {
+            node.disabled = element.disabled;
+            self.paint_dirty.insert(id);
+        }
+        let theme_changed = node.theme != element.theme;
+        node.theme = element.theme;
         if node.disabled && self.focused == Some(id) {
             self.focused = None;
             if let Some(edit) = &mut node.edit {
@@ -407,9 +418,13 @@ impl Ui {
         node.activate = element.activate;
         if let (Some(scope), Some(build)) = (&node.scope, element.build) {
             scope.replace(build);
-            return Ok(());
+        } else {
+            self.reconcile(scene, id, element.children)?;
         }
-        self.reconcile(scene, id, element.children)
+        if theme_changed {
+            self.invalidate_theme(id);
+        }
+        Ok(())
     }
 
     fn forget(&mut self, id: NodeId) -> Result<(), UiError> {
@@ -456,6 +471,7 @@ impl Mounted {
             context,
             style: element.style,
             paint: element.paint,
+            theme: element.theme,
             font_size: element.font_size,
             font_family: element.font_family,
             ink: Vec::new(),

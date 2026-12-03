@@ -10,6 +10,7 @@ mod focus;
 mod macros;
 mod paint;
 mod props;
+mod theme;
 mod tree;
 
 #[doc(hidden)]
@@ -20,4 +21,5 @@ pub use edit::TextCommand;
 pub use element::{Element, Role};
 pub use error::UiError;
 pub use props::{Event, Props, Slot};
+pub use theme::{ColorToken, Theme};
 pub use tree::{Ui, UiStats};

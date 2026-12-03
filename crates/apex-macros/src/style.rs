@@ -11,7 +11,9 @@ pub(crate) fn expand(input: TokenStream) -> Result<TokenStream> {
             if !matches!(
                 prop.name.to_string().as_str(),
                 "background"
+                    | "background_token"
                     | "foreground"
+                    | "foreground_token"
                     | "font_size"
                     | "font_family"
                     | "gap"
