@@ -28,7 +28,7 @@ pub trait DesktopApp {
     /// Return an error to close the event loop and report failure to the caller.
     fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error>;
 
-    /// Earliest requested retry of a temporarily unavailable redraw, if one exists.
+    /// Earliest pending frame deadline, including a retry of an unavailable draw.
     fn retry_redraw_at(&self) -> Option<Instant> {
         None
     }

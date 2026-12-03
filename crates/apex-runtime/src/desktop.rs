@@ -4,7 +4,10 @@ use apex_platform::{DesktopApp, DesktopError, run_window};
 use apex_scene::{PaintItem, Scene};
 
 use crate::presenter::{Draw, Presenter};
-use crate::{Backend, Color, Dispatcher, Event, FrameStats, RenderError, Window, WindowOptions};
+use crate::{
+    Backend, Clock, Color, Dispatcher, Event, FrameStats, RealClock, RenderError, Window,
+    WindowOptions,
+};
 
 /// Window notifications delivered to the application's UI-thread callback.
 #[derive(Debug)]
@@ -14,6 +17,8 @@ pub enum AppEvent {
     Ready,
     /// A native input or window event.
     Window(Event),
+    /// A scheduled frame is about to draw. The deadline was consumed.
+    Frame(Instant),
     /// A frame has been presented with the indicated backend and cumulative counters.
     Presented(Backend, FrameStats),
 }
@@ -25,6 +30,8 @@ pub struct WindowContext<'a> {
     background: &'a mut Color,
     scene: &'a mut Scene,
     scene_dirty: &'a mut bool,
+    animation_at: &'a mut Option<Instant>,
+    inside_frame: bool,
 }
 
 impl WindowContext<'_> {
@@ -46,7 +53,7 @@ impl WindowContext<'_> {
         let result = apply(self.scene);
         if self.scene.revision() != revision {
             *self.scene_dirty = true;
-            self.window.request_redraw();
+            self.request_draw();
         }
         result
     }
@@ -54,7 +61,7 @@ impl WindowContext<'_> {
     /// Borrows the retained scene to edit it and requests a redraw.
     pub fn scene_mut(&mut self) -> &mut Scene {
         *self.scene_dirty = true;
-        self.window.request_redraw();
+        self.request_draw();
         self.scene
     }
 
@@ -62,6 +69,18 @@ impl WindowContext<'_> {
     pub fn set_background(&mut self, color: Color) {
         if *self.background != color {
             *self.background = color;
+            self.request_draw();
+        }
+    }
+
+    /// Schedules one [`AppEvent::Frame`] at or after a monotonic deadline. Replaces any
+    /// pending deadline; `None` cancels it. Only schedule another tick while work remains.
+    pub fn schedule_frame_at(&mut self, at: Option<Instant>) {
+        *self.animation_at = at;
+    }
+
+    fn request_draw(&self) {
+        if !self.inside_frame {
             self.window.request_redraw();
         }
     }
@@ -82,7 +101,11 @@ pub fn run(
     })
 }
 
-pub(crate) fn run_with(
+/// Runs a desktop window with fallible callbacks. The first error closes the window
+/// and is returned instead of presentation counters.
+/// # Errors
+/// Returns platform, rendering, or callback errors.
+pub fn run_with(
     options: WindowOptions,
     backend: Backend,
     background: Color,
@@ -98,6 +121,8 @@ pub(crate) fn run_with(
         scene_dirty: false,
         occluded: false,
         retry_at: None,
+        animation_at: None,
+        drawable: false,
         stats: FrameStats::default(),
     };
     run_window(options, &mut app)?;
@@ -114,6 +139,8 @@ struct App<F> {
     scene_dirty: bool,
     occluded: bool,
     retry_at: Option<Instant>,
+    animation_at: Option<Instant>,
+    drawable: bool,
     stats: FrameStats,
 }
 
@@ -128,14 +155,21 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             background: &mut self.background,
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
+            animation_at: &mut self.animation_at,
+            inside_frame: false,
         };
         (self.callback)(&mut context, AppEvent::Ready)?;
+        self.drawable = window.physical_size().is_drawable();
         self.graphics = Some((dispatcher.clone(), presenter));
         Ok(())
     }
 
     fn retry_redraw_at(&self) -> Option<Instant> {
-        self.retry_at
+        if self.drawable && !self.occluded {
+            self.retry_at.or(self.animation_at)
+        } else {
+            None
+        }
     }
 
     fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error> {
@@ -148,13 +182,23 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             background: &mut self.background,
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
+            animation_at: &mut self.animation_at,
+            inside_frame: false,
         };
+        self.drawable = window.physical_size().is_drawable();
         match event {
             Event::Redraw => {
-                if self.occluded || self.retry_at.is_some_and(|at| Instant::now() < at) {
+                let now = RealClock.now();
+                if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {
                     return Ok(());
                 }
                 self.retry_at = None;
+                if context.animation_at.is_some_and(|at| now >= at) {
+                    *context.animation_at = None;
+                    context.inside_frame = true;
+                    (self.callback)(&mut context, AppEvent::Frame(now))?;
+                    context.inside_frame = false;
+                }
                 let started = Instant::now();
                 if *context.scene_dirty {
                     context.scene.take_changes();

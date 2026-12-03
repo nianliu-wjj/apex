@@ -1,0 +1,334 @@
+use std::time::{Duration, Instant};
+
+use thiserror::Error;
+
+/// A monotonic timestamp source. Use the same source throughout a playback session.
+pub trait Clock {
+    /// Reads the current timestamp.
+    fn now(&self) -> Instant;
+}
+
+/// Monotonic host clock used by the desktop frame loop.
+#[derive(Default, Debug, Clone, Copy)]
+pub struct RealClock;
+
+impl Clock for RealClock {
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
+}
+
+/// Deterministic clock advanced explicitly by headless clients.
+#[derive(Debug, Clone, Copy)]
+pub struct ManualClock(Instant);
+
+impl ManualClock {
+    /// Starts at the given instant without reading wall time.
+    #[must_use]
+    pub const fn new(start: Instant) -> Self {
+        Self(start)
+    }
+
+    /// Advances the clock; overflow leaves the clock unchanged.
+    /// # Errors
+    /// Returns an error if the resulting instant cannot be represented on this platform.
+    pub fn advance(&mut self, delta: Duration) -> Result<(), AnimationError> {
+        self.0 = self.0.checked_add(delta).ok_or(AnimationError::Clock)?;
+        Ok(())
+    }
+}
+
+impl Clock for ManualClock {
+    fn now(&self) -> Instant {
+        self.0
+    }
+}
+
+/// Invalid parameters for a deterministic animation.
+#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AnimationError {
+    /// Time is outside the platform monotonic clock's range.
+    #[error("Animation timestamp is outside the platform clock range.")]
+    Clock,
+    /// Keyframes are not finite and strictly ordered from time zero.
+    #[error("A track needs finite keyframes in strictly increasing order from time zero.")]
+    Keyframes,
+    /// Track end time cannot be represented.
+    #[error("Track offset and duration exceed the representable timeline.")]
+    Duration,
+    /// Physical parameters cannot be used for a stable spring.
+    #[error("Spring frequency, damping or initial velocity is outside the supported range.")]
+    Spring,
+    /// Playback rate must be positive and finite.
+    #[error("Playback rate must be in 0.001..=1000; use reverse to change direction.")]
+    Rate,
+}
+
+/// Closed-form, unit-distance spring response with a configurable starting velocity.
+#[derive(Debug, Clone, Copy)]
+pub struct Spring {
+    frequency: f64,
+    damping: f64,
+    velocity: f64,
+}
+
+impl Spring {
+    /// Creates a spring from angular frequency (rad/s), damping ratio and starting velocity
+    /// (fraction of the trip per second). Use [`Self::sample`] for arbitrary frame intervals.
+    /// # Errors
+    /// Rejects values outside `0.001..=10000` rad/s, `0..=1000` damping and `-10000..=10000` velocity.
+    pub fn new(frequency: f64, damping: f64, velocity: f64) -> Result<Self, AnimationError> {
+        if !(0.001..=10_000.0).contains(&frequency)
+            || !(0.0..=1_000.0).contains(&damping)
+            || !(-10_000.0..=10_000.0).contains(&velocity)
+        {
+            return Err(AnimationError::Spring);
+        }
+        Ok(Self {
+            frequency,
+            damping,
+            velocity,
+        })
+    }
+
+    /// Samples displacement at elapsed monotonic time. Underdamped springs may overshoot 1.
+    #[must_use]
+    pub fn sample(self, elapsed: Duration) -> f64 {
+        let t = elapsed.as_secs_f64();
+        let w = self.frequency;
+        let z = self.damping;
+        let a = z * w;
+        if (z - 1.0).abs() <= 1.0e-6 {
+            1.0 + (-w * t).exp() * (-1.0 + (self.velocity - w) * t)
+        } else if z < 1.0 {
+            let wd = w * (1.0 - z * z).sqrt();
+            let (sin, cos) = (wd * t).sin_cos();
+            1.0 + (-a * t).exp() * (-cos + ((self.velocity - a) / wd) * sin)
+        } else {
+            let sum = z + (z * z - 1.0).sqrt();
+            let slow = -w / sum;
+            let fast = -w * sum;
+            let c = (self.velocity + fast) / (slow - fast);
+            1.0 + c * (slow * t).exp() - (1.0 + c) * (fast * t).exp()
+        }
+    }
+}
+
+/// Interpolation applied between each pair of scalar keyframes.
+#[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
+pub enum Easing {
+    /// Constant velocity interpolation.
+    #[default]
+    Linear,
+    /// Smoothstep acceleration and deceleration.
+    Smooth,
+    /// Physical response until the next keyframe, where the authored final value is reached.
+    Spring(Spring),
+}
+
+/// An offset scalar track. Samples hold the nearest endpoint outside the track.
+#[derive(Debug, Clone)]
+pub struct Track {
+    offset: Duration,
+    end: Duration,
+    easing: Easing,
+    frames: Vec<(Duration, f32)>,
+}
+
+impl Track {
+    /// Builds a track from times relative to `offset` and corresponding values.
+    /// # Errors
+    /// Rejects empty, unordered, duplicated or non-finite keyframes and an overflowing end time.
+    pub fn new(
+        offset: Duration,
+        frames: impl IntoIterator<Item = (Duration, f32)>,
+        easing: Easing,
+    ) -> Result<Self, AnimationError> {
+        let frames: Vec<_> = frames.into_iter().collect();
+        let &(last, _) = frames.last().ok_or(AnimationError::Keyframes)?;
+        if frames.first().is_none_or(|&(time, _)| !time.is_zero())
+            || frames.iter().any(|&(_, value)| !value.is_finite())
+            || frames.windows(2).any(|pair| pair[0].0 >= pair[1].0)
+        {
+            return Err(AnimationError::Keyframes);
+        }
+        let end = offset.checked_add(last).ok_or(AnimationError::Duration)?;
+        Ok(Self {
+            offset,
+            end,
+            easing,
+            frames,
+        })
+    }
+
+    fn sample(&self, at: Duration) -> Option<f32> {
+        let time = at.saturating_sub(self.offset);
+        let next = self
+            .frames
+            .partition_point(|&(timepoint, _)| timepoint <= time);
+        let &(start, from) = self.frames.get(next.checked_sub(1)?)?;
+        let Some(&(end, to)) = self.frames.get(next) else {
+            return Some(from);
+        };
+        let elapsed = time - start;
+        let t = elapsed.as_secs_f64() / (end - start).as_secs_f64();
+        let fraction = match self.easing {
+            Easing::Linear => t,
+            Easing::Smooth => t * t * (3.0 - 2.0 * t),
+            Easing::Spring(spring) => spring.sample(elapsed),
+        };
+        let value = f64::from(from) + (f64::from(to) - f64::from(from)) * fraction;
+        Some(value.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32)
+    }
+}
+
+/// Tracks sampled from one timeline position rather than chained completion callbacks.
+#[derive(Debug, Default, Clone)]
+pub struct Timeline {
+    tracks: Vec<Track>,
+    duration: Duration,
+}
+
+impl Timeline {
+    /// Arranges tracks in insertion order, with independent relative offsets.
+    #[must_use]
+    pub fn new(tracks: impl IntoIterator<Item = Track>) -> Self {
+        let tracks: Vec<_> = tracks.into_iter().collect();
+        let duration = tracks
+            .iter()
+            .map(|track| track.end)
+            .max()
+            .unwrap_or_default();
+        Self { tracks, duration }
+    }
+
+    /// End time of the last track.
+    #[must_use]
+    pub const fn duration(&self) -> Duration {
+        self.duration
+    }
+
+    /// Samples the indexed track, returning `None` if it does not exist.
+    #[must_use]
+    pub fn sample(&self, track: usize, time: Duration) -> Option<f32> {
+        self.tracks.get(track)?.sample(time)
+    }
+}
+
+/// Playback of a timeline with one position, direction and speed. Missed ticks do not accumulate.
+#[derive(Debug)]
+pub struct Player {
+    timeline: Timeline,
+    position: Duration,
+    anchor: Option<(Instant, Duration)>,
+    sampled_at: Option<Instant>,
+    rate: f64,
+    reversed: bool,
+}
+
+impl Player {
+    /// Creates a paused player at zero; starting an animation is explicit.
+    #[must_use]
+    pub const fn new(timeline: Timeline) -> Self {
+        Self {
+            timeline,
+            position: Duration::ZERO,
+            anchor: None,
+            sampled_at: None,
+            rate: 1.0,
+            reversed: false,
+        }
+    }
+
+    /// Starts or resumes playback unless already at the terminal position.
+    pub fn play(&mut self, now: Instant) {
+        let now = self.monotonic(now);
+        if !self.at_end() {
+            self.anchor.get_or_insert((now, self.position));
+        }
+    }
+
+    /// Advances to `now`, then suspends playback without changing the position further.
+    pub fn pause(&mut self, now: Instant) {
+        self.tick(now);
+        self.anchor = None;
+    }
+
+    /// Reverses at the current position; a paused playback remains paused.
+    pub fn reverse(&mut self, now: Instant) {
+        let now = self.monotonic(now);
+        let was_running = self.is_running();
+        self.tick(now);
+        self.reversed = !self.reversed;
+        self.anchor = (was_running && !self.at_end()).then_some((now, self.position));
+    }
+
+    /// Seeks without replaying prior frames. Seeking to the terminal position stops playback.
+    pub fn seek(&mut self, now: Instant, position: Duration) {
+        let now = self.monotonic(now);
+        self.position = position.min(self.timeline.duration());
+        self.anchor = (self.is_running() && !self.at_end()).then_some((now, self.position));
+    }
+
+    /// Samples at the current rate up to `now`, then changes the rate without a position jump.
+    /// # Errors
+    /// Rejects rates outside `0.001..=1000` without changing playback.
+    pub fn set_rate(&mut self, now: Instant, rate: f64) -> Result<(), AnimationError> {
+        if !(0.001..=1_000.0).contains(&rate) {
+            return Err(AnimationError::Rate);
+        }
+        let now = self.monotonic(now);
+        self.tick(now);
+        self.anchor = self.anchor.map(|_| (now, self.position));
+        self.rate = rate;
+        Ok(())
+    }
+
+    /// Samples the real elapsed time, returning the offset used for all tracks.
+    pub fn tick(&mut self, now: Instant) -> Duration {
+        let now = self.monotonic(now);
+        if let Some((at, start)) = self.anchor
+            && now > at
+        {
+            let elapsed = (now - at).as_secs_f64() * self.rate;
+            let delta = Duration::try_from_secs_f64(elapsed).unwrap_or(Duration::MAX);
+            self.position = if self.reversed {
+                start.saturating_sub(delta)
+            } else {
+                start.saturating_add(delta).min(self.timeline.duration())
+            };
+            if self.at_end() {
+                self.anchor = None;
+            }
+        }
+        self.position
+    }
+
+    /// Samples a track at the current playback position.
+    #[must_use]
+    pub fn sample(&self, track: usize) -> Option<f32> {
+        self.timeline.sample(track, self.position)
+    }
+
+    /// Whether another frame may change the current playback position.
+    #[must_use]
+    pub const fn is_running(&self) -> bool {
+        self.anchor.is_some()
+    }
+
+    fn monotonic(&mut self, now: Instant) -> Instant {
+        let now = self.sampled_at.map_or(now, |previous| previous.max(now));
+        self.sampled_at = Some(now);
+        now
+    }
+
+    fn at_end(&self) -> bool {
+        if self.reversed {
+            self.position.is_zero()
+        } else {
+            self.position == self.timeline.duration()
+        }
+    }
+}

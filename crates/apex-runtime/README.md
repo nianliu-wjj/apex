@@ -119,3 +119,16 @@ cargo test --locked -p apex-runtime --test text_input
 表单由 `TextInput(value: ..., on_change: ...)` 报告提交后的值。输入、删除、方向键、Home/End、Shift 选择、Ctrl/Cmd+A、Tab 和 Shift+Tab 不需要重新布局。应用将新值写回信号；输入法预编辑只画在控件内部，确认时才发出值变化。焦点退出会取消未提交的组合。只支持单行，不支持多行、可视双向文本导航、撤销或剪贴板。测试注入编辑命令，核对 150% DPI 字形、选区、输入法取消和提交的像素及状态；不能代替原生输入法和候选窗口验收。
 
 点击表单中的 **Switch theme** 切换明暗配色。`Element::theme` 设置子树调色板，`Ui::set_theme` 设置窗口默认调色板（不会重跑组件），`style!` 支持 `background_token` 和 `foreground_token`。`cargo test --locked -p apex-runtime --test theme` 用真实软件像素验证明暗配色、局部调色板、悬停、按压、焦点和禁用，并核对布局、构建计数及相同主题不产生帧。Windows 和 WSL 已通过；当前主题只提供颜色 token，字体与尺寸 token 和系统主题自动切换未实现。
+
+## 按需动画
+
+```sh
+cargo run --locked -p apex-runtime --example animation -- --idle-check --software
+cargo run --locked -p apex-runtime --example animation -- --idle-check --gpu
+cargo run --locked -p apex-runtime --example animation -- --idle-check --software --reduced-motion
+cargo test --locked -p apex-runtime --test animation
+```
+
+`Track` 使用独立起始偏移与标量关键帧；`Player` 可暂停、改变速率、反向和定位，绝对时钟推进不会依赖回调次数。`Spring` 支持欠阻尼、临界阻尼和过阻尼；在关键帧处使用作者指定的终值。`Presence` 在退出未完成时保留节点；由调用方负责卸载，也可用减少动态效果策略立即结束。桌面窗口通过 `schedule_frame_at` 请求下一次回调，结束后不登记下一次。在 Windows 150% DPI 软件与 DX12 各观测到 56 次动画回调，结束后的两秒没有新增呈现；显式减少动态效果为零回调、一帧。WSLg 软件观测到 47 次回调，结束后的两秒也没有新增呈现。Windows 与 WSL 的无头测试同时验证时间跳步、反向、弹簧初速度和实际像素。
+
+调度示例使用 16 ms 请求间隔，不代表屏幕刷新率同步。组件退出生命周期集成、样式自动过渡、系统减少动态效果设置接入及 FLIP 仍未实现。
