@@ -114,6 +114,9 @@ impl Ui {
         match self.role(row.parent?)? {
             Role::Table => Some(0),
             Role::TableBody => self.virtual_row_position(id).map(|(position, _)| position),
+            Role::VirtualGrid => self
+                .virtual_row_position(id)
+                .map(|(position, _)| position - 1),
             _ => None,
         }
     }
@@ -126,6 +129,13 @@ impl Ui {
             return None;
         }
         let row = self.nodes.get(&cell.parent?)?;
-        row.children.iter().position(|child| *child == id)
+        let slot = row.children.iter().position(|child| *child == id)?;
+        let first = self
+            .nodes
+            .get(&row.parent?)?
+            .rows
+            .as_ref()
+            .and_then(|rows| rows.first_column());
+        Some(first.unwrap_or_default() + slot)
     }
 }

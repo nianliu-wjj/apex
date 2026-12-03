@@ -93,26 +93,38 @@ impl Accessibility {
                 ui.set_tree_item_expanded(id, action == Action::Expand)
             }
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
-            (action @ (Action::ScrollDown | Action::ScrollUp), data) => {
-                let step = match (action, data) {
-                    (Action::ScrollDown, Some(ActionData::ScrollUnit(ScrollUnit::Page))) => {
-                        ScrollStep::PageDown
-                    }
-                    (Action::ScrollUp, Some(ActionData::ScrollUnit(ScrollUnit::Page))) => {
-                        ScrollStep::PageUp
-                    }
-                    (Action::ScrollDown, Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None) => {
-                        ScrollStep::Down
-                    }
-                    (Action::ScrollUp, Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None) => {
-                        ScrollStep::Up
-                    }
+            (
+                action @ (Action::ScrollDown
+                | Action::ScrollUp
+                | Action::ScrollLeft
+                | Action::ScrollRight),
+                data,
+            ) => {
+                let page = match data {
+                    Some(ActionData::ScrollUnit(ScrollUnit::Page)) => true,
+                    Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None => false,
+                    _ => return false,
+                };
+                let step = match (action, page) {
+                    (Action::ScrollDown, true) => ScrollStep::PageDown,
+                    (Action::ScrollUp, true) => ScrollStep::PageUp,
+                    (Action::ScrollLeft, true) => ScrollStep::PageLeft,
+                    (Action::ScrollRight, true) => ScrollStep::PageRight,
+                    (Action::ScrollDown, false) => ScrollStep::Down,
+                    (Action::ScrollUp, false) => ScrollStep::Up,
+                    (Action::ScrollLeft, false) => ScrollStep::Left,
+                    (Action::ScrollRight, false) => ScrollStep::Right,
                     _ => return false,
                 };
                 ui.scroll_step(id, step)
             }
             (Action::SetScrollOffset, Some(ActionData::SetScrollOffset(point))) => {
-                ui.scroll_to(id, point.y / self.units)
+                let y = point.y / self.units;
+                let x = point.x / self.units;
+                if !y.is_finite() || ui.scroll_x_position(id).is_some() && !x.is_finite() {
+                    return false;
+                }
+                ui.scroll_to(id, y) | ui.scroll_to_x(id, x)
             }
             _ => false,
         }
@@ -156,6 +168,7 @@ fn project(
         Role::TextInput => AccessRole::TextInput,
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
+        Role::VirtualGrid => AccessRole::Grid,
         Role::ListItem => AccessRole::ListItem,
         Role::VirtualTree => AccessRole::Tree,
         Role::TreeItem => AccessRole::TreeItem,
@@ -188,7 +201,7 @@ fn project(
             node.set_expanded(expanded);
         }
     }
-    if let Some((rows, columns)) = ui.table_dimensions(id) {
+    if let Some((rows, columns)) = ui.table_dimensions(id).or_else(|| ui.grid_dimensions(id)) {
         node.set_row_count(rows);
         node.set_column_count(columns);
     }
@@ -227,7 +240,20 @@ fn project(
                     });
                 }
             }
-            Role::Scroll | Role::VirtualList | Role::VirtualTree | Role::TableBody => {
+            Role::Scroll
+            | Role::VirtualList
+            | Role::VirtualTree
+            | Role::TableBody
+            | Role::VirtualGrid => {
+                if let Some((offset, max)) = ui.scroll_x_position(id).filter(|(_, max)| *max > 0.0)
+                {
+                    node.set_scroll_x(offset * units);
+                    node.set_scroll_x_min(0.0);
+                    node.set_scroll_x_max(max * units);
+                    node.add_action(Action::ScrollLeft);
+                    node.add_action(Action::ScrollRight);
+                    node.add_action(Action::SetScrollOffset);
+                }
                 if let Some((offset, max)) = ui.scroll_position(id).filter(|(_, max)| *max > 0.0) {
                     node.set_scroll_y(offset * units);
                     node.set_scroll_y_min(0.0);

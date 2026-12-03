@@ -86,9 +86,11 @@ pub(crate) struct Mounted {
 pub(crate) struct Scroll {
     pub(crate) offset: f64,
     pub(crate) max: f64,
+    pub(crate) x: f64,
+    pub(crate) x_max: f64,
 }
 
-/// One vertical scroll command, shared by keyboard and assistive input.
+/// One scroll command, shared by keyboard and assistive input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScrollStep {
     /// Move up a small increment.
@@ -99,6 +101,14 @@ pub enum ScrollStep {
     PageUp,
     /// Move down by the visible viewport height.
     PageDown,
+    /// Move left a small increment.
+    Left,
+    /// Move right a small increment.
+    Right,
+    /// Move left by the visible viewport width.
+    PageLeft,
+    /// Move right by the visible viewport width.
+    PageRight,
     /// Move to the beginning of the content.
     Start,
     /// Move to the end of the content.
@@ -287,16 +297,36 @@ impl Ui {
     /// If an inner viewport cannot move in that direction, tries its enclosing viewport.
     /// Returns whether reprojection is needed; call [`Self::sync`] before the next frame.
     pub fn scroll_by(&mut self, point: Point, delta: f32) -> bool {
-        if !delta.is_finite() || delta == 0.0 {
+        self.scroll_by_axes(
+            point,
+            Point {
+                x: 0.0,
+                y: f64::from(delta),
+            },
+        )
+    }
+
+    pub(crate) fn scroll_by_axes(&mut self, point: Point, mut delta: Point) -> bool {
+        if !delta.x.is_finite() || !delta.y.is_finite() {
             return false;
         }
         let trap = self.focus_trap();
         let mut next = self.hit_test(point);
-        while let Some(id) = next {
-            if let Some((offset, _)) = self.scroll_position(id)
-                && self.scroll_to(id, offset + f64::from(delta))
+        let mut changed = false;
+        while let Some(id) = next.filter(|_| delta.x != 0.0 || delta.y != 0.0) {
+            if delta.x != 0.0
+                && let Some((offset, _)) = self.scroll_x_position(id)
+                && self.scroll_to_x(id, offset + delta.x)
             {
-                return true;
+                delta.x = 0.0;
+                changed = true;
+            }
+            if delta.y != 0.0
+                && let Some((offset, _)) = self.scroll_position(id)
+                && self.scroll_to(id, offset + delta.y)
+            {
+                delta.y = 0.0;
+                changed = true;
             }
             next = self
                 .nodes
@@ -304,7 +334,15 @@ impl Ui {
                 .and_then(|node| node.parent)
                 .filter(|_| Some(id) != trap);
         }
-        false
+        changed
+    }
+
+    /// Returns the current and maximum horizontal offset of a virtual grid in logical pixels.
+    #[must_use]
+    pub fn scroll_x_position(&self, id: NodeId) -> Option<(f64, f64)> {
+        let node = self.nodes.get(&id)?;
+        node.scrolls_x()
+            .then_some((node.scroll.x, node.scroll.x_max))
     }
 
     /// Returns the current and maximum vertical offset of a scroll viewport in logical pixels.
@@ -318,47 +356,74 @@ impl Ui {
     /// Scrolls a visible, enabled viewport by a logical step, clamped to its content.
     /// Returns whether geometry needs to be reprojected with [`Self::sync`].
     pub fn scroll_step(&mut self, id: NodeId, step: ScrollStep) -> bool {
-        let Some((offset, max)) = self.scroll_position(id) else {
+        use ScrollStep::{
+            Down, End, Left, PageDown, PageLeft, PageRight, PageUp, Right, Start, Up,
+        };
+        let horizontal = matches!(step, Left | Right | PageLeft | PageRight);
+        let position = if horizontal {
+            self.scroll_x_position(id)
+        } else {
+            self.scroll_position(id)
+        };
+        let Some((offset, max)) = position else {
             return false;
         };
         let target = match step {
-            ScrollStep::Up => offset - 36.0,
-            ScrollStep::Down => offset + 36.0,
-            ScrollStep::PageUp | ScrollStep::PageDown => {
+            Up | Left => offset - 36.0,
+            Down | Right => offset + 36.0,
+            PageUp | PageDown | PageLeft | PageRight => {
                 let Some(bounds) = self.visible_bounds(id) else {
                     return false;
                 };
-                let height = f64::from(bounds.size()[1]);
-                if step == ScrollStep::PageUp {
-                    offset - height
+                let extent = f64::from(bounds.size()[usize::from(!horizontal)]);
+                if matches!(step, PageUp | PageLeft) {
+                    offset - extent
                 } else {
-                    offset + height
+                    offset + extent
                 }
             }
-            ScrollStep::Start => 0.0,
-            ScrollStep::End => max,
+            Start => 0.0,
+            End => max,
         };
-        self.scroll_to(id, target)
+        self.set_scroll_offset(id, target, horizontal)
     }
 
     /// Changes a visible, enabled viewport's offset, clamped to its content.
     /// Returns whether geometry needs to be reprojected with [`Self::sync`].
     pub fn scroll_to(&mut self, id: NodeId, offset: f64) -> bool {
+        self.set_scroll_offset(id, offset, false)
+    }
+
+    /// Changes a visible, enabled virtual grid's horizontal offset in logical pixels.
+    /// Returns whether geometry needs to be reprojected with [`Self::sync`].
+    pub fn scroll_to_x(&mut self, id: NodeId, offset: f64) -> bool {
+        self.set_scroll_offset(id, offset, true)
+    }
+
+    fn set_scroll_offset(&mut self, id: NodeId, offset: f64, horizontal: bool) -> bool {
         if !offset.is_finite() || !self.allows_input(id) || self.visible_bounds(id).is_none() {
             return false;
         }
-        let Some(node) = self
-            .nodes
-            .get_mut(&id)
-            .filter(|node| node.is_scrollable() && !node.disabled)
-        else {
+        let Some(node) = self.nodes.get_mut(&id).filter(|node| {
+            !node.disabled
+                && if horizontal {
+                    node.scrolls_x()
+                } else {
+                    node.is_scrollable()
+                }
+        }) else {
             return false;
         };
-        let offset = offset.clamp(0.0, node.scroll.max);
-        if offset == node.scroll.offset {
+        let (current, max) = if horizontal {
+            (&mut node.scroll.x, node.scroll.x_max)
+        } else {
+            (&mut node.scroll.offset, node.scroll.max)
+        };
+        let offset = offset.clamp(0.0, max);
+        if offset == *current {
             return false;
         }
-        node.scroll.offset = offset;
+        *current = offset;
         self.geometry_dirty = true;
         true
     }
@@ -585,14 +650,25 @@ impl Mounted {
     }
 
     pub(crate) fn is_keyboard_viewport(&self) -> bool {
-        matches!(self.role, Role::VirtualList | Role::TableBody) && self.scroll.max > 0.0
+        matches!(
+            self.role,
+            Role::VirtualList | Role::TableBody | Role::VirtualGrid
+        ) && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
             || self.role == Role::VirtualTree && !self.children.is_empty()
+    }
+
+    fn scrolls_x(&self) -> bool {
+        self.role == Role::VirtualGrid
     }
 
     pub(crate) fn is_scrollable(&self) -> bool {
         matches!(
             self.role,
-            Role::Scroll | Role::VirtualList | Role::VirtualTree | Role::TableBody
+            Role::Scroll
+                | Role::VirtualList
+                | Role::VirtualTree
+                | Role::TableBody
+                | Role::VirtualGrid
         )
     }
 

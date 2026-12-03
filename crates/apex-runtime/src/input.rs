@@ -62,11 +62,19 @@ impl NativeInput {
             Event::FileDropped(path) => return Ok(ui.file_drag(FileDrag::Dropped(&path), None)),
             Event::FileHoverCancelled => return Ok(ui.file_drag(FileDrag::Left, None)),
             Event::Scroll(delta) => {
-                let dy = match delta {
-                    ScrollDelta::Lines(lines) => -lines.y * 36.0,
-                    ScrollDelta::Pixels(pixels) => -pixels.y,
+                let (delta, factor) = match delta {
+                    ScrollDelta::Lines(delta) => (delta, -36.0),
+                    ScrollDelta::Pixels(delta) => (delta, -1.0),
                 };
-                return ui.pointer_input(PointerInput::Scroll(dy as f32), self.pointer);
+                let input = if delta.x == 0.0 {
+                    PointerInput::Scroll((delta.y * factor) as f32)
+                } else {
+                    PointerInput::ScrollXY(Point {
+                        x: delta.x * factor,
+                        y: delta.y * factor,
+                    })
+                };
+                return ui.pointer_input(input, self.pointer);
             }
             // shortcut: route primary mouse gestures first; extend when touch and other buttons share capture.
             Event::PointerButton(MouseButton::Left, state) => {

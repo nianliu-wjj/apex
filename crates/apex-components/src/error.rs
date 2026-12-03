@@ -32,6 +32,14 @@ pub enum UiError {
         /// Authored height in logical pixels.
         row_height: f32,
     },
+    /// The column count or fixed column width of a virtual grid is invalid.
+    #[error("Invalid virtual grid dimensions: {columns} columns of width {column_width}.")]
+    GridColumns {
+        /// Number of logical columns.
+        columns: usize,
+        /// Width in logical pixels.
+        column_width: f32,
+    },
     /// The virtual height index rejected a dimension or allocation.
     #[error(transparent)]
     VirtualSize(#[from] apex_virtual::SizeError),
@@ -49,8 +57,8 @@ pub enum UiError {
     /// A table's columns exceed supported counts or dimensions.
     #[error("A table needs 1..=64 named columns with widths in 1..=1,000,000 logical pixels.")]
     TableColumns,
-    /// A virtual list would mount too many rows for one viewport.
-    #[error("Virtual list exceeds its per-viewport row limit.")]
+    /// A virtual viewport would mount too many rows or cells.
+    #[error("Virtual viewport exceeds its mounted row or cell limit.")]
     VirtualWindowLimit,
     /// A virtual list did not stabilize within the bounded layout passes.
     #[error("Virtual list layout did not converge.")]

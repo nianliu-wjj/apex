@@ -208,6 +208,8 @@ impl Keyboard {
                     }
                 }
                 let step = match key {
+                    Key::Named(NamedKey::ArrowLeft) => Some(ScrollStep::Left),
+                    Key::Named(NamedKey::ArrowRight) => Some(ScrollStep::Right),
                     Key::Named(NamedKey::ArrowUp) => Some(ScrollStep::Up),
                     Key::Named(NamedKey::ArrowDown) => Some(ScrollStep::Down),
                     Key::Named(NamedKey::PageUp) => Some(ScrollStep::PageUp),

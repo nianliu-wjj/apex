@@ -19,6 +19,8 @@ pub enum PointerInput {
     Cancel,
     /// Scroll by a signed distance in logical pixels; positive reveals content below.
     Scroll(f32),
+    /// Scroll on both axes in logical pixels; positive reveals content to the right or below.
+    ScrollXY(Point),
 }
 
 /// One routed pointer notification. The position may be absent even during capture.
@@ -147,6 +149,9 @@ impl Ui {
             }
             PointerInput::Scroll(delta) => {
                 !prevented && position.is_some_and(|point| self.scroll_by(point, delta))
+            }
+            PointerInput::ScrollXY(delta) => {
+                !prevented && position.is_some_and(|point| self.scroll_by_axes(point, delta))
             }
             PointerInput::Move => false,
         };

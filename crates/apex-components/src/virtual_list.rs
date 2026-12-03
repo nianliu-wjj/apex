@@ -14,21 +14,30 @@ use crate::{Element, Role, Ui, UiError};
 
 pub(crate) const MAX_ROWS: usize = 10_000_000;
 const MAX_MOUNTED: usize = 1024;
+const MAX_CELLS: usize = 8192;
 const OVERSCAN: usize = 4;
 const LAYOUT_PASSES: usize = 16;
 
-type BuildRow = dyn Fn(usize) -> Element;
+type BuildRow = dyn Fn(usize, Range<usize>) -> Element;
 
 struct Window {
     id: NodeId,
     range: Range<usize>,
+    columns: Range<usize>,
     build: Rc<BuildRow>,
+}
+
+struct Columns {
+    count: usize,
+    width: f32,
+    range: Range<usize>,
 }
 
 pub(crate) struct Rows {
     count: usize,
     height: f32,
     dynamic: bool,
+    columns: Option<Columns>,
     sizes: Option<SizeTable>,
     build: Rc<BuildRow>,
     pub(crate) range: Option<Range<usize>>,
@@ -39,6 +48,16 @@ impl Rows {
         self.range
             .as_ref()
             .map_or(0.0, |range| self.edge(range.start))
+    }
+
+    pub(crate) fn horizontal_origin(&self) -> f64 {
+        self.columns.as_ref().map_or(0.0, |columns| {
+            columns.range.start as f64 * f64::from(columns.width)
+        })
+    }
+
+    pub(crate) fn first_column(&self) -> Option<usize> {
+        Some(self.columns.as_ref()?.range.start)
     }
 
     pub(crate) fn reuse_measurements(&mut self, previous: &mut Self) {
@@ -58,14 +77,17 @@ impl Rows {
         if let Some(sizes) = &self.sizes {
             return sizes.visible_range(offset, viewport, OVERSCAN);
         }
-        if viewport <= 0.0 || self.count == 0 {
-            return 0..0;
-        }
-        let height = f64::from(self.height);
-        let first = (offset / height).floor() as usize;
-        let end = ((offset + viewport) / height).ceil() as usize;
-        first.saturating_sub(OVERSCAN)..end.saturating_add(OVERSCAN).min(self.count)
+        fixed_window(self.count, f64::from(self.height), offset, viewport)
     }
+}
+
+fn fixed_window(count: usize, size: f64, offset: f64, viewport: f64) -> Range<usize> {
+    if viewport <= 0.0 || count == 0 {
+        return 0..0;
+    }
+    let first = (offset / size).floor() as usize;
+    let end = ((offset + viewport) / size).ceil() as usize;
+    first.saturating_sub(OVERSCAN)..end.saturating_add(OVERSCAN).min(count)
 }
 
 impl Element {
@@ -80,7 +102,7 @@ impl Element {
         row_height: f32,
         row: impl Fn(usize) -> Element + 'static,
     ) -> Result<Self, UiError> {
-        Self::virtual_rows(count, row_height, false, row)
+        Self::virtual_rows(count, row_height, false, None, move |index, _| row(index))
     }
 
     /// Creates a vertical virtual list that measures mounted rows after layout.
@@ -108,25 +130,91 @@ impl Element {
         estimate: f32,
         row: impl Fn(usize) -> Element + 'static,
     ) -> Result<Self, UiError> {
-        Self::virtual_rows(count, estimate, true, row)
+        Self::virtual_rows(count, estimate, true, None, move |index, _| row(index))
+    }
+
+    /// Creates a two-axis virtual grid of equally sized cells. The builder receives
+    /// zero-based row and column indices and only runs for the viewport plus overscan.
+    /// Give the grid a definite width and height or constrain it with its parent.
+    /// Keep persistent cell state in the data source, not in unmounted cells.
+    ///
+    /// ```
+    /// use apex_components::{Element, UiError};
+    /// # fn main() -> Result<(), UiError> {
+    /// let grid = Element::virtual_grid(100_000, 40_000, 24.0, 80.0, |row, col| {
+    ///     Element::text(format!("{row}:{col}"))
+    /// })?.width(320.0).height(240.0);
+    /// # let _ = grid;
+    /// # Ok(())
+    /// # }
+    /// ```
+    /// # Errors
+    /// Rejects more than ten million rows or columns, zero columns, and cell sizes
+    /// outside 1..=1,000,000 logical pixels. Layout can reject very dense viewports
+    /// (over 1024 mounted rows or 8192 mounted cells, including overscan).
+    pub fn virtual_grid(
+        count: usize,
+        columns: usize,
+        row_height: f32,
+        column_width: f32,
+        cell: impl Fn(usize, usize) -> Self + 'static,
+    ) -> Result<Self, UiError> {
+        if !(1..=MAX_ROWS).contains(&columns) || !(1.0..=1_000_000.0).contains(&column_width) {
+            return Err(UiError::GridColumns {
+                columns,
+                column_width,
+            });
+        }
+        // shortcut: equal cell sizes, use a second size index when grid columns need measurement.
+        let columns = Columns {
+            count: columns,
+            width: column_width,
+            range: 0..0,
+        };
+        Self::virtual_rows(
+            count,
+            row_height,
+            false,
+            Some(columns),
+            move |row, range| {
+                let width = range.len() as f32 * column_width;
+                Self::row(range.map(|column| {
+                    let mut cell = Self::column([cell(row, column)])
+                        .width(column_width)
+                        .clip(true)
+                        .key(format!("c:{column}"));
+                    cell.style.flex_shrink = 0.0;
+                    cell.role = Role::TableCell;
+                    cell
+                }))
+                .width(width)
+            },
+        )
     }
 
     fn virtual_rows(
         count: usize,
         row_height: f32,
         dynamic: bool,
-        row: impl Fn(usize) -> Element + 'static,
+        columns: Option<Columns>,
+        row: impl Fn(usize, Range<usize>) -> Element + 'static,
     ) -> Result<Self, UiError> {
         if count > MAX_ROWS || !(1.0..=1_000_000.0).contains(&row_height) {
             return Err(UiError::VirtualDimensions { count, row_height });
         }
         let mut viewport = Self::column([]);
-        viewport.role = Role::VirtualList;
+        viewport.role = if columns.is_some() {
+            viewport.style.overflow.x = Overflow::Scroll;
+            Role::VirtualGrid
+        } else {
+            Role::VirtualList
+        };
         viewport.style.overflow.y = Overflow::Scroll;
         viewport.rows = Some(Box::new(Rows {
             count,
             height: row_height,
             dynamic,
+            columns,
             sizes: None,
             build: Rc::new(row),
             range: None,
@@ -140,6 +228,13 @@ impl Ui {
     #[must_use]
     pub fn list_size(&self, id: NodeId) -> Option<usize> {
         Some(self.nodes.get(&id)?.rows.as_ref()?.count)
+    }
+
+    /// Returns the total logical rows and columns of a mounted virtual grid.
+    #[must_use]
+    pub fn grid_dimensions(&self, id: NodeId) -> Option<(usize, usize)> {
+        let rows = self.nodes.get(&id)?.rows.as_ref()?;
+        Some((rows.count, rows.columns.as_ref()?.count))
     }
 
     /// A mounted virtual row's one-based source position and the total list length.
@@ -194,10 +289,10 @@ impl Ui {
         let Some(rows) = node.rows.as_ref() else {
             return Ok(None);
         };
-        let viewport = self
+        let [width, viewport] = self
             .layout
             .content_rect(id)
-            .map_or(0.0, |rect| f64::from(rect.size()[1]));
+            .map_or([0.0; 2], |rect| rect.size().map(f64::from));
         let mut measured = Vec::new();
         if reflow
             && viewport > 0.0
@@ -239,16 +334,33 @@ impl Ui {
         } else {
             node.scroll.offset.min(node.scroll.max)
         };
-        let range = rows.visible(node.scroll.offset, viewport);
-        if rows.range.as_ref() == Some(&range) {
+        let columns = rows.columns.as_ref().map_or(0..0, |columns| {
+            let size = f64::from(columns.width);
+            node.scroll.x_max = if rows.count == 0 {
+                0.0
+            } else {
+                (columns.count as f64 * size - width).max(0.0)
+            };
+            node.scroll.x = node.scroll.x.min(node.scroll.x_max);
+            fixed_window(columns.count, size, node.scroll.x, width)
+        });
+        let range = if rows.columns.is_some() && columns.is_empty() {
+            0..0
+        } else {
+            rows.visible(node.scroll.offset, viewport)
+        };
+        if rows.range.as_ref() == Some(&range)
+            && rows.columns.as_ref().is_none_or(|old| old.range == columns)
+        {
             return Ok(None);
         }
-        if range.len() > MAX_MOUNTED {
+        if range.len() > MAX_MOUNTED || range.len().saturating_mul(columns.len()) > MAX_CELLS {
             return Err(UiError::VirtualWindowLimit);
         }
         Ok(Some(Window {
             id,
             range,
+            columns,
             build: Rc::clone(&rows.build),
         }))
     }
@@ -266,7 +378,12 @@ impl Ui {
     }
 
     fn mount_window(&mut self, scene: &mut Scene, window: Window) -> Result<(), UiError> {
-        let Window { id, range, build } = window;
+        let Window {
+            id,
+            range,
+            columns,
+            build,
+        } = window;
         let Some(node) = self.nodes.get(&id) else {
             return Ok(());
         };
@@ -279,14 +396,14 @@ impl Ui {
         }
         let (height, dynamic, depth) = (rows.height, rows.dynamic, node.depth + 1);
         let role = match node.role {
-            Role::TableBody => Role::TableRow,
+            Role::TableBody | Role::VirtualGrid => Role::TableRow,
             Role::VirtualTree => Role::TreeItem,
             _ => Role::ListItem,
         };
         let mut children = Vec::with_capacity(range.len());
         let mut keys = HashSet::with_capacity(range.len());
         for index in range.clone() {
-            let mut row = build(index);
+            let mut row = build(index, columns.clone());
             let key = row
                 .key
                 .take()
@@ -314,6 +431,9 @@ impl Ui {
         self.reconcile(scene, id, children)?;
         if let Some(rows) = self.nodes.get_mut(&id).and_then(|node| node.rows.as_mut()) {
             rows.range = Some(range);
+            if let Some(state) = &mut rows.columns {
+                state.range = columns;
+            }
         }
         Ok(())
     }

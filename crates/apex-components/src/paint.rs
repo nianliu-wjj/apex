@@ -69,7 +69,7 @@ impl Ui {
     }
 
     fn refresh_geometry(&mut self, scale: f32, scaled: bool) -> Result<(), UiError> {
-        let mut stack = vec![(self.root, false, 0.0)];
+        let mut stack = vec![(self.root, false, [0.0; 2])];
         while let Some((id, hidden, offset)) = stack.pop() {
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             let bounds = (!hidden)
@@ -107,8 +107,14 @@ impl Ui {
                 node.scroll.offset = node.scroll.offset.min(node.scroll.max);
             }
             let hide_children = hidden || node.clips_children() && bounds.is_none();
-            let origin = node.rows.as_ref().map_or(0.0, |rows| rows.origin());
-            let offset = offset + (node.scroll.offset - origin) as f32;
+            let [x, y] = node
+                .rows
+                .as_ref()
+                .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
+            let offset = [
+                offset[0] + (node.scroll.x - x) as f32,
+                offset[1] + (node.scroll.offset - y) as f32,
+            ];
             stack.extend(
                 node.children
                     .iter()
@@ -147,9 +153,9 @@ impl Ui {
     }
 }
 
-fn project(rect: Rect, offset: f32, scale: Option<f32>) -> Option<Rect> {
+fn project(rect: Rect, [x, y]: [f32; 2], scale: Option<f32>) -> Option<Rect> {
     let [left, top, right, bottom] = rect.edges();
-    let [left, top, right, bottom] = [left, top - offset, right, bottom - offset]
+    let [left, top, right, bottom] = [left - x, top - y, right - x, bottom - y]
         .map(|edge| scale.map_or(edge, |scale| (edge * scale).round() / scale));
     Rect::from_edges(left, top, right, bottom)
 }

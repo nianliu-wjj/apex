@@ -22,6 +22,8 @@ pub enum Role {
     Scroll,
     /// A scrolling list that mounts only a window of its rows.
     VirtualList,
+    /// A grid that mounts only the current window of rows and columns.
+    VirtualGrid,
     /// A scrolling tree with keyed expansion and windowed items.
     VirtualTree,
     /// An item within a virtual tree.
