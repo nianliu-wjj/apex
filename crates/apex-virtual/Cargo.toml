@@ -1,0 +1,11 @@
+[package]
+name = "apex-virtual"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true
