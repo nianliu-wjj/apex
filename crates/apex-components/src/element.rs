@@ -6,6 +6,9 @@ use apex_layout::{Size, Style};
 use apex_reactive::Owner;
 use apex_scene::Fill;
 
+use crate::component::Build;
+use crate::{Cx, IntoView};
+
 /// The intrinsic semantic role of a mounted element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
@@ -31,6 +34,7 @@ pub enum Role {
 #[must_use]
 pub struct Element {
     pub(crate) key: Option<Rc<str>>,
+    pub(crate) build: Option<Build>,
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
@@ -88,11 +92,25 @@ impl Element {
         element
     }
 
+    /// Describes a retained component evaluated in its own reactive scope when mounted.
+    /// The scope survives reconciliation with the same sibling key and builder type.
+    /// The returned view is laid out inside a single-child column.
+    pub fn component<F, V>(build: F) -> Self
+    where
+        F: Fn(Cx<'_>) -> V + 'static,
+        V: IntoView,
+    {
+        let mut element = Self::column([]);
+        element.build = Some(Build::new(build));
+        element
+    }
+
     fn leaf(role: Role, label: Option<Rc<str>>) -> Self {
         Self {
             role,
             label,
             key: None,
+            build: None,
             disabled: false,
             activate: None,
             on_mount: None,

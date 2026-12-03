@@ -1,14 +1,15 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect};
 use apex_layout::style::FlexDirection;
 use apex_layout::style_helpers::percent;
 use apex_layout::{LayoutTree, Size, Style};
-use apex_reactive::Owner;
+use apex_reactive::{Owner, Reactive};
 use apex_scene::{Node, Scene};
 use apex_text::TextSystem;
 
+use crate::component::{Scope, Updates};
 use crate::element::PaintStyle;
 use crate::paint::Geometry;
 use crate::{Element, Role, UiError};
@@ -38,6 +39,8 @@ pub struct Ui {
     pub(crate) paint_dirty: BTreeSet<NodeId>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
+    reactive: Reactive,
+    updates: Updates,
 }
 
 pub(crate) struct Mounted {
@@ -47,7 +50,10 @@ pub(crate) struct Mounted {
     pub(crate) disabled: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) children: Vec<NodeId>,
-    owner: Owner,
+    owner: Rc<Owner>,
+    depth: usize,
+    scope: Option<Rc<Scope>>,
+    context: Weak<Scope>,
     style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) font_size: f32,
@@ -57,10 +63,23 @@ pub(crate) struct Mounted {
 }
 
 impl Ui {
-    /// Creates an empty UI with a private root in the supplied scene.
+    /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
     pub fn new(scene: &mut Scene, text: TextSystem) -> Result<Self, UiError> {
+        Self::with_reactive(scene, text, Reactive::default())
+    }
+
+    /// Creates a UI sharing the graph that drives its component builders.
+    /// After setting the view, flush `reactive` and call [`Self::apply_component_updates`]
+    /// until neither has work, then call [`Self::sync`]. `ViewHost` does this automatically.
+    /// # Errors
+    /// Returns an error if either the scene or the layout engine rejects the root.
+    pub fn with_reactive(
+        scene: &mut Scene,
+        text: TextSystem,
+        reactive: Reactive,
+    ) -> Result<Self, UiError> {
         let root = scene.insert(None, Node::default())?;
         let element = Element::column([]).layout(Style {
             size: Size {
@@ -77,7 +96,7 @@ impl Ui {
                 return Err(error.into());
             }
         };
-        let mounted = Mounted::new(element, Owner::default());
+        let mounted = Mounted::new(element, Rc::new(Owner::default()), 0, None, Weak::new());
         Ok(Self {
             root,
             nodes: HashMap::from([(root, mounted)]),
@@ -88,6 +107,8 @@ impl Ui {
             paint_dirty: BTreeSet::new(),
             viewport: None,
             stats: UiStats::default(),
+            reactive,
+            updates: Updates::default(),
         })
     }
 
@@ -96,8 +117,31 @@ impl Ui {
     /// # Errors
     /// Returns an error on duplicate sibling keys, excessive depth or unmanaged scene edits.
     pub fn set_view(&mut self, scene: &mut Scene, view: Element) -> Result<(), UiError> {
-        validate(&view)?;
+        validate(&view, 1)?;
         self.reconcile(scene, self.root, vec![view])
+    }
+
+    /// Applies queued component descriptions in ancestor order. Returns whether any
+    /// current component was reconciled. New descendants may queue further renders.
+    /// # Errors
+    /// Returns a component error, validation error or scene/layout failure.
+    pub fn apply_component_updates(&mut self, scene: &mut Scene) -> Result<bool, UiError> {
+        let updates = self.updates.take();
+        let mut applied = false;
+        for ((depth, id), (version, description)) in updates {
+            if self
+                .nodes
+                .get(&id)
+                .and_then(|node| node.scope.as_ref())
+                .is_some_and(|scope| scope.version.get() == version)
+            {
+                let view = description?;
+                validate(&view, depth + 1)?;
+                self.reconcile(scene, id, vec![view])?;
+                applied = true;
+            }
+        }
+        Ok(applied)
     }
 
     /// Removes the UI subtree and disposes its resources while keeping unrelated scene roots.
@@ -216,8 +260,11 @@ impl Ui {
                 }),
             };
             let id = if let Some(id) = candidate
-                && self.role(id) == Some(element.role)
-            {
+                && self.nodes.get(&id).is_some_and(|mounted| {
+                    mounted.role == element.role
+                        && mounted.scope.as_ref().map(|scope| scope.kind)
+                            == element.build.as_ref().map(|build| build.kind)
+                }) {
                 self.update(scene, id, element)?;
                 used.insert(id);
                 id
@@ -254,12 +301,10 @@ impl Ui {
         parent: NodeId,
         mut element: Element,
     ) -> Result<NodeId, UiError> {
-        let owner = self
-            .nodes
-            .get(&parent)
-            .ok_or(UiError::Missing(parent))?
-            .owner
-            .child();
+        let parent_node = self.nodes.get(&parent).ok_or(UiError::Missing(parent))?;
+        let depth = parent_node.depth + 1;
+        let owner = Rc::new(parent_node.owner.child());
+        let context = parent_node.context.clone();
         let id = scene.insert(Some(parent), Node::default())?;
         if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
             scene.remove(id)?;
@@ -269,7 +314,19 @@ impl Ui {
             mount(&owner);
         }
         let children = std::mem::take(&mut element.children);
-        self.nodes.insert(id, Mounted::new(element, owner));
+        let scope = element.build.take().map(|build| {
+            Scope::mount(
+                &self.reactive,
+                Rc::clone(&owner),
+                context.clone(),
+                build,
+                &self.updates,
+                (depth, id),
+            )
+        });
+        let context = scope.as_ref().map_or(context, Rc::downgrade);
+        self.nodes
+            .insert(id, Mounted::new(element, owner, depth, scope, context));
         self.layout_dirty = true;
         self.paint_dirty.insert(id);
         self.reconcile(scene, id, children)?;
@@ -301,6 +358,10 @@ impl Ui {
         }
         node.disabled = element.disabled;
         node.activate = element.activate;
+        if let (Some(scope), Some(build)) = (&node.scope, element.build) {
+            scope.replace(build);
+            return Ok(());
+        }
         self.reconcile(scene, id, element.children)
     }
 
@@ -309,6 +370,7 @@ impl Ui {
         for child in node.children {
             self.forget(child)?;
         }
+        node.owner.dispose();
         self.layout.remove_leaf(id)?;
         self.layout_dirty = true;
         self.paint_dirty.remove(&id);
@@ -317,7 +379,13 @@ impl Ui {
 }
 
 impl Mounted {
-    fn new(element: Element, owner: Owner) -> Self {
+    fn new(
+        element: Element,
+        owner: Rc<Owner>,
+        depth: usize,
+        scope: Option<Rc<Scope>>,
+        context: Weak<Scope>,
+    ) -> Self {
         Self {
             key: element.key,
             role: element.role,
@@ -326,6 +394,9 @@ impl Mounted {
             activate: element.activate,
             children: Vec::new(),
             owner,
+            depth,
+            scope,
+            context,
             style: element.style,
             paint: element.paint,
             font_size: element.font_size,
@@ -336,8 +407,8 @@ impl Mounted {
     }
 }
 
-fn validate(view: &Element) -> Result<(), UiError> {
-    let mut stack = vec![(view, 1)];
+fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
+    let mut stack = vec![(view, depth)];
     while let Some((view, depth)) = stack.pop() {
         if depth > MAX_DEPTH {
             return Err(UiError::MaxDepth);

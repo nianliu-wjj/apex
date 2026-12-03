@@ -25,6 +25,7 @@ image = { version = "0.25.10", default-features = false, features = ["gif", "jpe
 lru = { version = "0.19.2", default-features = false }
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
+proc-macro-crate = "3"
 proc-macro2 = "1"
 quote = "1"
 raw-window-handle = "0.6.2"

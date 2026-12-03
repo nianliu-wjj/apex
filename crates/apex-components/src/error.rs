@@ -1,5 +1,6 @@
 use apex_core::NodeId;
 use apex_layout::LayoutError;
+use apex_reactive::ReactiveError;
 use apex_scene::SceneError;
 use apex_text::TextError;
 use thiserror::Error;
@@ -17,6 +18,9 @@ pub enum UiError {
     /// One update scheduled more reactive effects than a single turn can run.
     #[error("The view reached its per-turn reactive callback limit.")]
     EffectBudget,
+    /// A component changed the number or type of hooks at this zero-based slot.
+    #[error("Component hook order or type changed at slot {0}.")]
+    HookOrder(usize),
     /// The requested DPI scale is not finite and positive.
     #[error("Invalid UI scale: {0}.")]
     Scale(f64),
@@ -26,6 +30,9 @@ pub enum UiError {
     /// The layout engine rejected a change.
     #[error(transparent)]
     Layout(#[from] LayoutError),
+    /// A computed value could not be evaluated.
+    #[error(transparent)]
+    Reactive(#[from] ReactiveError),
     /// The scene rejected a change.
     #[error(transparent)]
     Scene(#[from] SceneError),

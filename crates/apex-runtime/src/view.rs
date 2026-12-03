@@ -59,14 +59,21 @@ impl ViewHost {
                 return Err(UiError::EffectBudget);
             }
             budget -= flush.ran;
-            let Some(view) = self.pending.take() else {
-                break;
-            };
-            if self.mounted.is_none() {
-                self.mounted = Some(Ui::new(scene, TextSystem::new())?);
+            let view = self.pending.take();
+            if view.is_some() && self.mounted.is_none() {
+                self.mounted = Some(Ui::with_reactive(
+                    scene,
+                    TextSystem::new(),
+                    self.graph.clone(),
+                )?);
             }
-            if let Some(ui) = &mut self.mounted {
+            let Some(ui) = &mut self.mounted else { break };
+            let changed = view.is_some();
+            if let Some(view) = view {
                 ui.set_view(scene, view)?;
+            }
+            if !ui.apply_component_updates(scene)? && !changed {
+                break;
             }
         }
         if let Some(ui) = &mut self.mounted {

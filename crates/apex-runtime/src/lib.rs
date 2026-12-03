@@ -1,12 +1,17 @@
 //! On-demand desktop and headless frame orchestration.
 
+extern crate self as apex_runtime;
+
 mod desktop;
 mod headless;
 mod presenter;
 mod stats;
 mod view;
 
-pub use apex_components::{Element, Role, Ui, UiError, UiStats, style, view};
+pub use apex_components::{
+    Cx, Element, Event as Emit, IntoView, Props, Role, Slot, Ui, UiError, UiStats, component,
+    style, view,
+};
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, Window,
