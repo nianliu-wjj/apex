@@ -11,6 +11,7 @@ rust-version = "1.96"
 apex-core = { path = "crates/apex-core" }
 apex-layout = { path = "crates/apex-layout" }
 apex-platform = { path = "crates/apex-platform" }
+apex-reactive = { path = "crates/apex-reactive" }
 apex-render = { path = "crates/apex-render" }
 apex-scene = { path = "crates/apex-scene" }
 apex-software = { path = "crates/apex-software" }

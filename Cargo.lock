@@ -117,6 +117,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-reactive"
+version = "0.1.0"
+dependencies = [
+ "slotmap",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-render"
 version = "0.1.0"
 dependencies = [

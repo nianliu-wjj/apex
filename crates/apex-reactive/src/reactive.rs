@@ -1,0 +1,283 @@
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+use thiserror::Error;
+
+use crate::Owner;
+use crate::graph::{Id, Shared};
+
+/// A single-threaded reactive graph. Reads track dependencies only within this graph.
+///
+/// ```
+/// use std::cell::Cell;
+/// use std::rc::Rc;
+///
+/// use apex_reactive::{Owner, Reactive};
+///
+/// let graph = Reactive::default();
+/// let owner = Owner::default();
+/// let count = graph.signal(0);
+/// let shown = Rc::new(Cell::new(0));
+/// graph.effect(&owner, {
+///     let (count, shown) = (count.clone(), Rc::clone(&shown));
+///     move || shown.set(count.get())
+/// });
+/// graph.batch(|| { count.set(1); count.set(2); });
+/// assert_eq!(graph.flush(16).ran, 1);
+/// assert_eq!(shown.get(), 2);
+/// ```
+#[derive(Clone, Default)]
+pub struct Reactive(Rc<Shared>);
+
+/// Result of flushing a bounded number of scheduled effects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Flush {
+    /// Number of callbacks invoked during this flush.
+    pub ran: usize,
+    /// Whether more effects await the next flush.
+    pub pending: bool,
+}
+
+/// Scheduling priority. Higher priorities run first; ties keep enqueue order.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EffectPriority {
+    /// Immediate user input or other interactive work.
+    Input,
+    /// Ordinary application and view updates.
+    #[default]
+    Normal,
+    /// Deferrable work; run only after input and ordinary effects.
+    Idle,
+}
+
+/// A lazy computed value could not be evaluated.
+#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ReactiveError {
+    /// The graph containing this computed value has been dropped.
+    #[error("The reactive graph is no longer available.")]
+    Closed,
+    /// A computed value would have to read its own unfinished result.
+    #[error("A cycle was detected while evaluating a computed value.")]
+    Cycle,
+}
+
+impl Reactive {
+    /// Creates a tracked, writable value.
+    #[must_use]
+    pub fn signal<T>(&self, value: T) -> Signal<T> {
+        Signal(Rc::new(Value {
+            link: self.link(false),
+            value: RefCell::new(Rc::new(value)),
+        }))
+    }
+
+    /// Creates a cached value that runs on first read and after its dependencies change.
+    #[must_use]
+    pub fn computed<T>(&self, read: impl Fn() -> T + 'static) -> Computed<T> {
+        self.try_computed(move || Ok(read()))
+    }
+
+    /// Creates a cached value whose evaluator may propagate a nested reactive error.
+    #[must_use]
+    pub fn try_computed<T>(
+        &self,
+        read: impl Fn() -> Result<T, ReactiveError> + 'static,
+    ) -> Computed<T> {
+        Computed(Rc::new(Memo {
+            link: self.link(true),
+            read: Box::new(read),
+            value: RefCell::default(),
+        }))
+    }
+
+    /// Queues an initial effect and subsequent dependency changes until the next flush.
+    /// The effect is automatically cancelled when its owner is disposed.
+    pub fn effect(&self, owner: &Owner, callback: impl Fn() + 'static) -> Effect {
+        self.effect_at(owner, EffectPriority::Normal, callback)
+    }
+
+    /// Queues an owned effect with explicit scheduling priority.
+    pub fn effect_at(
+        &self,
+        owner: &Owner,
+        priority: EffectPriority,
+        callback: impl Fn() + 'static,
+    ) -> Effect {
+        let effect = Effect {
+            shared: Rc::downgrade(&self.0),
+            id: self.0.insert(true, Some((priority, Rc::new(callback)))),
+        };
+        let cleanup = effect.clone();
+        owner.on_cleanup(move || cleanup.cancel());
+        effect
+    }
+
+    /// Runs related updates together. A flush inside the callback is postponed.
+    pub fn batch<T>(&self, apply: impl FnOnce() -> T) -> T {
+        let previous = self.0.batching.replace(true);
+        let _restore = Restore(&self.0.batching, previous);
+        apply()
+    }
+
+    /// Runs up to `budget` queued effects by priority and FIFO order within a priority.
+    /// Reentrant calls leave work for the outer flush.
+    pub fn flush(&self, budget: usize) -> Flush {
+        let mut ran = 0;
+        if !self.0.batching.get() && !self.0.flushing.replace(true) {
+            let _restore = Restore(&self.0.flushing, false);
+            while ran < budget {
+                let Some((id, callback)) = self.0.next() else {
+                    break;
+                };
+                let Some(evaluation) = self.0.begin(id) else {
+                    continue;
+                };
+                callback();
+                evaluation.finish();
+                ran += 1;
+            }
+        }
+        Flush {
+            ran,
+            pending: self.0.pending(),
+        }
+    }
+
+    fn link(&self, dirty: bool) -> Link {
+        Link {
+            shared: Rc::downgrade(&self.0),
+            id: self.0.insert(dirty, None),
+        }
+    }
+}
+
+struct Restore<'a, T: Copy>(&'a Cell<T>, T);
+
+impl<T: Copy> Drop for Restore<'_, T> {
+    fn drop(&mut self) {
+        self.0.set(self.1);
+    }
+}
+
+struct Link {
+    shared: Weak<Shared>,
+    id: Id,
+}
+
+impl Drop for Link {
+    fn drop(&mut self) {
+        if let Some(shared) = self.shared.upgrade() {
+            shared.remove(self.id);
+        }
+    }
+}
+
+/// A cloneable handle to local application state.
+pub struct Signal<T>(Rc<Value<T>>);
+
+struct Value<T> {
+    link: Link,
+    value: RefCell<Rc<T>>,
+}
+
+impl<T> Clone for Signal<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T: Clone> Signal<T> {
+    /// Reads the current value and tracks the active computation, if there is one.
+    pub fn get(&self) -> T {
+        if let Some(shared) = self.0.link.shared.upgrade() {
+            shared.track(self.0.link.id);
+        }
+        (*self.snapshot()).clone()
+    }
+
+    fn snapshot(&self) -> Rc<T> {
+        Rc::clone(&self.0.value.borrow())
+    }
+}
+
+impl<T: Clone + PartialEq> Signal<T> {
+    /// Replaces the value and invalidates readers only when it changes.
+    pub fn set(&self, value: T) {
+        if *self.snapshot() == value {
+            return;
+        }
+        let old = self.0.value.replace(Rc::new(value));
+        if let Some(shared) = self.0.link.shared.upgrade() {
+            shared.invalidate(self.0.link.id);
+        }
+        drop(old);
+    }
+
+    /// Edits a copy of the current value and replaces it without holding a borrow across `apply`.
+    pub fn update(&self, apply: impl FnOnce(&mut T)) {
+        let mut value = (*self.snapshot()).clone();
+        apply(&mut value);
+        self.set(value);
+    }
+}
+
+/// A cloneable handle to a lazily recomputed, tracked value.
+pub struct Computed<T>(Rc<Memo<T>>);
+
+struct Memo<T> {
+    link: Link,
+    read: Box<dyn Fn() -> Result<T, ReactiveError>>,
+    value: RefCell<Option<Result<Rc<T>, ReactiveError>>>,
+}
+
+impl<T> Clone for Computed<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T: Clone> Computed<T> {
+    /// Reads the cached value, re-evaluating only if invalidated.
+    /// # Errors
+    /// Returns an error if the graph was released or a dependency cycle is reached.
+    pub fn get(&self) -> Result<T, ReactiveError> {
+        let link = &self.0.link;
+        let shared = link.shared.upgrade().ok_or(ReactiveError::Closed)?;
+        let (dirty, evaluating) = shared.status(link.id).ok_or(ReactiveError::Closed)?;
+        shared.track(link.id);
+        if evaluating {
+            return Err(ReactiveError::Cycle);
+        }
+        if !dirty {
+            let cached = self.0.value.borrow().clone();
+            if let Some(value) = cached {
+                return value.map(|value| (*value).clone());
+            }
+        }
+        let value = {
+            let evaluation = shared.begin(link.id).ok_or(ReactiveError::Closed)?;
+            let value = (self.0.read)().map(Rc::new);
+            evaluation.finish();
+            value
+        };
+        self.0.value.replace(Some(value.clone()));
+        value.map(|value| (*value).clone())
+    }
+}
+
+/// Handle for cancelling an effect before its containing owner is disposed.
+#[derive(Clone)]
+pub struct Effect {
+    shared: Weak<Shared>,
+    id: Id,
+}
+
+impl Effect {
+    /// Disconnects dependencies and removes pending work. This is idempotent.
+    pub fn cancel(&self) {
+        if let Some(shared) = self.shared.upgrade() {
+            shared.remove(self.id);
+        }
+    }
+}
