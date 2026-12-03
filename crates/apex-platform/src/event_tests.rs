@@ -36,3 +36,26 @@ fn dpi_conversion_preserves_scroll_units_and_pointer_coordinates() {
         Some(Event::Scroll(ScrollDelta::Lines(Point { x: 3.0, y: -2.0 })))
     );
 }
+
+#[test]
+fn native_file_drag_preserves_each_path_without_guessing_a_position() {
+    let path = PathBuf::from("folder/wind and rain.txt");
+    let other = PathBuf::from("folder/#different.txt");
+    for (raw, expected) in [
+        (
+            WindowEvent::HoveredFile(path.clone()),
+            Event::FileHovered(path.clone()),
+        ),
+        (
+            WindowEvent::DroppedFile(path.clone()),
+            Event::FileDropped(path),
+        ),
+        (
+            WindowEvent::DroppedFile(other.clone()),
+            Event::FileDropped(other),
+        ),
+        (WindowEvent::HoveredFileCancelled, Event::FileHoverCancelled),
+    ] {
+        assert_eq!(normalize(raw, 2.0), Some(expected));
+    }
+}

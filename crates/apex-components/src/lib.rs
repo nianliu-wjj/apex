@@ -3,6 +3,7 @@
 extern crate self as apex_components;
 
 mod component;
+mod drag;
 mod edit;
 mod element;
 mod error;
@@ -18,6 +19,7 @@ mod tree;
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
 pub use component::{Cx, IntoView};
+pub use drag::FileDrag;
 pub use edit::TextCommand;
 pub use element::{Element, Role};
 pub use error::UiError;

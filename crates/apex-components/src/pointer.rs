@@ -74,6 +74,7 @@ pub(crate) struct Handlers {
     capture: Option<Handler>,
     target: Option<Handler>,
     bubble: Option<Handler>,
+    pub(crate) file_drag: Option<crate::drag::FileHandler>,
 }
 
 #[derive(Clone, Copy)]

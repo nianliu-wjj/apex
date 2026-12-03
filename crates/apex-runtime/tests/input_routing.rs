@@ -229,3 +229,70 @@ fn nested_traps_restore_focus_on_pop_and_unmount() -> anyhow::Result<()> {
     assert_eq!(ui.children(dialog), None);
     Ok(())
 }
+
+#[test]
+fn file_drag_uses_clipped_topmost_path_and_explicit_window_targets() -> anyhow::Result<()> {
+    use std::path::{Path, PathBuf};
+
+    use apex_runtime::FileDrag;
+
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut host = ViewHost::new(Reactive::default(), {
+        let log = Rc::clone(&log);
+        move || {
+            let trace = |name| {
+                let log = Rc::clone(&log);
+                move |event: FileDrag<'_>| {
+                    let (operation, path) = match event {
+                        FileDrag::Hovered(path) => ("hover", Some(path.to_owned())),
+                        FileDrag::Dropped(path) => ("drop", Some(path.to_owned())),
+                        FileDrag::Left => ("left", None),
+                        _ => return,
+                    };
+                    log.borrow_mut().push((name, operation, path));
+                }
+            };
+            Element::stack([
+                Element::text("Back").on_file_drag(trace("back")),
+                Element::column([Element::text("Top")
+                    .on_file_drag(trace("disabled"))
+                    .disabled(true)])
+                .on_file_drag(trace("modal")),
+            ])
+            .on_file_drag(trace("window"))
+        }
+    });
+    let mut window = HeadlessWindow::new(SIZE, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui_mut().context("UI")?;
+    let root = ui.view().context("view")?;
+    let &[_, modal] = ui.children(root).context("root children")? else {
+        anyhow::bail!("Expected two overlapping surfaces")
+    };
+    let &[disabled] = ui.children(modal).context("modal children")? else {
+        anyhow::bail!("Expected disabled leaf")
+    };
+    let path = Path::new("../Opaque path.txt");
+    let over_top = Some(center(ui, disabled)?);
+    let outside = Some(Point { x: -1.0, y: 0.0 });
+    assert!(ui.file_drag(FileDrag::Hovered(path), over_top));
+    assert!(ui.file_drag(FileDrag::Hovered(path), None));
+    assert!(ui.file_drag(FileDrag::Dropped(path), None));
+    assert!(!ui.file_drag(FileDrag::Left, None));
+    assert!(ui.push_focus_trap(modal));
+    assert!(!ui.file_drag(FileDrag::Dropped(path), outside));
+    assert!(ui.file_drag(FileDrag::Hovered(path), None));
+    assert!(ui.file_drag(FileDrag::Left, None));
+    assert_eq!(
+        *log.borrow(),
+        [
+            ("modal", "hover", Some(PathBuf::from(path))),
+            ("modal", "left", None),
+            ("window", "hover", Some(PathBuf::from(path))),
+            ("window", "drop", Some(PathBuf::from(path))),
+            ("modal", "hover", Some(PathBuf::from(path))),
+            ("modal", "left", None),
+        ]
+    );
+    Ok(())
+}

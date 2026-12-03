@@ -5,8 +5,8 @@ use apex_platform::{Ime, ModifiersState};
 use crate::keyboard::{Keyboard, Stroke};
 
 use crate::{
-    ElementState, Event, Keymap, MouseButton, NodeId, Point, PointerInput, Rect, ScrollDelta,
-    TextCommand, Ui, UiError, Window,
+    ElementState, Event, FileDrag, Keymap, MouseButton, NodeId, Point, PointerInput, Rect,
+    ScrollDelta, TextCommand, Ui, UiError, Window,
 };
 
 pub(crate) struct NativeInput {
@@ -51,9 +51,16 @@ impl NativeInput {
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
                 self.keyboard.cancel();
-                return Ok(ui.pointer_input(PointerInput::Cancel, None)? | ui.window_focus(false));
+                let left = ui.file_drag(FileDrag::Left, None);
+                return Ok(left
+                    | ui.pointer_input(PointerInput::Cancel, None)?
+                    | ui.window_focus(false));
             }
             Event::Focused(true) => return Ok(ui.window_focus(true)),
+            // shortcut: winit omits drag coordinates; use only the explicit window or modal target until the backend reports them.
+            Event::FileHovered(path) => return Ok(ui.file_drag(FileDrag::Hovered(&path), None)),
+            Event::FileDropped(path) => return Ok(ui.file_drag(FileDrag::Dropped(&path), None)),
+            Event::FileHoverCancelled => return Ok(ui.file_drag(FileDrag::Left, None)),
             Event::Scroll(delta) => {
                 let dy = match delta {
                     ScrollDelta::Lines(lines) => -lines.y * 36.0,

@@ -20,8 +20,8 @@ pub use animation::{
     AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track,
 };
 pub use apex_components::{
-    ColorToken, Cx, Element, Event as Emit, IntoView, PointerEvent, PointerInput, Props, Role,
-    Slot, TextCommand, Theme, Ui, UiError, UiStats, component, style, view,
+    ColorToken, Cx, Element, Event as Emit, FileDrag, IntoView, PointerEvent, PointerInput, Props,
+    Role, Slot, TextCommand, Theme, Ui, UiError, UiStats, component, style, view,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

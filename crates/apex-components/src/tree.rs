@@ -49,6 +49,7 @@ pub struct Ui {
     pub(crate) theme: Theme,
     pub(crate) pointer: PointerStyle,
     pub(crate) press: Option<Press>,
+    pub(crate) file_hover: Option<NodeId>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -134,6 +135,7 @@ impl Ui {
             theme: Theme::default(),
             pointer: PointerStyle::default(),
             press: None,
+            file_hover: None,
             reactive,
             updates: Updates::default(),
         })
