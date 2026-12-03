@@ -1,10 +1,11 @@
 use std::ops::Range;
 
 use apex_core::PhysicalSize;
-use apex_scene::{Fill, PaintItem};
+use apex_scene::{Bitmap, BitmapFormat, Fill, PaintItem, Primitive};
 use bytemuck::{Pod, Zeroable};
 
-use crate::GpuError;
+use crate::textures::Textures;
+use crate::{GpuError, GpuFrame};
 
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Pod, Zeroable)]
@@ -18,21 +19,42 @@ struct Instance {
 
 impl From<&PaintItem> for Instance {
     fn from(item: &PaintItem) -> Self {
-        let quad = item.quad;
-        let (top, bottom) = match quad.fill() {
-            Fill::Solid(color) => (color, color),
-            Fill::Vertical { top, bottom } => (top, bottom),
+        let (bounds, top, bottom, shape) = match &item.draw {
+            Primitive::Quad(quad) => {
+                let (top, bottom) = match quad.fill() {
+                    Fill::Solid(color) => (color, color),
+                    Fill::Vertical { top, bottom } => (top, bottom),
+                };
+                (
+                    quad.bounds(),
+                    top.linear_premultiplied(),
+                    bottom.linear_premultiplied(),
+                    [quad.radius(), quad.feather(), 0.0, 0.0],
+                )
+            }
+            Primitive::Image(image) => {
+                let mode = match image.bitmap().format() {
+                    BitmapFormat::Rgba8Srgb => 1.0,
+                    BitmapFormat::Mask8 => 2.0,
+                };
+                (
+                    image.bounds(),
+                    image.tint().linear_premultiplied(),
+                    image.source().map(|edge| edge as f32),
+                    [0.0, 0.0, mode, 0.0],
+                )
+            }
         };
         Self {
-            bounds: quad.bounds().edges(),
+            bounds: bounds.edges(),
             clip: item
                 .clip
                 .map_or([-f32::MAX, -f32::MAX, f32::MAX, f32::MAX], |clip| {
                     clip.edges()
                 }),
-            top: top.linear_premultiplied(),
-            bottom: bottom.linear_premultiplied(),
-            shape: [quad.radius(), quad.feather(), 0.0, 0.0],
+            top,
+            bottom,
+            shape,
         }
     }
 }
@@ -43,7 +65,8 @@ pub(super) struct QuadRenderer {
     bindings: wgpu::BindGroup,
     buffer: Option<wgpu::Buffer>,
     cache: Vec<Instance>,
-    batches: Vec<Range<u32>>,
+    batches: Vec<(Range<u32>, Option<Bitmap>)>,
+    textures: Textures,
     last_viewport: Option<(PhysicalSize, f32)>,
 }
 
@@ -98,7 +121,9 @@ impl QuadRenderer {
                 resource: viewport.as_entire_binding(),
             }],
         });
+        let textures = Textures::new(device, pipeline.get_bind_group_layout(1));
         Self {
+            textures,
             pipeline,
             viewport,
             bindings,
@@ -116,7 +141,7 @@ impl QuadRenderer {
         size: PhysicalSize,
         scale: f32,
         items: &[PaintItem],
-    ) -> Result<u64, GpuError> {
+    ) -> Result<GpuFrame, GpuError> {
         let stride = size_of::<Instance>() as u64;
         let limit = (device.limits().max_buffer_size / stride).min(u64::from(u32::MAX));
         if items.len() as u64 > limit {
@@ -134,8 +159,11 @@ impl QuadRenderer {
             self.last_viewport = Some((size, scale));
         }
         self.batches.clear();
+        self.textures.begin();
+        let mut frame = GpuFrame::default();
         if items.is_empty() {
-            return Ok(0);
+            self.textures.end();
+            return Ok(frame);
         }
         let required = items.len() as u64 * stride;
         let reallocate = self
@@ -151,22 +179,28 @@ impl QuadRenderer {
             }));
         }
         let Some(buffer) = &self.buffer else {
-            return Ok(0);
+            return Ok(frame);
         };
         let mut start = None;
-        let mut uploaded = 0;
         let mut previous = None;
         let old_len = self.cache.len();
         self.cache.resize(items.len(), Instance::zeroed());
         for (i, item) in items.iter().enumerate() {
-            // Quad draws all use the same pipeline, no atlas, and premultiplied source-over.
-            let key = (item.layer, item.clip);
+            let bitmap = match &item.draw {
+                Primitive::Quad(_) => None,
+                Primitive::Image(image) => Some(image.bitmap()),
+            };
+            // All draws here use premultiplied source-over. A page change ends a batch.
+            let key = (item.layer, item.clip, bitmap);
             if previous == Some(key)
-                && let Some(last) = self.batches.last_mut()
+                && let Some((last, _)) = self.batches.last_mut()
             {
                 last.end += 1;
             } else {
-                self.batches.push(i as u32..i as u32 + 1);
+                if let Some(bitmap) = bitmap {
+                    frame.texture_upload_bytes += self.textures.ensure(device, queue, bitmap)?;
+                }
+                self.batches.push((i as u32..i as u32 + 1, bitmap.cloned()));
                 previous = Some(key);
             }
             let next = Instance::from(item);
@@ -174,13 +208,14 @@ impl QuadRenderer {
                 self.cache[i] = next;
                 start.get_or_insert(i);
             } else if let Some(start) = start.take() {
-                uploaded += upload(queue, buffer, &self.cache, start..i);
+                frame.instance_upload_bytes += upload(queue, buffer, &self.cache, start..i);
             }
         }
         if let Some(start) = start {
-            uploaded += upload(queue, buffer, &self.cache, start..items.len());
+            frame.instance_upload_bytes += upload(queue, buffer, &self.cache, start..items.len());
         }
-        Ok(uploaded)
+        self.textures.end();
+        Ok(frame)
     }
 
     pub(super) fn encode(&self, pass: &mut wgpu::RenderPass<'_>) -> u32 {
@@ -188,7 +223,8 @@ impl QuadRenderer {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.bindings, &[]);
         pass.set_vertex_buffer(0, buffer.slice(..));
-        for batch in &self.batches {
+        for (batch, bitmap) in &self.batches {
+            pass.set_bind_group(1, self.textures.binding(bitmap.as_ref()), &[]);
             pass.draw(0..6, batch.clone());
         }
         self.batches.len() as u32

@@ -37,7 +37,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut checked = false;
     let mut failure = None;
     apex_runtime::run(
-        WindowOptions::new("Apex · 100 retained cards", WIDTH, HEIGHT),
+        WindowOptions::new("Apex 路 100 retained cards", WIDTH, HEIGHT),
         backend,
         BACKGROUND,
         |context, event| match event {
@@ -49,7 +49,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
             AppEvent::Presented(backend, stats) => {
                 tracing::info!(?backend, ?stats, size = ?context.window().physical_size(), "Card frame presented");
                 if check && stats.frames() == 1 {
-                    if let Err(error) = context.scene_mut().update(card, first) {
+                    if let Err(error) = context.scene_mut().update(card, first.clone()) {
                         failure = Some(error.into());
                     }
                 } else if check && !checked {
@@ -93,7 +93,7 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
             scene.insert(
                 None,
                 Node {
-                    quad: Some(
+                    draw: Some(
                         Quad::new(
                             shadow,
                             Fill::Solid(Rgba {
@@ -102,7 +102,8 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
                             }),
                         )
                         .rounded(10.0)
-                        .feathered(6.0),
+                        .feathered(6.0)
+                        .into(),
                     ),
                     ..Node::default()
                 },
@@ -115,7 +116,7 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
             let id = scene.insert(
                 None,
                 Node {
-                    quad: Some(
+                    draw: Some(
                         Quad::new(
                             bounds,
                             Fill::Vertical {
@@ -123,7 +124,8 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
                                 bottom: ACCENT.into(),
                             },
                         )
-                        .rounded(10.0),
+                        .rounded(10.0)
+                        .into(),
                     ),
                     layer: 1,
                     ..Node::default()
@@ -132,7 +134,11 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
             first.get_or_insert((
                 id,
                 Node {
-                    quad: Some(Quad::new(bounds, Fill::Solid(ACCENT.into())).rounded(10.0)),
+                    draw: Some(
+                        Quad::new(bounds, Fill::Solid(ACCENT.into()))
+                            .rounded(10.0)
+                            .into(),
+                    ),
                     layer: 1,
                     ..Node::default()
                 },

@@ -41,6 +41,9 @@ pub enum GpuError {
     /// The physical extent exceeds the GPU's texture dimension limit.
     #[error("The window size {0:?} exceeds the GPU surface dimension limit ({1}).")]
     Extent(PhysicalSize, u32),
+    /// A sampled bitmap exceeds the device's texture dimension limit.
+    #[error("Bitmap size {0:?} exceeds the GPU texture dimension limit ({1}).")]
+    BitmapExtent(PhysicalSize, u32),
     /// A frame could not be drawn after attempting to recover the swapchain.
     #[error("Could not acquire a GPU surface texture.")]
     Acquire(#[from] SurfaceError),
@@ -56,6 +59,8 @@ pub struct GpuFrame {
     pub draw_calls: u32,
     /// Bytes written to the instance buffer, excluding viewport uniforms.
     pub instance_upload_bytes: u64,
+    /// Bytes written to textures for newly used bitmaps or atlas pages.
+    pub texture_upload_bytes: u64,
 }
 
 /// A wgpu surface with its own device and queue.
@@ -189,14 +194,13 @@ impl GpuSurface {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Apex frame"),
             });
-        let mut frame = GpuFrame::default();
-        if !items.is_empty() {
-            let quads = self
-                .quads
-                .get_or_insert_with(|| QuadRenderer::new(&self.device, self.config.format));
-            frame.instance_upload_bytes =
-                quads.prepare(&self.device, &self.queue, size, scale, items)?;
+        if self.quads.is_none() && !items.is_empty() {
+            self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
         }
+        let mut frame = match &mut self.quads {
+            Some(quads) => quads.prepare(&self.device, &self.queue, size, scale, items)?,
+            None => GpuFrame::default(),
+        };
         let [r, g, b] = color.linear_rgb();
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

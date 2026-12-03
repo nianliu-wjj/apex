@@ -46,7 +46,7 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     let bounds = Rect::from_xywh(0., 0., 10., 10.).ok_or("test bounds")?;
     let child_clip = Rect::from_xywh(4., 2., 10., 10.).ok_or("child clip")?;
     let outside_clip = Rect::from_xywh(40., 0., 10., 10.).ok_or("outside clip")?;
-    let quad = Some(Quad::new(bounds, Fill::Solid(Rgba::default())));
+    let draw = Some(Quad::new(bounds, Fill::Solid(Rgba::default())).into());
     let root = scene.insert(
         None,
         Node {
@@ -57,7 +57,7 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     let high = scene.insert(
         Some(root),
         Node {
-            quad,
+            draw: draw.clone(),
             layer: 1,
             ..Node::default()
         },
@@ -65,7 +65,7 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     let first = scene.insert(
         Some(root),
         Node {
-            quad,
+            draw: draw.clone(),
             clip: Some(child_clip),
             ..Node::default()
         },
@@ -73,7 +73,7 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     let second = scene.insert(
         Some(root),
         Node {
-            quad,
+            draw: draw.clone(),
             ..Node::default()
         },
     )?;
@@ -87,7 +87,7 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     scene.insert(
         Some(hidden),
         Node {
-            quad,
+            draw: draw.clone(),
             ..Node::default()
         },
     )?;

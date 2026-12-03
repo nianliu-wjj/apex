@@ -59,7 +59,7 @@ fn retained_scene_changes_are_visible_headlessly_and_idle_is_free()
     let node = window.scene_mut().insert(
         None,
         Node {
-            quad: Some(Quad::new(rect, Fill::Solid(red.into()))),
+            draw: Some(Quad::new(rect, Fill::Solid(red.into())).into()),
             ..Node::default()
         },
     )?;

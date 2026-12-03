@@ -5,6 +5,7 @@ struct Viewport {
 };
 
 @group(0) @binding(0) var<uniform> viewport: Viewport;
+@group(1) @binding(0) var bitmap: texture_2d<f32>;
 
 struct Vertex {
     @builtin(position) position: vec4f,
@@ -42,6 +43,18 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         discard;
     }
     let size = v.bounds.zw - v.bounds.xy;
+    if v.shape.z != 0.0 {
+        if any(point < v.bounds.xy) || any(point >= v.bounds.zw) {
+            discard;
+        }
+        let offset = (point - v.bounds.xy) / size * (v.bottom.zw - v.bottom.xy);
+        let texel = vec2i(clamp(v.bottom.xy + floor(offset), v.bottom.xy, v.bottom.zw - 1.0));
+        let sample = textureLoad(bitmap, texel, 0);
+        if v.shape.z == 2.0 {
+            return v.top * sample.r;
+        }
+        return v.top * vec4f(sample.rgb * sample.a, sample.a);
+    }
     let half = size * 0.5;
     let radius = v.shape.x;
     let feather = v.shape.y;

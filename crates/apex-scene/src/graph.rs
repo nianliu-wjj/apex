@@ -2,13 +2,13 @@ use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::Quad;
+use crate::Primitive;
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct Node {
     /// The node's draw command, or `None` for a group.
-    pub quad: Option<Quad>,
+    pub draw: Option<Primitive>,
     /// An additional rectangular clip for the node and its descendants.
     pub clip: Option<Rect>,
     /// Paint layer; higher layers cover lower layers. This is not inherited.
@@ -57,7 +57,7 @@ pub enum SceneError {
 }
 
 /// A draw command with its effective clip, after scene traversal.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PaintItem {
     /// Source node identity.
     pub id: NodeId,
@@ -66,7 +66,7 @@ pub struct PaintItem {
     /// Effective clipping rectangle, or no clip.
     pub clip: Option<Rect>,
     /// Primitive to render.
-    pub quad: Quad,
+    pub draw: Primitive,
 }
 
 #[derive(Debug)]
@@ -212,12 +212,12 @@ impl Scene {
                 }
                 (inherited, local) => local.or(inherited),
             };
-            if let Some(quad) = entry.node.quad {
+            if let Some(draw) = &entry.node.draw {
                 items.push(PaintItem {
                     id,
                     layer: entry.node.layer,
                     clip,
-                    quad,
+                    draw: draw.clone(),
                 });
             }
             stack.extend(entry.children.iter().rev().map(|id| (*id, clip)));

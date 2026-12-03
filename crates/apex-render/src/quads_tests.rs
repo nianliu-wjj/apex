@@ -3,14 +3,14 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use apex_core::{Color, PhysicalSize, Rect, Rgba};
-use apex_scene::{Fill, Node, Quad, Scene};
+use apex_scene::{Bitmap, BitmapFormat, Fill, ImageQuad, Node, Quad, Scene};
 use apex_software::Framebuffer;
 
 use super::QuadRenderer;
 
 #[test]
 #[ignore = "requires a working native wgpu adapter; run explicitly to verify backend parity"]
-fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> {
+fn retained_quads_and_bitmap_pages_match_software() -> Result<(), Box<dyn Error>> {
     let instance = wgpu::Instance::default();
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
@@ -38,7 +38,7 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
     scene.insert(
         Some(group),
         Node {
-            quad: Some(
+            draw: Some(
                 Quad::new(
                     bounds,
                     Fill::Solid(Rgba {
@@ -47,7 +47,8 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
                     }),
                 )
                 .rounded(4.0)
-                .feathered(4.0),
+                .feathered(4.0)
+                .into(),
             ),
             ..Node::default()
         },
@@ -55,7 +56,7 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
     scene.insert(
         Some(group),
         Node {
-            quad: Some(
+            draw: Some(
                 Quad::new(
                     bounds,
                     Fill::Vertical {
@@ -75,14 +76,59 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
                         },
                     },
                 )
-                .rounded(4.0),
+                .rounded(4.0)
+                .into(),
             ),
             ..Node::default()
         },
     )?;
+    let color = Bitmap::new(
+        PhysicalSize {
+            width: 2,
+            height: 2,
+        },
+        BitmapFormat::Rgba8Srgb,
+        vec![
+            255, 64, 64, 127, 32, 255, 128, 255, 32, 132, 255, 200, 0, 0, 0, 0,
+        ],
+    )?;
+    let mask = Bitmap::new(
+        PhysicalSize {
+            width: 3,
+            height: 2,
+        },
+        BitmapFormat::Mask8,
+        vec![0, 190, 255, 255, 190, 0],
+    )?;
+    for (bitmap, x, source) in [
+        (&color, 0.75, [0, 0, 2, 2]),
+        (&color, 11.75, [1, 0, 2, 2]),
+        (&mask, 17.75, [0, 0, 3, 2]),
+        (&color, 29.0, [0, 0, 2, 2]),
+    ] {
+        let target = Rect::from_xywh(x, 15.25, 11.0, 10.0).ok_or("image bounds")?;
+        let image = ImageQuad::new(bitmap.clone(), target)
+            .with_source(source)?
+            .tinted(Rgba {
+                color: Color {
+                    red: 202,
+                    green: 211,
+                    blue: 148,
+                },
+                alpha: 172,
+            });
+        scene.insert(
+            Some(group),
+            Node {
+                draw: Some(image.into()),
+                ..Node::default()
+            },
+        )?;
+    }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(bytes, 160);
+    assert_eq!(bytes.instance_upload_bytes, 480);
+    assert_eq!(bytes.texture_upload_bytes, 22);
     let extent = wgpu::Extent3d {
         width: size.width,
         height: size.height,
@@ -121,7 +167,7 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
             })],
             ..Default::default()
         });
-        assert_eq!(renderer.encode(&mut pass), 1);
+        assert_eq!(renderer.encode(&mut pass), 4);
     }
     encoder.copy_texture_to_buffer(
         texture.as_image_copy(),
@@ -161,6 +207,8 @@ fn rounded_gradients_and_feather_match_software() -> Result<(), Box<dyn Error>> 
             "pixel {index}: {gpu:?} vs {expected:?}"
         );
     }
-    assert_eq!(renderer.prepare(&device, &queue, size, scale, &items)?, 0);
+    let reused = renderer.prepare(&device, &queue, size, scale, &items)?;
+    assert_eq!(reused.instance_upload_bytes, 0);
+    assert_eq!(reused.texture_upload_bytes, 0);
     Ok(())
 }

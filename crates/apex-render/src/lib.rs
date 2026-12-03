@@ -2,5 +2,6 @@
 
 mod quads;
 mod surface;
+mod textures;
 
 pub use surface::{GpuError, GpuFrame, GpuSurface};

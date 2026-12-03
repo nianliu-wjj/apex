@@ -22,7 +22,11 @@ fn rounded_rectangle_golden_preserves_sdf_antialiasing() -> Result<(), Box<dyn s
     scene.insert(
         None,
         Node {
-            quad: Some(Quad::new(rect, Fill::Solid(WHITE.into())).rounded(2.0)),
+            draw: Some(
+                Quad::new(rect, Fill::Solid(WHITE.into()))
+                    .rounded(2.0)
+                    .into(),
+            ),
             ..Node::default()
         },
     )?;
@@ -62,13 +66,16 @@ fn gradients_blend_in_linear_light_and_keep_clipping_at_hidpi()
     let layer = scene.insert(
         Some(root),
         Node {
-            quad: Some(Quad::new(
-                rect,
-                Fill::Vertical {
-                    top: BLACK.into(),
-                    bottom: WHITE.into(),
-                },
-            )),
+            draw: Some(
+                Quad::new(
+                    rect,
+                    Fill::Vertical {
+                        top: BLACK.into(),
+                        bottom: WHITE.into(),
+                    },
+                )
+                .into(),
+            ),
             ..Node::default()
         },
     )?;
@@ -85,13 +92,16 @@ fn gradients_blend_in_linear_light_and_keep_clipping_at_hidpi()
     scene.update(
         layer,
         Node {
-            quad: Some(Quad::new(
-                rect,
-                Fill::Solid(Rgba {
-                    color: WHITE,
-                    alpha: 128,
-                }),
-            )),
+            draw: Some(
+                Quad::new(
+                    rect,
+                    Fill::Solid(Rgba {
+                        color: WHITE,
+                        alpha: 128,
+                    }),
+                )
+                .into(),
+            ),
             ..Node::default()
         },
     )?;
@@ -115,7 +125,11 @@ fn feathered_quad_decays_outside_its_bounds() -> Result<(), Box<dyn std::error::
     scene.insert(
         None,
         Node {
-            quad: Some(Quad::new(rect, Fill::Solid(WHITE.into())).feathered(2.0)),
+            draw: Some(
+                Quad::new(rect, Fill::Solid(WHITE.into()))
+                    .feathered(2.0)
+                    .into(),
+            ),
             ..Node::default()
         },
     )?;
