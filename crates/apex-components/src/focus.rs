@@ -158,7 +158,27 @@ impl Ui {
     pub fn focus_at(&mut self, point: Option<Point>, extend: bool) -> Result<bool, UiError> {
         let id = point
             .and_then(|point| self.hit_test(point))
-            .filter(|&id| self.can_focus(id));
+            .and_then(|hit| {
+                if self.can_focus(hit) {
+                    return Some(hit);
+                }
+                let mut id = hit;
+                while let Some(parent) = self.nodes.get(&id).and_then(|node| node.parent) {
+                    if !self.allows_input(parent) {
+                        break;
+                    }
+                    if self
+                        .nodes
+                        .get(&parent)
+                        .is_some_and(crate::tree::Mounted::is_keyboard_viewport)
+                        && self.can_focus(parent)
+                    {
+                        return Some(parent);
+                    }
+                    id = parent;
+                }
+                None
+            });
         if id.is_none() && self.focus_trap().is_some() {
             return Ok(false);
         }
@@ -265,7 +285,9 @@ impl Ui {
         bounds.intersect(caret)
     }
 
-    fn can_focus(&self, id: NodeId) -> bool {
+    /// Whether a retained element can take focus in the current modal and viewport.
+    #[must_use]
+    pub fn can_focus(&self, id: NodeId) -> bool {
         self.is_focusable(id) && self.visible_bounds(id).is_some()
     }
 
@@ -274,7 +296,8 @@ impl Ui {
             && self.nodes.get(&id).is_some_and(|node| {
                 !node.disabled
                     && node.geometry.bounds.is_some()
-                    && matches!(node.role, Role::Button | Role::TextInput)
+                    && (matches!(node.role, Role::Button | Role::TextInput)
+                        || node.is_keyboard_viewport())
             })
     }
 

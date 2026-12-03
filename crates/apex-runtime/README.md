@@ -203,7 +203,7 @@ cargo test --locked -p apex-runtime --test virtual_table
 cargo run --release --locked -p apex-runtime --example virtual_table -- --measure
 ```
 
-`Element::virtual_table` 创建只读表格，固定表头，按需构建可见行和过扫行。示例滚动 10 万行 × 6 列；按钮切换首列宽度，表头与各行同步。Windows / WSL 测试在 150% DPI 验证首帧仅构建 9 行、末行索引、列宽对齐，以及 AccessKit 表头、行和单元格的结构。超出视口的列被裁剪；尚无横向滚动、固定列、拖拽调宽、单元格键盘导航或桌面辅助技术实测。
+`Element::virtual_table` 创建只读表格，固定表头，按需构建可见行和过扫行。示例滚动 10 万行 × 6 列；按钮切换首列宽度，表头与各行同步。Windows / WSL 测试在 150% DPI 验证首帧仅构建 9 行、末行索引、列宽对齐，以及 AccessKit 表头、行和单元格的结构。Tab 或点击内容可聚焦列表和表格的滚动视口，使用 ↑/↓、Page Up/Down、Home/End 浏览；无障碍滚动与键盘共用同一条逻辑。超出视口的列被裁剪；尚无横向滚动、固定列、拖拽调宽、单元格键盘导航或桌面辅助技术实测。
 
 Windows Release 记录（i7-14700HX，960 × 540 物理像素，150% DPI）：每种滚动预热 60 次，取 240 次样本。从设置偏移计到布局、场景绘制清单与 AccessKit 增量完成，不含光栅、提交或呈现。
 

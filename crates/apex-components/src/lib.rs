@@ -29,4 +29,4 @@ pub use pointer::{PointerEvent, PointerInput};
 pub use props::{Event, Props, Slot};
 pub use table::TableColumn;
 pub use theme::{ColorToken, Theme};
-pub use tree::{Ui, UiStats};
+pub use tree::{ScrollStep, Ui, UiStats};

@@ -86,6 +86,23 @@ pub(crate) struct Scroll {
     pub(crate) max: f64,
 }
 
+/// One vertical scroll command, shared by keyboard and assistive input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollStep {
+    /// Move up a small increment.
+    Up,
+    /// Move down a small increment.
+    Down,
+    /// Move up by the visible viewport height.
+    PageUp,
+    /// Move down by the visible viewport height.
+    PageDown,
+    /// Move to the beginning of the content.
+    Start,
+    /// Move to the end of the content.
+    End,
+}
+
 impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
@@ -289,6 +306,32 @@ impl Ui {
         let node = self.nodes.get(&id)?;
         node.is_scrollable()
             .then_some((node.scroll.offset, node.scroll.max))
+    }
+
+    /// Scrolls a visible, enabled viewport by a logical step, clamped to its content.
+    /// Returns whether geometry needs to be reprojected with [`Self::sync`].
+    pub fn scroll_step(&mut self, id: NodeId, step: ScrollStep) -> bool {
+        let Some((offset, max)) = self.scroll_position(id) else {
+            return false;
+        };
+        let target = match step {
+            ScrollStep::Up => offset - 36.0,
+            ScrollStep::Down => offset + 36.0,
+            ScrollStep::PageUp | ScrollStep::PageDown => {
+                let Some(bounds) = self.visible_bounds(id) else {
+                    return false;
+                };
+                let height = f64::from(bounds.size()[1]);
+                if step == ScrollStep::PageUp {
+                    offset - height
+                } else {
+                    offset + height
+                }
+            }
+            ScrollStep::Start => 0.0,
+            ScrollStep::End => max,
+        };
+        self.scroll_to(id, target)
     }
 
     /// Changes a visible, enabled viewport's offset, clamped to its content.
@@ -525,6 +568,10 @@ impl Ui {
 impl Mounted {
     pub(crate) fn clips_children(&self) -> bool {
         self.paint.clip || self.is_scrollable()
+    }
+
+    pub(crate) fn is_keyboard_viewport(&self) -> bool {
+        matches!(self.role, Role::VirtualList | Role::TableBody) && self.scroll.max > 0.0
     }
 
     pub(crate) fn is_scrollable(&self) -> bool {

@@ -4,7 +4,7 @@ use apex_platform::{KeyEvent, SystemClipboard};
 
 use crate::clipboard::ClipboardEdit;
 use crate::keymap::Resolution;
-use crate::{Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, TextCommand, Ui};
+use crate::{Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, ScrollStep, TextCommand, Ui};
 
 const WAIT: Duration = Duration::from_millis(750);
 
@@ -184,9 +184,26 @@ impl Keyboard {
             return ui.focus_next(shift);
         }
         if !ui.accepts_text() {
+            let Some(id) = ui.focused() else {
+                return false;
+            };
+            if modifiers.is_empty() {
+                let step = match key {
+                    Key::Named(NamedKey::ArrowUp) => Some(ScrollStep::Up),
+                    Key::Named(NamedKey::ArrowDown) => Some(ScrollStep::Down),
+                    Key::Named(NamedKey::PageUp) => Some(ScrollStep::PageUp),
+                    Key::Named(NamedKey::PageDown) => Some(ScrollStep::PageDown),
+                    Key::Named(NamedKey::Home) => Some(ScrollStep::Start),
+                    Key::Named(NamedKey::End) => Some(ScrollStep::End),
+                    _ => None,
+                };
+                if let Some(step) = step {
+                    return ui.scroll_step(id, step);
+                }
+            }
             return !stroke.repeat
                 && matches!(key, Key::Named(NamedKey::Enter | NamedKey::Space))
-                && ui.focused().is_some_and(|id| ui.activate(id));
+                && ui.activate(id);
         }
         let shortcut = if cfg!(target_os = "macos") {
             modifiers.super_key()

@@ -182,3 +182,117 @@ fn sequence_cannot_cross_focus_or_act_during_ime() -> anyhow::Result<()> {
     assert_eq!(hits.get(), 0);
     Ok(())
 }
+
+#[test]
+fn virtual_viewport_scrolls_from_keyboard_and_assistive_focus() -> anyhow::Result<()> {
+    use crate::accesskit::{Action, ActionRequest, Role, TreeId};
+
+    let size = PhysicalSize {
+        width: 270,
+        height: 225,
+    };
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::virtual_list(100_000, 20.0, |row| Element::text(row.to_string()))?
+                .height(80.0),
+            Element::text_input("Field", "abc", |_| {}),
+            Element::column([Element::button("Modal action", || {})]),
+        ]),
+    )?;
+    ui.sync(&mut scene, size, 1.5)?;
+    let [list, field, modal] = *<&[_; 3]>::try_from(
+        ui.children(ui.view().context("root")?)
+            .context("children")?,
+    )?;
+    let mut kb = Keyboard::new(Keymap::default());
+    let now = Instant::now();
+    let mut press = |ui: &mut Ui, key, modifiers, repeat| {
+        kb.press(
+            ui,
+            Stroke {
+                chord: KeyChord::new(Key::Named(key), modifiers),
+                repeat,
+                text: None,
+            },
+            now,
+        )
+    };
+    let plain = ModifiersState::empty();
+    let mut access = crate::Accessibility::default();
+    let snapshot = access.update(&ui, "Keyboard", 1.5).context("tree")?;
+    let (list_access, node) = snapshot
+        .nodes
+        .into_iter()
+        .find(|(_, node)| node.role() == Role::List)
+        .context("list action")?;
+    assert!(node.supports_action(Action::Focus));
+    assert!(access.perform(
+        &mut ui,
+        ActionRequest {
+            action: Action::Focus,
+            target_tree: TreeId::ROOT,
+            target_node: list_access,
+            data: None
+        }
+    ));
+    assert_eq!(ui.focused(), Some(list));
+    assert!(ui.focus(None));
+    assert!(ui.focus_at(Some(crate::Point { x: 4.0, y: 22.0 }), false)?);
+    assert_eq!(ui.focused(), Some(list));
+    assert!(ui.focus(None));
+    assert!(press(&mut ui, NamedKey::Tab, plain, false));
+    assert_eq!(ui.focused(), Some(list));
+    assert!(press(&mut ui, NamedKey::PageDown, plain, false));
+    assert_eq!(
+        ui.scroll_position(list).map(|(offset, _)| offset),
+        Some(80.0)
+    );
+    assert!(press(&mut ui, NamedKey::ArrowDown, plain, true));
+    assert_eq!(
+        ui.scroll_position(list).map(|(offset, _)| offset),
+        Some(116.0)
+    );
+    assert!(!press(
+        &mut ui,
+        NamedKey::Home,
+        ModifiersState::SHIFT,
+        false
+    ));
+    assert!(press(&mut ui, NamedKey::End, plain, false));
+    assert!(!press(&mut ui, NamedKey::End, plain, true));
+    ui.sync(&mut scene, size, 1.5)?;
+    let last = ui
+        .children(list)
+        .context("mounted rows")?
+        .last()
+        .context("last row")?;
+    assert_eq!(ui.list_item_position(*last), Some((100_000, 100_000)));
+    assert_eq!(ui.focused(), Some(list));
+    assert!(press(&mut ui, NamedKey::Tab, plain, false));
+    assert_eq!(ui.focused(), Some(field));
+    press(&mut ui, NamedKey::Home, plain, false);
+    assert_eq!(ui.scroll_position(list), Some((1_999_920.0, 1_999_920.0)));
+    assert!(ui.focus(Some(list)));
+    assert!(ui.push_focus_trap(modal));
+    assert!(!press(&mut ui, NamedKey::Home, plain, false));
+    assert!(!access.perform(
+        &mut ui,
+        ActionRequest {
+            action: Action::Focus,
+            target_tree: TreeId::ROOT,
+            target_node: list_access,
+            data: None
+        }
+    ));
+    assert!(ui.pop_focus_trap());
+    assert_eq!(ui.focused(), Some(list));
+    assert!(press(&mut ui, NamedKey::Home, plain, false));
+    assert_eq!(
+        ui.scroll_position(list).map(|(offset, _)| offset),
+        Some(0.0)
+    );
+    Ok(())
+}

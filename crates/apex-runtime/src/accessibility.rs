@@ -6,7 +6,7 @@ use crate::accesskit::{
     Action, ActionData, ActionRequest, Node, NodeId as AccessId, Rect as AccessRect,
     Role as AccessRole, ScrollUnit, TreeId, TreeInfo, TreeUpdate,
 };
-use crate::{NodeId, Rect, Role, Ui};
+use crate::{NodeId, Rect, Role, ScrollStep, Ui};
 
 const ROOT: AccessId = AccessId(0);
 
@@ -91,27 +91,22 @@ impl Accessibility {
             (Action::Click, _) => ui.activate(id),
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
             (action @ (Action::ScrollDown | Action::ScrollUp), data) => {
-                let Some((offset, _)) = ui.scroll_position(id) else {
-                    return false;
-                };
-                let length = match data {
-                    Some(ActionData::ScrollUnit(ScrollUnit::Page)) => {
-                        let Some(bounds) = ui.visible_bounds(id) else {
-                            return false;
-                        };
-                        f64::from(bounds.size()[1])
+                let step = match (action, data) {
+                    (Action::ScrollDown, Some(ActionData::ScrollUnit(ScrollUnit::Page))) => {
+                        ScrollStep::PageDown
                     }
-                    Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None => 36.0,
+                    (Action::ScrollUp, Some(ActionData::ScrollUnit(ScrollUnit::Page))) => {
+                        ScrollStep::PageUp
+                    }
+                    (Action::ScrollDown, Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None) => {
+                        ScrollStep::Down
+                    }
+                    (Action::ScrollUp, Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None) => {
+                        ScrollStep::Up
+                    }
                     _ => return false,
                 };
-                ui.scroll_to(
-                    id,
-                    if action == Action::ScrollDown {
-                        offset + length
-                    } else {
-                        offset - length
-                    },
-                )
+                ui.scroll_step(id, step)
             }
             (Action::SetScrollOffset, Some(ActionData::SetScrollOffset(point))) => {
                 ui.scroll_to(id, point.y / self.units)
@@ -200,13 +195,14 @@ fn project(
     if ui.is_disabled(id) == Some(true) {
         node.set_disabled();
     } else if bounds.is_some() {
+        if ui.can_focus(id) {
+            node.add_action(Action::Focus);
+        }
         match role {
             Role::Button => {
-                node.add_action(Action::Focus);
                 node.add_action(Action::Click);
             }
             Role::TextInput => {
-                node.add_action(Action::Focus);
                 node.add_action(Action::SetValue);
             }
             Role::Scroll | Role::VirtualList | Role::TableBody => {
