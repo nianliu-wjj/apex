@@ -2,6 +2,8 @@ use std::error::Error as StdError;
 use std::sync::Arc;
 use std::time::Instant;
 
+use accesskit::TreeUpdate;
+use accesskit_winit::Adapter;
 use thiserror::Error;
 use winit::application::ApplicationHandler;
 use winit::error::{EventLoopError, OsError};
@@ -27,6 +29,11 @@ pub trait DesktopApp {
     /// # Errors
     /// Return an error to close the event loop and report failure to the caller.
     fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error>;
+
+    /// Supplies a pending semantic update after a native event, if any.
+    fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {
+        None
+    }
 
     /// Earliest pending frame deadline, including a retry of an unavailable draw.
     fn retry_redraw_at(&self) -> Option<Instant> {
@@ -61,6 +68,7 @@ pub fn run_window<A: DesktopApp>(
         app,
         options,
         dispatcher: Dispatcher::new(event_loop.create_proxy()),
+        accessibility: None,
         window: None,
         retry_requested: false,
         error: None,
@@ -76,6 +84,7 @@ struct Handler<'a, A: DesktopApp> {
     app: &'a mut A,
     options: WindowOptions,
     dispatcher: Dispatcher,
+    accessibility: Option<Adapter>,
     window: Option<Window>,
     retry_requested: bool,
     error: Option<DesktopError<A::Error>>,
@@ -93,6 +102,10 @@ impl<A: DesktopApp> Handler<'_, A> {
             event_loop.exit();
         } else if closing {
             event_loop.exit();
+        } else if let Some(adapter) = &mut self.accessibility
+            && let Some(update) = self.app.take_accessibility_update()
+        {
+            adapter.update_if_active(|| update);
         }
     }
 }
@@ -104,6 +117,15 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         }
         match event_loop.create_window(self.options.attributes()) {
             Ok(native) => {
+                if self.options.accessibility {
+                    // The platform adapter must subscribe before the window is first shown.
+                    self.accessibility = Some(Adapter::with_event_loop_proxy(
+                        event_loop,
+                        &native,
+                        self.dispatcher.proxy(),
+                    ));
+                    native.set_visible(true);
+                }
                 let window = Window(Arc::new(native));
                 match self.app.ready(&window, &self.dispatcher) {
                     Ok(()) => {
@@ -130,14 +152,26 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         match event {
             Message::Task(task, _permit) => task(),
             Message::Close(_permit) => self.dispatch(event_loop, Event::CloseRequested),
+            Message::Accessibility(event) => {
+                if self
+                    .window
+                    .as_ref()
+                    .is_some_and(|window| window.0.id() == event.window_id)
+                {
+                    self.dispatch(event_loop, Event::Accessibility(event.window_event));
+                }
+            }
         }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
-        if let Some(window) = &self.window
-            && window.0.id() == id
-            && let Some(event) = normalize(event, window.scale_factor())
-        {
+        let Some(window) = self.window.as_ref().filter(|window| window.0.id() == id) else {
+            return;
+        };
+        if let Some(adapter) = &mut self.accessibility {
+            adapter.process_event(&window.0, &event);
+        }
+        if let Some(event) = normalize(event, window.scale_factor()) {
             if matches!(event, Event::Redraw) {
                 self.retry_requested = false;
             }

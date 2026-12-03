@@ -30,7 +30,7 @@ cargo doc --workspace --no-deps --locked
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
 | M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
 | M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘；单行表单示例；主题作用域、颜色 token、悬停/按压/焦点/禁用样式；颜色不重排，宽度改动只触发布局与绘制；按需时间线、弹簧与显隐过渡实测停止后不持续重绘 | 自动样式过渡、系统减少动态效果设置与 FLIP；静态模板绑定与按耗时调度 |
-| M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑、IME 组合及撤销重做；指针传播与捕获、嵌套焦点陷阱、剪贴板失败保护的 Windows / WSL 无头测试 | 原生 IME、跨平台指针捕获及剪贴板互通实测，键位序列、拖放和无障碍适配 |
+| M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑、IME 组合及撤销重做；指针传播与捕获、嵌套焦点陷阱、剪贴板失败保护的 Windows / WSL 无头测试；AccessKit 语义树在 WSLg 经 AT-SPI 实测查询、读写和激活 | 原生 IME、跨平台指针捕获及剪贴板互通实测，键位序列、拖放；Windows UIA / macOS VoiceOver 实测、无障碍滚动及字符几何 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
 | M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
 | M6 应用框架 | — | 路由、状态、多窗口、国际化、持久化与真实应用 |
@@ -145,3 +145,12 @@ cargo test --locked -p apex-runtime --test input_routing
 点击示例中的 **Routed button**，观察捕获、目标与冒泡阶段。按住并把指针拖出窗口再松开，可以观察释放事件依旧交给原目标，但不会激活按钮。**Prevent pointer defaults** 切换是否阻止焦点与激活等默认行为，不影响传播；`stop_propagation` 则只停止其后的阶段。窗口失去焦点时释放捕获并取消未确认的输入法组合。
 
 `Ui::push_focus_trap` 在模态内容完成布局后限制命中、派发与 Tab 顺序；`pop_focus_trap` 或卸载后恢复仍然有效的先前焦点。Windows 和 WSL 的无头夹具验证了 150% DPI 的命中、离窗释放、取消、嵌套模态与 IME 焦点联动。WSLg 的 XWayland 实测收到了原生点击的三个阶段；离窗释放未获原生验证。当前只归一化鼠标主键；触控、多指针、双击和跨平台原生输入验收仍待补齐。
+
+## 无障碍
+
+```sh
+cargo run --locked -p apex-runtime --example form -- --software
+cargo test --locked -p apex-runtime --test accessibility
+```
+
+`run_view` 为桌面窗口启用 AccessKit。客户端连接后，从保留 UI 投影窗口、容器、标签、输入框、按钮及滚动容器；只发布变化的节点和焦点，不为语义变化单独请求视觉帧。隐藏和模态遮挡的控件不发布，禁用或已卸载的控件不可激活。单行字段只发布已提交文本；客户端设置值走同一编辑、校验和撤销路径。Windows/WSL 测试核对 150% 缩放、焦点、模态切换、组合文本隔离与 Unicode 文本变化。WSLg 的独立 D-Bus 会话通过 AT-SPI 读取控件角色、设置并读回名字、激活 **Save**，最终读到 `Saved: Apex AT-SPI`。目前未验证 Windows UIA、macOS VoiceOver 或屏幕阅读器实际播报；字符几何、选区、滚动动作及虚拟列表语义尚未接通。

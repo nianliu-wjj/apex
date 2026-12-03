@@ -194,6 +194,12 @@ impl Ui {
         Some(&self.nodes.get(&id)?.children)
     }
 
+    /// Logical client rectangle at the last drawable projection.
+    #[must_use]
+    pub fn viewport_bounds(&self) -> Option<Rect> {
+        self.bounds(self.root)
+    }
+
     /// Logical border rectangle from the latest successful projection.
     #[must_use]
     pub fn bounds(&self, id: NodeId) -> Option<Rect> {
@@ -205,6 +211,12 @@ impl Ui {
     #[must_use]
     pub fn role(&self, id: NodeId) -> Option<Role> {
         Some(self.nodes.get(&id)?.role)
+    }
+
+    /// Whether a mounted control is disabled; `None` indicates a stale identity.
+    #[must_use]
+    pub fn is_disabled(&self, id: NodeId) -> Option<bool> {
+        Some(self.nodes.get(&id)?.disabled)
     }
 
     /// The authored label or static text for a mounted identity.

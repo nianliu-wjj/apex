@@ -218,6 +218,13 @@ impl Edit {
         }
     }
 
+    pub(crate) fn set_value(&mut self, value: &str) -> bool {
+        !self.composing()
+            && &*self.field.value != value
+            && valid_text(value, MAX_TEXT_BYTES)
+            && self.replace(0..self.field.value.len(), value)
+    }
+
     fn insertion_budget(&self, removed: &Range<usize>) -> usize {
         MAX_TEXT_BYTES - (self.field.value.len() - removed.len())
     }

@@ -17,6 +17,7 @@ apex-render.workspace = true
 apex-scene.workspace = true
 apex-software.workspace = true
 pollster.workspace = true
+unicode-segmentation.workspace = true
 softbuffer.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

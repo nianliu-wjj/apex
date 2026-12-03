@@ -7,8 +7,8 @@ use apex_text::TextSystem;
 use crate::desktop::run_with;
 use crate::input::NativeInput;
 use crate::{
-    AppEvent, Backend, Color, Element, Event, FrameStats, PhysicalSize, Reactive, RenderError,
-    Scene, Ui, UiError, WindowOptions,
+    Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameStats,
+    PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -117,26 +117,62 @@ pub fn run_view(
     mut host: ViewHost,
 ) -> Result<FrameStats, DesktopError<RenderError>> {
     let mut input = NativeInput::default();
-    run_with(options, backend, background, move |window, event| {
-        match event {
-            AppEvent::Ready
-            | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {}
-            AppEvent::Window(event) => {
-                let Some(ui) = host.ui_mut() else {
-                    return Ok(());
+    let mut projection = Accessibility::default();
+    let mut accessible = false;
+    let title = options.title().to_owned();
+    run_with(
+        options.with_accessibility(),
+        backend,
+        background,
+        move |window, event| {
+            match event {
+                AppEvent::Ready
+                | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {}
+                AppEvent::Window(Event::Accessibility(event)) => match event {
+                    AccessibilityEvent::InitialTreeRequested => {
+                        projection.reset();
+                        accessible = true;
+                    }
+                    AccessibilityEvent::AccessibilityDeactivated => {
+                        projection.reset();
+                        accessible = false;
+                        return Ok(());
+                    }
+                    AccessibilityEvent::ActionRequested(request) => {
+                        if !host
+                            .ui_mut()
+                            .is_some_and(|ui| projection.perform(ui, request))
+                        {
+                            return Ok(());
+                        }
+                    }
+                },
+                AppEvent::Window(event) => {
+                    let Some(ui) = host.ui_mut() else {
+                        return Ok(());
+                    };
+                    if !input.handle(ui, event)? {
+                        return Ok(());
+                    }
+                }
+                _ => return Ok(()),
+            }
+            let size = window.window().physical_size();
+            let scale = window.window().scale_factor();
+            window.update_scene(|scene| host.sync(scene, size, scale))?;
+            if let Some(ui) = host.ui() {
+                input.refresh_ime(ui, window.window());
+                // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
+                let units = if cfg!(target_os = "macos") {
+                    1.0
+                } else {
+                    scale
                 };
-                if !input.handle(ui, event)? {
-                    return Ok(());
+                if accessible && let Some(update) = projection.update(ui, &title, units) {
+                    window.publish_accessibility(update);
                 }
             }
-            _ => return Ok(()),
-        }
-        let size = window.window().physical_size();
-        let scale = window.window().scale_factor();
-        window.update_scene(|scene| host.sync(scene, size, scale))?;
-        if let Some(ui) = host.ui() {
-            input.refresh_ime(ui, window.window());
-        }
-        Ok(())
-    })
+            Ok(())
+        },
+    )
 }

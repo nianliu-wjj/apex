@@ -1,0 +1,196 @@
+use std::collections::BTreeMap;
+
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::accesskit::{
+    Action, ActionData, ActionRequest, Node, NodeId as AccessId, Rect as AccessRect,
+    Role as AccessRole, TreeId, TreeInfo, TreeUpdate,
+};
+use crate::{NodeId, Rect, Role, Ui};
+
+const ROOT: AccessId = AccessId(0);
+
+type Nodes = BTreeMap<AccessId, (Node, Option<NodeId>)>;
+
+/// Incremental AccessKit projection of one retained UI. Create one per window.
+/// A new client must receive a full update; call [`Self::reset`] on activation/deactivation.
+#[derive(Default)]
+pub struct Accessibility {
+    previous: Nodes,
+    ids: BTreeMap<NodeId, AccessId>,
+    last_id: u64,
+    focus: Option<AccessId>,
+}
+
+impl Accessibility {
+    /// Discards the baseline so the next projection sends a complete tree.
+    pub fn reset(&mut self) {
+        self.previous.clear();
+        self.focus = None;
+    }
+
+    /// Projects the latest laid-out content, sending only changed nodes. `units`
+    /// converts logical pixels to platform accessibility coordinates (1 for Cocoa points).
+    #[must_use]
+    pub fn update(&mut self, ui: &Ui, title: &str, units: f64) -> Option<TreeUpdate> {
+        self.ids.retain(|&id, _| ui.role(id).is_some());
+        let mut current = BTreeMap::new();
+        let mut root = Node::new(AccessRole::Window);
+        root.set_label(title);
+        if let Some(bounds) = ui
+            .viewport_bounds()
+            .and_then(|bounds| scaled(bounds, units))
+        {
+            root.set_bounds(bounds);
+            if let Some(view) = ui.focus_trap().or_else(|| ui.view())
+                && let Some(id) = project(ui, view, units, &mut current, self)
+            {
+                root.set_children(vec![id]);
+            }
+        }
+        current.insert(ROOT, (root, None));
+        let focus = ui
+            .focused()
+            .and_then(|id| self.ids.get(&id).copied())
+            .filter(|id| current.contains_key(id))
+            .unwrap_or(ROOT);
+        let initial = self.focus.is_none();
+        let nodes: Vec<_> = current
+            .iter()
+            .filter(|(id, node)| self.previous.get(id) != Some(*node))
+            .map(|(&id, (node, _))| (id, node.clone()))
+            .collect();
+        let changed = self.focus != Some(focus) || !nodes.is_empty();
+        self.previous = current;
+        self.focus = Some(focus);
+        changed.then(|| TreeUpdate {
+            nodes,
+            tree: initial.then(|| TreeInfo::new(ROOT)),
+            tree_id: TreeId::ROOT,
+            focus,
+        })
+    }
+
+    /// Routes a supported action to the same retained control used by keyboard and pointer input.
+    /// Stale, disabled, clipped, or modal-blocked targets cannot be acted on.
+    pub fn perform(&self, ui: &mut Ui, request: ActionRequest) -> bool {
+        let Some((node, Some(id))) = self.previous.get(&request.target_node) else {
+            return false;
+        };
+        let id = *id;
+        if request.target_tree != TreeId::ROOT
+            || !node.supports_action(request.action)
+            || ui.visible_bounds(id).is_none()
+        {
+            return false;
+        }
+        match (request.action, request.data) {
+            (Action::Focus, _) => ui.focus(Some(id)),
+            (Action::Click, _) => ui.activate(id),
+            (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
+            _ => false,
+        }
+    }
+
+    fn id(&mut self, node: NodeId) -> Option<AccessId> {
+        if let Some(&id) = self.ids.get(&node) {
+            return Some(id);
+        }
+        // Each control reserves the next ID for its text run.
+        self.last_id = self.last_id.checked_add(2)?;
+        let id = AccessId(self.last_id);
+        self.ids.insert(node, id);
+        Some(id)
+    }
+}
+
+fn project(
+    ui: &Ui,
+    id: NodeId,
+    units: f64,
+    projected: &mut Nodes,
+    projection: &mut Accessibility,
+) -> Option<AccessId> {
+    let role = ui.role(id)?;
+    let bounds = ui
+        .visible_bounds(id)
+        .and_then(|bounds| scaled(bounds, units));
+    let mut children: Vec<_> = ui
+        .children(id)?
+        .iter()
+        .filter_map(|&child| project(ui, child, units, projected, projection))
+        .collect();
+    if bounds.is_none() && children.is_empty() {
+        return None;
+    }
+    let access_id = projection.id(id)?;
+    let mut node = Node::new(match role {
+        Role::Text => AccessRole::Label,
+        Role::Button => AccessRole::Button,
+        Role::TextInput => AccessRole::TextInput,
+        Role::Scroll => AccessRole::ScrollView,
+        _ => AccessRole::Group,
+    });
+    if let Some(bounds) = bounds {
+        node.set_bounds(bounds);
+    }
+    if let Some(label) = ui.label(id) {
+        if role == Role::Text {
+            node.set_value(label);
+        } else {
+            node.set_label(label);
+        }
+    }
+    if ui.focus_trap() == Some(id) {
+        node.set_modal();
+    }
+    if ui.is_disabled(id) == Some(true) {
+        node.set_disabled();
+    } else if bounds.is_some() {
+        match role {
+            Role::Button => {
+                node.add_action(Action::Focus);
+                node.add_action(Action::Click);
+            }
+            Role::TextInput => {
+                node.add_action(Action::Focus);
+                node.add_action(Action::SetValue);
+            }
+            _ => {}
+        }
+    }
+    if let Some(value) = ui.input_value(id) {
+        // AT-SPI gates its editable text interface on the presence of a text run.
+        // shortcut: expose committed text without selection or fabricated character bounds.
+        let run = AccessId(access_id.0 + 1);
+        children.push(run);
+        projected.insert(run, (text_run(value), None));
+        node.set_value(value);
+    }
+    node.set_children(children);
+    projected.insert(access_id, (node, Some(id)));
+    Some(access_id)
+}
+
+fn scaled(bounds: Rect, units: f64) -> Option<AccessRect> {
+    let edges = bounds.edges().map(|edge| f64::from(edge) * units);
+    let [x0, y0, x1, y1] = edges;
+    (units > 0.0 && edges.iter().all(|edge| edge.is_finite()))
+        .then_some(AccessRect::new(x0, y0, x1, y1))
+}
+
+fn text_run(value: &str) -> Node {
+    let mut run = Node::new(AccessRole::TextRun);
+    run.set_value(value);
+    let mut lengths = Vec::new();
+    for grapheme in value.graphemes(true) {
+        if let Ok(length) = u8::try_from(grapheme.len()) {
+            lengths.push(length);
+        } else {
+            // AccessKit stores byte lengths in u8; keep a valid UTF-8 mapping even here.
+            lengths.extend(grapheme.chars().map(|scalar| scalar.len_utf8() as u8));
+        }
+    }
+    run.set_character_lengths(lengths);
+    run
+}

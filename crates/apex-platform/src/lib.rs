@@ -6,6 +6,8 @@ mod dispatcher;
 mod event;
 mod window;
 
+pub use accesskit;
+pub use accesskit_winit::WindowEvent as AccessibilityEvent;
 pub use arboard::Error as ClipboardError;
 pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};

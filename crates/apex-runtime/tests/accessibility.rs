@@ -1,0 +1,199 @@
+//! Semantic updates and actions share the retained, clipped UI.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use anyhow::Context as _;
+use apex_runtime::accesskit::{
+    Action, ActionData, ActionRequest, NodeId, Role, TreeId, TreeUpdate,
+};
+use apex_runtime::{Accessibility, Element, PhysicalSize, Scene, TextCommand, Ui};
+use apex_text::TextSystem;
+
+const SIZE: PhysicalSize = PhysicalSize {
+    width: 300,
+    height: 240,
+};
+
+#[test]
+fn semantic_deltas_match_visible_geometry_focus_and_committed_values() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let clicks = Rc::new(Cell::new(0));
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::text("Public label"),
+            Element::button("Go", {
+                let clicks = clicks.clone();
+                move || clicks.set(clicks.get() + 1)
+            }),
+            Element::button("Disabled", || {}).disabled(true),
+            Element::text_input("Name", "你", |_| {}),
+        ]),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.5).context("initial tree")?;
+    assert!(initial.tree.is_some());
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(_, node)| node.role() == Role::Label && node.value() == Some("Public label"))
+    );
+    let (button, field, disabled) = (
+        id(&initial, "Go")?,
+        id(&initial, "Name")?,
+        id(&initial, "Disabled")?,
+    );
+    let field_bounds = initial
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .and_then(|(_, node)| node.bounds())
+        .context("field bounds")?;
+    let field_ui = ui
+        .view()
+        .and_then(|group| ui.children(group))
+        .and_then(|children| children.last())
+        .copied()
+        .context("field UI id")?;
+    let edges = ui
+        .visible_bounds(field_ui)
+        .context("clipped field")?
+        .edges();
+    assert_eq!(field_bounds.x1, f64::from(edges[2]) * 1.5);
+    assert!(!bridge.perform(&mut ui, request(Action::Click, disabled, None)));
+    assert!(bridge.perform(&mut ui, request(Action::Click, button, None)));
+    assert_eq!(clicks.get(), 1);
+    assert!(bridge.update(&ui, "Apex", 1.5).is_none());
+
+    assert!(bridge.perform(&mut ui, request(Action::Focus, field, None)));
+    let focus = bridge.update(&ui, "Apex", 1.5).context("focus delta")?;
+    assert!(focus.nodes.is_empty());
+    assert!(focus.tree.is_none());
+    assert_eq!(focus.focus, field);
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "uncommitted",
+        cursor: None
+    }));
+    assert!(!bridge.perform(&mut ui, value(field, "ignored")));
+    assert!(bridge.update(&ui, "Apex", 1.5).is_none());
+    assert!(ui.edit_text(TextCommand::CancelComposition));
+    assert!(!bridge.perform(&mut ui, value(field, "invalid\ntext")));
+    assert!(bridge.perform(&mut ui, value(field, "")));
+    let change = bridge.update(&ui, "Apex", 1.5).context("value delta")?;
+    assert_eq!(change.nodes.len(), 2);
+    assert!(
+        change
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == field && node.value() == Some(""))
+    );
+    let (run, node) = change
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::TextRun)
+        .context("text run delta")?;
+    assert_eq!(node.value(), Some(""));
+    assert!(node.character_lengths().is_empty());
+    assert!(!bridge.perform(&mut ui, value(*run, "forged target")));
+    let complex = format!("e\u{301}👩🏽‍💻 a{}", "\u{301}".repeat(130));
+    assert!(bridge.perform(&mut ui, value(field, &complex)));
+    let change = bridge.update(&ui, "Apex", 1.5).context("grapheme delta")?;
+    let (_, node) = change
+        .nodes
+        .iter()
+        .find(|(id, _)| id == run)
+        .context("stable text run")?;
+    assert_eq!(node.value(), Some(complex.as_str()));
+    assert_eq!(&node.character_lengths()[..4], &[3, 15, 1, 1]);
+    assert_eq!(
+        node.character_lengths()
+            .iter()
+            .map(|&byte| usize::from(byte))
+            .sum::<usize>(),
+        complex.len()
+    );
+    assert!(ui.edit_text(TextCommand::Undo));
+    assert!(ui.edit_text(TextCommand::Undo));
+    assert_eq!(ui.input_value(field_ui), Some("你"));
+    Ok(())
+}
+
+#[test]
+fn modal_and_clipping_exclude_controls_and_reactivation_sends_a_full_tree() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::button("Opener", || {}),
+            Element::column([Element::button("Dialog OK", || {})]),
+            Element::scroll([Element::text("First"), Element::button("Hidden", || {})])
+                .height(18.0),
+        ]),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.5).context("initial tree")?;
+    let mut sides = ui
+        .view()
+        .and_then(|group| ui.children(group))
+        .context("root content")?
+        .iter()
+        .copied();
+    let opener = sides.next().context("opener")?;
+    let dialog = sides.next().context("modal content")?;
+    let opener_access = id(&initial, "Opener")?;
+    let confirm = id(&initial, "Dialog OK")?;
+    assert!(id(&initial, "Hidden").is_err());
+    assert!(ui.focus(Some(opener)));
+    assert!(ui.push_focus_trap(dialog));
+    assert!(!bridge.perform(&mut ui, request(Action::Click, opener_access, None)));
+    let modal = bridge
+        .update(&ui, "Apex", 1.5)
+        .context("open modal delta")?;
+    assert_eq!(modal.focus, confirm);
+    assert!(modal.nodes.iter().any(|(_, node)| node.is_modal()));
+    assert!(id(&modal, "Opener").is_err());
+    assert!(ui.pop_focus_trap());
+    let restored = bridge
+        .update(&ui, "Apex", 1.5)
+        .context("close modal delta")?;
+    assert_eq!(restored.focus, opener_access);
+    assert_eq!(id(&restored, "Opener")?, opener_access);
+    bridge.reset();
+    let reactivated = bridge.update(&ui, "Apex", 1.5).context("new client tree")?;
+    assert!(reactivated.tree.is_some());
+    assert_eq!(id(&reactivated, "Dialog OK")?, confirm);
+    assert_eq!(reactivated.focus, opener_access);
+    Ok(())
+}
+
+fn id(update: &TreeUpdate, label: &str) -> anyhow::Result<NodeId> {
+    update
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some(label))
+        .map(|(id, _)| *id)
+        .with_context(|| format!("node '{label}'"))
+}
+
+fn value(target: NodeId, value: &str) -> ActionRequest {
+    request(
+        Action::SetValue,
+        target,
+        Some(ActionData::Value(value.into())),
+    )
+}
+
+fn request(action: Action, target_node: NodeId, data: Option<ActionData>) -> ActionRequest {
+    ActionRequest {
+        action,
+        target_node,
+        target_tree: TreeId::ROOT,
+        data,
+    }
+}

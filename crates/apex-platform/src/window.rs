@@ -13,6 +13,7 @@ pub struct WindowOptions {
     title: String,
     size: LogicalSize<u32>,
     decorated: bool,
+    pub(crate) accessibility: bool,
 }
 
 impl WindowOptions {
@@ -23,6 +24,7 @@ impl WindowOptions {
             title: title.into(),
             size: LogicalSize::new(width.max(1), height.max(1)),
             decorated: true,
+            accessibility: false,
         }
     }
 
@@ -33,11 +35,25 @@ impl WindowOptions {
         self
     }
 
+    /// The authored window title.
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// Enables the native accessibility bridge for hosts that provide tree updates.
+    #[must_use]
+    pub const fn with_accessibility(mut self) -> Self {
+        self.accessibility = true;
+        self
+    }
+
     pub(crate) fn attributes(&self) -> WindowAttributes {
         winit::window::Window::default_attributes()
             .with_title(&self.title)
             .with_inner_size(self.size)
             .with_decorations(self.decorated)
+            .with_visible(!self.accessibility)
     }
 }
 

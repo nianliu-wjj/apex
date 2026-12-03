@@ -39,6 +39,8 @@ pub enum Event {
     Modifiers(ModifiersState),
     /// A native text composition event.
     Ime(Ime),
+    /// An accessibility client started, stopped, or requested an action.
+    Accessibility(crate::AccessibilityEvent),
     /// Whether the compositor considers the window obscured.
     Occluded(bool),
 }

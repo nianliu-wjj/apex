@@ -2,6 +2,7 @@
 
 extern crate self as apex_runtime;
 
+mod accessibility;
 mod animation;
 mod clipboard;
 mod desktop;
@@ -12,6 +13,7 @@ mod presenter;
 mod stats;
 mod view;
 
+pub use accessibility::Accessibility;
 pub use animation::{
     AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track,
 };
@@ -21,8 +23,8 @@ pub use apex_components::{
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
-    Clipboard, ClipboardError, DispatchError, Dispatcher, ElementState, Event, Key, MouseButton,
-    NamedKey, ScrollDelta, SystemClipboard, Window, WindowOptions,
+    AccessibilityEvent, Clipboard, ClipboardError, DispatchError, Dispatcher, ElementState, Event,
+    Key, MouseButton, NamedKey, ScrollDelta, SystemClipboard, Window, WindowOptions, accesskit,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,

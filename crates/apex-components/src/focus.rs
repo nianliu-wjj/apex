@@ -217,6 +217,21 @@ impl Ui {
             .flatten()
     }
 
+    /// Replaces a visible text field as one edit, without stealing keyboard focus.
+    /// Disabled or blocked fields, live compositions and invalid single-line values are ignored.
+    pub fn set_input_value(&mut self, id: NodeId, value: &str) -> bool {
+        if !self.can_focus(id) {
+            return false;
+        }
+        if let Some(edit) = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut())
+            && edit.set_value(value)
+        {
+            self.paint_dirty.insert(id);
+            return true;
+        }
+        false
+    }
+
     /// Returns the committed input value of a mounted text field.
     #[must_use]
     pub fn input_value(&self, id: NodeId) -> Option<&str> {
@@ -263,7 +278,9 @@ impl Ui {
             })
     }
 
-    pub(crate) fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
+    /// Logical bounds clipped to the window and any clipping ancestors.
+    #[must_use]
+    pub fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
         let mut bounds = self.bounds(id)?.intersect(self.bounds(self.root)?)?;
         let mut parent = self.nodes.get(&id)?.parent;
         while let Some(id) = parent {

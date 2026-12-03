@@ -3,6 +3,8 @@ use std::time::{Duration, Instant};
 use apex_platform::{DesktopApp, DesktopError, run_window};
 use apex_scene::{PaintItem, Scene};
 
+use apex_platform::accesskit::TreeUpdate;
+
 use crate::presenter::{Draw, Presenter};
 use crate::{
     Backend, Clock, Color, Dispatcher, Event, FrameStats, RealClock, RenderError, Window,
@@ -31,6 +33,7 @@ pub struct WindowContext<'a> {
     scene: &'a mut Scene,
     scene_dirty: &'a mut bool,
     animation_at: &'a mut Option<Instant>,
+    accessibility: &'a mut Option<TreeUpdate>,
     inside_frame: bool,
 }
 
@@ -79,6 +82,13 @@ impl WindowContext<'_> {
         *self.animation_at = at;
     }
 
+    /// Publishes a semantic tree update without requesting a visual frame.
+    /// Custom hosts must enable the bridge in [`WindowOptions`] and send a full tree on
+    /// `InitialTreeRequested`. A second publish in the same callback replaces the first.
+    pub fn publish_accessibility(&mut self, update: TreeUpdate) {
+        *self.accessibility = Some(update);
+    }
+
     fn request_draw(&self) {
         if !self.inside_frame {
             self.window.request_redraw();
@@ -122,6 +132,7 @@ pub fn run_with(
         occluded: false,
         retry_at: None,
         animation_at: None,
+        accessibility: None,
         drawable: false,
         stats: FrameStats::default(),
     };
@@ -140,6 +151,7 @@ struct App<F> {
     occluded: bool,
     retry_at: Option<Instant>,
     animation_at: Option<Instant>,
+    accessibility: Option<TreeUpdate>,
     drawable: bool,
     stats: FrameStats,
 }
@@ -156,12 +168,17 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
+            accessibility: &mut self.accessibility,
             inside_frame: false,
         };
         (self.callback)(&mut context, AppEvent::Ready)?;
         self.drawable = window.physical_size().is_drawable();
         self.graphics = Some((dispatcher.clone(), presenter));
         Ok(())
+    }
+
+    fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {
+        self.accessibility.take()
     }
 
     fn retry_redraw_at(&self) -> Option<Instant> {
@@ -183,6 +200,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
+            accessibility: &mut self.accessibility,
             inside_frame: false,
         };
         self.drawable = window.physical_size().is_drawable();

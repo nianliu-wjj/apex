@@ -35,6 +35,10 @@ impl Dispatcher {
         }
     }
 
+    pub(crate) fn proxy(&self) -> EventLoopProxy<Message> {
+        self.proxy.clone()
+    }
+
     /// Reports whether the caller is on the owning UI thread.
     #[must_use]
     pub fn is_main_thread(&self) -> bool {
@@ -65,6 +69,13 @@ impl Dispatcher {
 pub(crate) enum Message {
     Task(Box<dyn FnOnce() + Send>, Permit),
     Close(Permit),
+    Accessibility(accesskit_winit::Event),
+}
+
+impl From<accesskit_winit::Event> for Message {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Accessibility(event)
+    }
 }
 
 pub(crate) struct Permit(Arc<AtomicUsize>);
