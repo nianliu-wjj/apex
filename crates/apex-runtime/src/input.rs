@@ -1,4 +1,6 @@
-use apex_platform::{Ime, KeyEvent, ModifiersState};
+use apex_platform::{Ime, KeyEvent, ModifiersState, SystemClipboard};
+
+use crate::clipboard::ClipboardEdit;
 
 use crate::{
     ElementState, Event, Key, MouseButton, NamedKey, NodeId, Point, PointerInput, Rect,
@@ -9,6 +11,7 @@ use crate::{
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
     modifiers: ModifiersState,
+    clipboard: Option<SystemClipboard>,
     ime_target: Option<NodeId>,
     ime_area: Option<Rect>,
 }
@@ -88,7 +91,7 @@ impl NativeInput {
         }
     }
 
-    fn keyboard(&self, ui: &mut Ui, event: &KeyEvent) -> bool {
+    fn keyboard(&mut self, ui: &mut Ui, event: &KeyEvent) -> bool {
         if event.state != ElementState::Pressed {
             return false;
         }
@@ -111,6 +114,23 @@ impl NativeInput {
         } else {
             self.modifiers.control_key()
         };
+        if shortcut
+            && !shift
+            && !self.modifiers.alt_key()
+            && let Key::Character(character) = key
+            && let Some(edit) = ClipboardEdit::from_key(character)
+        {
+            if event.repeat || !edit.can_apply(ui) {
+                return false;
+            }
+            return match self.clipboard_edit(ui, edit) {
+                Ok(changed) => changed,
+                Err(error) => {
+                    tracing::debug!(%error, "System clipboard operation did not complete");
+                    false
+                }
+            };
+        }
         let command = match key {
             Key::Named(NamedKey::Backspace) => TextCommand::Backspace,
             Key::Named(NamedKey::Delete) => TextCommand::Delete,
@@ -155,5 +175,18 @@ impl NativeInput {
             }
         };
         ui.edit_text(command)
+    }
+
+    fn clipboard_edit(
+        &mut self,
+        ui: &mut Ui,
+        edit: ClipboardEdit,
+    ) -> Result<bool, crate::ClipboardError> {
+        if self.clipboard.is_none() {
+            self.clipboard = Some(SystemClipboard::new()?);
+        }
+        self.clipboard
+            .as_mut()
+            .map_or(Ok(false), |clipboard| edit.apply(ui, clipboard))
     }
 }

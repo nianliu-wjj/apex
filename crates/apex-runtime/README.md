@@ -30,7 +30,7 @@ cargo doc --workspace --no-deps --locked
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
 | M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
 | M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘；单行表单示例；主题作用域、颜色 token、悬停/按压/焦点/禁用样式；颜色不重排，宽度改动只触发布局与绘制；按需时间线、弹簧与显隐过渡实测停止后不持续重绘 | 自动样式过渡、系统减少动态效果设置与 FLIP；静态模板绑定与按耗时调度 |
-| M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑、IME 组合及撤销重做；指针传播与捕获、嵌套焦点陷阱的 Windows / WSL 无头测试 | 原生 IME 与跨平台指针捕获实测，键位序列、剪贴板、拖放和无障碍适配 |
+| M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑、IME 组合及撤销重做；指针传播与捕获、嵌套焦点陷阱、剪贴板失败保护的 Windows / WSL 无头测试 | 原生 IME、跨平台指针捕获及剪贴板互通实测，键位序列、拖放和无障碍适配 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
 | M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
 | M6 应用框架 | — | 路由、状态、多窗口、国际化、持久化与真实应用 |
@@ -116,7 +116,9 @@ cargo run --locked -p apex-runtime --example form
 cargo test --locked -p apex-runtime --test text_input
 ```
 
-表单由 `TextInput(value: ..., on_change: ...)` 报告提交后的值。输入、删除、方向键、Home/End、Shift 选择、Ctrl/Cmd+A、Tab 和 Shift+Tab 不需要重新布局。应用将新值写回信号；输入法预编辑只画在控件内部，确认时才发出值变化。焦点退出会取消未提交的组合。Ctrl/Cmd+Z 撤销，Ctrl/Cmd+Shift+Z（Windows/Linux 也可用 Ctrl+Y）重做。每个字段最多保留 32 步，输入法确认作为一步并可恢复选区；外部传入不同的值会清空旧历史。只支持单行，不支持多行、可视双向文本导航或剪贴板。测试注入编辑命令，核对 150% DPI 字形、选区、输入法取消和提交的像素及状态；不能代替原生输入法和候选窗口验收。
+表单由 `TextInput(value: ..., on_change: ...)` 报告提交后的值。输入、删除、方向键、Home/End、Shift 选择、Ctrl/Cmd+A、Tab 和 Shift+Tab 不需要重新布局。应用将新值写回信号；输入法预编辑只画在控件内部，确认时才发出值变化。焦点退出会取消未提交的组合。Ctrl/Cmd+Z 撤销，Ctrl/Cmd+Shift+Z（Windows/Linux 也可用 Ctrl+Y）重做。每个字段最多保留 32 步，输入法确认作为一步并可恢复选区；外部传入不同的值会清空旧历史。Ctrl/Cmd+C / X / V 复制、剪切、粘贴已提交的文本；剪切只在系统写入成功后删除选区，粘贴遵守同一单行限制（不截断或改写外部内容）。只支持单行，不支持多行或可视双向文本导航。测试注入编辑命令，核对 150% DPI 字形、选区、输入法取消和提交的像素及状态；不能代替原生输入法和候选窗口验收。
+
+`Clipboard` / `SystemClipboard` 提供纯文本、带纯文本备选的 HTML 写入及文件路径读取。窗口按首次使用连接系统剪贴板，并维持所有权直到关闭。`cargo test --locked -p apex-runtime --lib clipboard` 在 Windows 与 WSL 通过，覆盖写入失败、无焦点或 IME 期间不访问剪贴板、Unicode 文本和撤销；尚未在独立桌面会话验证跨进程剪贴板互通。
 
 点击表单中的 **Switch theme** 切换明暗配色。`Element::theme` 设置子树调色板，`Ui::set_theme` 设置窗口默认调色板（不会重跑组件），`style!` 支持 `background_token` 和 `foreground_token`。`cargo test --locked -p apex-runtime --test theme` 用真实软件像素验证明暗配色、局部调色板、悬停、按压、焦点和禁用，并核对布局、构建计数及相同主题不产生帧。Windows 和 WSL 已通过；当前主题只提供颜色 token，字体与尺寸 token 和系统主题自动切换未实现。
 

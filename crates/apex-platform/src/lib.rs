@@ -1,10 +1,13 @@
 //! Desktop window lifecycle, logical input and cross-thread dispatch.
 
+mod clipboard;
 mod desktop;
 mod dispatcher;
 mod event;
 mod window;
 
+pub use arboard::Error as ClipboardError;
+pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
 pub use event::{Event, ScrollDelta};

@@ -204,6 +204,19 @@ impl Ui {
         false
     }
 
+    /// Returns nonempty committed text selected in the active field, never IME preedit.
+    #[must_use]
+    pub fn selected_text(&self) -> Option<&str> {
+        if !self.accepts_text() || self.is_composing() {
+            return None;
+        }
+        let edit = self.nodes.get(&self.focused?)?.edit.as_ref()?;
+        let selection = edit.selection();
+        (!selection.is_empty())
+            .then(|| edit.field.value.get(selection))
+            .flatten()
+    }
+
     /// Returns the committed input value of a mounted text field.
     #[must_use]
     pub fn input_value(&self, id: NodeId) -> Option<&str> {

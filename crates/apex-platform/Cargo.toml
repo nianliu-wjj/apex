@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 apex-core.workspace = true
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
 raw-window-handle.workspace = true
 thiserror.workspace = true
 winit.workspace = true
