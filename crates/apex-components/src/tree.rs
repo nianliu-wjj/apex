@@ -265,20 +265,48 @@ impl Ui {
         }
         let trap = self.focus_trap();
         let mut next = self.hit_test(point);
-        while let Some((id, node)) =
-            next.and_then(|id| self.nodes.get_mut(&id).map(|node| (id, node)))
-        {
-            if node.role == Role::Scroll {
-                let offset = (node.scroll.offset + delta).clamp(0.0, node.scroll.max);
-                if offset != node.scroll.offset {
-                    node.scroll.offset = offset;
-                    self.geometry_dirty = true;
-                    return true;
-                }
+        while let Some(id) = next {
+            if let Some((offset, _)) = self.scroll_position(id)
+                && self.scroll_to(id, offset + delta)
+            {
+                return true;
             }
-            next = node.parent.filter(|_| Some(id) != trap);
+            next = self
+                .nodes
+                .get(&id)
+                .and_then(|node| node.parent)
+                .filter(|_| Some(id) != trap);
         }
         false
+    }
+
+    /// Returns the current and maximum vertical offset of a scroll viewport in logical pixels.
+    #[must_use]
+    pub fn scroll_position(&self, id: NodeId) -> Option<(f32, f32)> {
+        let node = self.nodes.get(&id)?;
+        (node.role == Role::Scroll).then_some((node.scroll.offset, node.scroll.max))
+    }
+
+    /// Changes a visible, enabled viewport's offset, clamped to its content.
+    /// Returns whether geometry needs to be reprojected with [`Self::sync`].
+    pub fn scroll_to(&mut self, id: NodeId, offset: f32) -> bool {
+        if !offset.is_finite() || !self.allows_input(id) || self.visible_bounds(id).is_none() {
+            return false;
+        }
+        let Some(node) = self
+            .nodes
+            .get_mut(&id)
+            .filter(|node| node.role == Role::Scroll && !node.disabled)
+        else {
+            return false;
+        };
+        let offset = offset.clamp(0.0, node.scroll.max);
+        if offset == node.scroll.offset {
+            return false;
+        }
+        node.scroll.offset = offset;
+        self.geometry_dirty = true;
+        true
     }
 
     /// Runs the action of a mounted, enabled button. Returns whether an action ran.

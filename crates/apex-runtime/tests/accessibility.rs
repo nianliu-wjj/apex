@@ -197,3 +197,82 @@ fn request(action: Action, target_node: NodeId, data: Option<ActionData>) -> Act
         data,
     }
 }
+
+#[test]
+fn accessibility_scrolls_the_shared_viewport_and_respects_modal_boundaries() -> anyhow::Result<()> {
+    use apex_runtime::accesskit::{Point, ScrollUnit};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::scroll(
+                (0..12).map(|row| Element::button(format!("Row {row}"), || {}).height(20.0)),
+            )
+            .height(60.0),
+            Element::button("Modal", || {}),
+        ]),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.5).context("initial tree")?;
+    let (scroll, semantics) = initial
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::ScrollView)
+        .context("scroll node")?;
+    assert_eq!(semantics.scroll_y(), Some(0.0));
+    assert_eq!(semantics.scroll_y_max(), Some(270.0));
+    let scroll = *scroll;
+    let &[viewport, modal] = ui
+        .children(ui.view().context("view")?)
+        .context("children")?
+    else {
+        anyhow::bail!("Expected a viewport and a modal target")
+    };
+    assert!(!bridge.perform(&mut ui, request(Action::ScrollUp, scroll, None)));
+    assert!(bridge.perform(
+        &mut ui,
+        request(
+            Action::ScrollDown,
+            scroll,
+            Some(ActionData::ScrollUnit(ScrollUnit::Page))
+        )
+    ));
+    assert_eq!(ui.scroll_position(viewport), Some((60.0, 180.0)));
+    let layouts = ui.stats().layouts;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    assert_eq!(ui.stats().layouts, layouts);
+    let delta = bridge.update(&ui, "Apex", 1.5).context("scroll delta")?;
+    assert_eq!(
+        delta
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == scroll)
+            .and_then(|(_, node)| node.scroll_y()),
+        Some(90.0)
+    );
+    assert!(id(&delta, "Row 4").is_ok());
+    assert!(bridge.perform(
+        &mut ui,
+        request(
+            Action::SetScrollOffset,
+            scroll,
+            Some(ActionData::SetScrollOffset(Point::new(0.0, 18.0)))
+        )
+    ));
+    assert_eq!(ui.scroll_position(viewport), Some((12.0, 180.0)));
+    assert!(!bridge.perform(
+        &mut ui,
+        request(
+            Action::SetScrollOffset,
+            scroll,
+            Some(ActionData::SetScrollOffset(Point::new(0.0, f64::NAN)))
+        )
+    ));
+    assert!(ui.push_focus_trap(modal));
+    assert!(!bridge.perform(&mut ui, request(Action::ScrollDown, scroll, None)));
+    assert_eq!(ui.scroll_position(viewport), Some((12.0, 180.0)));
+    Ok(())
+}

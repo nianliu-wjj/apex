@@ -4,7 +4,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::accesskit::{
     Action, ActionData, ActionRequest, Node, NodeId as AccessId, Rect as AccessRect,
-    Role as AccessRole, TreeId, TreeInfo, TreeUpdate,
+    Role as AccessRole, ScrollUnit, TreeId, TreeInfo, TreeUpdate,
 };
 use crate::{NodeId, Rect, Role, Ui};
 
@@ -20,6 +20,7 @@ pub struct Accessibility {
     ids: BTreeMap<NodeId, AccessId>,
     last_id: u64,
     focus: Option<AccessId>,
+    units: f64,
 }
 
 impl Accessibility {
@@ -33,6 +34,7 @@ impl Accessibility {
     /// converts logical pixels to platform accessibility coordinates (1 for Cocoa points).
     #[must_use]
     pub fn update(&mut self, ui: &Ui, title: &str, units: f64) -> Option<TreeUpdate> {
+        self.units = units;
         self.ids.retain(|&id, _| ui.role(id).is_some());
         let mut current = BTreeMap::new();
         let mut root = Node::new(AccessRole::Window);
@@ -88,6 +90,32 @@ impl Accessibility {
             (Action::Focus, _) => ui.focus(Some(id)),
             (Action::Click, _) => ui.activate(id),
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
+            (action @ (Action::ScrollDown | Action::ScrollUp), data) => {
+                let Some((offset, _)) = ui.scroll_position(id) else {
+                    return false;
+                };
+                let length = match data {
+                    Some(ActionData::ScrollUnit(ScrollUnit::Page)) => {
+                        let Some(bounds) = ui.visible_bounds(id) else {
+                            return false;
+                        };
+                        bounds.size()[1]
+                    }
+                    Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None => 36.0,
+                    _ => return false,
+                };
+                ui.scroll_to(
+                    id,
+                    if action == Action::ScrollDown {
+                        offset + length
+                    } else {
+                        offset - length
+                    },
+                )
+            }
+            (Action::SetScrollOffset, Some(ActionData::SetScrollOffset(point))) => {
+                ui.scroll_to(id, (point.y / self.units) as f32)
+            }
             _ => false,
         }
     }
@@ -155,6 +183,16 @@ fn project(
             Role::TextInput => {
                 node.add_action(Action::Focus);
                 node.add_action(Action::SetValue);
+            }
+            Role::Scroll => {
+                if let Some((offset, max)) = ui.scroll_position(id).filter(|(_, max)| *max > 0.0) {
+                    node.set_scroll_y(f64::from(offset) * units);
+                    node.set_scroll_y_min(0.0);
+                    node.set_scroll_y_max(f64::from(max) * units);
+                    node.add_action(Action::ScrollDown);
+                    node.add_action(Action::ScrollUp);
+                    node.add_action(Action::SetScrollOffset);
+                }
             }
             _ => {}
         }
