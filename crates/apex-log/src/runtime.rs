@@ -61,7 +61,15 @@ pub fn init(config: Config) -> Result<(), LogError> {
 /// # Errors
 /// Returns [`LogError`] on malformed directives or duplicate initialization.
 pub fn init_from_env() -> Result<(), LogError> {
-    let config = Config::from_env()?;
+    init_from_env_with_prefix("APEX_LOG")
+}
+
+/// Initializes the global logger from `<prefix>*` environment variables for project-agnostic reuse.
+///
+/// # Errors
+/// Returns [`LogError`] on malformed directives or duplicate initialization.
+pub fn init_from_env_with_prefix(prefix: &str) -> Result<(), LogError> {
+    let config = Config::from_env_with_prefix(prefix)?;
     init(config)
 }
 

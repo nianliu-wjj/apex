@@ -113,19 +113,32 @@ impl Config {
     /// # Errors
     /// Returns [`LogError`] if any configured environment directive is invalid.
     pub fn from_env() -> Result<Self, LogError> {
+        Self::from_env_with_prefix("APEX_LOG")
+    }
+
+    /// Parses configuration from `<prefix>`, `<prefix>_FORMAT`, `<prefix>_SPANS`, and `<prefix>_COLOR`.
+    ///
+    /// This allows reusing the logging crate in external projects with any custom environment prefix.
+    ///
+    /// # Errors
+    /// Returns [`LogError`] if any configured environment directive is invalid.
+    pub fn from_env_with_prefix(prefix: &str) -> Result<Self, LogError> {
         let mut config = Self::new();
-        if let Ok(raw) = std::env::var("APEX_LOG") {
+        if let Ok(raw) = std::env::var(prefix) {
             config.apply_directive_list(&raw)?;
         }
-        if let Ok(raw) = std::env::var("APEX_LOG_FORMAT")
+        let format_key = format!("{prefix}_FORMAT");
+        if let Ok(raw) = std::env::var(&format_key)
             && !raw.trim().is_empty()
         {
             config.format = Format::from_str(&raw)?;
         }
-        if let Ok(raw) = std::env::var("APEX_LOG_SPANS") {
+        let spans_key = format!("{prefix}_SPANS");
+        if let Ok(raw) = std::env::var(&spans_key) {
             config.spans = parse_env_bool(&raw);
         }
-        if let Ok(raw) = std::env::var("APEX_LOG_COLOR") {
+        let color_key = format!("{prefix}_COLOR");
+        if let Ok(raw) = std::env::var(&color_key) {
             config.color = parse_env_bool(&raw);
         }
         Ok(config)

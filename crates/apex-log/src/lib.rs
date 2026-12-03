@@ -23,8 +23,8 @@ pub use error::LogError;
 pub use level::{Level, STATIC_MAX_LEVEL};
 pub use record::{Field, FieldValue, Record, Redacted, redact};
 pub use runtime::{
-    dispatch_record, enabled, enabled_for, flush, init, init_from_env, init_with_sink,
-    set_max_level, sink_error_count, with_scoped_sink,
+    dispatch_record, enabled, enabled_for, flush, init, init_from_env, init_from_env_with_prefix,
+    init_with_sink, set_max_level, sink_error_count, with_scoped_sink,
 };
 pub use sink::{AsyncSink, CapturedEvent, Sink, StderrSink, TestSink, format_record};
 pub use span::{Span, SpanGuard, current_span_path, current_trace_id, next_trace_id};
