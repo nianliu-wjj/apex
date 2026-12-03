@@ -20,6 +20,10 @@ pub enum Role {
     Group,
     /// A vertical scrolling viewport.
     Scroll,
+    /// A scrolling list that mounts only a window of its rows.
+    VirtualList,
+    /// A logical row within a virtual list.
+    ListItem,
     /// Static text.
     Text,
     /// A control that invokes an action.
@@ -50,6 +54,7 @@ pub struct Element {
     pub(crate) handlers: Handlers,
     pub(crate) on_mount: Option<Mount>,
     pub(crate) children: Vec<Self>,
+    pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
     pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) theme: Option<Theme>,
@@ -172,6 +177,7 @@ impl Element {
             handlers: Handlers::default(),
             on_mount: None,
             children: Vec::new(),
+            rows: None,
             style: Style::default(),
             theme: None,
             paint: PaintStyle {

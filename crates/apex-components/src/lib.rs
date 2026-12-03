@@ -14,6 +14,7 @@ mod pointer;
 mod props;
 mod theme;
 mod tree;
+mod virtual_list;
 
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};

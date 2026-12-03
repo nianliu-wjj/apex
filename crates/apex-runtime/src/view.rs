@@ -83,11 +83,12 @@ impl ViewHost {
                 ui.set_view(scene, view)?;
             }
             if !ui.apply_component_updates(scene)? && !changed {
-                break;
+                ui.sync(scene, size, scale)?;
+                // A virtual viewport can mount row scopes only after layout.
+                if !self.graph.flush(0).pending {
+                    break;
+                }
             }
-        }
-        if let Some(ui) = &mut self.mounted {
-            ui.sync(scene, size, scale)?;
         }
         Ok(())
     }

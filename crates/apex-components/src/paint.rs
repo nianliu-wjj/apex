@@ -42,6 +42,7 @@ impl Ui {
             self.layout(scene, extent)?;
         }
         if resized || scaled || self.layout_dirty || self.geometry_dirty {
+            self.layout_virtual_lists(scene, extent)?;
             self.refresh_geometry(scale as f32, scaled)?;
             self.layout_dirty = false;
             self.geometry_dirty = false;
@@ -96,7 +97,7 @@ impl Ui {
                 node.scroll.max = content.zip(viewport).map_or(0.0, |(content, viewport)| {
                     let delta = content.edges()[3] - viewport.edges()[3];
                     if delta.is_finite() {
-                        delta.max(0.0)
+                        f64::from(delta.max(0.0))
                     } else {
                         0.0
                     }
@@ -104,7 +105,8 @@ impl Ui {
                 node.scroll.offset = node.scroll.offset.min(node.scroll.max);
             }
             let hide_children = hidden || node.clips_children() && bounds.is_none();
-            let offset = offset + node.scroll.offset;
+            let origin = node.rows.as_ref().map_or(0.0, |rows| rows.origin());
+            let offset = offset + (node.scroll.offset - origin) as f32;
             stack.extend(
                 node.children
                     .iter()
@@ -115,7 +117,7 @@ impl Ui {
         Ok(())
     }
 
-    fn layout(&mut self, scene: &Scene, extent: Size<f32>) -> Result<(), UiError> {
+    pub(crate) fn layout(&mut self, scene: &Scene, extent: Size<f32>) -> Result<(), UiError> {
         if scene.get(self.root).is_none() {
             return Err(UiError::Missing(self.root));
         }

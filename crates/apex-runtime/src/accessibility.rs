@@ -99,7 +99,7 @@ impl Accessibility {
                         let Some(bounds) = ui.visible_bounds(id) else {
                             return false;
                         };
-                        bounds.size()[1]
+                        f64::from(bounds.size()[1])
                     }
                     Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None => 36.0,
                     _ => return false,
@@ -114,7 +114,7 @@ impl Accessibility {
                 )
             }
             (Action::SetScrollOffset, Some(ActionData::SetScrollOffset(point))) => {
-                ui.scroll_to(id, (point.y / self.units) as f32)
+                ui.scroll_to(id, point.y / self.units)
             }
             _ => false,
         }
@@ -157,6 +157,8 @@ fn project(
         Role::Button => AccessRole::Button,
         Role::TextInput => AccessRole::TextInput,
         Role::Scroll => AccessRole::ScrollView,
+        Role::VirtualList => AccessRole::List,
+        Role::ListItem => AccessRole::ListItem,
         _ => AccessRole::Group,
     });
     if let Some(bounds) = bounds {
@@ -168,6 +170,12 @@ fn project(
         } else {
             node.set_label(label);
         }
+    }
+    if let Some(total) = ui.list_size(id) {
+        node.set_size_of_set(total);
+    }
+    if let Some((position, _)) = ui.list_item_position(id) {
+        node.set_position_in_set(position - 1);
     }
     if ui.focus_trap() == Some(id) {
         node.set_modal();
@@ -184,11 +192,11 @@ fn project(
                 node.add_action(Action::Focus);
                 node.add_action(Action::SetValue);
             }
-            Role::Scroll => {
+            Role::Scroll | Role::VirtualList => {
                 if let Some((offset, max)) = ui.scroll_position(id).filter(|(_, max)| *max > 0.0) {
-                    node.set_scroll_y(f64::from(offset) * units);
+                    node.set_scroll_y(offset * units);
                     node.set_scroll_y_min(0.0);
-                    node.set_scroll_y_max(f64::from(max) * units);
+                    node.set_scroll_y_max(max * units);
                     node.add_action(Action::ScrollDown);
                     node.add_action(Action::ScrollUp);
                     node.add_action(Action::SetScrollOffset);

@@ -24,6 +24,20 @@ pub enum UiError {
     /// A text field value is too large or contains prohibited control or line-separator characters.
     #[error("Text input value must be one line of at most {limit} UTF-8 bytes.", limit = apex_text::MAX_TEXT_BYTES)]
     TextInputValue,
+    /// A virtual list has invalid dimensions or too many source rows.
+    #[error("Invalid virtual list dimensions: {count} rows at {row_height} pixels.")]
+    VirtualDimensions {
+        /// Number of logical rows.
+        count: usize,
+        /// Authored height in logical pixels.
+        row_height: f32,
+    },
+    /// A virtual list would mount too many rows for one viewport.
+    #[error("Virtual list exceeds its per-viewport row limit.")]
+    VirtualWindowLimit,
+    /// A virtual list did not stabilize within the bounded layout passes.
+    #[error("Virtual list layout did not converge.")]
+    VirtualLayoutBudget,
     /// The requested DPI scale is not finite and positive.
     #[error("Invalid UI scale: {0}.")]
     Scale(f64),

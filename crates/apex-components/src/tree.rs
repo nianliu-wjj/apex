@@ -50,6 +50,7 @@ pub struct Ui {
     pub(crate) pointer: PointerStyle,
     pub(crate) press: Option<Press>,
     pub(crate) file_hover: Option<NodeId>,
+    pub(crate) virtual_lists: BTreeSet<NodeId>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -65,8 +66,9 @@ pub(crate) struct Mounted {
     pub(crate) children: Vec<NodeId>,
     pub(crate) parent: Option<NodeId>,
     pub(crate) scroll: Scroll,
+    pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
     owner: Rc<Owner>,
-    depth: usize,
+    pub(crate) depth: usize,
     scope: Option<Rc<Scope>>,
     context: Weak<Scope>,
     style: Style,
@@ -80,8 +82,8 @@ pub(crate) struct Mounted {
 
 #[derive(Default)]
 pub(crate) struct Scroll {
-    pub(crate) offset: f32,
-    pub(crate) max: f32,
+    pub(crate) offset: f64,
+    pub(crate) max: f64,
 }
 
 impl Ui {
@@ -136,6 +138,7 @@ impl Ui {
             pointer: PointerStyle::default(),
             press: None,
             file_hover: None,
+            virtual_lists: BTreeSet::new(),
             reactive,
             updates: Updates::default(),
         })
@@ -267,7 +270,7 @@ impl Ui {
         let mut next = self.hit_test(point);
         while let Some(id) = next {
             if let Some((offset, _)) = self.scroll_position(id)
-                && self.scroll_to(id, offset + delta)
+                && self.scroll_to(id, offset + f64::from(delta))
             {
                 return true;
             }
@@ -282,21 +285,22 @@ impl Ui {
 
     /// Returns the current and maximum vertical offset of a scroll viewport in logical pixels.
     #[must_use]
-    pub fn scroll_position(&self, id: NodeId) -> Option<(f32, f32)> {
+    pub fn scroll_position(&self, id: NodeId) -> Option<(f64, f64)> {
         let node = self.nodes.get(&id)?;
-        (node.role == Role::Scroll).then_some((node.scroll.offset, node.scroll.max))
+        node.is_scrollable()
+            .then_some((node.scroll.offset, node.scroll.max))
     }
 
     /// Changes a visible, enabled viewport's offset, clamped to its content.
     /// Returns whether geometry needs to be reprojected with [`Self::sync`].
-    pub fn scroll_to(&mut self, id: NodeId, offset: f32) -> bool {
+    pub fn scroll_to(&mut self, id: NodeId, offset: f64) -> bool {
         if !offset.is_finite() || !self.allows_input(id) || self.visible_bounds(id).is_none() {
             return false;
         }
         let Some(node) = self
             .nodes
             .get_mut(&id)
-            .filter(|node| node.role == Role::Scroll && !node.disabled)
+            .filter(|node| node.is_scrollable() && !node.disabled)
         else {
             return false;
         };
@@ -328,7 +332,7 @@ impl Ui {
         self.stats
     }
 
-    fn reconcile(
+    pub(crate) fn reconcile(
         &mut self,
         scene: &mut Scene,
         parent: NodeId,
@@ -428,6 +432,9 @@ impl Ui {
         let context = scope.as_ref().map_or(context, Rc::downgrade);
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.parent = Some(parent);
+        if mounted.rows.is_some() {
+            self.virtual_lists.insert(id);
+        }
         self.nodes.insert(id, mounted);
         self.layout_dirty = true;
         self.paint_dirty.insert(id);
@@ -478,9 +485,13 @@ impl Ui {
         }
         node.activate = element.activate;
         node.handlers = element.handlers;
+        if let Some(rows) = element.rows {
+            node.rows = Some(rows);
+            self.geometry_dirty = true;
+        }
         if let (Some(scope), Some(build)) = (&node.scope, element.build) {
             scope.replace(build);
-        } else {
+        } else if node.rows.is_none() {
             self.reconcile(scene, id, element.children)?;
         }
         if theme_changed {
@@ -494,6 +505,9 @@ impl Ui {
             self.focused = None;
         }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
+        if node.rows.is_some() {
+            self.virtual_lists.remove(&id);
+        }
         for child in node.children {
             self.forget(child)?;
         }
@@ -507,7 +521,11 @@ impl Ui {
 
 impl Mounted {
     pub(crate) fn clips_children(&self) -> bool {
-        self.paint.clip || self.role == Role::Scroll
+        self.paint.clip || self.is_scrollable()
+    }
+
+    pub(crate) fn is_scrollable(&self) -> bool {
+        matches!(self.role, Role::Scroll | Role::VirtualList)
     }
 
     fn new(
@@ -528,6 +546,7 @@ impl Mounted {
             children: Vec::new(),
             parent: None,
             scroll: Scroll::default(),
+            rows: element.rows,
             owner,
             depth,
             scope,
@@ -543,7 +562,7 @@ impl Mounted {
     }
 }
 
-fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
+pub(crate) fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
     let mut stack = vec![(view, depth)];
     while let Some((view, depth)) = stack.pop() {
         if depth > MAX_DEPTH {
