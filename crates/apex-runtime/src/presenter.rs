@@ -1,0 +1,130 @@
+use std::num::NonZeroU32;
+
+use apex_platform::Window;
+use apex_render::{GpuError, GpuSurface};
+use apex_software::{Framebuffer, FramebufferError};
+use softbuffer::{Context, SoftBufferError, Surface};
+use thiserror::Error;
+
+use crate::Color;
+
+/// Preferred renderer for a native window.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Backend {
+    /// Use the GPU when available, falling back to opaque software presentation.
+    #[default]
+    Auto,
+    /// Require wgpu; return GPU failures instead of switching renderers.
+    Gpu,
+    /// Use software presentation without creating a GPU device.
+    Software,
+}
+
+/// Native frame initialization or presentation failure.
+#[derive(Debug, Error)]
+#[non_exhaustive]
+pub enum RenderError {
+    /// The graphics surface could not render.
+    #[error("GPU rendering failed.")]
+    Gpu(#[from] GpuError),
+    /// A software framebuffer could not be resized.
+    #[error("Software rendering failed.")]
+    Framebuffer(#[from] FramebufferError),
+    /// The compositor could not create or present a software buffer.
+    #[error("Could not present the native software buffer.")]
+    Software(#[from] SoftBufferError),
+    /// The native software buffer has an unexpected extent.
+    #[error("Software presenter has {actual} pixels, expected {expected}.")]
+    BufferLength {
+        /// Native pixel count.
+        actual: usize,
+        /// Rasterized pixel count.
+        expected: usize,
+    },
+}
+
+pub(crate) enum Presenter {
+    Gpu(Box<GpuSurface>),
+    Software(SoftwarePresenter),
+}
+
+impl Presenter {
+    pub(crate) fn new(window: &Window, backend: Backend) -> Result<Self, RenderError> {
+        if backend != Backend::Software {
+            match pollster::block_on(GpuSurface::new(window.clone())) {
+                Ok(surface) => return Ok(Self::Gpu(Box::new(surface))),
+                Err(error) if backend == Backend::Gpu => return Err(error.into()),
+                Err(error) => {
+                    tracing::warn!(?error, "GPU initialization failed; switching to software")
+                }
+            }
+        }
+        Self::software(window)
+    }
+
+    fn software(window: &Window) -> Result<Self, RenderError> {
+        let context = Context::new(window.clone())?;
+        let surface = Surface::new(&context, window.clone())?;
+        tracing::info!("Apex software presenter ready");
+        Ok(Self::Software(SoftwarePresenter {
+            surface,
+            framebuffer: Framebuffer::default(),
+        }))
+    }
+
+    pub(crate) fn draw(
+        &mut self,
+        window: &Window,
+        color: Color,
+        backend: Backend,
+    ) -> Result<Option<Backend>, RenderError> {
+        if let Self::Gpu(surface) = self {
+            match surface.clear(window.physical_size(), color, || {
+                window.pre_present_notify()
+            }) {
+                Ok(drew) => return Ok(drew.then_some(Backend::Gpu)),
+                Err(error) if backend == Backend::Gpu => return Err(error.into()),
+                Err(error) => {
+                    tracing::warn!(?error, "GPU presentation failed; switching to software");
+                    *self = Self::software(window)?;
+                }
+            }
+        }
+        match self {
+            Self::Software(presenter) => {
+                Ok(presenter.draw(window, color)?.then_some(Backend::Software))
+            }
+            Self::Gpu(_) => Ok(None), // GPU branch returns or installs the fallback above.
+        }
+    }
+}
+
+pub(crate) struct SoftwarePresenter {
+    surface: Surface<Window, Window>,
+    framebuffer: Framebuffer,
+}
+
+impl SoftwarePresenter {
+    fn draw(&mut self, window: &Window, color: Color) -> Result<bool, RenderError> {
+        let size = window.physical_size();
+        let (Some(width), Some(height)) =
+            (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
+        else {
+            return Ok(false);
+        };
+        self.framebuffer.clear(size, color)?;
+        self.surface.resize(width, height)?;
+        let mut buffer = self.surface.buffer_mut()?;
+        let pixels = self.framebuffer.pixels();
+        if buffer.len() != pixels.len() {
+            return Err(RenderError::BufferLength {
+                actual: buffer.len(),
+                expected: pixels.len(),
+            });
+        }
+        buffer.copy_from_slice(pixels);
+        window.pre_present_notify();
+        buffer.present()?;
+        Ok(true)
+    }
+}

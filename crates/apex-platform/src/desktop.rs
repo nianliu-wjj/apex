@@ -1,0 +1,136 @@
+use std::error::Error as StdError;
+use std::sync::Arc;
+
+use thiserror::Error;
+use winit::application::ApplicationHandler;
+use winit::error::{EventLoopError, OsError};
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::window::WindowId;
+
+use crate::dispatcher::Message;
+use crate::event::normalize;
+use crate::{Dispatcher, Event, Window, WindowOptions};
+
+/// Callbacks executed on the desktop UI thread.
+pub trait DesktopApp {
+    /// Application callback error returned to the caller of [`run_window`].
+    type Error: StdError + 'static;
+
+    /// Initializes state for the native window before its first draw.
+    /// # Errors
+    /// Return an error to close the event loop and report failure to the caller.
+    fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error>;
+
+    /// Handles a normalized input or window event.
+    /// # Errors
+    /// Return an error to close the event loop and report failure to the caller.
+    fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error>;
+}
+
+/// Why the desktop event loop was unable to run.
+#[derive(Debug, Error)]
+pub enum DesktopError<E: StdError + 'static> {
+    /// The desktop loop could not be initialized or run.
+    #[error("Could not run the desktop event loop.")]
+    EventLoop(#[from] EventLoopError),
+    /// The window manager declined to create a window.
+    #[error("Could not create the desktop window.")]
+    Window(#[from] OsError),
+    /// An application callback requested exit by returning an error.
+    #[error("The desktop application callback failed.")]
+    Callback(#[source] E),
+}
+
+/// Creates a window and waits for native events. Call once on the process main thread.
+/// # Errors
+/// Returns platform errors or the first callback error.
+pub fn run_window<A: DesktopApp>(
+    options: WindowOptions,
+    app: &mut A,
+) -> Result<(), DesktopError<A::Error>> {
+    let event_loop = EventLoop::with_user_event().build()?;
+    event_loop.set_control_flow(ControlFlow::Wait);
+    let mut handler = Handler {
+        app,
+        options,
+        dispatcher: Dispatcher::new(event_loop.create_proxy()),
+        window: None,
+        error: None,
+    };
+    let result = event_loop.run_app(&mut handler);
+    if let Some(error) = handler.error {
+        return Err(error);
+    }
+    result.map_err(DesktopError::EventLoop)
+}
+
+struct Handler<'a, A: DesktopApp> {
+    app: &'a mut A,
+    options: WindowOptions,
+    dispatcher: Dispatcher,
+    window: Option<Window>,
+    error: Option<DesktopError<A::Error>>,
+}
+
+impl<A: DesktopApp> Handler<'_, A> {
+    fn dispatch(&mut self, event_loop: &ActiveEventLoop, event: Event) {
+        if event_loop.exiting() {
+            return;
+        }
+        let Some(window) = &self.window else { return };
+        let closing = matches!(event, Event::CloseRequested);
+        if let Err(error) = self.app.event(window, event) {
+            self.error = Some(DesktopError::Callback(error));
+            event_loop.exit();
+        } else if closing {
+            event_loop.exit();
+        }
+    }
+}
+
+impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() || event_loop.exiting() {
+            return;
+        }
+        match event_loop.create_window(self.options.attributes()) {
+            Ok(native) => {
+                let window = Window(Arc::new(native));
+                match self.app.ready(&window, &self.dispatcher) {
+                    Ok(()) => {
+                        window.request_redraw();
+                        self.window = Some(window);
+                    }
+                    Err(error) => {
+                        self.error = Some(DesktopError::Callback(error));
+                        event_loop.exit();
+                    }
+                }
+            }
+            Err(error) => {
+                self.error = Some(DesktopError::Window(error));
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Message) {
+        if event_loop.exiting() {
+            return;
+        }
+        match event {
+            Message::Task(task, _permit) => task(),
+            Message::Close(_permit) => self.dispatch(event_loop, Event::CloseRequested),
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        if let Some(window) = &self.window
+            && window.0.id() == id
+            && let Some(event) = normalize(event, window.scale_factor())
+        {
+            self.dispatch(event_loop, event);
+        }
+    }
+}

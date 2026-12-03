@@ -1,0 +1,12 @@
+[package]
+name = "apex-software"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+apex-core.workspace = true
+thiserror.workspace = true
