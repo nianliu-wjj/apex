@@ -32,6 +32,9 @@ pub enum UiError {
         /// Authored height in logical pixels.
         row_height: f32,
     },
+    /// The virtual height index rejected a dimension or allocation.
+    #[error(transparent)]
+    VirtualSize(#[from] apex_virtual::SizeError),
     /// A virtual list would mount too many rows for one viewport.
     #[error("Virtual list exceeds its per-viewport row limit.")]
     VirtualWindowLimit,

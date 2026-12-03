@@ -38,11 +38,12 @@ impl Ui {
         let previous = self.viewport;
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
-        if resized || self.layout_dirty {
+        let reflow = resized || self.layout_dirty;
+        if reflow {
             self.layout(scene, extent)?;
         }
-        if resized || scaled || self.layout_dirty || self.geometry_dirty {
-            self.layout_virtual_lists(scene, extent)?;
+        if reflow || scaled || self.geometry_dirty {
+            self.layout_virtual_lists(scene, extent, reflow)?;
             self.refresh_geometry(scale as f32, scaled)?;
             self.layout_dirty = false;
             self.geometry_dirty = false;

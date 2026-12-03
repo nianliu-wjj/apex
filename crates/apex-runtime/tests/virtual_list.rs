@@ -127,3 +127,87 @@ fn fixed_list_mounts_a_bounded_window_and_projects_logical_accessibility_positio
     assert!(builds.get() < 48);
     Ok(())
 }
+
+#[test]
+fn measured_rows_preserve_the_leading_item_and_the_end_with_two_lists() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let first_height = graph.signal(40.0);
+    let built = Rc::new(Cell::new(0));
+    let mut host = ViewHost::new(graph, {
+        let first_height = first_height.clone();
+        let built = Rc::clone(&built);
+        move || {
+            let first_height = first_height.clone();
+            let built = Rc::clone(&built);
+            Element::component(move |_| {
+                let first_height = first_height.clone();
+                let built = Rc::clone(&built);
+                Ok(Element::row([
+                    Element::virtual_list_dynamic(COUNT, 24.0, move |index| {
+                        built.set(built.get() + 1);
+                        let first_height = first_height.clone();
+                        Element::component(move |_| {
+                            let height = match index {
+                                0 => first_height.get(),
+                                i if i % 2 == 0 => 24.0,
+                                _ => 32.0,
+                            };
+                            Element::text(format!("Row {}", index + 1)).height(height)
+                        })
+                    })?
+                    .width(120.0)
+                    .height(120.0),
+                    Element::virtual_list(40, 20.0, |index| Element::text(index.to_string()))?
+                        .width(100.0)
+                        .height(120.0),
+                ]))
+            })
+        }
+    });
+    let mut window = HeadlessWindow::new(SIZE, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui_mut().context("UI")?;
+    let view = ui
+        .children(ui.view().context("root scope")?)
+        .context("row")?[0];
+    let [list, sibling] = *<&[_; 2]>::try_from(ui.children(view).context("lists")?)?;
+    let sibling_rows = ui.children(sibling).context("sibling rows")?.to_vec();
+    assert_eq!(sibling_rows.len(), 10);
+    let leading = ui.children(list).context("measured rows")?[2];
+    let max_before = ui.scroll_position(list).context("estimated range")?.1;
+    assert!(ui.scroll_to(list, 76.0));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui().context("scrolled UI")?;
+    let [_, top, _, _] = ui.bounds(leading).context("leading bounds")?.edges();
+    assert_eq!(top, -4.0);
+    assert_eq!(ui.list_item_position(leading), Some((3, COUNT)));
+
+    first_height.set(60.0);
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui_mut().context("reflowed UI")?;
+    assert_eq!(ui.scroll_position(list).context("anchored offset")?.0, 96.0);
+    assert_eq!(
+        ui.bounds(leading).context("retained anchor")?.edges()[1],
+        top
+    );
+    assert!(ui.scroll_position(list).context("revised range")?.1 >= max_before + 20.0);
+    assert_eq!(
+        ui.children(sibling).context("untouched sibling")?,
+        sibling_rows
+    );
+
+    assert!(ui.scroll_to(list, f64::MAX));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui().context("end UI")?;
+    let (offset, max) = ui.scroll_position(list).context("end scroll")?;
+    assert_eq!(offset, max);
+    let last = *ui
+        .children(list)
+        .context("last window")?
+        .last()
+        .context("last row")?;
+    assert_eq!(ui.list_item_position(last), Some((COUNT, COUNT)));
+    assert_eq!(ui.bounds(last).context("last bounds")?.edges()[3], 120.0);
+    assert!(built.get() < 64);
+    Ok(())
+}

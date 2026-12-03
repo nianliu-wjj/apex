@@ -7,9 +7,9 @@ fn main() -> anyhow::Result<()> {
         Element::component(|_| {
             Ok(Element::column([
                 Element::text("Scroll through 100,000 rows"),
-                Element::virtual_list(100_000, 26.0, |index| {
+                Element::virtual_list_dynamic(100_000, 26.0, |index| {
                     Element::text(format!("Record {:06}", index + 1))
-                        .padding(3.0)
+                        .padding(3.0 + (index % 3) as f32 * 4.0)
                         .background(
                             Color::rgb(if index % 2 == 0 { 255 } else { 240 }, 247, 255).into(),
                         )

@@ -204,6 +204,16 @@ impl LayoutTree {
         Rect::from_xywh(x, y, layout.size.width, layout.size.height)
     }
 
+    /// Returns the laid-out border-box size without converting to absolute coordinates.
+    /// Returns `None` if the node is missing or layout is stale.
+    #[must_use]
+    pub fn size(&self, id: NodeId) -> Option<Size<f32>> {
+        if !self.ready {
+            return None;
+        }
+        Some(self.tree.layout(self.raw(id).ok()?).ok()?.size)
+    }
+
     /// Returns the window-relative content box, excluding padding and border.
     #[must_use]
     pub fn content_rect(&self, id: NodeId) -> Option<Rect> {

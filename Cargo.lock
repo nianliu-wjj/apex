@@ -208,6 +208,7 @@ dependencies = [
  "apex-reactive",
  "apex-scene",
  "apex-text",
+ "apex-virtual",
  "font-test-data",
  "thiserror 2.0.21",
  "unicode-segmentation",

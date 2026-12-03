@@ -69,7 +69,7 @@ pub(crate) struct Mounted {
     pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
     owner: Rc<Owner>,
     pub(crate) depth: usize,
-    scope: Option<Rc<Scope>>,
+    pub(crate) scope: Option<Rc<Scope>>,
     context: Weak<Scope>,
     style: Style,
     pub(crate) paint: PaintStyle,
@@ -485,7 +485,10 @@ impl Ui {
         }
         node.activate = element.activate;
         node.handlers = element.handlers;
-        if let Some(rows) = element.rows {
+        if let Some(mut rows) = element.rows {
+            if let Some(previous) = node.rows.as_mut() {
+                rows.reuse_measurements(previous);
+            }
             node.rows = Some(rows);
             self.geometry_dirty = true;
         }
