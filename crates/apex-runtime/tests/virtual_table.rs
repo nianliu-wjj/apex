@@ -130,3 +130,92 @@ fn rejects_invalid_columns_before_calling_the_cell_factory() {
         assert!(!built.get());
     }
 }
+
+#[test]
+fn windowed_table_pins_leading_columns_and_windows_horizontal_cells() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let scroll_x = graph.signal(0.0_f32);
+    let builds = Rc::new(Cell::new(0usize));
+    let columns: Vec<TableColumn> = (0..500)
+        .map(|idx| TableColumn::new(format!("C{idx}"), 60.0).pinned(idx < 2))
+        .collect();
+
+    let mut host = ViewHost::new(graph, {
+        let scroll_x = scroll_x.clone();
+        let builds = Rc::clone(&builds);
+        let columns = columns.clone();
+        move || {
+            let scroll_x = scroll_x.clone();
+            let builds = Rc::clone(&builds);
+            let columns = columns.clone();
+            Element::component(move |_| {
+                let builds = Rc::clone(&builds);
+                Ok(Element::virtual_table_windowed(
+                    COUNT,
+                    20.0,
+                    &columns,
+                    256.0,
+                    scroll_x.get(),
+                    move |row, col| {
+                        builds.set(builds.get() + 1);
+                        Element::text(format!("{row}:{col}"))
+                    },
+                )?
+                .height(120.0))
+            })
+        }
+    });
+
+    let mut window = HeadlessWindow::new(SIZE, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+
+    let ui = host.ui().context("UI")?;
+    let table = ui.children(ui.view().context("root")?).context("table")?[0];
+    assert_eq!(ui.table_dimensions(table), Some((COUNT + 1, 500)));
+
+    let [header, body] = *<&[_; 2]>::try_from(ui.children(table).context("parts")?)?;
+    let mounted_header_count = ui.children(header).context("headers")?.len();
+    assert!(
+        mounted_header_count < 16,
+        "only pinned + visible/overscan columns should mount, got {mounted_header_count}"
+    );
+    assert!(
+        builds.get() < 200,
+        "first viewport should build far fewer than 500 columns per row, built {}",
+        builds.get()
+    );
+
+    // Scroll horizontally far to the right; columns 0 and 1 stay pinned while scrollable columns advance.
+    scroll_x.set(12_000.0);
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui().context("scrolled UI")?;
+    let headers = ui.children(header).context("scrolled headers")?;
+    assert_eq!(ui.table_column_index(headers[0]), Some(0));
+    assert_eq!(ui.table_column_index(headers[1]), Some(1));
+    let first_scrollable = ui
+        .table_column_index(headers[2])
+        .context("scrollable col")?;
+    assert!(
+        first_scrollable >= 190,
+        "expected far-right scrollable column index, got {first_scrollable}"
+    );
+
+    let first_row = ui.children(body).context("rows")?[0];
+    let first_row_cells = ui.children(first_row).context("cells")?;
+    assert_eq!(ui.table_column_index(first_row_cells[0]), Some(0));
+    assert_eq!(ui.table_column_index(first_row_cells[1]), Some(1));
+    assert_eq!(
+        ui.table_column_index(first_row_cells[2]),
+        Some(first_scrollable)
+    );
+
+    // Reject non-contiguous pinned columns.
+    let bad_pins = [
+        TableColumn::new("A", 50.0).pinned(false),
+        TableColumn::new("B", 50.0).pinned(true),
+    ];
+    let invalid =
+        Element::virtual_table_windowed(10, 20.0, &bad_pins, 200.0, 0.0, |_, _| Element::text("x"));
+    assert!(matches!(invalid, Err(UiError::TableColumns)));
+    Ok(())
+}

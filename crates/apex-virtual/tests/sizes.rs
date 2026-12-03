@@ -1,6 +1,6 @@
 //! Checks virtualized ranges and anchors against known geometry and a linear reference.
 
-use apex_virtual::{Anchor, SizeError, SizeTable};
+use apex_virtual::{Anchor, ColumnLayout, KeyedAnchor, SizeError, SizeTable};
 
 #[test]
 fn exact_boundaries_partial_intersections_and_overscan() -> Result<(), SizeError> {
@@ -82,5 +82,51 @@ fn prefix_index_matches_linear_reference_after_each_replacement() -> Result<(), 
             visible
         );
     }
+    Ok(())
+}
+
+#[test]
+fn keyed_anchor_preserves_viewport_position_across_reordering_and_insertions()
+-> Result<(), SizeError> {
+    let old_keys = vec!["a", "b", "c", "d", "e"];
+    let mut old_sizes = SizeTable::new(old_keys.len(), 20.0)?;
+    old_sizes.measure(1, 50.0)?;
+    old_sizes.measure(2, 30.0)?;
+    // Row "c" starts at 20 + 50 = 70; scroll = 76 means key "c", within = 6.
+    let anchor =
+        KeyedAnchor::capture(&old_sizes, &old_keys, 76.0).ok_or(SizeError::MissingRow(2))?;
+    assert_eq!(*anchor.key(), "c");
+    assert_eq!(anchor.within(), 6.0);
+
+    // Prepend two new items and reorder "b" below "c".
+    let new_keys = vec!["x", "y", "a", "c", "b", "d", "e"];
+    let new_sizes = KeyedAnchor::remap_sizes(&old_sizes, &old_keys, &new_keys, 25.0)
+        .ok_or(SizeError::MissingRow(0))?;
+    // "x" (25) + "y" (25) + "a" (20) = 70 -> "c" starts at 70, + 6 within = 76.
+    let restored = anchor
+        .resolve_offset(&new_sizes, &new_keys)
+        .ok_or(SizeError::MissingRow(3))?;
+    assert_eq!(restored, 76.0);
+    Ok(())
+}
+
+#[test]
+fn column_layout_windows_scrollable_columns_while_keeping_pinned_prefix() -> Result<(), SizeError> {
+    let widths = vec![60.0; 500];
+    let mut cols = ColumnLayout::new(&widths, 2)?;
+    assert_eq!(cols.pinned_count(), 2);
+    assert_eq!(cols.pinned_width(), 120.0);
+    assert_eq!(cols.total_width(), 30_000.0);
+
+    let first_view = cols.visible_scrollable_range(0.0, 300.0, 1);
+    assert_eq!(first_view, 2..6);
+
+    let scrolled_view = cols.visible_scrollable_range(6_000.0, 300.0, 1);
+    assert_eq!(scrolled_view.start, 101);
+    assert_eq!(scrolled_view.end, 106);
+
+    cols.set_width(0, 100.0)?;
+    assert_eq!(cols.pinned_width(), 160.0);
+    assert!(cols.max_scroll_x(300.0) > 0.0);
     Ok(())
 }

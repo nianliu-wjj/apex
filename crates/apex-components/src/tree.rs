@@ -69,6 +69,8 @@ pub(crate) struct Mounted {
     pub(crate) scroll: Scroll,
     pub(crate) tree_item: Option<Box<crate::virtual_tree::TreeItem>>,
     pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
+    pub(crate) logical_column: Option<usize>,
+    pub(crate) table_column_count: Option<usize>,
     owner: Rc<Owner>,
     pub(crate) depth: usize,
     pub(crate) scope: Option<Rc<Scope>>,
@@ -603,6 +605,8 @@ impl Ui {
         }
         node.activate = element.activate;
         node.tree_item = element.tree_item;
+        node.logical_column = element.logical_column;
+        node.table_column_count = element.table_column_count;
         node.handlers = element.handlers;
         if let Some(mut rows) = element.rows {
             if let Some(previous) = node.rows.as_mut() {
@@ -692,6 +696,8 @@ impl Mounted {
             scroll: Scroll::default(),
             tree_item: element.tree_item,
             rows: element.rows,
+            logical_column: element.logical_column,
+            table_column_count: element.table_column_count,
             owner,
             depth,
             scope,

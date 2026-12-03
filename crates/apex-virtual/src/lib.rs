@@ -1,5 +1,9 @@
-//! Renderer-independent size and viewport arithmetic for virtualized content.
+//! Renderer-independent size, keyed anchor, and column-window arithmetic for virtualized content.
 
+mod column_layout;
+mod keyed_anchor;
 mod size_table;
 
+pub use column_layout::ColumnLayout;
+pub use keyed_anchor::KeyedAnchor;
 pub use size_table::{Anchor, SizeError, SizeTable};

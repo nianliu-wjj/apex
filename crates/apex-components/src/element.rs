@@ -72,6 +72,8 @@ pub struct Element {
     pub(crate) children: Vec<Self>,
     pub(crate) tree_item: Option<Box<crate::virtual_tree::TreeItem>>,
     pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
+    pub(crate) logical_column: Option<usize>,
+    pub(crate) table_column_count: Option<usize>,
     pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) theme: Option<Theme>,
@@ -196,6 +198,8 @@ impl Element {
             children: Vec::new(),
             tree_item: None,
             rows: None,
+            logical_column: None,
+            table_column_count: None,
             style: Style::default(),
             theme: None,
             paint: PaintStyle {
