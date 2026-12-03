@@ -3,7 +3,103 @@ use apex_core::{NodeId, Point, Rect};
 use crate::paint::style;
 use crate::{Role, TextCommand, Ui, UiError};
 
+pub(crate) struct Trap {
+    root: NodeId,
+    previous: Option<NodeId>,
+}
+
 impl Ui {
+    /// Topmost captured focus subtree, if one is active.
+    #[must_use]
+    pub fn focus_trap(&self) -> Option<NodeId> {
+        self.traps.last().map(|trap| trap.root)
+    }
+
+    /// Confines input to a visible subtree and focuses its first enabled control.
+    /// A nested trap must be inside the current one. Returns whether the trap was pushed.
+    pub fn push_focus_trap(&mut self, root: NodeId) -> bool {
+        if self.focus_trap() == Some(root)
+            || !self.allows_input(root)
+            || self.visible_bounds(root).is_none()
+        {
+            return false;
+        }
+        self.traps.push(Trap {
+            root,
+            previous: self.focused,
+        });
+        self.reset_outside_press();
+        self.focus(None);
+        self.focus_next(false);
+        self.refresh_pointer_style();
+        true
+    }
+
+    /// Releases the innermost trap and restores its previous focus, if still available.
+    /// Returns whether a trap was popped.
+    pub fn pop_focus_trap(&mut self) -> bool {
+        let Some(trap) = self.traps.pop() else {
+            return false;
+        };
+        self.clear_press();
+        self.restore_focus(trap.previous);
+        self.refresh_pointer_style();
+        true
+    }
+
+    /// Sets OS keyboard focus independently from the retained control focus. Losing
+    /// window focus cancels composition; regaining it restores the same control.
+    pub fn window_focus(&mut self, active: bool) -> bool {
+        if self.window_active == active {
+            return false;
+        }
+        self.window_active = active;
+        if !active {
+            self.edit_text(TextCommand::CancelComposition);
+        }
+        self.paint_dirty.extend(self.focused);
+        self.focused.is_some()
+    }
+
+    pub(crate) fn refresh_focus(&mut self) {
+        if let Some(index) = self
+            .traps
+            .iter()
+            .position(|trap| self.visible_bounds(trap.root).is_none())
+            && let Some(trap) = self.traps.get(index)
+        {
+            let previous = trap.previous;
+            self.traps.truncate(index);
+            self.clear_press();
+            self.restore_focus(previous);
+        } else if self.focused.is_some_and(|id| !self.is_focusable(id)) {
+            self.restore_focus(None);
+        } else if self.focused.is_none() && self.focus_trap().is_some() {
+            self.focus_next(false);
+        }
+    }
+
+    pub(crate) fn allows_input(&self, id: NodeId) -> bool {
+        let Some(root) = self.focus_trap() else {
+            return self.nodes.contains_key(&id);
+        };
+        let mut current = Some(id);
+        while let Some(id) = current {
+            if id == root {
+                return true;
+            }
+            current = self.nodes.get(&id).and_then(|node| node.parent);
+        }
+        false
+    }
+
+    fn restore_focus(&mut self, previous: Option<NodeId>) {
+        self.focus(previous.filter(|&id| self.can_focus(id)));
+        if self.focused.is_none() && self.focus_trap().is_some() {
+            self.focus_next(false);
+        }
+    }
+
     /// The control with keyboard focus, if any.
     #[must_use]
     pub const fn focused(&self) -> Option<NodeId> {
@@ -33,7 +129,7 @@ impl Ui {
     /// Set `reverse` for Shift+Tab. Returns whether focus changed.
     pub fn focus_next(&mut self, reverse: bool) -> bool {
         let mut order = Vec::new();
-        let mut pending = vec![self.root];
+        let mut pending = vec![self.focus_trap().unwrap_or(self.root)];
         while let Some(id) = pending.pop() {
             if self.can_focus(id) {
                 order.push(id);
@@ -63,6 +159,9 @@ impl Ui {
         let id = point
             .and_then(|point| self.hit_test(point))
             .filter(|&id| self.can_focus(id));
+        if id.is_none() && self.focus_trap().is_some() {
+            return Ok(false);
+        }
         let changed = self.focus(id);
         let Some((id, point)) = id.zip(point) else {
             return Ok(changed);
@@ -114,7 +213,7 @@ impl Ui {
     /// Whether the current focus accepts text composition.
     #[must_use]
     pub fn accepts_text(&self) -> bool {
-        self.focused.and_then(|id| self.role(id)) == Some(Role::TextInput)
+        self.window_active && self.focused.and_then(|id| self.role(id)) == Some(Role::TextInput)
     }
 
     /// Whether the focused field has an active composition overlay.
@@ -129,6 +228,9 @@ impl Ui {
     /// Candidate window anchor in logical window coordinates after projection.
     #[must_use]
     pub fn ime_area(&self) -> Option<Rect> {
+        if !self.window_active {
+            return None;
+        }
         let id = self.focused?;
         let bounds = self.visible_bounds(id)?;
         let caret = self.nodes.get(&id)?.edit.as_ref()?.cursor_rect?;
@@ -136,12 +238,19 @@ impl Ui {
     }
 
     fn can_focus(&self, id: NodeId) -> bool {
-        self.nodes.get(&id).is_some_and(|node| {
-            !node.disabled && matches!(node.role, Role::Button | Role::TextInput)
-        }) && self.visible_bounds(id).is_some()
+        self.is_focusable(id) && self.visible_bounds(id).is_some()
     }
 
-    fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
+    fn is_focusable(&self, id: NodeId) -> bool {
+        self.allows_input(id)
+            && self.nodes.get(&id).is_some_and(|node| {
+                !node.disabled
+                    && node.geometry.bounds.is_some()
+                    && matches!(node.role, Role::Button | Role::TextInput)
+            })
+    }
+
+    pub(crate) fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
         let mut bounds = self.bounds(id)?.intersect(self.bounds(self.root)?)?;
         let mut parent = self.nodes.get(&id)?.parent;
         while let Some(id) = parent {

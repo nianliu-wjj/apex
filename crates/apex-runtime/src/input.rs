@@ -1,14 +1,13 @@
 use apex_platform::{Ime, KeyEvent, ModifiersState};
 
 use crate::{
-    ElementState, Event, Key, MouseButton, NamedKey, NodeId, Point, Rect, ScrollDelta, TextCommand,
-    Ui, UiError, Window,
+    ElementState, Event, Key, MouseButton, NamedKey, NodeId, Point, PointerInput, Rect,
+    ScrollDelta, TextCommand, Ui, UiError, Window,
 };
 
 #[derive(Default)]
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
-    pressed: Option<NodeId>,
     modifiers: ModifiersState,
     ime_target: Option<NodeId>,
     ime_area: Option<Rect>,
@@ -17,37 +16,41 @@ pub(crate) struct NativeInput {
 impl NativeInput {
     pub(crate) fn handle(&mut self, ui: &mut Ui, event: Event) -> Result<bool, UiError> {
         match event {
-            Event::PointerMoved(position) => self.pointer = Some(position),
-            Event::PointerLeft => self.pointer = None,
+            Event::PointerMoved(position) => {
+                self.pointer = Some(position);
+                return ui.pointer_input(PointerInput::Move, self.pointer);
+            }
+            Event::PointerLeft => {
+                self.pointer = None;
+                return ui.pointer_input(PointerInput::Move, None);
+            }
             Event::Modifiers(state) => self.modifiers = state,
             Event::Focused(false) => {
-                self.pressed = None;
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
-                return Ok(ui.focus(None) | ui.pointer_style(None, None));
+                return Ok(ui.pointer_input(PointerInput::Cancel, None)? | ui.window_focus(false));
             }
+            Event::Focused(true) => return Ok(ui.window_focus(true)),
             Event::Scroll(delta) => {
                 let dy = match delta {
                     ScrollDelta::Lines(lines) => -lines.y * 36.0,
                     ScrollDelta::Pixels(pixels) => -pixels.y,
                 };
-                return Ok(self
-                    .pointer
-                    .is_some_and(|point| ui.scroll_by(point, dy as f32)));
+                return ui.pointer_input(PointerInput::Scroll(dy as f32), self.pointer);
             }
+            // shortcut: route primary mouse gestures first; extend when touch and other buttons share capture.
             Event::PointerButton(MouseButton::Left, state) => {
-                let hit = self.pointer.and_then(|point| ui.hit_test(point));
-                if state == ElementState::Pressed {
-                    self.pressed = hit;
-                    return Ok(ui.focus_at(self.pointer, self.modifiers.shift_key())?
-                        | ui.pointer_style(self.pointer, self.pressed));
-                }
-                let pressed = self.pressed.take();
-                return Ok(pressed.is_some_and(|id| hit == Some(id) && ui.activate(id))
-                    | ui.pointer_style(self.pointer, None));
+                let input = if state == ElementState::Pressed {
+                    PointerInput::Down {
+                        extend: self.modifiers.shift_key(),
+                    }
+                } else {
+                    PointerInput::Up
+                };
+                return ui.pointer_input(input, self.pointer);
             }
             Event::Keyboard(event) => return Ok(self.keyboard(ui, &event)),
-            Event::Ime(ime) => {
+            Event::Ime(ime) if ui.accepts_text() => {
                 let command = match &ime {
                     Ime::Enabled => return Ok(false),
                     Ime::Disabled => TextCommand::CancelComposition,
@@ -61,7 +64,7 @@ impl NativeInput {
             }
             _ => return Ok(false),
         }
-        Ok(ui.pointer_style(self.pointer, self.pressed))
+        Ok(false)
     }
 
     pub(crate) fn refresh_ime(&mut self, ui: &Ui, window: &Window) {

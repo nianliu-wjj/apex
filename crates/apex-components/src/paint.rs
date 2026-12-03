@@ -46,11 +46,14 @@ impl Ui {
             self.layout_dirty = false;
             self.geometry_dirty = false;
         }
+        self.viewport = Some((size, scale));
+        self.refresh_focus();
+        self.reset_outside_press();
         self.refresh_pointer_style();
         while let Some(id) = self.paint_dirty.first().copied() {
             let appearance = Appearance {
                 theme: self.theme_for(id),
-                focused: self.focused == Some(id),
+                focused: self.window_active && self.focused == Some(id),
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
             };
@@ -59,7 +62,6 @@ impl Ui {
             self.paint_dirty.remove(&id);
             self.stats.painted += 1;
         }
-        self.viewport = Some((size, scale));
         Ok(())
     }
 

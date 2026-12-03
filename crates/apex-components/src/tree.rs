@@ -12,7 +12,9 @@ use apex_text::{MAX_TEXT_BYTES, TextSystem};
 use crate::component::{Scope, Updates};
 use crate::edit::{Edit, valid_text};
 use crate::element::PaintStyle;
+use crate::focus::Trap;
 use crate::paint::Geometry;
+use crate::pointer::{Handlers, Press};
 use crate::theme::PointerStyle;
 use crate::{Element, Role, Theme, UiError};
 
@@ -42,8 +44,11 @@ pub struct Ui {
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
+    pub(crate) traps: Vec<Trap>,
+    pub(crate) window_active: bool,
     pub(crate) theme: Theme,
     pub(crate) pointer: PointerStyle,
+    pub(crate) press: Option<Press>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -54,6 +59,7 @@ pub(crate) struct Mounted {
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
     pub(crate) edit: Option<Edit>,
+    pub(crate) handlers: Handlers,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) children: Vec<NodeId>,
     pub(crate) parent: Option<NodeId>,
@@ -123,8 +129,11 @@ impl Ui {
             viewport: None,
             stats: UiStats::default(),
             focused: None,
+            traps: Vec::new(),
+            window_active: true,
             theme: Theme::default(),
             pointer: PointerStyle::default(),
+            press: None,
             reactive,
             updates: Updates::default(),
         })
@@ -207,11 +216,17 @@ impl Ui {
     /// Finds the topmost mounted element at a logical window point, respecting clips.
     #[must_use]
     pub fn hit_test(&self, point: Point) -> Option<NodeId> {
-        let root = self.view()?;
+        let trap = self.focus_trap();
+        let root = trap.or_else(|| self.view())?;
         if !self.bounds(self.root)?.contains(point) {
             return None;
         }
-        self.hit_subtree(root, point)
+        self.hit_subtree(root, point).filter(|&id| {
+            trap.is_none()
+                || self
+                    .visible_bounds(id)
+                    .is_some_and(|bounds| bounds.contains(point))
+        })
     }
 
     fn hit_subtree(&self, id: NodeId, point: Point) -> Option<NodeId> {
@@ -234,8 +249,11 @@ impl Ui {
         if !delta.is_finite() || delta == 0.0 {
             return false;
         }
+        let trap = self.focus_trap();
         let mut next = self.hit_test(point);
-        while let Some(node) = next.and_then(|id| self.nodes.get_mut(&id)) {
+        while let Some((id, node)) =
+            next.and_then(|id| self.nodes.get_mut(&id).map(|node| (id, node)))
+        {
             if node.role == Role::Scroll {
                 let offset = (node.scroll.offset + delta).clamp(0.0, node.scroll.max);
                 if offset != node.scroll.offset {
@@ -244,14 +262,15 @@ impl Ui {
                     return true;
                 }
             }
-            next = node.parent;
+            next = node.parent.filter(|_| Some(id) != trap);
         }
         false
     }
 
     /// Runs the action of a mounted, enabled button. Returns whether an action ran.
     pub fn activate(&self, id: NodeId) -> bool {
-        if let Some(node) = self.nodes.get(&id)
+        if self.allows_input(id)
+            && let Some(node) = self.nodes.get(&id)
             && !node.disabled
             && let Some(action) = &node.activate
         {
@@ -416,6 +435,7 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         node.activate = element.activate;
+        node.handlers = element.handlers;
         if let (Some(scope), Some(build)) = (&node.scope, element.build) {
             scope.replace(build);
         } else {
@@ -461,6 +481,7 @@ impl Mounted {
             label: element.label,
             disabled: element.disabled,
             edit: element.field.map(Edit::new),
+            handlers: element.handlers,
             activate: element.activate,
             children: Vec::new(),
             parent: None,

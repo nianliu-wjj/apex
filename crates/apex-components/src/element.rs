@@ -8,6 +8,7 @@ use apex_reactive::Owner;
 
 use crate::component::Build;
 use crate::edit::Field;
+use crate::pointer::Handlers;
 use crate::theme::ColorSource;
 use crate::{ColorToken, Cx, IntoView, Theme};
 
@@ -46,6 +47,7 @@ pub struct Element {
     pub(crate) disabled: bool,
     pub(crate) field: Option<Field>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
+    pub(crate) handlers: Handlers,
     pub(crate) on_mount: Option<Mount>,
     pub(crate) children: Vec<Self>,
     pub(crate) style: Style,
@@ -167,6 +169,7 @@ impl Element {
             disabled: false,
             field: None,
             activate: None,
+            handlers: Handlers::default(),
             on_mount: None,
             children: Vec::new(),
             style: Style::default(),

@@ -103,7 +103,7 @@ impl ColorSource {
 #[derive(Default)]
 pub(crate) struct PointerStyle {
     position: Option<Point>,
-    capture: Option<NodeId>,
+    pub(crate) capture: Option<NodeId>,
     pub(crate) hovered: Option<NodeId>,
     pub(crate) pressed: Option<NodeId>,
 }
