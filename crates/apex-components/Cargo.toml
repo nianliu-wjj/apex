@@ -7,6 +7,7 @@ rust-version.workspace = true
 [dependencies]
 apex-core.workspace = true
 apex-layout.workspace = true
+apex-macros.workspace = true
 apex-reactive.workspace = true
 apex-scene.workspace = true
 apex-text.workspace = true

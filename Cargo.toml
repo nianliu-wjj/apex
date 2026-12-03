@@ -11,6 +11,7 @@ rust-version = "1.96"
 apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
 apex-layout = { path = "crates/apex-layout" }
+apex-macros = { path = "crates/apex-macros" }
 apex-platform = { path = "crates/apex-platform" }
 apex-reactive = { path = "crates/apex-reactive" }
 apex-render = { path = "crates/apex-render" }
@@ -24,10 +25,13 @@ image = { version = "0.25.10", default-features = false, features = ["gif", "jpe
 lru = { version = "0.19.2", default-features = false }
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
+proc-macro2 = "1"
+quote = "1"
 raw-window-handle = "0.6.2"
 slotmap = "1.1.1"
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 swash = "0.2.10"
+syn = { version = "2", features = ["full"] }
 taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
 tracing = "0.1"

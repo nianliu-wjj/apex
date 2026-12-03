@@ -6,7 +6,7 @@ mod presenter;
 mod stats;
 mod view;
 
-pub use apex_components::{Element, Role, Ui, UiError, UiStats};
+pub use apex_components::{Element, Role, Ui, UiError, UiStats, style, view};
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, Window,

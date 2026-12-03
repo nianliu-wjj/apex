@@ -1,0 +1,29 @@
+use proc_macro2::{Ident, Span, TokenStream};
+use quote::quote;
+use syn::{Result, Token};
+
+use crate::syntax::{Property, properties, with_crate};
+
+pub(crate) fn expand(input: TokenStream) -> Result<TokenStream> {
+    with_crate(input, |root, input| {
+        let props = properties::<Token![;]>(input)?;
+        for prop in &props {
+            if !matches!(
+                prop.name.to_string().as_str(),
+                "background"
+                    | "foreground"
+                    | "font_size"
+                    | "font_family"
+                    | "gap"
+                    | "padding"
+                    | "radius"
+                    | "clip"
+            ) {
+                return Err(syn::Error::new(prop.name.span(), "unknown style property"));
+            }
+        }
+        let target = Ident::new("__apex_target", Span::mixed_site());
+        let setters = props.into_iter().map(Property::setter);
+        Ok(quote!(move |#target: #root::Element| #target #(#setters)*))
+    })
+}

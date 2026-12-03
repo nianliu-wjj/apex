@@ -96,6 +96,7 @@ dependencies = [
  "anyhow",
  "apex-core",
  "apex-layout",
+ "apex-macros",
  "apex-reactive",
  "apex-scene",
  "apex-text",
@@ -118,6 +119,15 @@ dependencies = [
  "apex-scene",
  "taffy",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "apex-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

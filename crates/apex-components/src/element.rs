@@ -134,6 +134,11 @@ impl Element {
         self
     }
 
+    /// Applies a typed style transformation, such as one built with [`crate::style!`].
+    pub fn styled(self, style: impl FnOnce(Self) -> Self) -> Self {
+        style(self)
+    }
+
     /// Sets padding on all sides in logical pixels.
     pub fn padding(mut self, padding: f32) -> Self {
         let padding = LengthPercentage::length(positive(padding));

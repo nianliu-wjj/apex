@@ -1,0 +1,179 @@
+use proc_macro2::{Ident, Span, TokenStream};
+use quote::quote;
+use syn::parse::ParseStream;
+use syn::{Expr, LitStr, Pat, Result, Token, braced, parenthesized, token};
+
+use crate::syntax::{Property, properties, with_crate};
+
+const MAX_DEPTH: u32 = 128;
+
+pub(crate) fn expand(input: TokenStream) -> Result<TokenStream> {
+    with_crate(input, |root, input| {
+        let value = node(root, input, 1, false)?;
+        let typed = Ident::new("__apex_view", Span::mixed_site());
+        Ok(quote!({ let #typed: #root::Element = #value; #typed }))
+    })
+}
+
+fn node(
+    root: &TokenStream,
+    input: ParseStream<'_>,
+    depth: u32,
+    keyed: bool,
+) -> Result<TokenStream> {
+    if depth > MAX_DEPTH {
+        return Err(input.error("view exceeds 128 levels"));
+    }
+    if input.peek(token::Brace) {
+        let body;
+        braced!(body in input);
+        let value = expression(&body)?;
+        return Ok(quote!(#value));
+    }
+    let component: Ident = input.parse()?;
+    let props = if input.peek(token::Paren) {
+        let props;
+        parenthesized!(props in input);
+        properties::<Token![,]>(&props)?
+    } else {
+        Vec::new()
+    };
+    if keyed && !props.iter().any(|prop| prop.name == "key") {
+        return Err(syn::Error::new(
+            component.span(),
+            "add `key: ...` to elements rendered by `for`",
+        ));
+    }
+    let (handler, props): (Vec<Property>, Vec<_>) =
+        props.into_iter().partition(|prop| prop.name == "on_click");
+    let body;
+    braced!(body in input);
+    // shortcut: lower to retained descriptions; emit direct static bindings once compiled nodes exist.
+    let node = match component.to_string().as_str() {
+        "Row" | "Column" => {
+            let constructor = Ident::new(&component.to_string().to_lowercase(), component.span());
+            let items = children(root, &body, depth, false)?;
+            quote!(#root::Element::#constructor(#items))
+        }
+        "Text" => {
+            let label = label(&body)?;
+            quote!(#root::Element::text(#label))
+        }
+        "Button" => {
+            let action = &handler
+                .first()
+                .ok_or_else(|| {
+                    syn::Error::new(component.span(), "Button requires `on_click: ...`")
+                })?
+                .value;
+            let label = label(&body)?;
+            let setters = props.into_iter().map(Property::setter);
+            return Ok(quote!(#root::Element::button(#label, #action) #(#setters)*));
+        }
+        _ => {
+            return Err(syn::Error::new(
+                component.span(),
+                "unknown view element; use `{ expression }` for a Rust component",
+            ));
+        }
+    };
+    if let Some(handler) = handler.first() {
+        return Err(syn::Error::new(
+            handler.name.span(),
+            "`on_click` is only valid on Button",
+        ));
+    }
+    let setters = props.into_iter().map(Property::setter);
+    Ok(quote!(#node #(#setters)*))
+}
+
+fn label(input: ParseStream<'_>) -> Result<TokenStream> {
+    if input.peek(token::Brace) {
+        let inner;
+        braced!(inner in input);
+        let value = expression(&inner)?;
+        if !input.is_empty() {
+            return Err(input.error("expected a single text value"));
+        }
+        return Ok(quote!(#value));
+    }
+    let text: LitStr = input.parse()?;
+    if !input.is_empty() {
+        return Err(input.error("expected a single text value"));
+    }
+    Ok(quote!(#text))
+}
+
+fn expression(input: ParseStream<'_>) -> Result<Expr> {
+    let value = input.parse()?;
+    if !input.is_empty() {
+        return Err(input.error("expected a single Rust expression"));
+    }
+    Ok(value)
+}
+
+fn children(
+    root: &TokenStream,
+    input: ParseStream<'_>,
+    depth: u32,
+    keyed: bool,
+) -> Result<TokenStream> {
+    let items = Ident::new("__apex_items", Span::mixed_site());
+    let mut static_nodes = Vec::new();
+    let mut statements = TokenStream::new();
+    while !input.is_empty() {
+        if input.peek(Token![if]) || input.peek(Token![for]) {
+            let control = control(root, input, depth + 1, keyed, &items)?;
+            statements.extend(quote!(#items.extend([#(#static_nodes),*]); #control));
+            static_nodes.clear();
+        } else {
+            static_nodes.push(node(root, input, depth + 1, keyed)?);
+        }
+    }
+    if statements.is_empty() {
+        return Ok(quote!([#(#static_nodes),*]));
+    }
+    Ok(quote!({
+        let mut #items = ::std::vec::Vec::new();
+        #statements
+        #items.extend([#(#static_nodes),*]);
+        #items
+    }))
+}
+
+fn control(
+    root: &TokenStream,
+    input: ParseStream<'_>,
+    depth: u32,
+    keyed: bool,
+    items: &Ident,
+) -> Result<TokenStream> {
+    if depth > MAX_DEPTH {
+        return Err(input.error("view exceeds 128 levels"));
+    }
+    let body;
+    if input.peek(Token![if]) {
+        input.parse::<Token![if]>()?;
+        let condition = input.call(Expr::parse_without_eager_brace)?;
+        braced!(body in input);
+        let when_true = children(root, &body, depth, keyed)?;
+        let otherwise = if input.peek(Token![else]) {
+            input.parse::<Token![else]>()?;
+            let other;
+            braced!(other in input);
+            let when_false = children(root, &other, depth, keyed)?;
+            quote!(else { #items.extend(#when_false); })
+        } else {
+            TokenStream::new()
+        };
+        Ok(quote!(if #condition { #items.extend(#when_true); } #otherwise))
+    } else {
+        input.parse::<Token![for]>()?;
+        let pat = input.call(Pat::parse_single)?;
+        input.parse::<Token![in]>()?;
+        let iter = input.call(Expr::parse_without_eager_brace)?;
+        braced!(body in input);
+        let value = children(root, &body, depth, true)?;
+        Ok(quote!(for #pat in #iter { #items.extend(#value); }))
+    }
+}
