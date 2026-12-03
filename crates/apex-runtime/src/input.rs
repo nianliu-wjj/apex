@@ -123,6 +123,24 @@ impl NativeInput {
             {
                 TextCommand::SelectAll
             }
+            Key::Character(character)
+                if shortcut && !self.modifiers.alt_key() && character.eq_ignore_ascii_case("z") =>
+            {
+                if shift {
+                    TextCommand::Redo
+                } else {
+                    TextCommand::Undo
+                }
+            }
+            Key::Character(character)
+                if !cfg!(target_os = "macos")
+                    && shortcut
+                    && !shift
+                    && !self.modifiers.alt_key()
+                    && character.eq_ignore_ascii_case("y") =>
+            {
+                TextCommand::Redo
+            }
             // Winit's text excludes ASCII control chords; retain printable AltGr input.
             _ => {
                 let Some(text) = event.text.as_deref() else {

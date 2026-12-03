@@ -1,10 +1,13 @@
 use std::borrow::Cow;
+use std::collections::VecDeque;
 use std::ops::Range;
 use std::rc::Rc;
 
 use apex_core::Rect;
 use apex_text::MAX_TEXT_BYTES;
 use unicode_segmentation::UnicodeSegmentation;
+
+const HISTORY_LIMIT: usize = 32;
 
 /// A text editing action for the focused single-line input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +29,10 @@ pub enum TextCommand<'a> {
     End(bool),
     /// Selects all committed text.
     SelectAll,
+    /// Restores the previous committed value and its selection.
+    Undo,
+    /// Restores the next committed value and its selection.
+    Redo,
     /// Displays IME composition without emitting a change.
     Preedit {
         /// Composition text; an empty string removes the overlay.
@@ -49,8 +56,16 @@ pub(crate) struct Edit {
     anchor: usize,
     caret: usize,
     preedit: Option<Preedit>,
+    undo: VecDeque<Snapshot>,
+    redo: Vec<Snapshot>,
     pub(crate) horizontal_offset: f32,
     pub(crate) cursor_rect: Option<Rect>,
+}
+
+struct Snapshot {
+    value: Rc<str>,
+    anchor: usize,
+    caret: usize,
 }
 
 #[derive(PartialEq, Eq)]
@@ -67,6 +82,8 @@ impl Edit {
             anchor: caret,
             caret,
             preedit: None,
+            undo: VecDeque::new(),
+            redo: Vec::new(),
             horizontal_offset: 0.0,
             cursor_rect: None,
         }
@@ -77,6 +94,8 @@ impl Edit {
         self.field = field;
         if changed {
             self.preedit = None;
+            self.undo.clear();
+            self.redo.clear();
             let caret = at_or_after(&self.field.value, self.caret);
             self.place_caret(caret, false);
         }
@@ -153,6 +172,8 @@ impl Edit {
             TextCommand::Commit(text) => self.cancel() | self.insert(range, text),
             _ if self.composing() => false,
             TextCommand::Insert(text) => self.insert(range, text),
+            TextCommand::Undo => self.restore(false),
+            TextCommand::Redo => self.restore(true),
             TextCommand::Backspace => {
                 let start = if range.is_empty() {
                     self.previous()
@@ -217,9 +238,44 @@ impl Edit {
         }
         let mut value = self.field.value.to_string();
         value.replace_range(range, text);
+        // shortcut: one snapshot per command; coalesce consecutive typing if an editor needs it.
+        if self.undo.len() == HISTORY_LIMIT {
+            self.undo.pop_front();
+        }
+        self.undo.push_back(self.snapshot());
+        self.redo.clear();
         self.field.value = Rc::from(value.as_str());
         self.place_caret(end, false);
         (self.field.on_change)(value);
+        true
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            value: Rc::clone(&self.field.value),
+            anchor: self.anchor,
+            caret: self.caret,
+        }
+    }
+
+    fn restore(&mut self, redo: bool) -> bool {
+        let snapshot = if redo {
+            self.redo.pop()
+        } else {
+            self.undo.pop_back()
+        };
+        let Some(snapshot) = snapshot else {
+            return false;
+        };
+        if redo {
+            self.undo.push_back(self.snapshot());
+        } else {
+            self.redo.push(self.snapshot());
+        }
+        self.field.value = snapshot.value;
+        self.anchor = snapshot.anchor;
+        self.caret = snapshot.caret;
+        (self.field.on_change)(self.field.value.to_string());
         true
     }
 

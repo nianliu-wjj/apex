@@ -97,6 +97,26 @@ fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result
     assert_eq!(value.get(), "A你Z");
     assert_eq!(changes.get(), 1);
     assert_eq!(ui.stats().layouts, layouts, "text edits caused layout");
+    assert!(ui.edit_text(TextCommand::Undo));
+    assert_eq!(value.get(), "A👍🏽Z");
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    assert_eq!(
+        window.pixels(),
+        selected,
+        "undo restored the selected grapheme"
+    );
+    let ui = host.ui_mut().context("UI after undo")?;
+    assert!(
+        !ui.edit_text(TextCommand::Undo),
+        "preedit never entered history"
+    );
+    assert!(ui.edit_text(TextCommand::Redo));
+    assert_eq!(value.get(), "A你Z");
+    assert_eq!(changes.get(), 3);
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    let ui = host.ui_mut().context("UI after redo")?;
     assert!(!ui.edit_text(TextCommand::Insert("invalid\nvalue")));
     assert!(!ui.edit_text(TextCommand::Insert(&"a".repeat(16385))));
     sync(&mut host, &mut window)?;
@@ -179,5 +199,44 @@ fn overflow_caret_stays_visible_and_focus_removal_cancels_composition() -> anyho
     assert!(ui.ime_area().is_none());
     assert!(!ui.edit_text(TextCommand::Commit("late")));
     assert_eq!(value.get(), "abcdef".repeat(16));
+    Ok(())
+}
+
+#[test]
+fn undo_history_is_bounded_and_divergence_discards_redo() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let value = graph.signal(String::new());
+    let mut host = ViewHost::new(graph, {
+        let value = value.clone();
+        move || {
+            let output = value.clone();
+            Element::text_input("History", value.get(), move |edit| output.set(edit))
+        }
+    });
+    let mut scene = apex_runtime::Scene::default();
+    let size = PhysicalSize {
+        width: 180,
+        height: 48,
+    };
+    host.sync(&mut scene, size, 1.0)?;
+    let ui = host.ui_mut().context("mounted editor")?;
+    assert!(ui.focus_next(false));
+    for _ in 0..36 {
+        assert!(ui.edit_text(TextCommand::Insert("啊")));
+    }
+    for _ in 0..32 {
+        assert!(ui.edit_text(TextCommand::Undo));
+    }
+    assert_eq!(value.get(), "啊".repeat(4));
+    assert!(!ui.edit_text(TextCommand::Undo));
+    assert!(ui.edit_text(TextCommand::Insert("b")));
+    assert!(!ui.edit_text(TextCommand::Redo));
+    assert!(ui.edit_text(TextCommand::Undo));
+    value.set("external".into());
+    host.sync(&mut scene, size, 1.0)?;
+    let ui = host.ui_mut().context("externally updated editor")?;
+    assert!(!ui.edit_text(TextCommand::Undo));
+    assert!(!ui.edit_text(TextCommand::Redo));
+    assert_eq!(value.get(), "external");
     Ok(())
 }
