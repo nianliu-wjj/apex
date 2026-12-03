@@ -28,7 +28,7 @@ cargo doc --workspace --no-deps --locked
 | 阶段 | 已验证 | 待完成或待验收 |
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90% | 图像文件解码、彩色字形与亚像素、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
+| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
 | M2 响应式与组件模型 | — | 响应式、宏、样式和基础组件 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
@@ -63,11 +63,12 @@ cargo test --locked -p apex-layout
 ## 颜色位图与图集子区域
 
 ```sh
+cargo test --locked -p apex-assets
 cargo test --locked -p apex-software --test images
 cargo test --locked -p apex-render -- --ignored
 ```
 
-`Bitmap::new` 接收紧密排列的 RGBA8 sRGB 颜色或 8 位遮罩。`ImageQuad` 共享位图，可裁取图集区域、设置前景色并参与场景裁剪。Windows DX12 与 WSLg Vulkan 离屏测试将 GPU 逐通道像素与软件结果比较（容差 ±3/255），并验证同页相邻绘制合批、颜色与遮罩夹具首帧共上传 22 字节（字形图集另计）、重绘时静态纹理和实例均不再上传。当前仅支持原始像素输入；文件解码与独立 GPU 驻留预算不在本次验证范围内。
+`Bitmap::new` 接收紧密排列的 RGBA8 sRGB 颜色或 8 位遮罩。`ImageQuad` 共享位图，可裁取图集区域、设置前景色并参与场景裁剪。Windows DX12 与 WSLg Vulkan 离屏测试将 GPU 逐通道像素与软件结果比较（容差 ±3/255），并验证同页相邻绘制合批、颜色与遮罩夹具首帧共上传 22 字节（字形图集另计）、重绘时静态纹理和实例均不再上传。`apex_assets::decode_bitmap` 从文件字节识别 PNG、JPEG、WebP 和 GIF 并生成同一种 `Bitmap`。测试检查四种格式的像素、透明合成，以及损坏与超尺寸输入。解码限制为 32 MiB 压缩输入和每轴 4096 像素；当前只取静态画面，不应用 ICC/EXIF，不在 UI 线程上调度解码。动画播放和独立 GPU 驻留预算尚未实现。
 
 ## 文本整形与滚动缓存
 

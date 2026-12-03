@@ -1,0 +1,17 @@
+[package]
+name = "apex-assets"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+apex-core.workspace = true
+apex-scene.workspace = true
+image.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+apex-software.workspace = true
+
+[lints]
+workspace = true
