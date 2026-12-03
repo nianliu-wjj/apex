@@ -149,7 +149,11 @@ impl Ui {
         if row.role != Role::ListItem {
             return None;
         }
-        let list = self.nodes.get(&row.parent?)?;
+        self.virtual_row_position(id)
+    }
+
+    pub(crate) fn virtual_row_position(&self, id: NodeId) -> Option<(usize, usize)> {
+        let list = self.nodes.get(&self.nodes.get(&id)?.parent?)?;
         let rows = list.rows.as_ref()?;
         let slot = list.children.iter().position(|child| *child == id)?;
         Some((rows.range.as_ref()?.start + slot + 1, rows.count))
@@ -274,6 +278,11 @@ impl Ui {
             return Ok(());
         }
         let (height, dynamic, depth) = (rows.height, rows.dynamic, node.depth + 1);
+        let role = if node.role == Role::TableBody {
+            Role::TableRow
+        } else {
+            Role::ListItem
+        };
         let mut children = Vec::with_capacity(range.len());
         let mut keys = HashSet::with_capacity(range.len());
         for index in range.clone() {
@@ -285,13 +294,19 @@ impl Ui {
             if !keys.insert(key.clone()) {
                 return Err(UiError::DuplicateKey(key));
             }
-            let mut wrapper = Element::column([row]).clip(true).key(key);
+            let mut wrapper = if role == Role::TableRow {
+                row
+            } else {
+                Element::column([row])
+            }
+            .clip(true)
+            .key(key);
             if dynamic {
                 wrapper.style.min_size.height = length(1.0);
             } else {
                 wrapper = wrapper.height(height);
             }
-            wrapper.role = Role::ListItem;
+            wrapper.role = role;
             wrapper.style.flex_shrink = 0.0;
             validate(&wrapper, depth)?;
             children.push(wrapper);

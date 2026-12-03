@@ -159,6 +159,11 @@ fn project(
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
         Role::ListItem => AccessRole::ListItem,
+        Role::Table => AccessRole::Table,
+        Role::TableBody => AccessRole::RowGroup,
+        Role::TableRow => AccessRole::Row,
+        Role::TableColumnHeader => AccessRole::ColumnHeader,
+        Role::TableCell => AccessRole::Cell,
         _ => AccessRole::Group,
     });
     if let Some(bounds) = bounds {
@@ -171,8 +176,20 @@ fn project(
             node.set_label(label);
         }
     }
-    if let Some(total) = ui.list_size(id) {
+    if role == Role::VirtualList
+        && let Some(total) = ui.list_size(id)
+    {
         node.set_size_of_set(total);
+    }
+    if let Some((rows, columns)) = ui.table_dimensions(id) {
+        node.set_row_count(rows);
+        node.set_column_count(columns);
+    }
+    if let Some(index) = ui.table_row_index(id) {
+        node.set_row_index(index);
+    }
+    if let Some(index) = ui.table_column_index(id) {
+        node.set_column_index(index);
     }
     if let Some((position, _)) = ui.list_item_position(id) {
         node.set_position_in_set(position - 1);
@@ -192,7 +209,7 @@ fn project(
                 node.add_action(Action::Focus);
                 node.add_action(Action::SetValue);
             }
-            Role::Scroll | Role::VirtualList => {
+            Role::Scroll | Role::VirtualList | Role::TableBody => {
                 if let Some((offset, max)) = ui.scroll_position(id).filter(|(_, max)| *max > 0.0) {
                     node.set_scroll_y(offset * units);
                     node.set_scroll_y_min(0.0);

@@ -1,0 +1,132 @@
+//! Virtual table alignment, bounded work and semantic coordinates.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use anyhow::Context as _;
+use apex_runtime::accesskit::Role;
+use apex_runtime::{
+    Accessibility, Color, Element, HeadlessWindow, PhysicalSize, Point, Reactive, TableColumn,
+    UiError, ViewHost,
+};
+
+const SIZE: PhysicalSize = PhysicalSize {
+    width: 384,
+    height: 240,
+};
+const COUNT: usize = 100_000;
+
+#[test]
+fn header_stays_pinned_and_tracks_column_widths_while_rows_are_windowed() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let first_width = graph.signal(56.0);
+    let builds = Rc::new(Cell::new(0));
+    let mut host = ViewHost::new(graph, {
+        let first_width = first_width.clone();
+        let builds = Rc::clone(&builds);
+        move || {
+            let (first_width, builds) = (first_width.clone(), Rc::clone(&builds));
+            Element::component(move |_| {
+                let columns = [
+                    TableColumn::new("ID", first_width.get()),
+                    TableColumn::new("Value", 140.0),
+                ];
+                let builds = Rc::clone(&builds);
+                Ok(
+                    Element::virtual_table(COUNT, 20.0, &columns, move |row, column| {
+                        builds.set(builds.get() + 1);
+                        Element::text(format!("{}:{column}", row + 1))
+                    })?
+                    .height(120.0),
+                )
+            })
+        }
+    });
+    let mut window = HeadlessWindow::new(SIZE, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui_mut().context("UI")?;
+    let table = ui.children(ui.view().context("root")?).context("table")?[0];
+    let [header, body] = *<&[_; 2]>::try_from(ui.children(table).context("header/body")?)?;
+    assert_eq!(ui.table_dimensions(table), Some((COUNT + 1, 2)));
+    assert_eq!(ui.children(body).context("first viewport")?.len(), 9);
+    assert_eq!(builds.get(), 18);
+    let header_bounds = ui.bounds(header).context("header bounds")?;
+    assert_eq!(header_bounds.edges()[1..4], [0.0, 256.0, 20.0]);
+    assert!(!ui.scroll_by(Point { x: 5.0, y: 5.0 }, 20.0));
+    assert!(ui.scroll_by(Point { x: 5.0, y: 50.0 }, 20.0));
+    assert_eq!(ui.scroll_position(body), Some((20.0, 1_999_900.0)));
+    assert!(ui.scroll_to(body, f64::MAX));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui().context("last viewport")?;
+    assert_eq!(ui.bounds(header), Some(header_bounds));
+    assert_eq!(builds.get(), 36);
+    let (mut bridge, heading) = (
+        Accessibility::default(),
+        ui.children(header).context("headings")?[1],
+    );
+    assert_eq!(
+        ui.bounds(heading).context("heading bounds")?.edges()[0],
+        56.0
+    );
+    let snapshot = bridge.update(ui, "Apex", 1.5).context("semantics")?;
+    let nodes = snapshot
+        .nodes
+        .into_iter()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let table_node = nodes
+        .values()
+        .find(|node| node.role() == Role::Table)
+        .context("table role")?;
+    assert_eq!(table_node.row_count(), Some(COUNT + 1));
+    assert_eq!(table_node.column_count(), Some(2));
+    let row = nodes
+        .values()
+        .find(|node| node.row_index() == Some(COUNT))
+        .context("last row role")?;
+    assert_eq!(row.role(), Role::Row);
+    assert_eq!(row.children().len(), 2);
+    let cell = nodes.get(&row.children()[1]).context("second cell")?;
+    assert_eq!(cell.role(), Role::Cell);
+    assert_eq!(cell.column_index(), Some(1));
+    assert_eq!(
+        nodes.get(&cell.children()[0]).context("cell text")?.value(),
+        Some("100000:1")
+    );
+
+    first_width.set(90.0);
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
+    let ui = host.ui().context("resized columns")?;
+    let last = *ui
+        .children(body)
+        .context("last rows")?
+        .last()
+        .context("last row")?;
+    let cell = ui.children(last).context("resized cells")?[1];
+    let header_x = ui.bounds(heading).context("resized heading")?.edges()[0];
+    assert_eq!(header_x, 90.0);
+    assert_eq!(
+        ui.bounds(cell).context("resized cell")?.edges()[0],
+        header_x
+    );
+    assert_eq!(ui.table_row_index(last), Some(COUNT));
+    assert_eq!(ui.scroll_position(body), Some((1_999_900.0, 1_999_900.0)));
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_columns_before_calling_the_cell_factory() {
+    for columns in [
+        vec![],
+        vec![TableColumn::new("", 60.0)],
+        vec![TableColumn::new("ID", f32::NAN)],
+    ] {
+        let built = Rc::new(Cell::new(false));
+        let called = Rc::clone(&built);
+        let result = Element::virtual_table(0, 24.0, &columns, move |_, _| {
+            called.set(true);
+            Element::column([])
+        });
+        assert!(matches!(result, Err(UiError::TableColumns)));
+        assert!(!built.get());
+    }
+}

@@ -24,6 +24,16 @@ pub enum Role {
     VirtualList,
     /// A logical row within a virtual list.
     ListItem,
+    /// A data table with a header and virtualized rows.
+    Table,
+    /// The scrolling row group of a data table.
+    TableBody,
+    /// A header or data row of a table.
+    TableRow,
+    /// A column header of a table.
+    TableColumnHeader,
+    /// A data cell of a table.
+    TableCell,
     /// Static text.
     Text,
     /// A control that invokes an action.

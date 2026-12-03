@@ -528,7 +528,10 @@ impl Mounted {
     }
 
     pub(crate) fn is_scrollable(&self) -> bool {
-        matches!(self.role, Role::Scroll | Role::VirtualList)
+        matches!(
+            self.role,
+            Role::Scroll | Role::VirtualList | Role::TableBody
+        )
     }
 
     fn new(

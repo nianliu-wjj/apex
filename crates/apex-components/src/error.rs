@@ -35,6 +35,9 @@ pub enum UiError {
     /// The virtual height index rejected a dimension or allocation.
     #[error(transparent)]
     VirtualSize(#[from] apex_virtual::SizeError),
+    /// A table's columns exceed supported counts or dimensions.
+    #[error("A table needs 1..=64 named columns with widths in 1..=1,000,000 logical pixels.")]
+    TableColumns,
     /// A virtual list would mount too many rows for one viewport.
     #[error("Virtual list exceeds its per-viewport row limit.")]
     VirtualWindowLimit,
