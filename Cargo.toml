@@ -9,6 +9,7 @@ rust-version = "1.96"
 
 [workspace.dependencies]
 apex-core = { path = "crates/apex-core" }
+apex-layout = { path = "crates/apex-layout" }
 apex-platform = { path = "crates/apex-platform" }
 apex-render = { path = "crates/apex-render" }
 apex-scene = { path = "crates/apex-scene" }
@@ -19,6 +20,7 @@ pollster = "0.4"
 raw-window-handle = "0.6.2"
 slotmap = "1.1.1"
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
+taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
 tracing = "0.1"
 tracing-subscriber = "0.3"

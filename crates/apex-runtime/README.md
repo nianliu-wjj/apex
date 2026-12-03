@@ -27,8 +27,8 @@ cargo doc --workspace --no-deps --locked
 
 | 阶段 | 已验证 | 待完成或待验收 |
 | --- | --- | --- |
-| M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 已出图；软件空闲检查曾因额外重绘失败，复跑也有通过。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；基础场景 CPU/GPU 像素比对 | 图像、文本、布局、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
+| M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
+| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；基础场景 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整 | 图像、文本、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
 | M2 响应式与组件模型 | — | 响应式、宏、样式和基础组件 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
@@ -49,3 +49,13 @@ cargo test --locked -p apex-render -- --ignored
 ```
 
 `Scene` 保留节点身份和树结构，各后端按相同层序、树序和矩形裁剪绘制。`--check-gpu` 首帧绘制 100 个阴影和 100 张渐变卡片，随后仅更新第一张卡片并退出。Windows DX12 和 WSLg Vulkan（llvmpipe）均实测 2 次绘制调用，实例上传从 16,000 字节降至 80 字节。GPU 离屏测试读取真实像素，与软件路径逐通道比对，窗口 DPI 为 1.5 的圆角、渐变、阴影与裁剪夹具在本机通过 ±3/255 的阈值。`<3 ms` 发布版基准尚未验收。
+
+## 保留布局与响应式网格
+
+```sh
+cargo run --locked -p apex-runtime --example responsive
+cargo run --locked -p apex-runtime --example responsive -- --headless
+cargo test --locked -p apex-layout
+```
+
+窗口宽度跨过 400 逻辑像素时，两个面板在单列和双列间切换，保留场景节点的身份。无头示例检查切换前后的像素与空闲行为；布局测试覆盖分数尺寸、共享边界取整、显式 RTL、基线对齐，以及宽度不变时重用测量结果。方向继承及样式到布局节点的自动同步尚未接通。
