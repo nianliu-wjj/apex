@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 
 use apex_platform::Window;
-use apex_render::{GpuError, GpuFrame, GpuSurface};
+use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface};
 use apex_scene::PaintItem;
 use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
@@ -49,6 +49,12 @@ pub(crate) enum Presenter {
     Software(SoftwarePresenter),
 }
 
+pub(crate) enum Draw {
+    Presented(Backend, Option<GpuFrame>),
+    Retry,
+    Idle,
+}
+
 impl Presenter {
     pub(crate) fn new(window: &Window, backend: Backend) -> Result<Self, RenderError> {
         if backend != Backend::Software {
@@ -79,7 +85,7 @@ impl Presenter {
         color: Color,
         backend: Backend,
         items: &[PaintItem],
-    ) -> Result<Option<(Backend, Option<GpuFrame>)>, RenderError> {
+    ) -> Result<Draw, RenderError> {
         if let Self::Gpu(surface) = self {
             match surface.draw(
                 window.physical_size(),
@@ -88,7 +94,11 @@ impl Presenter {
                 items,
                 || window.pre_present_notify(),
             ) {
-                Ok(frame) => return Ok(frame.map(|frame| (Backend::Gpu, Some(frame)))),
+                Ok(GpuDraw::Presented(frame)) => {
+                    return Ok(Draw::Presented(Backend::Gpu, Some(frame)));
+                }
+                Ok(GpuDraw::Retry) => return Ok(Draw::Retry),
+                Ok(GpuDraw::Idle) => return Ok(Draw::Idle),
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
                     tracing::warn!(?error, "GPU presentation failed; switching to software");
@@ -96,12 +106,12 @@ impl Presenter {
                 }
             }
         }
-        match self {
-            Self::Software(presenter) => Ok(presenter
-                .draw(window, color, items)?
-                .then_some((Backend::Software, None))),
-            Self::Gpu(_) => Ok(None), // GPU branch returns or installs the fallback above.
+        if let Self::Software(presenter) = self
+            && presenter.draw(window, color, items)?
+        {
+            return Ok(Draw::Presented(Backend::Software, None));
         }
+        Ok(Draw::Idle)
     }
 }
 

@@ -28,7 +28,7 @@ cargo doc --workspace --no-deps --locked
 | 阶段 | 已验证 | 待完成或待验收 |
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、GPU 背压，以及完整性能门禁 |
+| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
 | M2 响应式与组件模型 | — | 响应式、宏、样式和基础组件 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
@@ -45,10 +45,13 @@ cargo run --locked -p apex-runtime --example static_cards
 cargo run --locked -p apex-runtime --example static_cards -- --software
 cargo run --locked -p apex-runtime --example static_cards -- --headless
 cargo run --locked -p apex-runtime --example static_cards -- --check-gpu
+cargo run --release --locked -p apex-runtime --example static_cards -- --bench-gpu
 cargo test --locked -p apex-render -- --ignored
 ```
 
-`Scene` 保留节点身份和树结构，各后端按相同层序、树序和矩形裁剪绘制。`--check-gpu` 首帧绘制 100 个阴影和 100 张渐变卡片，随后仅更新第一张卡片并退出。Windows DX12 和 WSLg Vulkan（llvmpipe）均实测 2 次绘制调用，实例上传从 16,000 字节降至 80 字节。GPU 离屏测试读取真实像素，与软件路径逐通道比对，窗口 DPI 为 1.5 的圆角、渐变、阴影与裁剪夹具在本机通过 ±3/255 的阈值。`<3 ms` 发布版基准尚未验收。
+`Scene` 保留节点身份和树结构，各后端按相同层序、树序和矩形裁剪绘制。`--check-gpu` 首帧绘制 100 个阴影和 100 张渐变卡片，随后仅更新第一张卡片并退出。Windows DX12 和 WSLg Vulkan（llvmpipe）均实测 2 次绘制调用，实例上传从 16,000 字节降至 80 字节。GPU 离屏测试读取真实像素，与软件路径逐通道比对，窗口 DPI 为 1.5 的圆角、渐变、阴影与裁剪夹具在本机通过 ±3/255 的阈值。
+
+`--bench-gpu` 使用无边框窗口，要求报告的物理尺寸为 1920×1080（本机 150% DPI）。Windows DX12 / RTX 4060 Laptop 发布版预热 12 帧后采样 150 帧，得到 p50 0.165 ms、p99 0.692 ms，每帧 2 次绘制且静态实例未重新上传，通过 p50 < 3 ms / p99 < 8 ms 门槛。计时是成功帧的 UI 线程墙钟时间，不含回调、被拒绝的重试或 GPU 完成时间；不是跨平台结论。GPU 队列最多保留 2 次在途帧提交，需要重配表面时先等在途帧完成。单测验证满队列与恢复，真实表面超时和丢失尚未注入。
 
 ## 保留布局与响应式网格
 

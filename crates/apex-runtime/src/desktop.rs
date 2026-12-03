@@ -1,7 +1,9 @@
+use std::time::{Duration, Instant};
+
 use apex_platform::{DesktopApp, DesktopError, run_window};
 use apex_scene::{PaintItem, Scene};
 
-use crate::presenter::Presenter;
+use crate::presenter::{Draw, Presenter};
 use crate::{Backend, Color, Dispatcher, Event, FrameStats, RenderError, Window, WindowOptions};
 
 /// Window notifications delivered to the application's UI-thread callback.
@@ -71,6 +73,8 @@ pub fn run(
         scene: Scene::default(),
         items: Vec::new(),
         scene_dirty: false,
+        occluded: false,
+        retry_at: None,
         stats: FrameStats::default(),
     };
     run_window(options, &mut app)?;
@@ -85,6 +89,8 @@ struct App<F> {
     scene: Scene,
     items: Vec<PaintItem>,
     scene_dirty: bool,
+    occluded: bool,
+    retry_at: Option<Instant>,
     stats: FrameStats,
 }
 
@@ -105,6 +111,10 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
         Ok(())
     }
 
+    fn retry_redraw_at(&self) -> Option<Instant> {
+        self.retry_at
+    }
+
     fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error> {
         let Some((dispatcher, presenter)) = &mut self.graphics else {
             return Ok(());
@@ -118,20 +128,31 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
         };
         match event {
             Event::Redraw => {
+                if self.occluded || self.retry_at.is_some_and(|at| Instant::now() < at) {
+                    return Ok(());
+                }
+                self.retry_at = None;
+                let started = Instant::now();
                 if *context.scene_dirty {
                     context.scene.take_changes();
                     *context.scene_dirty = false;
                     // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
                     self.items = context.scene.paint_items();
                 }
-                if let Some((backend, gpu)) =
-                    presenter.draw(window, *context.background, self.backend, &self.items)?
-                {
-                    self.stats.record(gpu);
-                    (self.callback)(&mut context, AppEvent::Presented(backend, self.stats));
+                match presenter.draw(window, *context.background, self.backend, &self.items)? {
+                    Draw::Presented(backend, gpu) => {
+                        self.stats.record(gpu, started.elapsed());
+                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats));
+                    }
+                    Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),
+                    Draw::Idle => {}
                 }
             }
             event => {
+                if let Event::Occluded(occluded) = event {
+                    self.occluded = occluded;
+                    self.retry_at = None;
+                }
                 if matches!(
                     event,
                     Event::Resized(_) | Event::ScaleFactorChanged(_) | Event::Occluded(false)

@@ -1,11 +1,19 @@
+use std::time::Duration;
+
 use anyhow::{Context, Result, bail, ensure};
 use apex_runtime::{
-    AppEvent, Backend, Color, Event, Fill, HeadlessWindow, Node, NodeId, PhysicalSize, Quad, Rect,
-    Rgba, Scene, WindowOptions,
+    AppEvent, Backend, Color, Event, Fill, FrameStats, HeadlessWindow, Node, NodeId, PhysicalSize,
+    Quad, Rect, Rgba, Scene, WindowOptions,
 };
 
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
+const BENCH_SIZE: PhysicalSize = PhysicalSize {
+    width: 1920,
+    height: 1080,
+};
+const WARMUP: u64 = 12;
+const SAMPLES: usize = 150;
 const BACKGROUND: Color = Color {
     red: 245,
     green: 246,
@@ -20,6 +28,7 @@ const ACCENT: Color = Color {
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut backend = Backend::Auto;
     let mut check = false;
+    let mut bench = false;
     let (scene, card, first) = cards()?;
     for arg in args {
         match arg.as_str() {
@@ -30,14 +39,25 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                 backend = Backend::Gpu;
                 check = true;
             }
+            "--bench-gpu" => {
+                backend = Backend::Gpu;
+                bench = true;
+            }
             _ => bail!("Unknown static_cards argument: {arg}"),
         }
     }
+    ensure!(
+        !bench || backend == Backend::Gpu && !check,
+        "Benchmark requires GPU and cannot be combined with --check-gpu"
+    );
+    let mut samples = Vec::with_capacity(SAMPLES);
+    let options = WindowOptions::new("Apex \u{00b7} 100 retained cards", WIDTH, HEIGHT)
+        .with_decorations(!bench);
     let mut initial = Some(scene);
     let mut checked = false;
     let mut failure = None;
     apex_runtime::run(
-        WindowOptions::new("Apex · 100 retained cards", WIDTH, HEIGHT),
+        options,
         backend,
         BACKGROUND,
         |context, event| match event {
@@ -47,6 +67,20 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                 }
             }
             AppEvent::Presented(backend, stats) => {
+                if bench {
+                    if samples.len() < SAMPLES && failure.is_none() {
+                        match sample(&mut samples, context.window().physical_size(), stats) {
+                            Ok(false) => context.window().request_redraw(),
+                            result => {
+                                failure = result.err();
+                                if let Err(error) = context.dispatcher().request_close() && failure.is_none() {
+                                    failure = Some(error.into());
+                                }
+                            }
+                        }
+                    }
+                    return;
+                }
                 tracing::info!(?backend, ?stats, size = ?context.window().physical_size(), "Card frame presented");
                 if check && stats.frames() == 1 {
                     if let Err(error) = context.scene_mut().update(card, first.clone()) {
@@ -79,7 +113,52 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
         return Err(error);
     }
     ensure!(!check || checked, "GPU update was not presented");
+    ensure!(
+        !bench || samples.len() == SAMPLES,
+        "Benchmark was interrupted before collecting all samples"
+    );
     Ok(())
+}
+
+fn sample(samples: &mut Vec<Duration>, size: PhysicalSize, stats: FrameStats) -> Result<bool> {
+    ensure!(
+        size == BENCH_SIZE,
+        "Benchmark requires a 1920x1080 physical window; got {size:?}"
+    );
+    let frame = stats
+        .last_gpu_frame()
+        .context("Benchmark requires the GPU presenter")?;
+    ensure!(
+        frame.draw_calls < 20,
+        "100 cards exceeded the draw budget: {frame:?}"
+    );
+    if stats.frames() <= WARMUP {
+        return Ok(false);
+    }
+    ensure!(
+        frame.instance_upload_bytes == 0,
+        "Static scene reuploaded instances: {frame:?}"
+    );
+    samples.push(stats.last_render_time());
+    if samples.len() < SAMPLES {
+        return Ok(false);
+    }
+    samples.sort_unstable();
+    let p50 = samples[SAMPLES.div_ceil(2) - 1];
+    let p99 = samples[(SAMPLES * 99).div_ceil(100) - 1];
+    tracing::info!(
+        ?size,
+        frames = samples.len(),
+        ?p50,
+        ?p99,
+        draw_calls = frame.draw_calls,
+        "Static cards render benchmark"
+    );
+    ensure!(
+        p50 < Duration::from_millis(3) && p99 < Duration::from_millis(8),
+        "1080p render time over budget: p50={p50:?}, p99={p99:?}"
+    );
+    Ok(true)
 }
 
 fn cards() -> Result<(Scene, NodeId, Node)> {

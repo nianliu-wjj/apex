@@ -6,6 +6,7 @@ use apex_scene::PaintItem;
 use thiserror::Error;
 use wgpu::{CompositeAlphaMode, SurfaceError, TextureFormat};
 
+use crate::frame_gate::{FrameGate, MAX_IN_FLIGHT};
 use crate::quads::QuadRenderer;
 
 /// GPU initialization or presentation failed.
@@ -50,6 +51,9 @@ pub enum GpuError {
     /// The device was lost, so its resources cannot be used for another frame.
     #[error("The graphics device was lost.")]
     DeviceLost,
+    /// The graphics device could not check completion of submitted work.
+    #[error("Could not poll GPU frame completion.")]
+    Poll(#[from] wgpu::PollError),
 }
 
 /// Measurements for one successfully presented GPU frame.
@@ -63,6 +67,17 @@ pub struct GpuFrame {
     pub texture_upload_bytes: u64,
 }
 
+/// Result of attempting to draw to a GPU surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GpuDraw {
+    /// A new frame was presented.
+    Presented(GpuFrame),
+    /// The surface is busy. Keep current state and retry later, not in a tight loop.
+    Retry,
+    /// The extent is empty. Wait for a resize instead of retrying.
+    Idle,
+}
+
 /// A wgpu surface with its own device and queue.
 pub struct GpuSurface {
     surface: wgpu::Surface<'static>,
@@ -72,6 +87,7 @@ pub struct GpuSurface {
     configured_size: Option<PhysicalSize>,
     quads: Option<QuadRenderer>,
     lost: Arc<AtomicBool>,
+    frames: FrameGate,
 }
 
 impl GpuSurface {
@@ -94,6 +110,7 @@ impl GpuSurface {
         let mut config = surface
             .get_default_config(&adapter, 1, 1)
             .ok_or(GpuError::UnsupportedSurface)?;
+        config.desired_maximum_frame_latency = MAX_IN_FLIGHT;
         let capabilities = surface.get_capabilities(&adapter);
         config.format = capabilities
             .formats
@@ -131,6 +148,7 @@ impl GpuSurface {
             configured_size: None,
             quads: None,
             lost,
+            frames: FrameGate::default(),
         })
     }
 
@@ -144,11 +162,14 @@ impl GpuSurface {
         color: Color,
         before_present: impl FnOnce(),
     ) -> Result<bool, GpuError> {
-        Ok(self.draw(size, color, 1.0, &[], before_present)?.is_some())
+        Ok(matches!(
+            self.draw(size, color, 1.0, &[], before_present)?,
+            GpuDraw::Presented(_)
+        ))
     }
 
     /// Clears and draws a retained scene in painter's order before presenting.
-    /// `None` means the surface was non-drawable or temporarily unavailable.
+    /// At most two submitted frames may remain in flight before a draw must be retried.
     /// # Errors
     /// Returns an error for invalid viewport or scene data, device loss or swapchain failure.
     pub fn draw(
@@ -158,7 +179,7 @@ impl GpuSurface {
         scale: f32,
         items: &[PaintItem],
         before_present: impl FnOnce(),
-    ) -> Result<Option<GpuFrame>, GpuError> {
+    ) -> Result<GpuDraw, GpuError> {
         if scale <= 0.0
             || !scale.is_finite()
             || !(size.width.max(size.height) as f32 / scale).is_finite()
@@ -166,8 +187,9 @@ impl GpuSurface {
             return Err(GpuError::Scale(scale));
         }
         if !size.is_drawable() {
-            return Ok(None);
+            return Ok(GpuDraw::Idle);
         }
+        self.device.poll(wgpu::PollType::Poll)?;
         if self.lost.load(Ordering::Acquire) {
             return Err(GpuError::DeviceLost);
         }
@@ -175,14 +197,30 @@ impl GpuSurface {
         if size.width > limit || size.height > limit {
             return Err(GpuError::Extent(size, limit));
         }
-        if self.configured_size != Some(size) {
+        let reconfigure = self.configured_size != Some(size);
+        if !self.frames.ready(reconfigure) {
+            return Ok(GpuDraw::Retry);
+        }
+        if reconfigure {
             self.configure(size);
         }
-        let texture = match self.acquire(size) {
+        let mut acquisition = self.surface.get_current_texture();
+        if matches!(
+            acquisition,
+            Err(SurfaceError::Outdated | SurfaceError::Lost)
+        ) {
+            self.configured_size = None;
+            if !self.frames.ready(true) {
+                return Ok(GpuDraw::Retry);
+            }
+            self.configure(size);
+            acquisition = self.surface.get_current_texture();
+        }
+        let texture = match acquisition {
             Ok(texture) => texture,
             Err(SurfaceError::Timeout) => {
                 tracing::debug!("GPU surface timed out before creating a frame");
-                return Ok(None);
+                return Ok(GpuDraw::Retry);
             }
             Err(error) => return Err(GpuError::Acquire(error)),
         };
@@ -222,23 +260,15 @@ impl GpuSurface {
                 frame.draw_calls = quads.encode(&mut pass);
             }
         }
+        // wgpu retains dropped textures and buffers until the referencing submissions finish.
+        encoder.on_submitted_work_done(self.frames.fence());
         self.queue.submit([encoder.finish()]);
         before_present();
         if texture.suboptimal {
             self.configured_size = None;
         }
         texture.present();
-        Ok(Some(frame))
-    }
-
-    fn acquire(&mut self, size: PhysicalSize) -> Result<wgpu::SurfaceTexture, SurfaceError> {
-        match self.surface.get_current_texture() {
-            Err(SurfaceError::Outdated | SurfaceError::Lost) => {
-                self.configure(size);
-                self.surface.get_current_texture()
-            }
-            result => result,
-        }
+        Ok(GpuDraw::Presented(frame))
     }
 
     fn configure(&mut self, size: PhysicalSize) {

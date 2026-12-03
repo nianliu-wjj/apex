@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use apex_render::GpuFrame;
 
 /// Cumulative counters for one desktop or headless window.
@@ -6,6 +8,7 @@ pub struct FrameStats {
     frames: u64,
     gpu_submissions: u64,
     last_gpu_frame: Option<GpuFrame>,
+    last_render_time: Duration,
 }
 
 impl FrameStats {
@@ -27,7 +30,15 @@ impl FrameStats {
         self.last_gpu_frame
     }
 
-    pub(crate) fn record(&mut self, gpu: Option<GpuFrame>) {
+    /// UI-thread elapsed time of the last successful draw, including acquire and present.
+    /// Does not include input dispatch or idle time between redraws.
+    #[must_use]
+    pub const fn last_render_time(self) -> Duration {
+        self.last_render_time
+    }
+
+    pub(crate) fn record(&mut self, gpu: Option<GpuFrame>, render_time: Duration) {
+        self.last_render_time = render_time;
         self.last_gpu_frame = gpu;
         self.frames = self.frames.saturating_add(1);
         self.gpu_submissions = self

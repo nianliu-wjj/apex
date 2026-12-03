@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use apex_scene::Scene;
 use apex_software::{Framebuffer, FramebufferError};
 
@@ -53,13 +55,14 @@ impl HeadlessWindow {
         if !self.pending {
             return Ok(false);
         }
+        let started = Instant::now();
         self.framebuffer
             .draw(self.size, self.color, 1.0, &self.scene.paint_items())?;
         self.scene.take_changes();
         self.pending = false;
         let rendered = self.size.is_drawable();
         if rendered {
-            self.stats.record(None);
+            self.stats.record(None, started.elapsed());
         }
         Ok(rendered)
     }
