@@ -12,6 +12,12 @@ pub struct Color {
 }
 
 impl Color {
+    /// Creates an opaque color from encoded sRGB channels.
+    #[must_use]
+    pub const fn rgb(red: u8, green: u8, blue: u8) -> Self {
+        Self { red, green, blue }
+    }
+
     /// Packs sRGB as `0x00RRGGBB` for native software presentation.
     #[must_use]
     pub const fn rgb32(self) -> u32 {

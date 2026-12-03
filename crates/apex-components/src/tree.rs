@@ -1,0 +1,356 @@
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
+
+use apex_core::{NodeId, PhysicalSize, Point, Rect};
+use apex_layout::style::FlexDirection;
+use apex_layout::style_helpers::percent;
+use apex_layout::{LayoutTree, Size, Style};
+use apex_reactive::Owner;
+use apex_scene::{Node, Scene};
+use apex_text::TextSystem;
+
+use crate::element::PaintStyle;
+use crate::paint::Geometry;
+use crate::{Element, Role, UiError};
+
+const MAX_DEPTH: usize = 128;
+
+/// Cumulative component projection work, independent of the render backend.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct UiStats {
+    /// Completed Taffy layout passes.
+    pub layouts: u64,
+    /// Nodes whose paint was (re)prepared.
+    pub painted: u64,
+}
+
+/// A retained UI rooted in one scene. Use the same scene for all operations and do
+/// not edit its managed nodes directly. Dropping the UI disposes its owned effects;
+/// call [`Self::unmount`] to remove its nodes from a scene that will remain live.
+pub struct Ui {
+    pub(crate) root: NodeId,
+    pub(crate) nodes: HashMap<NodeId, Mounted>,
+    pub(crate) layout: LayoutTree,
+    pub(crate) text: TextSystem,
+    pub(crate) layout_dirty: bool,
+    pub(crate) geometry_dirty: bool,
+    pub(crate) paint_dirty: BTreeSet<NodeId>,
+    pub(crate) viewport: Option<(PhysicalSize, f64)>,
+    pub(crate) stats: UiStats,
+}
+
+pub(crate) struct Mounted {
+    key: Option<Rc<str>>,
+    pub(crate) role: Role,
+    pub(crate) label: Option<Rc<str>>,
+    pub(crate) disabled: bool,
+    pub(crate) activate: Option<Rc<dyn Fn()>>,
+    pub(crate) children: Vec<NodeId>,
+    owner: Owner,
+    style: Style,
+    pub(crate) paint: PaintStyle,
+    pub(crate) font_size: f32,
+    pub(crate) font_family: Option<Rc<str>>,
+    pub(crate) glyphs: Vec<NodeId>,
+    pub(crate) geometry: Geometry,
+}
+
+impl Ui {
+    /// Creates an empty UI with a private root in the supplied scene.
+    /// # Errors
+    /// Returns an error if either the scene or the layout engine rejects the root.
+    pub fn new(scene: &mut Scene, text: TextSystem) -> Result<Self, UiError> {
+        let root = scene.insert(None, Node::default())?;
+        let element = Element::column([]).layout(Style {
+            size: Size {
+                width: percent(1.0),
+                height: percent(1.0),
+            },
+            flex_direction: FlexDirection::Column,
+            ..Style::default()
+        });
+        let layout = match LayoutTree::new(root, element.style.clone()) {
+            Ok(layout) => layout,
+            Err(error) => {
+                scene.remove(root)?;
+                return Err(error.into());
+            }
+        };
+        let mounted = Mounted::new(element, Owner::default());
+        Ok(Self {
+            root,
+            nodes: HashMap::from([(root, mounted)]),
+            layout,
+            text,
+            layout_dirty: true,
+            geometry_dirty: false,
+            paint_dirty: BTreeSet::new(),
+            viewport: None,
+            stats: UiStats::default(),
+        })
+    }
+
+    /// Reconciles a description into the existing tree. Siblings keep identity by
+    /// explicit key and role, or by position and role when unkeyed.
+    /// # Errors
+    /// Returns an error on duplicate sibling keys, excessive depth or unmanaged scene edits.
+    pub fn set_view(&mut self, scene: &mut Scene, view: Element) -> Result<(), UiError> {
+        validate(&view)?;
+        self.reconcile(scene, self.root, vec![view])
+    }
+
+    /// Removes the UI subtree and disposes its resources while keeping unrelated scene roots.
+    /// # Errors
+    /// Returns an error if the scene no longer contains the UI root.
+    pub fn unmount(self, scene: &mut Scene) -> Result<(), UiError> {
+        scene.remove(self.root)?;
+        if let Some(root) = self.nodes.get(&self.root) {
+            root.owner.dispose();
+        }
+        Ok(())
+    }
+
+    /// Identity of the top-level view, if one has been set.
+    #[must_use]
+    pub fn view(&self) -> Option<NodeId> {
+        self.children(self.root)?.first().copied()
+    }
+
+    /// Mounted children in layout and paint order. Glyph primitives are not children here.
+    #[must_use]
+    pub fn children(&self, id: NodeId) -> Option<&[NodeId]> {
+        Some(&self.nodes.get(&id)?.children)
+    }
+
+    /// Logical border rectangle from the latest successful projection.
+    #[must_use]
+    pub fn bounds(&self, id: NodeId) -> Option<Rect> {
+        self.viewport?;
+        self.nodes.get(&id)?.geometry.bounds
+    }
+
+    /// The semantic role for a mounted identity.
+    #[must_use]
+    pub fn role(&self, id: NodeId) -> Option<Role> {
+        Some(self.nodes.get(&id)?.role)
+    }
+
+    /// The authored label or static text for a mounted identity.
+    #[must_use]
+    pub fn label(&self, id: NodeId) -> Option<&str> {
+        self.nodes.get(&id)?.label.as_deref()
+    }
+
+    /// Finds the topmost mounted element at a logical window point, respecting clips.
+    #[must_use]
+    pub fn hit_test(&self, point: Point) -> Option<NodeId> {
+        let root = self.view()?;
+        if !self.bounds(self.root)?.contains(point) {
+            return None;
+        }
+        self.hit_subtree(root, point)
+    }
+
+    fn hit_subtree(&self, id: NodeId, point: Point) -> Option<NodeId> {
+        let node = self.nodes.get(&id)?;
+        let inside = self.bounds(id).is_some_and(|rect| rect.contains(point));
+        if node.paint.clip && !inside {
+            return None;
+        }
+        node.children
+            .iter()
+            .rev()
+            .find_map(|child| self.hit_subtree(*child, point))
+            .or(inside.then_some(id))
+    }
+
+    /// Runs the action of a mounted, enabled button. Returns whether an action ran.
+    pub fn activate(&self, id: NodeId) -> bool {
+        if let Some(node) = self.nodes.get(&id)
+            && !node.disabled
+            && let Some(action) = &node.activate
+        {
+            action();
+            return true;
+        }
+        false
+    }
+
+    /// Work done to synchronize this UI with its scene.
+    #[must_use]
+    pub const fn stats(&self) -> UiStats {
+        self.stats
+    }
+
+    fn reconcile(
+        &mut self,
+        scene: &mut Scene,
+        parent: NodeId,
+        elements: Vec<Element>,
+    ) -> Result<(), UiError> {
+        // shortcut: compare a regenerated description; reuse static subtrees when view compilation exposes them.
+        let children = &self
+            .nodes
+            .get(&parent)
+            .ok_or(UiError::Missing(parent))?
+            .children;
+        if children.is_empty() && elements.is_empty() {
+            return Ok(());
+        }
+        let previous = children.clone();
+        let by_key: HashMap<_, _> = previous
+            .iter()
+            .filter_map(|&id| Some((Rc::clone(self.nodes.get(&id)?.key.as_ref()?), id)))
+            .collect();
+        let mut used = HashSet::with_capacity(previous.len());
+        let mut order = Vec::with_capacity(elements.len());
+        let mut appended = Vec::new();
+        for (index, element) in elements.into_iter().enumerate() {
+            let candidate = match &element.key {
+                Some(key) => by_key.get(key).copied(),
+                None => previous.get(index).copied().filter(|id| {
+                    self.nodes
+                        .get(id)
+                        .is_some_and(|mounted| mounted.key.is_none())
+                }),
+            };
+            let id = if let Some(id) = candidate
+                && self.role(id) == Some(element.role)
+            {
+                self.update(scene, id, element)?;
+                used.insert(id);
+                id
+            } else {
+                let id = self.mount(scene, parent, element)?;
+                appended.push(id);
+                id
+            };
+            order.push(id);
+        }
+        for id in previous.iter().copied().filter(|id| !used.contains(id)) {
+            self.forget(id)?;
+            scene.remove(id)?;
+        }
+        let append_order = previous
+            .into_iter()
+            .filter(|id| used.contains(id))
+            .chain(appended);
+        if !append_order.eq(order.iter().copied()) {
+            self.layout.reorder_children(parent, &order)?;
+            scene.reorder_children(Some(parent), &order)?;
+            self.layout_dirty = true;
+        }
+        self.nodes
+            .get_mut(&parent)
+            .ok_or(UiError::Missing(parent))?
+            .children = order;
+        Ok(())
+    }
+
+    fn mount(
+        &mut self,
+        scene: &mut Scene,
+        parent: NodeId,
+        mut element: Element,
+    ) -> Result<NodeId, UiError> {
+        let owner = self
+            .nodes
+            .get(&parent)
+            .ok_or(UiError::Missing(parent))?
+            .owner
+            .child();
+        let id = scene.insert(Some(parent), Node::default())?;
+        if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
+            scene.remove(id)?;
+            return Err(error.into());
+        }
+        if let Some(mount) = element.on_mount.take() {
+            mount(&owner);
+        }
+        let children = std::mem::take(&mut element.children);
+        self.nodes.insert(id, Mounted::new(element, owner));
+        self.layout_dirty = true;
+        self.paint_dirty.insert(id);
+        self.reconcile(scene, id, children)?;
+        Ok(id)
+    }
+
+    fn update(&mut self, scene: &mut Scene, id: NodeId, element: Element) -> Result<(), UiError> {
+        let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+        if node.style != element.style {
+            self.layout.set_style(id, element.style.clone())?;
+            node.style = element.style;
+            self.layout_dirty = true;
+        }
+        if node.label != element.label
+            || node.font_size != element.font_size
+            || node.font_family != element.font_family
+        {
+            self.layout.invalidate(id)?;
+            node.label = element.label;
+            node.font_size = element.font_size;
+            node.font_family = element.font_family;
+            self.layout_dirty = true;
+            self.paint_dirty.insert(id);
+        }
+        if node.paint != element.paint {
+            self.geometry_dirty |= node.paint.clip != element.paint.clip;
+            node.paint = element.paint;
+            self.paint_dirty.insert(id);
+        }
+        node.disabled = element.disabled;
+        node.activate = element.activate;
+        self.reconcile(scene, id, element.children)
+    }
+
+    fn forget(&mut self, id: NodeId) -> Result<(), UiError> {
+        let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
+        for child in node.children {
+            self.forget(child)?;
+        }
+        self.layout.remove_leaf(id)?;
+        self.layout_dirty = true;
+        self.paint_dirty.remove(&id);
+        Ok(())
+    }
+}
+
+impl Mounted {
+    fn new(element: Element, owner: Owner) -> Self {
+        Self {
+            key: element.key,
+            role: element.role,
+            label: element.label,
+            disabled: element.disabled,
+            activate: element.activate,
+            children: Vec::new(),
+            owner,
+            style: element.style,
+            paint: element.paint,
+            font_size: element.font_size,
+            font_family: element.font_family,
+            glyphs: Vec::new(),
+            geometry: Geometry::default(),
+        }
+    }
+}
+
+fn validate(view: &Element) -> Result<(), UiError> {
+    let mut stack = vec![(view, 1)];
+    while let Some((view, depth)) = stack.pop() {
+        if depth > MAX_DEPTH {
+            return Err(UiError::MaxDepth);
+        }
+        let mut keys = HashSet::new();
+        for child in &view.children {
+            if let Some(key) = &child.key
+                && !keys.insert(key.as_ref())
+            {
+                return Err(UiError::DuplicateKey(key.to_string()));
+            }
+            stack.push((child, depth + 1));
+        }
+    }
+    Ok(())
+}

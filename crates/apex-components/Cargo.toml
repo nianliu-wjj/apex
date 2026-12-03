@@ -1,0 +1,20 @@
+[package]
+name = "apex-components"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+apex-core.workspace = true
+apex-layout.workspace = true
+apex-reactive.workspace = true
+apex-scene.workspace = true
+apex-text.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+font-test-data.workspace = true

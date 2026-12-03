@@ -25,6 +25,9 @@ pub enum Backend {
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum RenderError {
+    /// The view could not be synchronized with the native window.
+    #[error("Could not update the window view.")]
+    Ui(#[from] apex_components::UiError),
     /// The graphics surface could not render.
     #[error("GPU rendering failed.")]
     Gpu(#[from] GpuError),

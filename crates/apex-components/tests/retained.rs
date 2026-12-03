@@ -1,0 +1,148 @@
+//! Retained node identity, layout invalidation and scene projection tests.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use apex_components::{Element, Role, Ui, UiError};
+use apex_core::{Color, PhysicalSize, Point};
+use apex_layout::style_helpers::length;
+use apex_layout::{Size, Style};
+use apex_reactive::Reactive;
+use apex_scene::{Node, Primitive, Scene};
+use apex_text::TextSystem;
+
+const VIEWPORT: PhysicalSize = PhysicalSize {
+    width: 280,
+    height: 120,
+};
+
+#[test]
+fn keyed_reordering_preserves_nodes_actions_and_scoped_state() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let make_row = |key: &'static str| {
+        let activate = Rc::clone(&log);
+        let mount = Rc::clone(&log);
+        let graph = graph.clone();
+        Element::button(key, move || activate.borrow_mut().push(("click", key)))
+            .font_family("Cantarell")
+            .key(key)
+            .on_mount(move |owner| {
+                mount.borrow_mut().push(("mount", key));
+                let watch = Rc::clone(&mount);
+                graph.effect(owner, move || watch.borrow_mut().push(("effect", key)));
+                owner.on_cleanup(move || mount.borrow_mut().push(("unmount", key)));
+            })
+    };
+    let mut scene = Scene::default();
+    let unrelated = scene.insert(None, Node::default())?;
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    ui.set_view(
+        &mut scene,
+        Element::row([make_row("left"), make_row("right")]).gap(8.0),
+    )?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let root = ui.view().ok_or_else(|| anyhow::anyhow!("no view"))?;
+    let (left, right) = match ui.children(root) {
+        Some(&[left, right]) => (left, right),
+        _ => anyhow::bail!("expected two mounted siblings"),
+    };
+    let point = Point { x: 9.0, y: 9.0 };
+    assert_eq!(ui.hit_test(point), Some(left));
+    ui.set_view(
+        &mut scene,
+        Element::row([make_row("right"), make_row("left")]).gap(8.0),
+    )?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.children(root), Some([right, left].as_slice()));
+    assert_eq!(ui.hit_test(point), Some(right));
+    assert_eq!(ui.role(right), Some(Role::Button));
+    assert_eq!(ui.label(left), Some("left"));
+    assert!(ui.activate(right));
+    ui.set_view(&mut scene, Element::row([make_row("left").disabled(true)]))?;
+    assert!(!ui.activate(left));
+    assert!(!ui.activate(right));
+    assert_eq!(graph.flush(16).ran, 1);
+    let bad = Element::row([make_row("left"), make_row("left")]);
+    assert!(
+        matches!(ui.set_view(&mut scene, bad), Err(UiError::DuplicateKey(key)) if key == "left")
+    );
+    assert_eq!(ui.children(root), Some([left].as_slice()));
+    ui.unmount(&mut scene)?;
+    assert!(scene.get(root).is_none());
+    assert!(scene.get(unrelated).is_some());
+    assert_eq!(
+        &*log.borrow(),
+        &[
+            ("mount", "left"),
+            ("mount", "right"),
+            ("click", "right"),
+            ("unmount", "right"),
+            ("effect", "left"),
+            ("unmount", "left")
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn paint_only_does_not_reflow_and_equal_description_is_idle() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    let view = |width: f32, color: Color| {
+        Element::row([Element::text("fill fill")
+            .font_family("Cantarell")
+            .foreground(color.into())
+            .layout(Style {
+                size: Size {
+                    width: length(width),
+                    ..Size::auto()
+                },
+                ..Style::default()
+            })])
+    };
+    let blue = Color::rgb(20, 70, 180);
+    let green = Color::rgb(20, 140, 50);
+    ui.set_view(&mut scene, view(160.0, blue))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert!(
+        scene
+            .paint_items()
+            .iter()
+            .any(|item| matches!(item.draw, Primitive::Image(_)))
+    );
+    let initial = ui.stats();
+    let first_revision = scene.revision();
+    ui.set_view(&mut scene, view(160.0, green))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.stats().layouts, initial.layouts);
+    assert_eq!(ui.stats().painted, initial.painted + 1);
+    assert_ne!(scene.revision(), first_revision);
+    let recolored = ui.stats();
+    let recolored_revision = scene.revision();
+    ui.set_view(&mut scene, view(160.0, green))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.stats(), recolored);
+    assert_eq!(scene.revision(), recolored_revision);
+    ui.set_view(&mut scene, view(90.0, green))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.stats().layouts, initial.layouts + 1);
+    assert_eq!(ui.stats().painted, recolored.painted + 1);
+    ui.sync(
+        &mut scene,
+        PhysicalSize {
+            width: 420,
+            height: 180,
+        },
+        1.5,
+    )?;
+    assert_eq!(ui.stats().layouts, initial.layouts + 1);
+    assert_eq!(ui.stats().painted, recolored.painted + 2);
+    Ok(())
+}
+
+fn test_fonts() -> Result<TextSystem, apex_text::TextError> {
+    let mut fonts = TextSystem::without_system_fonts();
+    fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    Ok(fonts)
+}

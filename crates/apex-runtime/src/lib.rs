@@ -4,11 +4,16 @@ mod desktop;
 mod headless;
 mod presenter;
 mod stats;
+mod view;
 
-pub use apex_core::{Color, PhysicalSize, Rect, Rgba};
+pub use apex_components::{Element, Role, Ui, UiError, UiStats};
+pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     DispatchError, Dispatcher, ElementState, Event, Key, MouseButton, NamedKey, Window,
     WindowOptions,
+};
+pub use apex_reactive::{
+    Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
 };
 pub use apex_render::GpuFrame;
 pub use apex_scene::{
@@ -19,3 +24,4 @@ pub use desktop::{AppEvent, WindowContext, run};
 pub use headless::HeadlessWindow;
 pub use presenter::{Backend, RenderError};
 pub use stats::FrameStats;
+pub use view::{ViewHost, run_view};

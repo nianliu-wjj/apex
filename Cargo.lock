@@ -90,6 +90,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-components"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-core",
+ "apex-layout",
+ "apex-reactive",
+ "apex-scene",
+ "apex-text",
+ "font-test-data",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-core"
 version = "0.1.0"
 dependencies = [
@@ -145,9 +159,11 @@ name = "apex-runtime"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "apex-components",
  "apex-core",
  "apex-layout",
  "apex-platform",
+ "apex-reactive",
  "apex-render",
  "apex-scene",
  "apex-software",

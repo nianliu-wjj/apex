@@ -29,7 +29,7 @@ cargo doc --workspace --no-deps --locked
 | --- | --- | --- |
 | M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
 | M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
-| M2 响应式与组件模型 | Signal / Computed / Effect / Owner、依赖重连、批量与有界优先级调度；Windows / WSL 测试通过 | 保留组件接入、宏、样式、基础组件与动画 |
+| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘 | 组件 hooks、宏、样式、更多基础组件与动画 |
 | M3 输入与无障碍 | — | 命中、焦点、编辑、IME、剪贴板和无障碍 |
 | M4 组件库 | — | 组件库与示例、复杂控件与性能验收 |
 | M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
@@ -83,3 +83,15 @@ cargo test --locked -p apex-text
 ```
 
 `TextSystem` 通过 Parley 整形，通过 Swash 光栅化字形遮罩。宽度不变时，移动或重新着色无需重新整形；DPI 变化只重建相应的字形位图。桌面窗口支持滚轮，示例文字依赖已安装字体。无头示例固定视口和宽度，检查首次出图、滚动后的像素变化以及空闲不重绘；97 帧中 Windows 和 WSL 均记录 462 次整形缓存命中 / 23 次未命中（95.26%），字形缓存命中均超过 99.89%。真实 GPU 离屏测试也验证了 150% DPI 的字形遮罩与软件路径逐通道相差不超过 3/255。彩色字形和亚像素光栅化尚未实现；示例仍会重建可见场景，缓存数据不代表整棵 UI 树无需重排。
+
+## 响应式保留组件
+
+```sh
+cargo run --locked -p apex-runtime --example counter
+cargo run --locked -p apex-runtime --example counter -- --software
+cargo test --locked -p apex-runtime --test reactive_view
+cargo test --locked -p apex-components
+cargo test --locked -p apex-reactive
+```
+
+`ViewHost` 把响应式视图接到同一份原生/无头 `Scene`。按钮按下和释放命中同一个目标才触发；同值写入不重建视图，相同场景不请求重绘。测试比对计数器点击前后的实际像素，检查按钮身份和清理回调。组件测试检查重排保留键控节点和作用域、重复键在修改树前报错，以及纯颜色变化不触发布局。当前在响应回调中重建描述、按键复用节点；调度以回调数防止单次无限刷新，还未接入按耗时跨帧续跑。Windows 和 WSL 工作区测试通过，原生输入注入尚未验收。

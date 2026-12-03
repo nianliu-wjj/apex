@@ -8,6 +8,9 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+apex-components.workspace = true
+apex-reactive.workspace = true
+apex-text.workspace = true
 apex-core.workspace = true
 apex-platform.workspace = true
 apex-render.workspace = true
@@ -19,7 +22,6 @@ thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-apex-text.workspace = true
 apex-layout.workspace = true
 anyhow.workspace = true
 tracing-subscriber.workspace = true

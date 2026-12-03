@@ -1,0 +1,200 @@
+use std::rc::Rc;
+
+use apex_core::{Color, Rgba};
+use apex_layout::style::{Display, FlexDirection, LengthPercentage};
+use apex_layout::{Size, Style};
+use apex_reactive::Owner;
+use apex_scene::Fill;
+
+/// The intrinsic semantic role of a mounted element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Role {
+    /// A grouping or layout node.
+    Group,
+    /// Static text.
+    Text,
+    /// A control that invokes an action.
+    Button,
+}
+
+/// A typed description of one UI node. Rebuilding it need not replace the mounted node.
+///
+/// ```
+/// use apex_components::Element;
+/// let view = Element::column([
+///     Element::text("Apex"),
+///     Element::button("Save", || {}).key("save"),
+/// ]).padding(12.0).gap(8.0);
+/// # let _ = view;
+/// ```
+#[must_use]
+pub struct Element {
+    pub(crate) key: Option<Rc<str>>,
+    pub(crate) role: Role,
+    pub(crate) label: Option<Rc<str>>,
+    pub(crate) disabled: bool,
+    pub(crate) activate: Option<Rc<dyn Fn()>>,
+    pub(crate) on_mount: Option<Mount>,
+    pub(crate) children: Vec<Self>,
+    pub(crate) style: Style,
+    pub(crate) paint: PaintStyle,
+    pub(crate) font_size: f32,
+    pub(crate) font_family: Option<Rc<str>>,
+}
+
+pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct PaintStyle {
+    pub(crate) background: Option<Fill>,
+    pub(crate) foreground: Rgba,
+    pub(crate) radius: f32,
+    pub(crate) clip: bool,
+}
+
+impl Element {
+    /// Creates a horizontal flex container.
+    pub fn row(children: impl IntoIterator<Item = Self>) -> Self {
+        Self::flex(FlexDirection::Row, children)
+    }
+
+    /// Creates a vertical flex container.
+    pub fn column(children: impl IntoIterator<Item = Self>) -> Self {
+        Self::flex(FlexDirection::Column, children)
+    }
+
+    fn flex(direction: FlexDirection, children: impl IntoIterator<Item = Self>) -> Self {
+        let mut element = Self::leaf(Role::Group, None);
+        element.style.display = Display::Flex;
+        element.style.flex_direction = direction;
+        element.children = children.into_iter().collect();
+        element
+    }
+
+    /// Creates a text leaf from UTF-8 content.
+    pub fn text(label: impl Into<Rc<str>>) -> Self {
+        Self::leaf(Role::Text, Some(label.into()))
+    }
+
+    /// Creates a labeled button that invokes `activate` when enabled.
+    pub fn button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
+        let mut element = Self::leaf(Role::Button, Some(label.into()))
+            .padding(8.0)
+            .background(Color::rgb(35, 88, 178).into())
+            .foreground(Color::rgb(255, 255, 255).into())
+            .radius(6.0);
+        element.activate = Some(Rc::new(activate));
+        element
+    }
+
+    fn leaf(role: Role, label: Option<Rc<str>>) -> Self {
+        Self {
+            role,
+            label,
+            key: None,
+            disabled: false,
+            activate: None,
+            on_mount: None,
+            children: Vec::new(),
+            style: Style::default(),
+            paint: PaintStyle {
+                background: None,
+                foreground: Color::rgb(28, 35, 47).into(),
+                radius: 0.0,
+                clip: false,
+            },
+            font_size: 16.0,
+            font_family: None,
+        }
+    }
+
+    /// Assigns an identity unique among siblings so state survives reordering.
+    pub fn key(mut self, key: impl Into<Rc<str>>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    /// Installs resources or child effects when this element receives a new identity.
+    /// Register teardown using the supplied owner; reordering does not run this again.
+    pub fn on_mount(mut self, mount: impl FnOnce(&Owner) + 'static) -> Self {
+        self.on_mount = Some(Box::new(mount));
+        self
+    }
+
+    /// Sets the control's disabled state.
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Replaces the underlying Taffy layout style.
+    pub fn layout(mut self, style: Style) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Sets padding on all sides in logical pixels.
+    pub fn padding(mut self, padding: f32) -> Self {
+        let padding = LengthPercentage::length(positive(padding));
+        self.style.padding.left = padding;
+        self.style.padding.top = padding;
+        self.style.padding.right = padding;
+        self.style.padding.bottom = padding;
+        self
+    }
+
+    /// Sets row and column gaps in logical pixels.
+    pub fn gap(mut self, gap: f32) -> Self {
+        let gap = LengthPercentage::length(positive(gap));
+        self.style.gap = Size {
+            width: gap,
+            height: gap,
+        };
+        self
+    }
+
+    /// Sets a solid background without affecting layout.
+    pub const fn background(mut self, color: Rgba) -> Self {
+        self.paint.background = Some(Fill::Solid(color));
+        self
+    }
+
+    /// Sets the node's text color without affecting layout.
+    pub const fn foreground(mut self, color: Rgba) -> Self {
+        self.paint.foreground = color;
+        self
+    }
+
+    /// Sets the background corner radius without affecting layout.
+    pub fn radius(mut self, radius: f32) -> Self {
+        self.paint.radius = positive(radius);
+        self
+    }
+
+    /// Clips the element's contents (including descendants) to its border box.
+    pub const fn clip(mut self, enabled: bool) -> Self {
+        self.paint.clip = enabled;
+        self
+    }
+
+    /// Selects a CSS-style comma-separated list of font families for this node.
+    pub fn font_family(mut self, family: impl Into<Rc<str>>) -> Self {
+        self.font_family = Some(family.into());
+        self
+    }
+
+    /// Sets the font size in logical pixels. The shaping backend accepts `0.5..=128.0`.
+    pub const fn font_size(mut self, size: f32) -> Self {
+        self.font_size = size;
+        self
+    }
+}
+
+fn positive(value: f32) -> f32 {
+    if value.is_finite() {
+        value.max(0.0)
+    } else {
+        0.0
+    }
+}

@@ -40,6 +40,17 @@ impl WindowContext<'_> {
         self.dispatcher
     }
 
+    /// Edits the retained scene, scheduling a draw only if an edit changes it.
+    pub fn update_scene<T>(&mut self, apply: impl FnOnce(&mut Scene) -> T) -> T {
+        let revision = self.scene.revision();
+        let result = apply(self.scene);
+        if self.scene.revision() != revision {
+            *self.scene_dirty = true;
+            self.window.request_redraw();
+        }
+        result
+    }
+
     /// Borrows the retained scene to edit it and requests a redraw.
     pub fn scene_mut(&mut self) -> &mut Scene {
         *self.scene_dirty = true;
@@ -63,7 +74,19 @@ pub fn run(
     options: WindowOptions,
     backend: Backend,
     background: Color,
-    callback: impl FnMut(&mut WindowContext<'_>, AppEvent),
+    mut callback: impl FnMut(&mut WindowContext<'_>, AppEvent),
+) -> Result<FrameStats, DesktopError<RenderError>> {
+    run_with(options, backend, background, move |context, event| {
+        callback(context, event);
+        Ok(())
+    })
+}
+
+pub(crate) fn run_with(
+    options: WindowOptions,
+    backend: Backend,
+    background: Color,
+    callback: impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>,
 ) -> Result<FrameStats, DesktopError<RenderError>> {
     let mut app = App {
         backend,
@@ -94,7 +117,7 @@ struct App<F> {
     stats: FrameStats,
 }
 
-impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
+impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> DesktopApp for App<F> {
     type Error = RenderError;
 
     fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {
@@ -106,7 +129,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
         };
-        (self.callback)(&mut context, AppEvent::Ready);
+        (self.callback)(&mut context, AppEvent::Ready)?;
         self.graphics = Some((dispatcher.clone(), presenter));
         Ok(())
     }
@@ -142,7 +165,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
                 match presenter.draw(window, *context.background, self.backend, &self.items)? {
                     Draw::Presented(backend, gpu) => {
                         self.stats.record(gpu, started.elapsed());
-                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats));
+                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
                     }
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),
                     Draw::Idle => {}
@@ -159,7 +182,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent)> DesktopApp for App<F> {
                 ) {
                     window.request_redraw();
                 }
-                (self.callback)(&mut context, AppEvent::Window(event));
+                (self.callback)(&mut context, AppEvent::Window(event))?;
             }
         }
         Ok(())

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
@@ -51,6 +53,9 @@ pub enum SceneError {
     /// The requested position is not a sibling other than the moved node.
     #[error("Scene node is not a valid preceding sibling: {0:?}.")]
     InvalidSibling(NodeId),
+    /// The order is not a permutation of the current siblings.
+    #[error("The requested scene order is not a permutation of the current siblings.")]
+    InvalidOrder,
     /// A move would make a node a descendant of itself.
     #[error("Moving {0:?} would create a cycle.")]
     Cycle(NodeId),
@@ -93,6 +98,7 @@ pub struct Scene {
     entries: SlotMap<NodeId, Entry>,
     roots: Vec<NodeId>,
     changes: Vec<SceneChange>,
+    revision: u64,
 }
 
 impl Scene {
@@ -107,7 +113,7 @@ impl Scene {
             children: Vec::new(),
         });
         self.siblings_mut(parent)?.push(id);
-        self.changes.push(SceneChange::Insert { id, parent });
+        self.record(SceneChange::Insert { id, parent });
         Ok(id)
     }
 
@@ -124,7 +130,7 @@ impl Scene {
         let entry = self.entries.get_mut(id).ok_or(SceneError::Missing(id))?;
         if entry.node != node {
             entry.node = node;
-            self.changes.push(SceneChange::Update(id));
+            self.record(SceneChange::Update(id));
         }
         Ok(())
     }
@@ -165,7 +171,32 @@ impl Scene {
             entry.parent = parent;
         }
         if old_parent != parent || previous != index {
-            self.changes.push(SceneChange::Move { id, parent, after });
+            self.record(SceneChange::Move { id, parent, after });
+        }
+        Ok(())
+    }
+
+    /// Reorders existing siblings without changing their identities or parents.
+    /// # Errors
+    /// Returns an error for a missing parent or an invalid permutation.
+    pub fn reorder_children(
+        &mut self,
+        parent: Option<NodeId>,
+        order: &[NodeId],
+    ) -> Result<(), SceneError> {
+        let current = self.siblings(parent)?;
+        if current == order {
+            return Ok(());
+        }
+        let mut required: HashSet<_> = current.iter().copied().collect();
+        if order.len() != current.len() || !order.iter().all(|id| required.remove(id)) {
+            return Err(SceneError::InvalidOrder);
+        }
+        self.siblings_mut(parent)?.copy_from_slice(order);
+        let mut after = None;
+        for &id in order {
+            self.record(SceneChange::Move { id, parent, after });
+            after = Some(id);
         }
         Ok(())
     }
@@ -184,9 +215,15 @@ impl Scene {
         }
         for current in preorder.into_iter().rev() {
             self.entries.remove(current);
-            self.changes.push(SceneChange::Remove(current));
+            self.record(SceneChange::Remove(current));
         }
         Ok(())
+    }
+
+    /// Mutation token for testing whether this scene changed during an operation.
+    #[must_use]
+    pub const fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// Consumes the accumulated change log so subsequent readers only see later mutations.
@@ -224,6 +261,11 @@ impl Scene {
         }
         items.sort_by_key(|item| item.layer);
         items
+    }
+
+    fn record(&mut self, change: SceneChange) {
+        self.changes.push(change);
+        self.revision = self.revision.wrapping_add(1);
     }
 
     fn entry(&self, id: NodeId) -> Result<&Entry, SceneError> {

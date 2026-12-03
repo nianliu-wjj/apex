@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use apex_core::{NodeId, Rect};
 use taffy::style::{LengthPercentage, LengthPercentageAuto};
@@ -30,6 +30,9 @@ pub enum LayoutError {
     /// Only non-root leaves can be removed.
     #[error("Cannot remove layout root or non-leaf: {0:?}.")]
     NotRemovable(NodeId),
+    /// The order is not a permutation of the parent's current children.
+    #[error("The requested layout order is not a permutation of the current siblings.")]
+    InvalidOrder,
     /// Definite available space must be finite and non-negative.
     #[error("Invalid definite layout extent: {0}.")]
     InvalidExtent(f32),
@@ -92,6 +95,27 @@ impl LayoutTree {
         self.tree.remove(node)?;
         self.nodes.remove(&id);
         self.ready = false;
+        Ok(())
+    }
+
+    /// Reorders a parent's existing children without invalidating their identities.
+    /// # Errors
+    /// Returns an error if a node is absent or the order is not a permutation.
+    pub fn reorder_children(&mut self, id: NodeId, order: &[NodeId]) -> Result<(), LayoutError> {
+        let parent = self.raw(id)?;
+        let current = self.tree.children(parent)?;
+        let order = order
+            .iter()
+            .map(|id| self.raw(*id))
+            .collect::<Result<Vec<_>, _>>()?;
+        if current != order {
+            let mut required: HashSet<_> = current.iter().copied().collect();
+            if order.len() != current.len() || !order.iter().all(|id| required.remove(id)) {
+                return Err(LayoutError::InvalidOrder);
+            }
+            self.tree.set_children(parent, &order)?;
+            self.ready = false;
+        }
         Ok(())
     }
 
@@ -178,6 +202,19 @@ impl LayoutTree {
             parent = self.tree.parent(id);
         }
         Rect::from_xywh(x, y, layout.size.width, layout.size.height)
+    }
+
+    /// Returns the window-relative content box, excluding padding and border.
+    #[must_use]
+    pub fn content_rect(&self, id: NodeId) -> Option<Rect> {
+        let [left, top, right, bottom] = self.rect(id)?.edges();
+        let layout = self.tree.layout(self.raw(id).ok()?).ok()?;
+        Rect::from_edges(
+            left + layout.padding.left + layout.border.left,
+            top + layout.padding.top + layout.border.top,
+            right - layout.padding.right - layout.border.right,
+            bottom - layout.padding.bottom - layout.border.bottom,
+        )
     }
 
     /// Returns the box with each edge snapped to the physical pixel grid, still in logical units.

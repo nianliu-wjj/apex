@@ -8,6 +8,7 @@ version = "0.1.0"
 rust-version = "1.96"
 
 [workspace.dependencies]
+apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
 apex-layout = { path = "crates/apex-layout" }
 apex-platform = { path = "crates/apex-platform" }

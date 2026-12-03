@@ -42,6 +42,14 @@ impl HeadlessWindow {
         self.color = color;
     }
 
+    /// Edits the retained scene, scheduling a draw only if an edit changes it.
+    pub fn update_scene<T>(&mut self, apply: impl FnOnce(&mut Scene) -> T) -> T {
+        let revision = self.scene.revision();
+        let result = apply(&mut self.scene);
+        self.pending |= self.scene.revision() != revision;
+        result
+    }
+
     /// Borrows the retained scene for editing and schedules a frame.
     pub fn scene_mut(&mut self) -> &mut Scene {
         self.pending = true;

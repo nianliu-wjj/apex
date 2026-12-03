@@ -68,6 +68,15 @@ impl Rect {
         [self.right - self.left, self.bottom - self.top]
     }
 
+    /// Tests membership, including the top and left edges but excluding bottom and right.
+    #[must_use]
+    pub fn contains(self, point: Point) -> bool {
+        point.x >= f64::from(self.left)
+            && point.x < f64::from(self.right)
+            && point.y >= f64::from(self.top)
+            && point.y < f64::from(self.bottom)
+    }
+
     /// Returns the visible intersection, if it has positive area.
     #[must_use]
     pub fn intersect(self, other: Self) -> Option<Self> {
