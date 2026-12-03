@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use apex_core::PhysicalSize;
+use apex_core::{PhysicalSize, Rect};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
-use winit::dpi::LogicalSize;
+use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::window::WindowAttributes;
 
 /// Initial window configuration. Dimensions are expressed in logical pixels.
@@ -75,6 +75,16 @@ impl Window {
     /// Enables or disables platform IME for this window.
     pub fn set_ime_allowed(&self, allowed: bool) {
         self.0.set_ime_allowed(allowed);
+    }
+
+    /// Positions the OS text composition popup using a logical client-area rectangle.
+    pub fn set_ime_cursor_area(&self, area: Rect) {
+        let [left, top, ..] = area.edges();
+        let [width, height] = area.size();
+        self.0.set_ime_cursor_area(
+            LogicalPosition::new(left, top),
+            LogicalSize::new(width, height),
+        );
     }
 }
 

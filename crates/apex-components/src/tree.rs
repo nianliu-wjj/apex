@@ -7,9 +7,10 @@ use apex_layout::style_helpers::percent;
 use apex_layout::{LayoutTree, Size, Style};
 use apex_reactive::{Owner, Reactive};
 use apex_scene::{Node, Scene};
-use apex_text::TextSystem;
+use apex_text::{MAX_TEXT_BYTES, TextSystem};
 
 use crate::component::{Scope, Updates};
+use crate::edit::{Edit, valid_text};
 use crate::element::PaintStyle;
 use crate::paint::Geometry;
 use crate::{Element, Role, UiError};
@@ -39,6 +40,7 @@ pub struct Ui {
     pub(crate) paint_dirty: BTreeSet<NodeId>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
+    pub(crate) focused: Option<NodeId>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -48,9 +50,10 @@ pub(crate) struct Mounted {
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
+    pub(crate) edit: Option<Edit>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) children: Vec<NodeId>,
-    parent: Option<NodeId>,
+    pub(crate) parent: Option<NodeId>,
     pub(crate) scroll: Scroll,
     owner: Rc<Owner>,
     depth: usize,
@@ -60,7 +63,7 @@ pub(crate) struct Mounted {
     pub(crate) paint: PaintStyle,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
-    pub(crate) glyphs: Vec<NodeId>,
+    pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
 }
 
@@ -115,6 +118,7 @@ impl Ui {
             paint_dirty: BTreeSet::new(),
             viewport: None,
             stats: UiStats::default(),
+            focused: None,
             reactive,
             updates: Updates::default(),
         })
@@ -387,7 +391,19 @@ impl Ui {
             node.paint = element.paint;
             self.paint_dirty.insert(id);
         }
+        if let (Some(edit), Some(field)) = (&mut node.edit, element.field)
+            && edit.sync_field(field)
+        {
+            self.paint_dirty.insert(id);
+        }
         node.disabled = element.disabled;
+        if node.disabled && self.focused == Some(id) {
+            self.focused = None;
+            if let Some(edit) = &mut node.edit {
+                edit.cancel();
+            }
+            self.paint_dirty.insert(id);
+        }
         node.activate = element.activate;
         if let (Some(scope), Some(build)) = (&node.scope, element.build) {
             scope.replace(build);
@@ -397,6 +413,9 @@ impl Ui {
     }
 
     fn forget(&mut self, id: NodeId) -> Result<(), UiError> {
+        if self.focused == Some(id) {
+            self.focused = None;
+        }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
         for child in node.children {
             self.forget(child)?;
@@ -426,6 +445,7 @@ impl Mounted {
             role: element.role,
             label: element.label,
             disabled: element.disabled,
+            edit: element.field.map(Edit::new),
             activate: element.activate,
             children: Vec::new(),
             parent: None,
@@ -438,7 +458,7 @@ impl Mounted {
             paint: element.paint,
             font_size: element.font_size,
             font_family: element.font_family,
-            glyphs: Vec::new(),
+            ink: Vec::new(),
             geometry: Geometry::default(),
         }
     }
@@ -449,6 +469,11 @@ fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
     while let Some((view, depth)) = stack.pop() {
         if depth > MAX_DEPTH {
             return Err(UiError::MaxDepth);
+        }
+        if let Some(field) = &view.field
+            && !valid_text(&field.value, MAX_TEXT_BYTES)
+        {
+            return Err(UiError::TextInputValue);
         }
         let mut keys = HashSet::new();
         for child in &view.children {

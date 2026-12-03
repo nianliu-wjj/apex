@@ -21,6 +21,9 @@ pub enum UiError {
     /// A component changed the number or type of hooks at this zero-based slot.
     #[error("Component hook order or type changed at slot {0}.")]
     HookOrder(usize),
+    /// A text field value is too large or contains prohibited control or line-separator characters.
+    #[error("Text input value must be one line of at most {limit} UTF-8 bytes.", limit = apex_text::MAX_TEXT_BYTES)]
+    TextInputValue,
     /// The requested DPI scale is not finite and positive.
     #[error("Invalid UI scale: {0}.")]
     Scale(f64),

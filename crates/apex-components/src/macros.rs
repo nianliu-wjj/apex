@@ -1,7 +1,7 @@
 /// Builds one typed [`Element`](crate::Element) from a declarative template.
 ///
 /// Wrapping a Rust expression in `{ ... }` inserts a custom element, or supplies the
-/// label of `Text`/`Button`. A `for` child requires each generated element to have
+/// label of `Text`, `Button` or `TextInput`. A `for` child requires each generated element to have
 /// a sibling-unique `key`; interpolated elements must supply their own keys.
 ///
 /// ```
@@ -11,6 +11,7 @@
 ///     Column(padding: 24, gap: 12) {
 ///         Text { "Apex" }
 ///         if enabled { Button(on_click: || {}) { "Add" } }
+///         TextInput(value: "", on_change: |_value: String| {}) { "Name" }
 ///         for label in ["One", "Two"] {
 ///             Text(key: label) { { label } }
 ///         }

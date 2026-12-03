@@ -5,9 +5,10 @@ use apex_platform::DesktopError;
 use apex_text::TextSystem;
 
 use crate::desktop::run_with;
+use crate::input::NativeInput;
 use crate::{
-    AppEvent, Backend, Color, Element, ElementState, Event, FrameStats, MouseButton, PhysicalSize,
-    Reactive, RenderError, Scene, ScrollDelta, Ui, UiError, WindowOptions,
+    AppEvent, Backend, Color, Element, Event, FrameStats, PhysicalSize, Reactive, RenderError,
+    Scene, Ui, UiError, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -115,49 +116,16 @@ pub fn run_view(
     background: Color,
     mut host: ViewHost,
 ) -> Result<FrameStats, DesktopError<RenderError>> {
-    let (mut pointer, mut pressed) = (None, None);
+    let mut input = NativeInput::default();
     run_with(options, backend, background, move |window, event| {
         match event {
             AppEvent::Ready
             | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {}
-            AppEvent::Window(Event::PointerMoved(position)) => {
-                pointer = Some(position);
-                return Ok(());
-            }
-            AppEvent::Window(Event::PointerLeft) => {
-                pointer = None;
-                return Ok(());
-            }
-            AppEvent::Window(Event::Focused(false)) => {
-                pressed = None;
-                return Ok(());
-            }
-            AppEvent::Window(Event::Scroll(delta)) => {
-                let delta = match delta {
-                    ScrollDelta::Lines(lines) => -lines.y * 36.0,
-                    ScrollDelta::Pixels(pixels) => -pixels.y,
-                };
-                if !host
-                    .ui_mut()
-                    .zip(pointer)
-                    .is_some_and(|(ui, point)| ui.scroll_by(point, delta as f32))
-                {
-                    return Ok(());
-                }
-            }
-            AppEvent::Window(Event::PointerButton(MouseButton::Left, state)) => {
-                let Some(ui) = host.ui() else {
+            AppEvent::Window(event) => {
+                let Some(ui) = host.ui_mut() else {
                     return Ok(());
                 };
-                let hit = pointer.and_then(|point| ui.hit_test(point));
-                if state == ElementState::Pressed {
-                    pressed = hit;
-                    return Ok(());
-                }
-                if !pressed
-                    .take()
-                    .is_some_and(|id| hit == Some(id) && ui.activate(id))
-                {
+                if !input.handle(ui, event)? {
                     return Ok(());
                 }
             }
@@ -166,6 +134,9 @@ pub fn run_view(
         let size = window.window().physical_size();
         let scale = window.window().scale_factor();
         window.update_scene(|scene| host.sync(scene, size, scale))?;
+        if let Some(ui) = host.ui() {
+            input.refresh_ime(ui, window.window());
+        }
         Ok(())
     })
 }

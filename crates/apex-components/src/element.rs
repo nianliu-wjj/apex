@@ -8,6 +8,7 @@ use apex_reactive::Owner;
 use apex_scene::Fill;
 
 use crate::component::Build;
+use crate::edit::Field;
 use crate::{Cx, IntoView};
 
 /// The intrinsic semantic role of a mounted element.
@@ -22,6 +23,8 @@ pub enum Role {
     Text,
     /// A control that invokes an action.
     Button,
+    /// An editable single-line text field.
+    TextInput,
 }
 
 /// A typed description of one UI node. Rebuilding it need not replace the mounted node.
@@ -41,6 +44,7 @@ pub struct Element {
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
+    pub(crate) field: Option<Field>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) on_mount: Option<Mount>,
     pub(crate) children: Vec<Self>,
@@ -121,6 +125,28 @@ impl Element {
         element
     }
 
+    /// Creates a controlled single-line text input with an accessible name.
+    /// Feed the changed value back into the next view description. Composition is
+    /// not sent to `on_change` until committed. Values must not contain controls or
+    /// line separators and must fit in [`apex_text::MAX_TEXT_BYTES`].
+    pub fn text_input(
+        label: impl Into<Rc<str>>,
+        value: impl Into<Rc<str>>,
+        on_change: impl Fn(String) + 'static,
+    ) -> Self {
+        let mut element = Self::leaf(Role::TextInput, Some(label.into()))
+            .width(240.0)
+            .height(36.0)
+            .padding(8.0)
+            .radius(4.0)
+            .background(Color::rgb(255, 255, 255).into());
+        element.field = Some(Field {
+            value: value.into(),
+            on_change: Rc::new(on_change),
+        });
+        element
+    }
+
     /// Describes a retained component evaluated in its own reactive scope when mounted.
     /// The scope survives reconciliation with the same sibling key and builder type.
     /// The returned view is laid out inside a single-child column.
@@ -141,6 +167,7 @@ impl Element {
             key: None,
             build: None,
             disabled: false,
+            field: None,
             activate: None,
             on_mount: None,
             children: Vec::new(),

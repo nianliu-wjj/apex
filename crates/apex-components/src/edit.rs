@@ -1,0 +1,251 @@
+use std::borrow::Cow;
+use std::ops::Range;
+use std::rc::Rc;
+
+use apex_core::Rect;
+use apex_text::MAX_TEXT_BYTES;
+use unicode_segmentation::UnicodeSegmentation;
+
+/// A text editing action for the focused single-line input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TextCommand<'a> {
+    /// Inserts committed keyboard or clipboard text.
+    Insert(&'a str),
+    /// Deletes the selection or the preceding grapheme.
+    Backspace,
+    /// Deletes the selection or the following grapheme.
+    Delete,
+    /// Moves one grapheme toward the start of the value. `true` extends the selection.
+    Previous(bool),
+    /// Moves one grapheme toward the end of the value. `true` extends the selection.
+    Next(bool),
+    /// Moves to the start. `true` extends the selection.
+    Start(bool),
+    /// Moves to the end. `true` extends the selection.
+    End(bool),
+    /// Selects all committed text.
+    SelectAll,
+    /// Displays IME composition without emitting a change.
+    Preedit {
+        /// Composition text; an empty string removes the overlay.
+        text: &'a str,
+        /// The IME cursor range in UTF-8 bytes; `None` hides the caret.
+        cursor: Option<(usize, usize)>,
+    },
+    /// Atomically replaces the selection with text committed by the IME.
+    Commit(&'a str),
+    /// Discards composition without changing the committed value or its selection.
+    CancelComposition,
+}
+
+pub(crate) struct Field {
+    pub(crate) value: Rc<str>,
+    pub(crate) on_change: Rc<dyn Fn(String)>,
+}
+
+pub(crate) struct Edit {
+    pub(crate) field: Field,
+    anchor: usize,
+    caret: usize,
+    preedit: Option<Preedit>,
+    pub(crate) horizontal_offset: f32,
+    pub(crate) cursor_rect: Option<Rect>,
+}
+
+#[derive(PartialEq, Eq)]
+struct Preedit {
+    text: Box<str>,
+    cursor: Option<Range<usize>>,
+}
+
+impl Edit {
+    pub(crate) fn new(field: Field) -> Self {
+        let caret = field.value.len();
+        Self {
+            field,
+            anchor: caret,
+            caret,
+            preedit: None,
+            horizontal_offset: 0.0,
+            cursor_rect: None,
+        }
+    }
+
+    pub(crate) fn sync_field(&mut self, field: Field) -> bool {
+        let changed = self.field.value != field.value;
+        self.field = field;
+        if changed {
+            self.preedit = None;
+            let caret = at_or_after(&self.field.value, self.caret);
+            self.place_caret(caret, false);
+        }
+        changed
+    }
+
+    pub(crate) fn cancel(&mut self) -> bool {
+        self.preedit.take().is_some()
+    }
+
+    pub(crate) const fn composing(&self) -> bool {
+        self.preedit.is_some()
+    }
+
+    pub(crate) fn place_caret(&mut self, byte: usize, extend: bool) -> bool {
+        let old = (self.anchor, self.caret);
+        self.caret = at_or_after(&self.field.value, byte);
+        if !extend {
+            self.anchor = self.caret;
+        }
+        old != (self.anchor, self.caret)
+    }
+
+    pub(crate) fn selection(&self) -> Range<usize> {
+        self.anchor.min(self.caret)..self.anchor.max(self.caret)
+    }
+
+    pub(crate) fn displayed_text(&self) -> Cow<'_, str> {
+        if let Some(preedit) = &self.preedit {
+            let mut value = self.field.value.to_string();
+            value.replace_range(self.selection(), &preedit.text);
+            Cow::Owned(value)
+        } else {
+            Cow::Borrowed(&self.field.value)
+        }
+    }
+
+    pub(crate) fn displayed_cursor(&self) -> Option<usize> {
+        match &self.preedit {
+            Some(preedit) => Some(self.selection().start + preedit.cursor.as_ref()?.end),
+            None => Some(self.caret),
+        }
+    }
+
+    pub(crate) fn decoration_range(&self) -> Range<usize> {
+        let selection = self.selection();
+        self.preedit.as_ref().map_or(selection.clone(), |preedit| {
+            selection.start..selection.start + preedit.text.len()
+        })
+    }
+
+    pub(crate) fn apply(&mut self, command: TextCommand<'_>) -> bool {
+        let range = self.selection();
+        match command {
+            TextCommand::CancelComposition | TextCommand::Preedit { text: "", .. } => self.cancel(),
+            TextCommand::Preedit { text, cursor } => {
+                if !valid_text(text, self.insertion_budget(&range)) {
+                    return false;
+                }
+                let cursor = cursor.and_then(|(start, end)| {
+                    (text.is_char_boundary(start) && text.is_char_boundary(end))
+                        .then_some(start.min(end)..start.max(end))
+                });
+                let next = Some(Preedit {
+                    text: text.into(),
+                    cursor,
+                });
+                if self.preedit == next {
+                    return false;
+                }
+                self.preedit = next;
+                true
+            }
+            TextCommand::Commit(text) => self.cancel() | self.insert(range, text),
+            _ if self.composing() => false,
+            TextCommand::Insert(text) => self.insert(range, text),
+            TextCommand::Backspace => {
+                let start = if range.is_empty() {
+                    self.previous()
+                } else {
+                    range.start
+                };
+                self.replace(start..range.end, "")
+            }
+            TextCommand::Delete => {
+                let end = if range.is_empty() {
+                    self.next()
+                } else {
+                    range.end
+                };
+                self.replace(range.start..end, "")
+            }
+            // shortcut: arrows follow logical graphemes; use visual cursor affinities for bidi navigation.
+            TextCommand::Previous(extend) => self.place_caret(
+                if extend || range.is_empty() {
+                    self.previous()
+                } else {
+                    range.start
+                },
+                extend,
+            ),
+            TextCommand::Next(extend) => self.place_caret(
+                if extend || range.is_empty() {
+                    self.next()
+                } else {
+                    range.end
+                },
+                extend,
+            ),
+            TextCommand::Start(extend) => self.place_caret(0, extend),
+            TextCommand::End(extend) => self.place_caret(self.field.value.len(), extend),
+            TextCommand::SelectAll => {
+                let old = (self.anchor, self.caret);
+                self.anchor = 0;
+                self.caret = self.field.value.len();
+                old != (self.anchor, self.caret)
+            }
+        }
+    }
+
+    fn insertion_budget(&self, removed: &Range<usize>) -> usize {
+        MAX_TEXT_BYTES - (self.field.value.len() - removed.len())
+    }
+
+    fn insert(&mut self, range: Range<usize>, text: &str) -> bool {
+        !text.is_empty()
+            && valid_text(text, self.insertion_budget(&range))
+            && self.replace(range, text)
+    }
+
+    fn replace(&mut self, range: Range<usize>, text: &str) -> bool {
+        let end = range.start + text.len();
+        let Some(replaced) = self.field.value.get(range.clone()) else {
+            return false;
+        };
+        if replaced == text {
+            return self.place_caret(end, false);
+        }
+        let mut value = self.field.value.to_string();
+        value.replace_range(range, text);
+        self.field.value = Rc::from(value.as_str());
+        self.place_caret(end, false);
+        (self.field.on_change)(value);
+        true
+    }
+
+    fn previous(&self) -> usize {
+        self.field
+            .value
+            .grapheme_indices(true)
+            .take_while(|(index, _)| *index < self.caret)
+            .last()
+            .map_or(0, |(index, _)| index)
+    }
+
+    fn next(&self) -> usize {
+        at_or_after(&self.field.value, self.caret + 1)
+    }
+}
+
+pub(crate) fn valid_text(text: &str, limit: usize) -> bool {
+    text.len() <= limit
+        && !text
+            .chars()
+            .any(|ch| ch.is_control() || matches!(ch, '\u{2028}' | '\u{2029}'))
+}
+
+fn at_or_after(text: &str, byte: usize) -> usize {
+    text.grapheme_indices(true)
+        .find(|(index, _)| *index >= byte)
+        .map_or(text.len(), |(index, _)| index)
+}

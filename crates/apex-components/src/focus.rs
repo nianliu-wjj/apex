@@ -1,0 +1,156 @@
+use apex_core::{NodeId, Point, Rect};
+
+use crate::paint::style;
+use crate::{Role, TextCommand, Ui, UiError};
+
+impl Ui {
+    /// The control with keyboard focus, if any.
+    #[must_use]
+    pub const fn focused(&self) -> Option<NodeId> {
+        self.focused
+    }
+
+    /// Sets focus to an enabled control, or clears focus with `None`.
+    /// An unavailable target leaves focus unchanged. Returns whether focus changed.
+    pub fn focus(&mut self, target: Option<NodeId>) -> bool {
+        if self.focused == target || target.is_some_and(|id| !self.can_focus(id)) {
+            return false;
+        }
+        if let Some(old) = self.focused
+            && let Some(node) = self.nodes.get_mut(&old)
+        {
+            if let Some(edit) = &mut node.edit {
+                edit.cancel();
+            }
+            self.paint_dirty.insert(old);
+        }
+        self.focused = target;
+        self.paint_dirty.extend(target);
+        true
+    }
+
+    /// Moves focus through enabled, visible controls in author order, wrapping at both ends.
+    /// Set `reverse` for Shift+Tab. Returns whether focus changed.
+    pub fn focus_next(&mut self, reverse: bool) -> bool {
+        let mut order = Vec::new();
+        let mut pending = vec![self.root];
+        while let Some(id) = pending.pop() {
+            if self.can_focus(id) {
+                order.push(id);
+            }
+            if let Some(children) = self.children(id) {
+                pending.extend(children.iter().rev().copied());
+            }
+        }
+        if reverse {
+            order.reverse();
+        }
+        let next = self
+            .focused
+            .and_then(|id| {
+                let index = order.iter().position(|&candidate| candidate == id)?;
+                order.get(index + 1).copied()
+            })
+            .or_else(|| order.first().copied());
+        self.focus(next)
+    }
+
+    /// Focuses a pointer target and places a text cursor using shaped cluster boundaries.
+    /// A click outside a control clears focus. `extend` retains the selection anchor.
+    /// # Errors
+    /// Returns an error if the text geometry cannot be shaped.
+    pub fn focus_at(&mut self, point: Option<Point>, extend: bool) -> Result<bool, UiError> {
+        let id = point
+            .and_then(|point| self.hit_test(point))
+            .filter(|&id| self.can_focus(id));
+        let changed = self.focus(id);
+        let Some((id, point)) = id.zip(point) else {
+            return Ok(changed);
+        };
+        let Some(node) = self.nodes.get_mut(&id) else {
+            return Ok(changed);
+        };
+        let Some((edit, content)) = node.edit.as_ref().zip(node.geometry.content) else {
+            return Ok(changed);
+        };
+        if edit.composing() {
+            return Ok(changed);
+        }
+        let [left, top, ..] = content.edges();
+        let local = Point {
+            x: point.x - f64::from(left - edit.horizontal_offset),
+            y: point.y - f64::from(top),
+        };
+        let shaped = self.text.shape(&edit.field.value, style(node), None)?;
+        if let Some(byte) = shaped.byte_at(local)
+            && let Some(edit) = &mut node.edit
+            && edit.place_caret(byte, extend && !changed)
+        {
+            self.paint_dirty.insert(id);
+            return Ok(true);
+        }
+        Ok(changed)
+    }
+
+    /// Applies a command to the focused text field, returning whether its visual state changed.
+    pub fn edit_text(&mut self, command: TextCommand<'_>) -> bool {
+        let Some(id) = self.focused else { return false };
+        let edit = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut());
+        if let Some(edit) = edit
+            && edit.apply(command)
+        {
+            self.paint_dirty.insert(id);
+            return true;
+        }
+        false
+    }
+
+    /// Returns the committed input value of a mounted text field.
+    #[must_use]
+    pub fn input_value(&self, id: NodeId) -> Option<&str> {
+        Some(&self.nodes.get(&id)?.edit.as_ref()?.field.value)
+    }
+
+    /// Whether the current focus accepts text composition.
+    #[must_use]
+    pub fn accepts_text(&self) -> bool {
+        self.focused.and_then(|id| self.role(id)) == Some(Role::TextInput)
+    }
+
+    /// Whether the focused field has an active composition overlay.
+    #[must_use]
+    pub fn is_composing(&self) -> bool {
+        self.focused
+            .and_then(|id| self.nodes.get(&id))
+            .and_then(|node| node.edit.as_ref())
+            .is_some_and(crate::edit::Edit::composing)
+    }
+
+    /// Candidate window anchor in logical window coordinates after projection.
+    #[must_use]
+    pub fn ime_area(&self) -> Option<Rect> {
+        let id = self.focused?;
+        let bounds = self.visible_bounds(id)?;
+        let caret = self.nodes.get(&id)?.edit.as_ref()?.cursor_rect?;
+        bounds.intersect(caret)
+    }
+
+    fn can_focus(&self, id: NodeId) -> bool {
+        self.nodes.get(&id).is_some_and(|node| {
+            !node.disabled && matches!(node.role, Role::Button | Role::TextInput)
+        }) && self.visible_bounds(id).is_some()
+    }
+
+    fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
+        let mut bounds = self.bounds(id)?.intersect(self.bounds(self.root)?)?;
+        let mut parent = self.nodes.get(&id)?.parent;
+        while let Some(id) = parent {
+            let node = self.nodes.get(&id)?;
+            if node.clips_children() {
+                bounds = bounds.intersect(node.geometry.bounds?)?;
+            }
+            parent = node.parent;
+        }
+        Some(bounds)
+    }
+}

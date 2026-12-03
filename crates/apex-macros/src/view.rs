@@ -31,7 +31,7 @@ fn node(
         return Ok(quote!(#value));
     }
     let component: Ident = input.parse()?;
-    let props = if input.peek(token::Paren) {
+    let mut props = if input.peek(token::Paren) {
         let props;
         parenthesized!(props in input);
         properties::<Token![,]>(&props)?
@@ -44,8 +44,6 @@ fn node(
             "add `key: ...` to elements rendered by `for`",
         ));
     }
-    let (handler, props): (Vec<Property>, Vec<_>) =
-        props.into_iter().partition(|prop| prop.name == "on_click");
     let body;
     braced!(body in input);
     // shortcut: lower to retained descriptions; emit direct static bindings once compiled nodes exist.
@@ -60,15 +58,15 @@ fn node(
             quote!(#root::Element::text(#label))
         }
         "Button" => {
-            let action = &handler
-                .first()
-                .ok_or_else(|| {
-                    syn::Error::new(component.span(), "Button requires `on_click: ...`")
-                })?
-                .value;
+            let action = required(&mut props, &component, "on_click")?;
             let label = label(&body)?;
-            let setters = props.into_iter().map(Property::setter);
-            return Ok(quote!(#root::Element::button(#label, #action) #(#setters)*));
+            quote!(#root::Element::button(#label, #action))
+        }
+        "TextInput" => {
+            let value = required(&mut props, &component, "value")?;
+            let change = required(&mut props, &component, "on_change")?;
+            let label = label(&body)?;
+            quote!(#root::Element::text_input(#label, #value, #change))
         }
         _ => {
             return Err(syn::Error::new(
@@ -77,14 +75,21 @@ fn node(
             ));
         }
     };
-    if let Some(handler) = handler.first() {
-        return Err(syn::Error::new(
-            handler.name.span(),
-            "`on_click` is only valid on Button",
-        ));
-    }
     let setters = props.into_iter().map(Property::setter);
     Ok(quote!(#node #(#setters)*))
+}
+
+fn required(props: &mut Vec<Property>, component: &Ident, name: &str) -> Result<Expr> {
+    let index = props
+        .iter()
+        .position(|prop| prop.name == name)
+        .ok_or_else(|| {
+            syn::Error::new(
+                component.span(),
+                format!("{component} requires `{name}: ...`"),
+            )
+        })?;
+    Ok(props.remove(index).value)
 }
 
 fn label(input: ParseStream<'_>) -> Result<TokenStream> {

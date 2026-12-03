@@ -2,16 +2,20 @@ use std::num::NonZeroUsize;
 use std::ops::Range;
 use std::sync::Arc;
 
-use apex_core::{Point, Rgba};
+use apex_core::{Point, Rect, Rgba};
 use apex_scene::{BitmapError, ImageQuad};
 use lru::LruCache;
 use parley::fontique::{Blob, Collection, CollectionOptions};
-use parley::{Cursor, FontContext, FontFamily, FontWeight, Layout, LayoutContext, StyleProperty};
+use parley::{
+    Affinity, Cursor, FontContext, FontFamily, FontWeight, Layout, LayoutContext, Selection,
+    StyleProperty,
+};
 use thiserror::Error;
 
 use crate::atlas::Atlas;
 
-const MAX_TEXT_BYTES: usize = 16 * 1024;
+/// Maximum UTF-8 length accepted in one shaped paragraph.
+pub const MAX_TEXT_BYTES: usize = 16 * 1024;
 const MAX_FAMILY_BYTES: usize = 512;
 const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
 const SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
@@ -115,6 +119,36 @@ impl ShapedText {
     #[must_use]
     pub fn is_rtl(&self) -> bool {
         self.layout.is_rtl()
+    }
+
+    /// Logical caret rectangle relative to the text origin, with a 1-pixel width.
+    #[must_use]
+    pub fn caret(&self, byte: usize) -> Option<Rect> {
+        let cursor = Cursor::from_byte_index(&self.layout, byte, Affinity::Downstream);
+        let rect = cursor.geometry(&self.layout, 1.0);
+        Rect::from_edges(
+            rect.x0 as f32,
+            rect.y0 as f32,
+            rect.x1 as f32,
+            rect.y1 as f32,
+        )
+    }
+
+    /// Visual rectangles for selecting the given UTF-8 byte range, in local coordinates.
+    #[must_use]
+    pub fn selection(&self, range: Range<usize>) -> Vec<Rect> {
+        let anchor = Cursor::from_byte_index(&self.layout, range.start, Affinity::Downstream);
+        let focus = Cursor::from_byte_index(&self.layout, range.end, Affinity::Upstream);
+        let mut result = Vec::new();
+        Selection::new(anchor, focus).geometry_with(&self.layout, |rect, _| {
+            result.extend(Rect::from_edges(
+                rect.x0 as f32,
+                rect.y0 as f32,
+                rect.x1 as f32,
+                rect.y1 as f32,
+            ));
+        });
+        result
     }
 
     /// Finds the nearest insertion boundary as a UTF-8 byte offset.

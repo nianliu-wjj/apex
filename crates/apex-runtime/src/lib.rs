@@ -4,13 +4,14 @@ extern crate self as apex_runtime;
 
 mod desktop;
 mod headless;
+mod input;
 mod presenter;
 mod stats;
 mod view;
 
 pub use apex_components::{
-    Cx, Element, Event as Emit, IntoView, Props, Role, Slot, Ui, UiError, UiStats, component,
-    style, view,
+    Cx, Element, Event as Emit, IntoView, Props, Role, Slot, TextCommand, Ui, UiError, UiStats,
+    component, style, view,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

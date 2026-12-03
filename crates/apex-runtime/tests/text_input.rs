@@ -1,0 +1,183 @@
+//! Controlled edits, retained focus and composition projection without OS event injection.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use anyhow::Context;
+use apex_runtime::{
+    Color, Element, HeadlessWindow, PhysicalSize, Point, Reactive, Role, TextCommand, UiError,
+    ViewHost, view,
+};
+
+#[test]
+fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let value = graph.signal(String::from("A👍🏽Z"));
+    let changes = Rc::new(Cell::new(0));
+    let disabled = graph.signal(true);
+    let mut host = ViewHost::new(graph, {
+        let (value, changes, disabled) = (value.clone(), Rc::clone(&changes), disabled.clone());
+        move || {
+            let output = value.clone();
+            let changes = Rc::clone(&changes);
+            view! {
+                Column(gap: 5) {
+                    TextInput(key: "name", width: 74, value: value.get(), on_change: move |changed| {
+                        output.set(changed);
+                        changes.set(changes.get() + 1);
+                    }) { "Name" }
+                    Button(key: "save", disabled: disabled.get(), on_click: || {}) { "Save" }
+                }
+            }
+        }
+    });
+    let size = PhysicalSize {
+        width: 180,
+        height: 130,
+    };
+    let mut window = HeadlessWindow::new(size, Color::rgb(230, 235, 241));
+    window.set_scale_factor(1.5)?;
+    let sync = |host: &mut ViewHost, window: &mut HeadlessWindow| {
+        window.update_scene(|scene| host.sync(scene, size, 1.5))
+    };
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    let ui = host.ui_mut().context("mounted UI")?;
+    assert!(ui.focus_next(false));
+    let field = ui.focused().context("focused text field")?;
+    assert_eq!(ui.role(field), Some(Role::TextInput));
+    assert_eq!(ui.label(field), Some("Name"));
+    assert!(!ui.focus_next(false), "disabled button was focusable");
+    assert!(
+        ui.edit_text(TextCommand::Previous(false)),
+        "move before final Z"
+    );
+    assert!(
+        ui.edit_text(TextCommand::Previous(true)),
+        "select one full emoji grapheme"
+    );
+    let layouts = ui.stats().layouts;
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    let selected = window.pixels().to_vec();
+    let ui = host.ui_mut().context("focused UI")?;
+    assert!(ui.ime_area().is_some());
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "ni",
+        cursor: Some((2, 2))
+    }));
+    assert!(ui.is_composing());
+    assert!(!ui.edit_text(TextCommand::Insert("ignored")));
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    assert_ne!(window.pixels(), selected);
+    assert_eq!(changes.get(), 0);
+    assert_eq!(value.get(), "A👍🏽Z");
+    let ui = host.ui_mut().context("composing UI")?;
+    assert_eq!(ui.input_value(field), Some("A👍🏽Z"));
+    assert!(ui.edit_text(TextCommand::CancelComposition));
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    assert_eq!(window.pixels(), selected);
+    let ui = host.ui_mut().context("focus after cancellation")?;
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "你",
+        cursor: Some((3, 3))
+    }));
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "",
+        cursor: None
+    }));
+    assert!(ui.edit_text(TextCommand::Commit("你")));
+    sync(&mut host, &mut window)?;
+    assert!(window.render()?);
+    let ui = host.ui_mut().context("committed UI")?;
+    assert_eq!(ui.focused(), Some(field));
+    assert_eq!(ui.input_value(field), Some("A你Z"));
+    assert_eq!(value.get(), "A你Z");
+    assert_eq!(changes.get(), 1);
+    assert_eq!(ui.stats().layouts, layouts, "text edits caused layout");
+    assert!(!ui.edit_text(TextCommand::Insert("invalid\nvalue")));
+    assert!(!ui.edit_text(TextCommand::Insert(&"a".repeat(16385))));
+    sync(&mut host, &mut window)?;
+    assert!(!window.render()?);
+    disabled.set(false);
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("form with button enabled")?;
+    assert!(ui.focus_next(false));
+    assert_eq!(ui.focused().and_then(|id| ui.role(id)), Some(Role::Button));
+    assert!(ui.focus_next(true));
+    assert_eq!(ui.focused(), Some(field));
+    assert!(ui.focus_at(Some(Point { x: 1.0, y: 12.0 }), false)?);
+    assert!(ui.edit_text(TextCommand::Delete));
+    assert_eq!(value.get(), "你Z");
+    Ok(())
+}
+
+#[test]
+fn invalid_authored_text_leaves_mounted_ui_unmodified() -> anyhow::Result<()> {
+    let mut scene = apex_runtime::Scene::default();
+    let mut ui = apex_runtime::Ui::new(&mut scene, apex_text::TextSystem::new())?;
+    ui.set_view(&mut scene, Element::text("Keep"))?;
+    let before = scene.revision();
+    let view = ui.view().context("mounted label")?;
+    let invalid = Element::text_input("Name", "first\nsecond", |_| {});
+    assert!(matches!(
+        ui.set_view(&mut scene, invalid),
+        Err(UiError::TextInputValue)
+    ));
+    assert_eq!(ui.view(), Some(view));
+    assert_eq!(scene.revision(), before);
+    Ok(())
+}
+
+#[test]
+fn overflow_caret_stays_visible_and_focus_removal_cancels_composition() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let visible = graph.signal(true);
+    let value = graph.signal("abcdef".repeat(16));
+    let mut host = ViewHost::new(graph, {
+        let (visible, value) = (visible.clone(), value.clone());
+        move || {
+            let output = value.clone();
+            view! {
+                Column {
+                    if visible.get() {
+                        TextInput(width: 85, value: value.get(), on_change: move |changed| output.set(changed)) { "Long name" }
+                    }
+                }
+            }
+        }
+    });
+    let size = PhysicalSize {
+        width: 140,
+        height: 80,
+    };
+    let mut window = HeadlessWindow::new(size, Color::rgb(240, 240, 240));
+    let sync = |host: &mut ViewHost, window: &mut HeadlessWindow| {
+        window.update_scene(|scene| host.sync(scene, size, 1.0))
+    };
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("mounted UI")?;
+    assert!(ui.focus_next(false));
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("focused long field")?;
+    let end = ui.ime_area().context("visible caret at end")?;
+    assert!(ui.edit_text(TextCommand::Start(false)));
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("scrolled to start")?;
+    let start = ui.ime_area().context("visible caret at start")?;
+    assert!(end.edges()[0] - start.edges()[0] > 25.0);
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "…",
+        cursor: Some((3, 3))
+    }));
+    visible.set(false);
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("field removed")?;
+    assert!(ui.focused().is_none());
+    assert!(ui.ime_area().is_none());
+    assert!(!ui.edit_text(TextCommand::Commit("late")));
+    assert_eq!(value.get(), "abcdef".repeat(16));
+    Ok(())
+}

@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 
-use apex_core::{NodeId, PhysicalSize, Point, Rect};
+use apex_core::{Color, NodeId, PhysicalSize, Point, Rect};
 use apex_layout::{AvailableSpace, Measurement, Size};
-use apex_scene::{Node, Quad, Scene};
-use apex_text::{TextStyle, TextSystem};
+use apex_scene::{Fill, Node, Primitive, Quad, Scene};
+use apex_text::{ShapedText, TextStyle, TextSystem};
+
+use crate::edit::Edit;
 
 use crate::tree::Mounted;
 use crate::{Role, Ui, UiError};
@@ -11,7 +13,7 @@ use crate::{Role, Ui, UiError};
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
     pub(crate) bounds: Option<Rect>,
-    content: Option<Rect>,
+    pub(crate) content: Option<Rect>,
 }
 
 impl Ui {
@@ -46,7 +48,14 @@ impl Ui {
         }
         while let Some(id) = self.paint_dirty.first().copied() {
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
-            paint(scene, &mut self.text, id, node, scale)?;
+            paint(
+                scene,
+                &mut self.text,
+                id,
+                node,
+                scale,
+                self.focused == Some(id),
+            )?;
             self.paint_dirty.remove(&id);
             self.stats.painted += 1;
         }
@@ -162,6 +171,11 @@ fn measure(
         AvailableSpace::MinContent => Some(0.0),
         AvailableSpace::MaxContent => None,
     });
+    let (label, wrap) = if node.edit.is_some() {
+        ("M", None)
+    } else {
+        (label.as_ref(), wrap)
+    };
     let shaped = text.shape(label, style(node), wrap)?;
     let [width, height] = shaped.size();
     Ok(Some(Measurement {
@@ -179,29 +193,69 @@ fn paint(
     id: NodeId,
     node: &mut Mounted,
     scale: f64,
+    focused: bool,
 ) -> Result<(), UiError> {
     let geometry = node.geometry;
     let draw = geometry
         .bounds
         .zip(node.paint.background)
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(node.paint.radius).into());
-    let glyphs = match (geometry.content, &node.label) {
-        (Some(content), Some(label)) => {
-            let [left, top, ..] = content.edges();
-            let [width, _] = content.size();
-            let shaped = text.shape(label, style(node), Some(width))?;
-            text.paint(
-                &shaped,
-                Point {
-                    x: left.into(),
-                    y: top.into(),
-                },
-                scale,
-                node.paint.foreground,
-            )?
+    let mut ink = Vec::new();
+    if let Some(content) = geometry.content
+        && let Some(label) = &node.label
+    {
+        let [left, top, ..] = content.edges();
+        let [width, _] = content.size();
+        let mut origin = Point {
+            x: left.into(),
+            y: top.into(),
+        };
+        let focused_caret = if let Some(edit) = &node.edit {
+            edit.displayed_cursor()
+        } else {
+            None
+        };
+        let shaped = if let Some(edit) = &node.edit {
+            text.shape(&edit.displayed_text(), style(node), None)?
+        } else {
+            text.shape(label, style(node), Some(width))?
+        };
+        let clip = node.edit.as_ref().map(|_| content);
+        let caret = if let Some(edit) = &mut node.edit {
+            let cursor = focused_caret
+                .and_then(|byte| shaped.caret(byte))
+                .or_else(|| {
+                    (focused_caret.is_some())
+                        .then(|| Rect::from_xywh(0.0, 0.0, 1.0, node.font_size))
+                        .flatten()
+                });
+            let position = field_decoration(edit, &shaped, content, cursor, focused, &mut ink);
+            origin.x = f64::from(left - edit.horizontal_offset);
+            position
+        } else {
+            None
+        };
+        ink.extend(
+            text.paint(&shaped, origin, scale, node.paint.foreground)?
+                .into_iter()
+                .map(|glyph| visual(glyph, clip)),
+        );
+        if let Some(caret) = caret {
+            ink.push(visual(
+                Quad::new(caret, Fill::Solid(node.paint.foreground)),
+                clip,
+            ));
         }
-        _ => Vec::new(),
-    };
+    }
+    if focused && let Some(bounds) = geometry.bounds {
+        let [left, _, right, bottom] = bounds.edges();
+        if let Some(bar) = Rect::from_edges(left, bottom - 2.0, right, bottom) {
+            ink.push(visual(
+                Quad::new(bar, Fill::Solid(Color::rgb(38, 104, 207).into())),
+                None,
+            ));
+        }
+    }
     scene.update(
         id,
         Node {
@@ -212,26 +266,84 @@ fn paint(
             ..Node::default()
         },
     )?;
-    while node.glyphs.len() > glyphs.len() {
-        if let Some(glyph) = node.glyphs.pop() {
-            scene.remove(glyph)?;
+    while node.ink.len() > ink.len() {
+        if let Some(item) = node.ink.pop() {
+            scene.remove(item)?;
         }
     }
-    for (index, glyph) in glyphs.into_iter().enumerate() {
-        let item = Node {
-            draw: Some(glyph.into()),
-            ..Node::default()
-        };
-        if let Some(&id) = node.glyphs.get(index) {
+    for (index, item) in ink.into_iter().enumerate() {
+        if let Some(&id) = node.ink.get(index) {
             scene.update(id, item)?;
         } else {
-            node.glyphs.push(scene.insert(Some(id), item)?);
+            node.ink.push(scene.insert(Some(id), item)?);
         }
     }
     Ok(())
 }
 
-fn style(node: &Mounted) -> TextStyle<'_> {
+fn field_decoration(
+    edit: &mut Edit,
+    shaped: &ShapedText,
+    content: Rect,
+    cursor: Option<Rect>,
+    focused: bool,
+    ink: &mut Vec<Node>,
+) -> Option<Rect> {
+    if let Some(cursor) = cursor {
+        let [left, _, right, _] = cursor.edges();
+        let [width, _] = content.size();
+        edit.horizontal_offset = edit
+            .horizontal_offset
+            .clamp((right - width).min(left), left);
+    }
+    let [left, top, ..] = content.edges();
+    let origin_x = left - edit.horizontal_offset;
+    let range = edit.decoration_range();
+    let composing = edit.composing();
+    if focused && !range.is_empty() {
+        for rect in shaped.selection(range) {
+            let [left, top_edge, right, bottom] = rect.edges();
+            let top_edge = if composing { bottom - 1.0 } else { top_edge };
+            if let Some(rect) = Rect::from_edges(
+                left + origin_x,
+                top_edge + top,
+                right + origin_x,
+                bottom + top,
+            ) {
+                let color = if composing {
+                    Color::rgb(38, 104, 207)
+                } else {
+                    Color::rgb(176, 210, 247)
+                };
+                ink.push(visual(
+                    Quad::new(rect, Fill::Solid(color.into())),
+                    Some(content),
+                ));
+            }
+        }
+    }
+    let caret = cursor.and_then(|rect| {
+        let [left, top_edge, right, bottom] = rect.edges();
+        Rect::from_edges(
+            left + origin_x,
+            top_edge + top,
+            right + origin_x,
+            bottom + top,
+        )
+    });
+    edit.cursor_rect = caret.and_then(|rect| rect.intersect(content));
+    caret.filter(|_| focused)
+}
+
+fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {
+    Node {
+        draw: Some(draw.into()),
+        clip,
+        ..Node::default()
+    }
+}
+
+pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
     TextStyle {
         size: node.font_size,
         family: node.font_family.as_deref(),

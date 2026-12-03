@@ -3,8 +3,10 @@
 extern crate self as apex_components;
 
 mod component;
+mod edit;
 mod element;
 mod error;
+mod focus;
 mod macros;
 mod paint;
 mod props;
@@ -14,6 +16,7 @@ mod tree;
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
 pub use component::{Cx, IntoView};
+pub use edit::TextCommand;
 pub use element::{Element, Role};
 pub use error::UiError;
 pub use props::{Event, Props, Slot};
