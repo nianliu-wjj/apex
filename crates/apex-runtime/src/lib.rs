@@ -30,9 +30,10 @@ pub use apex_components::{
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
-    AccessibilityEvent, Clipboard, ClipboardError, DispatchError, Dispatcher, ElementState, Event,
-    Key, ModifiersState, MouseButton, NamedKey, ScrollDelta, SystemClipboard, Window,
-    WindowOptions, accesskit,
+    AccessibilityEvent, Backdrop, BackdropMask, Clipboard, ClipboardError, DispatchError,
+    Dispatcher, ElementState, Event, Key, ModifiersState, MouseButton, NamedKey, PollCadence,
+    ScreenInfo, ScrollDelta, SystemClipboard, Window, WindowLevel, WindowOptions, WindowStyle,
+    accesskit,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,

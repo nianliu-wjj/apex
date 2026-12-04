@@ -5,14 +5,17 @@ use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
 use winit::dpi::{LogicalPosition, LogicalSize};
-use winit::window::WindowAttributes;
+use winit::window::{WindowAttributes, WindowLevel as WinitWindowLevel};
+
+use crate::surface_ext::{ScreenInfo, WindowLevel, WindowStyle};
 
 /// Initial window configuration. Dimensions are expressed in logical pixels.
 #[derive(Debug, Clone)]
 pub struct WindowOptions {
     title: String,
     size: LogicalSize<u32>,
-    decorated: bool,
+    position: Option<(f64, f64)>,
+    style: WindowStyle,
     pub(crate) accessibility: bool,
 }
 
@@ -23,7 +26,8 @@ impl WindowOptions {
         Self {
             title: title.into(),
             size: LogicalSize::new(width.max(1), height.max(1)),
-            decorated: true,
+            position: None,
+            style: WindowStyle::standard(),
             accessibility: false,
         }
     }
@@ -31,7 +35,21 @@ impl WindowOptions {
     /// Enables or disables the system title bar and border.
     #[must_use]
     pub const fn with_decorations(mut self, decorated: bool) -> Self {
-        self.decorated = decorated;
+        self.style = self.style.with_decorations(decorated);
+        self
+    }
+
+    /// Replaces the full [`WindowStyle`] descriptor (transparent, level, non-activating, etc.).
+    #[must_use]
+    pub const fn with_style(mut self, style: WindowStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Sets the initial outer window position in logical desktop coordinates.
+    #[must_use]
+    pub const fn with_position(mut self, x: f64, y: f64) -> Self {
+        self.position = Some((x, y));
         self
     }
 
@@ -39,6 +57,12 @@ impl WindowOptions {
     #[must_use]
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// The configured [`WindowStyle`].
+    #[must_use]
+    pub const fn style(&self) -> WindowStyle {
+        self.style
     }
 
     /// Enables the native accessibility bridge for hosts that provide tree updates.
@@ -49,11 +73,27 @@ impl WindowOptions {
     }
 
     pub(crate) fn attributes(&self) -> WindowAttributes {
-        winit::window::Window::default_attributes()
+        let mut attrs = winit::window::Window::default_attributes()
             .with_title(&self.title)
             .with_inner_size(self.size)
-            .with_decorations(self.decorated)
-            .with_visible(!self.accessibility)
+            .with_decorations(self.style.decorations())
+            .with_transparent(self.style.transparent())
+            .with_resizable(self.style.resizable())
+            .with_window_level(to_winit_level(self.style.level()))
+            .with_visible(!self.accessibility);
+        if let Some((x, y)) = self.position {
+            attrs = attrs.with_position(LogicalPosition::new(x, y));
+        }
+        attrs
+    }
+}
+
+const fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {
+    match level {
+        WindowLevel::Normal => WinitWindowLevel::Normal,
+        WindowLevel::Floating | WindowLevel::Status | WindowLevel::Modal => {
+            WinitWindowLevel::AlwaysOnTop
+        }
     }
 }
 
@@ -86,6 +126,67 @@ impl Window {
     /// Notifies the compositor immediately before presenting a frame.
     pub fn pre_present_notify(&self) {
         self.0.pre_present_notify();
+    }
+
+    /// Updates the native window title.
+    pub fn set_title(&self, title: &str) {
+        self.0.set_title(title);
+    }
+
+    /// Shows or hides the window.
+    pub fn set_visible(&self, visible: bool) {
+        self.0.set_visible(visible);
+    }
+
+    /// Moves the window to logical screen coordinates `(x, y)`.
+    pub fn set_outer_position(&self, x: f64, y: f64) {
+        self.0.set_outer_position(LogicalPosition::new(x, y));
+    }
+
+    /// Requests a new logical inner size `(width, height)`.
+    pub fn set_inner_size(&self, width: f64, height: f64) {
+        let _ = self
+            .0
+            .request_inner_size(LogicalSize::new(width.max(1.0), height.max(1.0)));
+    }
+
+    /// Toggles pointer hit-test passthrough (`true` passes mouse clicks to windows behind).
+    pub fn set_mouse_passthrough(&self, passthrough: bool) -> bool {
+        self.0.set_cursor_hittest(!passthrough).is_ok()
+    }
+
+    /// Updates the window stacking level at runtime.
+    pub fn set_window_level(&self, level: WindowLevel) {
+        self.0.set_window_level(to_winit_level(level));
+    }
+
+    /// Enumerates monitors currently visible to this window in normalized logical coordinates.
+    #[must_use]
+    pub fn monitors(&self) -> Vec<ScreenInfo> {
+        self.0
+            .available_monitors()
+            .enumerate()
+            .filter_map(|(idx, monitor)| {
+                let scale = monitor.scale_factor();
+                let pos = monitor.position();
+                let size = monitor.size();
+                let lx = pos.x as f64 / scale;
+                let ly = pos.y as f64 / scale;
+                let lw = size.width as f64 / scale;
+                let lh = size.height as f64 / scale;
+                let frame = Rect::from_xywh(lx as f32, ly as f32, lw as f32, lh as f32)?;
+                Some(ScreenInfo::new(
+                    idx as u32,
+                    monitor.name().unwrap_or_else(|| format!("Display-{idx}")),
+                    frame,
+                    frame,
+                    scale,
+                    0.0,
+                    None,
+                    None,
+                ))
+            })
+            .collect()
     }
 
     /// Enables or disables platform IME for this window.

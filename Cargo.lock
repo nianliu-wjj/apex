@@ -255,6 +255,17 @@ name = "apex-log"
 version = "0.1.0"
 
 [[package]]
+name = "apex-macos"
+version = "0.1.0"
+dependencies = [
+ "apex-canvas",
+ "apex-core",
+ "apex-log",
+ "apex-platform",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-macros"
 version = "0.1.0"
 dependencies = [

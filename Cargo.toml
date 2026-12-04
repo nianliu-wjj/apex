@@ -14,6 +14,7 @@ apex-core = { path = "crates/apex-core" }
 apex-editor = { path = "crates/apex-editor" }
 apex-layout = { path = "crates/apex-layout" }
 apex-log = { path = "crates/apex-log" }
+apex-macos = { path = "crates/apex-macos" }
 apex-macros = { path = "crates/apex-macros" }
 apex-markdown = { path = "crates/apex-markdown" }
 apex-platform = { path = "crates/apex-platform" }

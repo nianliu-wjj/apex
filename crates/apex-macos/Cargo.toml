@@ -1,0 +1,29 @@
+[package]
+name = "apex-macos"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints.rust]
+# Independent platform-bridge whitelist per Rust编码规范 §13 and docs/notch.md.
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+[features]
+default = []
+logging = ["dep:apex-log"]
+
+[dependencies]
+apex-canvas.workspace = true
+apex-core.workspace = true
+apex-log = { workspace = true, optional = true }
+apex-platform.workspace = true
+thiserror.workspace = true
