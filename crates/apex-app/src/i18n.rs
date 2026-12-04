@@ -1,8 +1,66 @@
-//! Runtime internationalization (`I18n`), pluralization, RTL direction mirroring, and number formatting.
+//! Runtime internationalization (`I18n`), strict catalog parity checking, pluralization,
+//! named placeholder interpolation, RTL `U+200F` directional protection, and number formatting
+//! (`docs/IMPLEMENTATION.md` §6.9, §16.6).
 
 use std::collections::BTreeMap;
 
 use apex_components::Direction;
+use thiserror::Error;
+
+/// Unicode Right-to-Left Mark (`U+200F`) prepended to RTL display strings so leading ASCII
+/// letters/digits are not misclassified as LTR by platform shaping engines.
+const RTL_MARK: char = '\u{200F}';
+
+/// Parity mismatch reported by [`I18n::validate_catalogs`] when a locale's key set differs
+/// from the primary/fallback catalog.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct I18nParityError {
+    locale: String,
+    missing: Vec<String>,
+    extra: Vec<String>,
+}
+
+impl I18nParityError {
+    /// Locale tag that failed key-set parity.
+    #[must_use]
+    pub fn locale(&self) -> &str {
+        &self.locale
+    }
+
+    /// Keys present in the primary catalog but missing in this locale.
+    #[must_use]
+    pub fn missing(&self) -> &[String] {
+        &self.missing
+    }
+
+    /// Extra keys present in this locale that do not exist in the primary catalog.
+    #[must_use]
+    pub fn extra(&self) -> &[String] {
+        &self.extra
+    }
+}
+
+/// Error returned by [`I18n::tr_strict`] when a key does not exist in the active locale.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("missing i18n key '{key}' in locale '{locale}'")]
+pub struct MissingKeyError {
+    locale: String,
+    key: String,
+}
+
+impl MissingKeyError {
+    /// Active locale tag searched.
+    #[must_use]
+    pub fn locale(&self) -> &str {
+        &self.locale
+    }
+
+    /// Missing translation key.
+    #[must_use]
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+}
 
 /// Plural variants for a localized message key (`{n}` placeholder replaced at format time).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,7 +162,8 @@ impl LocaleCatalog {
     }
 }
 
-/// Runtime locale manager supporting instant language switching, fallback lookups, pluralization, and RTL.
+/// Runtime locale manager supporting instant language switching, strict catalog parity,
+/// fallback/strict lookups, named interpolation, pluralization, and RTL `U+200F` protection.
 #[derive(Debug, Clone)]
 pub struct I18n {
     catalogs: BTreeMap<String, LocaleCatalog>,
@@ -113,7 +172,7 @@ pub struct I18n {
 }
 
 impl I18n {
-    /// Creates an [`I18n`] instance with a default fallback catalog.
+    /// Creates an [`I18n`] instance with a default primary/fallback catalog.
     #[must_use]
     pub fn new(default_catalog: LocaleCatalog) -> Self {
         let id = default_catalog.id.clone();
@@ -129,6 +188,63 @@ impl I18n {
     /// Registers an additional locale catalog (or replaces an existing one for runtime overrides).
     pub fn register(&mut self, catalog: LocaleCatalog) {
         self.catalogs.insert(catalog.id.clone(), catalog);
+    }
+
+    /// Verifies that every registered locale catalog matches the exact message and plural key sets
+    /// of the primary catalog (`docs/IMPLEMENTATION.md` §16.6).
+    ///
+    /// # Errors
+    /// Returns all per-locale [`I18nParityError`] reports detailing missing and extra keys.
+    pub fn validate_catalogs(&self) -> Result<(), Vec<I18nParityError>> {
+        let Some(base) = self.catalogs.get(&self.fallback) else {
+            return Ok(());
+        };
+        let mut errors = Vec::new();
+        for (locale, cat) in &self.catalogs {
+            if locale == &self.fallback {
+                continue;
+            }
+            let mut missing = Vec::new();
+            let mut extra = Vec::new();
+            for key in base.messages.keys() {
+                if !cat.messages.contains_key(key) {
+                    missing.push(key.clone());
+                }
+            }
+            for key in base.plurals.keys() {
+                if !cat.plurals.contains_key(key) {
+                    missing.push(format!("plural:{key}"));
+                }
+            }
+            for key in cat.messages.keys() {
+                if !base.messages.contains_key(key) {
+                    extra.push(key.clone());
+                }
+            }
+            for key in cat.plurals.keys() {
+                if !base.plurals.contains_key(key) {
+                    extra.push(format!("plural:{key}"));
+                }
+            }
+            if !missing.is_empty() || !extra.is_empty() {
+                errors.push(I18nParityError {
+                    locale: locale.clone(),
+                    missing,
+                    extra,
+                });
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            #[cfg(feature = "logging")]
+            apex_log::warn!(
+                target: "apex_app::i18n",
+                mismatched_locales = errors.len(),
+                "i18n catalog parity check failed"
+            );
+            Err(errors)
+        }
     }
 
     /// Switches the active locale at runtime, returning `true` if registered.
@@ -174,6 +290,40 @@ impl I18n {
         key
     }
 
+    /// Strict lookup requiring `key` to exist in the active locale with zero silent fallback.
+    ///
+    /// # Errors
+    /// Returns [`MissingKeyError`] if `key` is absent from the active locale catalog.
+    pub fn tr_strict(&self, key: &str) -> Result<&str, MissingKeyError> {
+        self.catalogs
+            .get(&self.active)
+            .and_then(|cat| cat.messages.get(key))
+            .map(String::as_str)
+            .ok_or_else(|| MissingKeyError {
+                locale: self.active.clone(),
+                key: key.to_owned(),
+            })
+    }
+
+    /// Returns a display-safe localized string, prepending `U+200F` in RTL locales so leading
+    /// Latin letters or digits cannot flip paragraph direction (`docs/IMPLEMENTATION.md` §16.6).
+    #[must_use]
+    pub fn tr_display(&self, key: &str) -> String {
+        self.apply_direction_mark(self.tr(key))
+    }
+
+    /// Translates `key`, replaces `{name}` placeholders from `args`, and applies RTL `U+200F`
+    /// protection when the active locale is right-to-left.
+    #[must_use]
+    pub fn tr_interpolated(&self, key: &str, args: &[(&str, &str)]) -> String {
+        let mut rendered = self.tr(key).to_owned();
+        for (name, value) in args {
+            let token = format!("{{{name}}}");
+            rendered = rendered.replace(&token, value);
+        }
+        self.apply_direction_mark(&rendered)
+    }
+
     /// Formats a pluralized message for `count` using the active or fallback locale.
     #[must_use]
     pub fn plural(&self, key: &str, count: u64) -> String {
@@ -182,14 +332,14 @@ impl I18n {
             .get(&self.active)
             .and_then(|cat| cat.plurals.get(key))
         {
-            return forms.format(count);
+            return self.apply_direction_mark(&forms.format(count));
         }
         if let Some(forms) = self
             .catalogs
             .get(&self.fallback)
             .and_then(|cat| cat.plurals.get(key))
         {
-            return forms.format(count);
+            return self.apply_direction_mark(&forms.format(count));
         }
         format!("{count} {key}")
     }
@@ -210,5 +360,17 @@ impl I18n {
             out.push(ch);
         }
         out.chars().rev().collect()
+    }
+
+    fn apply_direction_mark(&self, text: &str) -> String {
+        // RTL 文本前补 U+200F，避免 CoreText / Parley 将首字母或数字误判为 LTR 段落方向。
+        if self.direction() == Direction::Rtl && !text.starts_with(RTL_MARK) {
+            let mut out = String::with_capacity(text.len() + RTL_MARK.len_utf8());
+            out.push(RTL_MARK);
+            out.push_str(text);
+            out
+        } else {
+            text.to_owned()
+        }
     }
 }

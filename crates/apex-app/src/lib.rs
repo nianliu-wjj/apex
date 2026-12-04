@@ -1,23 +1,39 @@
 //! Application-layer framework for Apex: guarded [`Navigator`], reactive [`Store`],
 //! typed [`AppBus`], unified [`CommandRegistry`] / Command Palette, multi-window
-//! [`WorkspaceManager`], runtime [`I18n`] with RTL, atomic [`SettingsStore`], plugins, and host drivers.
+//! [`WorkspaceManager`], strict runtime [`I18n`] with RTL `U+200F` protection,
+//! atomic & ChaCha20-Poly1305 encrypted [`SettingsStore`], binary IPC framing,
+//! crash-recovery [`DocumentHost`], single-instance launch handoff, plugins, and host drivers.
 
 mod bus;
 mod commands;
 mod host_driver;
 mod i18n;
+mod instance;
+mod ipc;
 mod navigator;
 mod persist;
 mod plugin;
+mod recovery;
 mod store;
 mod workspace;
 
 pub use bus::{AppBus, Subscription};
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
-pub use i18n::{I18n, LocaleCatalog, PluralForms};
+pub use i18n::{I18n, I18nParityError, LocaleCatalog, MissingKeyError, PluralForms};
+pub use instance::{
+    InstanceError, InstanceRole, PrimaryInstance, SingleInstanceGate, StartupFlags,
+};
+pub use ipc::{
+    IpcFrame, IpcStatus, MAX_FRAME, StderrRelay, UNASKED, check_reply, read_frame_capped,
+    write_frame,
+};
 pub use navigator::{GuardOutcome, NavNode, NavSnapshot, NavTarget, NavToken, Navigator};
-pub use persist::{PersistError, SettingsStore};
+pub use persist::{PersistError, SettingsSchema, SettingsStore};
 pub use plugin::{Plugin, PluginCapability, PluginContext, PluginError, PluginHost};
+pub use recovery::{
+    DocumentEngine, DocumentHost, DocumentRisk, RecoveryError, RecoveryPoint, RecoveryStore,
+    SavedLayout,
+};
 pub use store::{Store, StorePlugin, StoreRegistry};
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};
