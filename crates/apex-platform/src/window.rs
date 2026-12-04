@@ -16,11 +16,12 @@ pub struct WindowOptions {
     size: LogicalSize<u32>,
     position: Option<(f64, f64)>,
     style: WindowStyle,
+    vsync: bool,
     pub(crate) accessibility: bool,
 }
 
 impl WindowOptions {
-    /// Sets the initial title and size, with normal platform decorations.
+    /// Sets the initial title and size, with normal platform decorations and vsync enabled.
     #[must_use]
     pub fn new(title: impl Into<String>, width: u32, height: u32) -> Self {
         Self {
@@ -28,8 +29,22 @@ impl WindowOptions {
             size: LogicalSize::new(width.max(1), height.max(1)),
             position: None,
             style: WindowStyle::standard(),
+            vsync: true,
             accessibility: false,
         }
+    }
+
+    /// Enables or disables vertical sync (`Fifo` vs `AutoNoVsync`) for 120–180 Hz rendering.
+    #[must_use]
+    pub const fn with_vsync(mut self, vsync: bool) -> Self {
+        self.vsync = vsync;
+        self
+    }
+
+    /// Returns whether vertical sync is enabled for this window.
+    #[must_use]
+    pub const fn vsync(&self) -> bool {
+        self.vsync
     }
 
     /// Enables or disables the system title bar and border.
@@ -116,6 +131,15 @@ impl Window {
     #[must_use]
     pub fn scale_factor(&self) -> f64 {
         self.0.scale_factor()
+    }
+
+    /// Returns the current monitor refresh rate in Hertz, if reported by the OS.
+    #[must_use]
+    pub fn refresh_rate_hz(&self) -> Option<u32> {
+        self.0
+            .current_monitor()
+            .and_then(|m| m.refresh_rate_millihertz())
+            .map(|mhz| mhz.div_ceil(1000))
     }
 
     /// Asks the window system for a redraw. Repeated requests may coalesce.

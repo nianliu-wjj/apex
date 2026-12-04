@@ -158,6 +158,7 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         match event {
             Message::Task(task, _permit) => task(),
             Message::Close(_permit) => self.dispatch(event_loop, Event::CloseRequested),
+            Message::Window(_, _permit) => {}
             Message::Accessibility(event) => {
                 if self
                     .window

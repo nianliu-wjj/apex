@@ -64,11 +64,25 @@ impl Dispatcher {
             .send_event(Message::Close(permit))
             .map_err(|_| DispatchError::Closed)
     }
+    /// Sends a dynamic multi-window open/close command to the event loop.
+    ///
+    /// # Errors
+    /// Returns [`DispatchError`] if the queue is full or the event loop has exited.
+    pub(crate) fn send_window_command(
+        &self,
+        command: crate::multi_window::WindowCommand,
+    ) -> Result<(), DispatchError> {
+        let permit = Permit::acquire(&self.pending)?;
+        self.proxy
+            .send_event(Message::Window(command, permit))
+            .map_err(|_| DispatchError::Closed)
+    }
 }
 
 pub(crate) enum Message {
     Task(Box<dyn FnOnce() + Send>, Permit),
     Close(Permit),
+    Window(crate::multi_window::WindowCommand, Permit),
     Accessibility(accesskit_winit::Event),
 }
 

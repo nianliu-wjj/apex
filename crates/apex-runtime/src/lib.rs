@@ -10,6 +10,7 @@ mod headless;
 mod input;
 mod keyboard;
 mod keymap;
+mod pacer;
 mod presence;
 mod presenter;
 mod snapshot;
@@ -35,21 +36,26 @@ pub use apex_components::{
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     AccessibilityEvent, Backdrop, BackdropMask, Clipboard, ClipboardError, DispatchError,
-    Dispatcher, ElementState, Event, Key, ModifiersState, MouseButton, NamedKey,
-    PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, SystemClipboard, TouchInput, Window,
-    WindowLevel, WindowOptions, WindowStyle, accesskit,
+    Dispatcher, ElementState, Event, Key, ModifiersState, MouseButton, MultiWindowControl,
+    NamedKey, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, SystemClipboard,
+    TouchInput, Window, WindowCommand, WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle,
+    accesskit, run_multi_dynamic,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
 };
-pub use apex_render::GpuFrame;
+pub use apex_render::{
+    GpuFrame, GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions,
+    TextureResidencyStats,
+};
 pub use apex_scene::{
-    Bitmap, BitmapError, BitmapFormat, Fill, ImageQuad, Node, NodeId, Primitive, Quad, Scene,
-    SceneError,
+    Bitmap, BitmapError, BitmapFormat, DamageTracker, DirtyBoundary, DirtyFlags, Fill, ImageQuad,
+    Node, NodeId, PathPrim, PathStroke, Primitive, Quad, Scene, SceneError,
 };
 pub use desktop::{AppEvent, WindowContext, run, run_with};
 pub use headless::HeadlessWindow;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
+pub use pacer::{FramePacer, LayoutCache, LayoutSignatureEntry, RedrawGate, RenderSurface};
 pub use presence::{Presence, PresenceList};
 pub use presenter::{Backend, RenderError};
 pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
