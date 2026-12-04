@@ -241,6 +241,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-inspector"
+version = "0.1.0"
+dependencies = [
+ "apex-components",
+ "apex-core",
+ "apex-log",
+ "apex-runtime",
+ "apex-scene",
+ "apex-text",
+]
+
+[[package]]
 name = "apex-layout"
 version = "0.1.0"
 dependencies = [
@@ -368,6 +380,19 @@ name = "apex-terminal"
 version = "0.1.0"
 dependencies = [
  "apex-log",
+]
+
+[[package]]
+name = "apex-test"
+version = "0.1.0"
+dependencies = [
+ "apex-components",
+ "apex-core",
+ "apex-log",
+ "apex-reactive",
+ "apex-runtime",
+ "apex-scene",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -12,7 +12,9 @@ mod keyboard;
 mod keymap;
 mod presence;
 mod presenter;
+mod snapshot;
 mod stats;
+mod task_scope;
 mod view;
 
 pub use accessibility::Accessibility;
@@ -48,5 +50,7 @@ pub use headless::HeadlessWindow;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use presence::Presence;
 pub use presenter::{Backend, RenderError};
+pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
 pub use stats::FrameStats;
+pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use view::{ViewHost, run_view};

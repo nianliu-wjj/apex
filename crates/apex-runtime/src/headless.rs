@@ -64,6 +64,12 @@ impl HeadlessWindow {
         result
     }
 
+    /// Borrows the retained scene read-only without scheduling a redraw.
+    #[must_use]
+    pub const fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
     /// Borrows the retained scene for editing and schedules a frame.
     pub fn scene_mut(&mut self) -> &mut Scene {
         self.pending = true;

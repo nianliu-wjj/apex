@@ -1,0 +1,22 @@
+[package]
+name = "apex-inspector"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+logging = ["dep:apex-log"]
+
+[dependencies]
+apex-components.workspace = true
+apex-core.workspace = true
+apex-log = { workspace = true, optional = true }
+apex-runtime.workspace = true
+apex-scene.workspace = true
+
+[dev-dependencies]
+apex-text.workspace = true

@@ -12,6 +12,7 @@ apex-canvas = { path = "crates/apex-canvas" }
 apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
 apex-editor = { path = "crates/apex-editor" }
+apex-inspector = { path = "crates/apex-inspector" }
 apex-layout = { path = "crates/apex-layout" }
 apex-log = { path = "crates/apex-log" }
 apex-macos = { path = "crates/apex-macos" }
@@ -20,9 +21,11 @@ apex-markdown = { path = "crates/apex-markdown" }
 apex-platform = { path = "crates/apex-platform" }
 apex-reactive = { path = "crates/apex-reactive" }
 apex-render = { path = "crates/apex-render" }
+apex-runtime = { path = "crates/apex-runtime" }
 apex-scene = { path = "crates/apex-scene" }
 apex-software = { path = "crates/apex-software" }
 apex-terminal = { path = "crates/apex-terminal" }
+apex-test = { path = "crates/apex-test" }
 apex-text = { path = "crates/apex-text" }
 apex-virtual = { path = "crates/apex-virtual" }
 anyhow = "1.0"
