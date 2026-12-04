@@ -94,34 +94,27 @@ impl FromStr for Level {
 
 /// Compile-time maximum enabled log level controlled by crate feature flags.
 ///
+/// Follows Cargo's additive feature unification rule: when multiple `max_level_*` features are
+/// active simultaneously (such as under `--all-features`), the most permissive ceiling wins.
 /// Events above this ceiling are eliminated at compile time with zero runtime cost.
 pub const STATIC_MAX_LEVEL: Level = {
-    #[cfg(all(not(debug_assertions), feature = "release_max_level_off"))]
+    #[cfg(all(not(debug_assertions), feature = "release_max_level_trace"))]
     {
-        Level::Off
+        Level::Trace
     }
     #[cfg(all(
         not(debug_assertions),
-        not(feature = "release_max_level_off"),
-        feature = "release_max_level_error"
+        not(feature = "release_max_level_trace"),
+        feature = "release_max_level_debug"
     ))]
     {
-        Level::Error
-    }
-    #[cfg(all(
-        not(debug_assertions),
-        not(any(feature = "release_max_level_off", feature = "release_max_level_error")),
-        feature = "release_max_level_warn"
-    ))]
-    {
-        Level::Warn
+        Level::Debug
     }
     #[cfg(all(
         not(debug_assertions),
         not(any(
-            feature = "release_max_level_off",
-            feature = "release_max_level_error",
-            feature = "release_max_level_warn"
+            feature = "release_max_level_trace",
+            feature = "release_max_level_debug"
         )),
         feature = "release_max_level_info"
     ))]
@@ -131,29 +124,41 @@ pub const STATIC_MAX_LEVEL: Level = {
     #[cfg(all(
         not(debug_assertions),
         not(any(
-            feature = "release_max_level_off",
-            feature = "release_max_level_error",
-            feature = "release_max_level_warn",
+            feature = "release_max_level_trace",
+            feature = "release_max_level_debug",
             feature = "release_max_level_info"
         )),
-        feature = "release_max_level_debug"
+        feature = "release_max_level_warn"
     ))]
     {
-        Level::Debug
+        Level::Warn
     }
     #[cfg(all(
         not(debug_assertions),
         not(any(
-            feature = "release_max_level_off",
-            feature = "release_max_level_error",
-            feature = "release_max_level_warn",
+            feature = "release_max_level_trace",
+            feature = "release_max_level_debug",
             feature = "release_max_level_info",
-            feature = "release_max_level_debug"
+            feature = "release_max_level_warn"
         )),
-        feature = "release_max_level_trace"
+        feature = "release_max_level_error"
     ))]
     {
-        Level::Trace
+        Level::Error
+    }
+    #[cfg(all(
+        not(debug_assertions),
+        not(any(
+            feature = "release_max_level_trace",
+            feature = "release_max_level_debug",
+            feature = "release_max_level_info",
+            feature = "release_max_level_warn",
+            feature = "release_max_level_error"
+        )),
+        feature = "release_max_level_off"
+    ))]
+    {
+        Level::Off
     }
     #[cfg(not(all(
         not(debug_assertions),
@@ -167,27 +172,16 @@ pub const STATIC_MAX_LEVEL: Level = {
         )
     )))]
     {
-        #[cfg(feature = "max_level_off")]
+        #[cfg(feature = "max_level_trace")]
         {
-            Level::Off
+            Level::Trace
         }
-        #[cfg(all(not(feature = "max_level_off"), feature = "max_level_error"))]
+        #[cfg(all(not(feature = "max_level_trace"), feature = "max_level_debug"))]
         {
-            Level::Error
-        }
-        #[cfg(all(
-            not(any(feature = "max_level_off", feature = "max_level_error")),
-            feature = "max_level_warn"
-        ))]
-        {
-            Level::Warn
+            Level::Debug
         }
         #[cfg(all(
-            not(any(
-                feature = "max_level_off",
-                feature = "max_level_error",
-                feature = "max_level_warn"
-            )),
+            not(any(feature = "max_level_trace", feature = "max_level_debug")),
             feature = "max_level_info"
         ))]
         {
@@ -195,22 +189,47 @@ pub const STATIC_MAX_LEVEL: Level = {
         }
         #[cfg(all(
             not(any(
-                feature = "max_level_off",
-                feature = "max_level_error",
-                feature = "max_level_warn",
+                feature = "max_level_trace",
+                feature = "max_level_debug",
                 feature = "max_level_info"
             )),
-            feature = "max_level_debug"
+            feature = "max_level_warn"
         ))]
         {
-            Level::Debug
+            Level::Warn
+        }
+        #[cfg(all(
+            not(any(
+                feature = "max_level_trace",
+                feature = "max_level_debug",
+                feature = "max_level_info",
+                feature = "max_level_warn"
+            )),
+            feature = "max_level_error"
+        ))]
+        {
+            Level::Error
+        }
+        #[cfg(all(
+            not(any(
+                feature = "max_level_trace",
+                feature = "max_level_debug",
+                feature = "max_level_info",
+                feature = "max_level_warn",
+                feature = "max_level_error"
+            )),
+            feature = "max_level_off"
+        ))]
+        {
+            Level::Off
         }
         #[cfg(not(any(
             feature = "max_level_off",
             feature = "max_level_error",
             feature = "max_level_warn",
             feature = "max_level_info",
-            feature = "max_level_debug"
+            feature = "max_level_debug",
+            feature = "max_level_trace"
         )))]
         {
             Level::Trace
