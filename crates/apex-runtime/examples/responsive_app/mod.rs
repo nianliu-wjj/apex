@@ -63,7 +63,11 @@ pub(crate) fn run(argument: Option<&str>) -> Result<()> {
             if let Err(error) = result {
                 failure = Some(error);
                 if let Err(error) = context.dispatcher().request_close() {
-                    tracing::error!(%error, "Close invalid responsive example");
+                    apex_log::error!(
+                        target: "apex.example.responsive",
+                        error = %error,
+                        "Close invalid responsive example"
+                    );
                 }
             }
         },

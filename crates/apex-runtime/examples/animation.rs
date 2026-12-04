@@ -12,7 +12,7 @@ use apex_runtime::{
 };
 
 fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt().with_ansi(false).init();
+    let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     let mut backend = Backend::Auto;
     let (mut idle, mut reduced) = (false, false);
     for arg in std::env::args().skip(1) {
@@ -45,11 +45,12 @@ fn main() -> anyhow::Result<()> {
             stats.frames()
         );
     }
-    tracing::info!(
+    apex_log::info!(
+        target: "apex.example.animation",
         frames = stats.frames(),
         ticks = demo.ticks,
-        reduced,
-        idle,
+        reduced = reduced,
+        idle = idle,
         "Apex animation closed"
     );
     Ok(())
@@ -118,8 +119,9 @@ impl Demo {
                 self.frames.store(stats.frames(), Ordering::Relaxed);
                 if !self.started {
                     self.started = true;
-                    tracing::info!(
-                        ?backend,
+                    apex_log::info!(
+                        target: "apex.example.animation",
+                        backend = ?backend,
                         dpi = context.window().scale_factor(),
                         "Apex animation first frame"
                     );

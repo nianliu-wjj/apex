@@ -12,11 +12,11 @@ default = []
 logging = ["dep:apex-log"]
 
 [dependencies]
-accesskit = "0.25.2"
-accesskit_winit = "0.34.2"
+accesskit.workspace = true
+accesskit_winit.workspace = true
 apex-core.workspace = true
 apex-log = { workspace = true, optional = true }
-arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+arboard.workspace = true
 raw-window-handle.workspace = true
 thiserror.workspace = true
 winit.workspace = true

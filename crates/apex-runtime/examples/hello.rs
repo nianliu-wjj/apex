@@ -3,6 +3,6 @@
 mod hello_app;
 
 fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt().with_ansi(false).init();
+    let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     hello_app::run(std::env::args().skip(1))
 }

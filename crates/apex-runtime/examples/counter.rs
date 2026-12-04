@@ -18,14 +18,14 @@ fn Counter(mut cx: Cx<'_>) -> Result<Element, UiError> {
             Text { { label } }
             Button(on_click: move || {
                 count.update(|value| *value = value.saturating_add(1));
-                tracing::info!(count = count.get(), "Counter updated");
+                apex_log::info!(target: "apex.example.counter", count = count.get(), "Counter updated");
             }) { "Increment" }
         }
     })
 }
 
 fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt().with_ansi(false).init();
+    let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     let backend = if std::env::args().any(|argument| argument == "--software") {
         Backend::Software
     } else {
@@ -38,6 +38,6 @@ fn main() -> anyhow::Result<()> {
         ViewHost::new(Reactive::default(), Counter),
     )
     .map_err(|error| anyhow::anyhow!("{error:#}"))?;
-    tracing::info!(?stats, "Counter closed");
+    apex_log::info!(target: "apex.example.counter", stats = ?stats, "Counter closed");
     Ok(())
 }

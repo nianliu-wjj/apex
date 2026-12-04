@@ -56,58 +56,63 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut initial = Some(scene);
     let mut checked = false;
     let mut failure = None;
-    apex_runtime::run(
-        options,
-        backend,
-        BACKGROUND,
-        |context, event| match event {
-            AppEvent::Ready => {
-                if let Some(scene) = initial.take() {
-                    *context.scene_mut() = scene;
-                }
+    apex_runtime::run(options, backend, BACKGROUND, |context, event| match event {
+        AppEvent::Ready => {
+            if let Some(scene) = initial.take() {
+                *context.scene_mut() = scene;
             }
-            AppEvent::Presented(backend, stats) => {
-                if bench {
-                    if samples.len() < SAMPLES && failure.is_none() {
-                        match sample(&mut samples, context.window().physical_size(), stats) {
-                            Ok(false) => context.window().request_redraw(),
-                            result => {
-                                failure = result.err();
-                                if let Err(error) = context.dispatcher().request_close() && failure.is_none() {
-                                    failure = Some(error.into());
-                                }
+        }
+        AppEvent::Presented(backend, stats) => {
+            if bench {
+                if samples.len() < SAMPLES && failure.is_none() {
+                    match sample(&mut samples, context.window().physical_size(), stats) {
+                        Ok(false) => context.window().request_redraw(),
+                        result => {
+                            failure = result.err();
+                            if let Err(error) = context.dispatcher().request_close()
+                                && failure.is_none()
+                            {
+                                failure = Some(error.into());
                             }
                         }
                     }
-                    return;
                 }
-                tracing::info!(?backend, ?stats, size = ?context.window().physical_size(), "Card frame presented");
-                if check && stats.frames() == 1 {
-                    if let Err(error) = context.scene_mut().update(card, first.clone()) {
-                        failure = Some(error.into());
-                    }
-                } else if check && !checked {
-                    checked = stats.last_gpu_frame().is_some_and(|frame| {
-                        frame.draw_calls == 2 && frame.instance_upload_bytes == 80
-                    });
-                    if !checked {
-                        failure = Some(anyhow::anyhow!("Expected two batches and one instance update, got {stats:?}"));
-                    }
-                    if let Err(error) = context.dispatcher().request_close() {
-                        failure = Some(error.into());
-                    }
-                }
+                return;
             }
-            AppEvent::Window(Event::Keyboard(key))
-                if key.logical_key == apex_runtime::Key::Named(apex_runtime::NamedKey::Escape) =>
-            {
+            apex_log::info!(
+                target: "apex.example.static_cards",
+                backend = ?backend,
+                stats = ?stats,
+                size = ?context.window().physical_size(),
+                "Card frame presented"
+            );
+            if check && stats.frames() == 1 {
+                if let Err(error) = context.scene_mut().update(card, first.clone()) {
+                    failure = Some(error.into());
+                }
+            } else if check && !checked {
+                checked = stats.last_gpu_frame().is_some_and(|frame| {
+                    frame.draw_calls == 2 && frame.instance_upload_bytes == 80
+                });
+                if !checked {
+                    failure = Some(anyhow::anyhow!(
+                        "Expected two batches and one instance update, got {stats:?}"
+                    ));
+                }
                 if let Err(error) = context.dispatcher().request_close() {
                     failure = Some(error.into());
                 }
             }
-            _ => {}
-        },
-    )
+        }
+        AppEvent::Window(Event::Keyboard(key))
+            if key.logical_key == apex_runtime::Key::Named(apex_runtime::NamedKey::Escape) =>
+        {
+            if let Err(error) = context.dispatcher().request_close() {
+                failure = Some(error.into());
+            }
+        }
+        _ => {}
+    })
     .map_err(|error| anyhow::anyhow!("Run static cards: {error:?}"))?;
     if let Some(error) = failure {
         return Err(error);
@@ -146,11 +151,12 @@ fn sample(samples: &mut Vec<Duration>, size: PhysicalSize, stats: FrameStats) ->
     samples.sort_unstable();
     let p50 = samples[SAMPLES.div_ceil(2) - 1];
     let p99 = samples[(SAMPLES * 99).div_ceil(100) - 1];
-    tracing::info!(
-        ?size,
+    apex_log::info!(
+        target: "apex.example.static_cards",
+        size = ?size,
         frames = samples.len(),
-        ?p50,
-        ?p99,
+        p50 = ?p50,
+        p99 = ?p99,
         draw_calls = frame.draw_calls,
         "Static cards render benchmark"
     );
@@ -245,6 +251,10 @@ fn headless(scene: Scene) -> Result<()> {
         window.pixels()[25 * WIDTH as usize + 40] != BACKGROUND.rgb32(),
         "Card not visible"
     );
-    tracing::info!(stats = ?window.stats(), "100 cards rasterized without a display");
+    apex_log::info!(
+        target: "apex.example.static_cards",
+        stats = ?window.stats(),
+        "100 cards rasterized without a display"
+    );
     Ok(())
 }

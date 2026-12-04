@@ -75,7 +75,8 @@ pub fn measure() -> anyhow::Result<()> {
             }
         }
         samples.sort_unstable_by(f64::total_cmp);
-        tracing::info!(
+        apex_log::info!(
+            target: "apex.example.virtual_table",
             case = name,
             rows = COUNT,
             columns = 6,

@@ -3,9 +3,6 @@
 mod text_scroll_app;
 
 fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::INFO)
-        .try_init()
-        .map_err(|error| anyhow::anyhow!("Initialize tracing: {error}"))?;
+    let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     text_scroll_app::run(std::env::args().nth(1).as_deref())
 }

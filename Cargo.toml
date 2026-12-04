@@ -9,6 +9,7 @@ rust-version = "1.96"
 
 [workspace.dependencies]
 apex-app = { path = "crates/apex-app" }
+apex-assets = { path = "crates/apex-assets" }
 apex-canvas = { path = "crates/apex-canvas" }
 apex-cli = { path = "crates/apex-cli" }
 apex-components = { path = "crates/apex-components" }
@@ -30,7 +31,10 @@ apex-terminal = { path = "crates/apex-terminal" }
 apex-test = { path = "crates/apex-test" }
 apex-text = { path = "crates/apex-text" }
 apex-virtual = { path = "crates/apex-virtual" }
+accesskit = "0.25.2"
+accesskit_winit = "0.34.2"
 anyhow = "1.0"
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 font-test-data = "0.10.2"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
@@ -48,8 +52,6 @@ syn = { version = "2", features = ["full"] }
 taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
 unicode-segmentation = "1.13.3"
-tracing = "0.1"
-tracing-subscriber = "0.3"
 wgpu = { version = "27.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl"] }
 winit = "0.30.13"
 

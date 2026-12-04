@@ -243,7 +243,14 @@ impl Keyboard {
             return match self.clipboard_edit(ui, edit) {
                 Ok(changed) => changed,
                 Err(error) => {
-                    tracing::debug!(%error, "System clipboard operation did not complete");
+                    #[cfg(feature = "logging")]
+                    apex_log::debug!(
+                        target: "apex.input",
+                        error = %error,
+                        "System clipboard operation did not complete"
+                    );
+                    #[cfg(not(feature = "logging"))]
+                    let _ = error;
                     false
                 }
             };

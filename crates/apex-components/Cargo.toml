@@ -16,7 +16,7 @@ apex-macros.workspace = true
 apex-reactive.workspace = true
 apex-scene.workspace = true
 apex-text.workspace = true
-apex-virtual = { path = "../apex-virtual" }
+apex-virtual.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
 

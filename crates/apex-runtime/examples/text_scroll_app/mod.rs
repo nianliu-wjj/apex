@@ -69,7 +69,11 @@ pub(crate) fn run(arg: Option<&str>) -> Result<()> {
                     Err(failure) => {
                         error = Some(failure);
                         if let Err(failure) = ctx.dispatcher().request_close() {
-                            tracing::error!(%failure, "Close invalid text example");
+                            apex_log::error!(
+                                target: "apex.example.text_scroll",
+                                error = %failure,
+                                "Close invalid text example"
+                            );
                         }
                     }
                 }
@@ -182,8 +186,9 @@ fn check_scroll() -> Result<()> {
         stats.glyph_hits > 9 * stats.glyph_misses,
         "Glyph hit rate did not exceed 90%: {stats:?}"
     );
-    tracing::info!(
-        ?stats,
+    apex_log::info!(
+        target: "apex.example.text_scroll",
+        stats = ?stats,
         frames = window.stats().frames(),
         "Text scroll verification passed"
     );

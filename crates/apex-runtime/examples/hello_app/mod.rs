@@ -58,7 +58,8 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
             "Expected zero frames and submissions during the 10 s idle interval: {baseline:?} -> {stats:?}"
         );
     }
-    tracing::info!(
+    apex_log::info!(
+        target: "apex.example.hello",
         frames = stats.frames(),
         gpu_submissions = stats.gpu_submissions(),
         idle_check = idle,
@@ -80,7 +81,12 @@ impl Hello {
     fn event(&mut self, context: &mut WindowContext<'_>, event: AppEvent) {
         match event {
             AppEvent::Ready => {
-                tracing::info!(scale = context.window().scale_factor(), size = ?context.window().physical_size(), "Apex window ready");
+                apex_log::info!(
+                    target: "apex.example.hello",
+                    scale = context.window().scale_factor(),
+                    size = ?context.window().physical_size(),
+                    "Apex window ready"
+                );
             }
             AppEvent::Presented(backend, stats) => {
                 if let Ok(mut latest) = self.presented.lock() {
@@ -90,8 +96,9 @@ impl Hello {
                     return;
                 }
                 self.first_frame = Some(stats);
-                tracing::info!(
-                    ?backend,
+                apex_log::info!(
+                    target: "apex.example.hello",
+                    backend = ?backend,
                     startup_ms = self.start.elapsed().as_millis(),
                     "Apex first frame presented"
                 );
@@ -118,7 +125,11 @@ impl Hello {
                 match key.logical_key {
                     Key::Named(NamedKey::Escape) => {
                         if let Err(error) = context.dispatcher().request_close() {
-                            tracing::warn!(%error, "Could not close Apex hello");
+                            apex_log::warn!(
+                                target: "apex.example.hello",
+                                error = %error,
+                                "Could not close Apex hello"
+                            );
                         }
                     }
                     Key::Named(NamedKey::Space) => self.toggle(context),
@@ -161,6 +172,11 @@ fn headless() -> Result<()> {
         !window.render().context("Check for pending headless work")?,
         "Idle headless window rendered again"
     );
-    tracing::info!(startup_us = start.elapsed().as_micros(), stats = ?window.stats(), "Apex headless frame rendered");
+    apex_log::info!(
+        target: "apex.example.hello",
+        startup_us = start.elapsed().as_micros(),
+        stats = ?window.stats(),
+        "Apex headless frame rendered"
+    );
     Ok(())
 }

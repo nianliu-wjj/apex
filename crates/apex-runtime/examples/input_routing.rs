@@ -25,7 +25,7 @@ fn main() -> anyhow::Result<()> {
             }
         }
     });
-    tracing_subscriber::fmt().with_ansi(false).init();
+    let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     run_view(
         WindowOptions::new("Apex · Pointer routing", 340, 180),
         Backend::Software,
@@ -38,6 +38,14 @@ fn main() -> anyhow::Result<()> {
 
 fn trace(phase: &str, event: &PointerEvent) {
     if event.input() != PointerInput::Move || event.position().is_none() {
-        tracing::info!(phase, input = ?event.input(), target = ?event.target(), current = ?event.current_target(), position = ?event.position(), "Routed pointer input");
+        apex_log::info!(
+            target: "apex.example.input_routing",
+            phase = phase,
+            input = ?event.input(),
+            target = ?event.target(),
+            current = ?event.current_target(),
+            position = ?event.position(),
+            "Routed pointer input"
+        );
     }
 }

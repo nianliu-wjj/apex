@@ -70,8 +70,13 @@ impl Presenter {
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
                     #[cfg(feature = "logging")]
-                    apex_log::warn!(target: "apex.render", error = ?error, "GPU initialization failed; falling back to software");
-                    tracing::warn!(?error, "GPU initialization failed; switching to software")
+                    apex_log::warn!(
+                        target: "apex.render",
+                        error = ?error,
+                        "GPU initialization failed; switching to software"
+                    );
+                    #[cfg(not(feature = "logging"))]
+                    let _ = error;
                 }
             }
         }
@@ -82,8 +87,7 @@ impl Presenter {
         let context = Context::new(window.clone())?;
         let surface = Surface::new(&context, window.clone())?;
         #[cfg(feature = "logging")]
-        apex_log::info!(target: "apex.render", "software presenter ready");
-        tracing::info!("Apex software presenter ready");
+        apex_log::info!(target: "apex.render", "Apex software presenter ready");
         Ok(Self::Software(SoftwarePresenter {
             surface,
             framebuffer: Framebuffer::default(),
@@ -123,8 +127,13 @@ impl Presenter {
                 Err(error) if backend == Backend::Gpu => return Err(error.into()),
                 Err(error) => {
                     #[cfg(feature = "logging")]
-                    apex_log::warn!(target: "apex.render", error = ?error, "GPU presentation failed; switching to software");
-                    tracing::warn!(?error, "GPU presentation failed; switching to software");
+                    apex_log::warn!(
+                        target: "apex.render",
+                        error = ?error,
+                        "GPU presentation failed; switching to software"
+                    );
+                    #[cfg(not(feature = "logging"))]
+                    let _ = error;
                     *self = Self::software(window)?;
                 }
             }
