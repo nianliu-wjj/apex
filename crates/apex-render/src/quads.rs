@@ -68,6 +68,7 @@ pub(super) struct QuadRenderer {
     batches: Vec<(Range<u32>, Option<Bitmap>)>,
     textures: Textures,
     last_viewport: Option<(PhysicalSize, f32)>,
+    frame_seq: u64,
 }
 
 impl QuadRenderer {
@@ -131,9 +132,19 @@ impl QuadRenderer {
             cache: Vec::new(),
             batches: Vec::new(),
             last_viewport: None,
+            frame_seq: 0,
         }
     }
 
+    pub(super) fn retire_completed(&mut self, completed_frame: u64) {
+        self.textures.retire_completed(completed_frame);
+    }
+
+    pub(super) fn residency_stats(&self) -> crate::TextureResidencyStats {
+        self.textures.stats()
+    }
+
+    #[cfg(test)]
     pub(super) fn prepare(
         &mut self,
         device: &wgpu::Device,
@@ -142,6 +153,20 @@ impl QuadRenderer {
         scale: f32,
         items: &[PaintItem],
     ) -> Result<GpuFrame, GpuError> {
+        let next_seq = self.frame_seq.saturating_add(1);
+        self.prepare_for_frame(device, queue, size, scale, items, next_seq)
+    }
+
+    pub(super) fn prepare_for_frame(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        size: PhysicalSize,
+        scale: f32,
+        items: &[PaintItem],
+        frame_seq: u64,
+    ) -> Result<GpuFrame, GpuError> {
+        self.frame_seq = frame_seq;
         let stride = size_of::<Instance>() as u64;
         let limit = (device.limits().max_buffer_size / stride).min(u64::from(u32::MAX));
         if items.len() as u64 > limit {
@@ -159,7 +184,7 @@ impl QuadRenderer {
             self.last_viewport = Some((size, scale));
         }
         self.batches.clear();
-        self.textures.begin();
+        self.textures.begin(frame_seq);
         let mut frame = GpuFrame::default();
         if items.is_empty() {
             self.textures.end();

@@ -136,14 +136,26 @@ impl GpuSurface {
             if reason != wgpu::DeviceLostReason::Destroyed {
                 callback_flag.store(true, Ordering::Release);
                 #[cfg(feature = "logging")]
-                apex_log::warn!(target: "apex.render", reason = ?reason, "GPU device lost");
-                tracing::warn!(?reason, %message, "Apex GPU device lost");
+                apex_log::warn!(
+                    target: "apex.render",
+                    reason = ?reason,
+                    message = %message,
+                    "Apex GPU device lost"
+                );
+                #[cfg(not(feature = "logging"))]
+                let _ = message;
             }
         });
-        let info = adapter.get_info();
         #[cfg(feature = "logging")]
-        apex_log::info!(target: "apex.render", backend = ?info.backend, "GPU device ready");
-        tracing::info!(adapter = %info.name, backend = ?info.backend, "Apex GPU device ready");
+        {
+            let info = adapter.get_info();
+            apex_log::info!(
+                target: "apex.render",
+                adapter = %info.name,
+                backend = ?info.backend,
+                "Apex GPU device ready"
+            );
+        }
         Ok(Self {
             surface,
             device,
@@ -223,7 +235,8 @@ impl GpuSurface {
         let texture = match acquisition {
             Ok(texture) => texture,
             Err(SurfaceError::Timeout) => {
-                tracing::debug!("GPU surface timed out before creating a frame");
+                #[cfg(feature = "logging")]
+                apex_log::debug!(target: "apex.render", "GPU surface timed out before creating a frame");
                 return Ok(GpuDraw::Retry);
             }
             Err(error) => return Err(GpuError::Acquire(error)),
@@ -239,8 +252,13 @@ impl GpuSurface {
         if self.quads.is_none() && !items.is_empty() {
             self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
         }
+        let completed_frame = self.frames.completed_frame();
+        let frame_seq = self.frames.next_frame_seq();
         let mut frame = match &mut self.quads {
-            Some(quads) => quads.prepare(&self.device, &self.queue, size, scale, items)?,
+            Some(quads) => {
+                quads.retire_completed(completed_frame);
+                quads.prepare_for_frame(&self.device, &self.queue, size, scale, items, frame_seq)?
+            }
             None => GpuFrame::default(),
         };
         let [r, g, b] = color.linear_rgb();
@@ -264,8 +282,8 @@ impl GpuSurface {
                 frame.draw_calls = quads.encode(&mut pass);
             }
         }
-        // wgpu retains dropped textures and buffers until the referencing submissions finish.
-        encoder.on_submitted_work_done(self.frames.fence());
+        // 在本帧提交对应的围栏完成后推进完成帧号，延迟删除队列据此安全回收纹理资源。
+        encoder.on_submitted_work_done(self.frames.fence_for(frame_seq));
         self.queue.submit([encoder.finish()]);
         before_present();
         if texture.suboptimal {
@@ -273,6 +291,18 @@ impl GpuSurface {
         }
         texture.present();
         Ok(GpuDraw::Presented(frame))
+    }
+
+    /// Returns current GPU texture residency occupancy and LRU eviction telemetry.
+    #[must_use]
+    pub fn texture_residency_stats(&self) -> crate::TextureResidencyStats {
+        self.quads.as_ref().map_or_else(
+            || crate::TextureResidencyStats {
+                budget_bytes: crate::DEFAULT_TEXTURE_BUDGET_BYTES,
+                ..Default::default()
+            },
+            QuadRenderer::residency_stats,
+        )
     }
 
     fn configure(&mut self, size: PhysicalSize) {

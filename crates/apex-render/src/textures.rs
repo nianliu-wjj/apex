@@ -1,14 +1,15 @@
-use std::collections::HashMap;
-use std::collections::hash_map::Entry;
+//! GPU texture upload and byte-budgeted LRU residency backing for `QuadRenderer`.
 
 use apex_scene::{Bitmap, BitmapFormat};
 
 use crate::GpuError;
+use crate::residency::{DEFAULT_TEXTURE_BUDGET_BYTES, ResidencyCache, TextureResidencyStats};
 
 pub(super) struct Textures {
     layout: wgpu::BindGroupLayout,
     empty: wgpu::BindGroup,
-    assets: HashMap<Bitmap, (wgpu::BindGroup, bool)>,
+    cache: ResidencyCache<wgpu::BindGroup>,
+    frame_seq: u64,
 }
 
 impl Textures {
@@ -17,14 +18,14 @@ impl Textures {
         Self {
             empty: binding(device, &layout, &texture),
             layout,
-            assets: HashMap::new(),
+            cache: ResidencyCache::new(DEFAULT_TEXTURE_BUDGET_BYTES),
+            frame_seq: 0,
         }
     }
 
-    pub(super) fn begin(&mut self) {
-        for (_, used) in self.assets.values_mut() {
-            *used = false;
-        }
+    pub(super) fn begin(&mut self, frame_seq: u64) {
+        self.frame_seq = frame_seq;
+        self.cache.begin_frame(frame_seq);
     }
 
     pub(super) fn ensure(
@@ -33,47 +34,49 @@ impl Textures {
         queue: &wgpu::Queue,
         bitmap: &Bitmap,
     ) -> Result<u64, GpuError> {
-        match self.assets.entry(bitmap.clone()) {
-            Entry::Occupied(mut asset) => {
-                asset.get_mut().1 = true;
-                Ok(0)
+        let layout = &self.layout;
+        let (_hit, uploaded) = self.cache.ensure(bitmap, self.frame_seq, || {
+            let size = bitmap.size();
+            let limit = device.limits().max_texture_dimension_2d;
+            if size.width > limit || size.height > limit {
+                return Err(GpuError::BitmapExtent(size, limit));
             }
-            Entry::Vacant(asset) => {
-                let size = bitmap.size();
-                let limit = device.limits().max_texture_dimension_2d;
-                if size.width > limit || size.height > limit {
-                    return Err(GpuError::BitmapExtent(size, limit));
-                }
-                let format = match bitmap.format() {
-                    BitmapFormat::Rgba8Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
-                    BitmapFormat::Mask8 => wgpu::TextureFormat::R8Unorm,
-                };
-                let texture = texture(device, format, size.width, size.height);
-                queue.write_texture(
-                    texture.as_image_copy(),
-                    bitmap.bytes(),
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(size.width * bitmap.format().bytes_per_pixel()),
-                        rows_per_image: None,
-                    },
-                    texture.size(),
-                );
-                asset.insert((binding(device, &self.layout, &texture), true));
-                Ok(bitmap.bytes().len() as u64)
-            }
-        }
+            let format = match bitmap.format() {
+                BitmapFormat::Rgba8Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
+                BitmapFormat::Mask8 => wgpu::TextureFormat::R8Unorm,
+            };
+            let tex = texture(device, format, size.width, size.height);
+            queue.write_texture(
+                tex.as_image_copy(),
+                bitmap.bytes(),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(size.width * bitmap.format().bytes_per_pixel()),
+                    rows_per_image: None,
+                },
+                tex.size(),
+            );
+            Ok(binding(device, layout, &tex))
+        })?;
+        Ok(uploaded)
     }
 
     pub(super) fn end(&mut self) {
-        // shortcut: keep only the active frame's textures until a GPU residency budget is measured.
-        self.assets.retain(|_, (_, used)| *used);
+        self.cache.end_frame(self.frame_seq);
+    }
+
+    pub(super) fn retire_completed(&mut self, completed_frame: u64) {
+        self.cache.retire_completed(completed_frame);
+    }
+
+    pub(super) fn stats(&self) -> TextureResidencyStats {
+        self.cache.stats()
     }
 
     pub(super) fn binding(&self, bitmap: Option<&Bitmap>) -> &wgpu::BindGroup {
         bitmap
-            .and_then(|asset| self.assets.get(asset))
-            .map_or(&self.empty, |(group, _)| group)
+            .and_then(|asset| self.cache.get(asset))
+            .map_or(&self.empty, |group| group)
     }
 }
 

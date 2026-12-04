@@ -6,10 +6,10 @@ use image::metadata::Cicp;
 use image::{ImageFormat, ImageReader, Limits};
 use thiserror::Error;
 
-const MAX_ENCODED_BYTES: usize = 32 * 1024 * 1024;
-const MAX_AXIS: u32 = 4096;
+pub(crate) const MAX_ENCODED_BYTES: usize = 32 * 1024 * 1024;
+pub(crate) const MAX_AXIS: u32 = 4096;
 
-/// A static image could not be converted to a paintable bitmap.
+/// A static or animated image could not be converted to a paintable bitmap.
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum DecodeError {
@@ -19,6 +19,12 @@ pub enum DecodeError {
     /// The input is not a recognized PNG, JPEG, WebP or GIF image.
     #[error("Only PNG, JPEG, WebP and GIF images are accepted.")]
     Format,
+    /// The decoded animation exceeds the frame count or total decoded byte budget.
+    #[error("Decoded animation exceeds the frame or memory budget.")]
+    AnimationBudget,
+    /// The background decoder queue is full or the worker is unavailable.
+    #[error("Background image decoder queue is full or unavailable.")]
+    DecoderBusy,
     /// The codec rejected the data, size limits or color space.
     #[error("Could not decode the image.")]
     Decode(#[from] image::ImageError),
