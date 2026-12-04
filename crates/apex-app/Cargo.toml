@@ -1,0 +1,30 @@
+[package]
+name = "apex-app"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+logging = ["dep:apex-log"]
+
+[dependencies]
+apex-canvas.workspace = true
+apex-components.workspace = true
+apex-core.workspace = true
+apex-editor.workspace = true
+apex-inspector.workspace = true
+apex-log = { workspace = true, optional = true }
+apex-macos.workspace = true
+apex-markdown.workspace = true
+apex-reactive.workspace = true
+apex-runtime.workspace = true
+apex-terminal.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+apex-test.workspace = true
