@@ -103,3 +103,54 @@ B --> C[GPU Render]
     assert!(!clean.to_ascii_lowercase().contains("onclick"));
     assert!(clean.contains("<rect"));
 }
+
+#[test]
+fn incremental_document_maps_source_lines_patches_dirty_blocks_and_enforces_asset_boundary()
+-> Result<(), Box<dyn std::error::Error>> {
+    use std::fs;
+
+    use apex_markdown::{IncrementalDocument, validate_local_asset_path};
+
+    let src = "# Heading One\n\nBody with **bold** text.\n\n- item 1\n- item 2\n";
+    let mut doc = IncrementalDocument::from_source(src);
+    assert_eq!(doc.blocks().len(), 3);
+    assert_eq!(doc.blocks()[0].start_line(), 0);
+    let heading_id = doc.blocks()[0].block_id();
+    let list_id = doc.blocks()[2].block_id();
+
+    // 修改中间段落（第 2 行）：首块标题与末块列表的稳定 block_id 保持不变，只重解析脏块。
+    let dirty_range = doc.patch_lines(2, 3, "Body with **updated** text.");
+    assert_eq!(dirty_range, 1..2);
+    assert_eq!(doc.blocks()[0].block_id(), heading_id);
+    assert_eq!(doc.blocks()[2].block_id(), list_id);
+    assert!(doc.serialize_markdown().contains("**updated**"));
+
+    // 活动语法装饰：光标在第 0 行标题上时展开 `# ` 标记，其余非活动块隐藏语法标记。
+    let decos_on_heading = doc.active_syntax_decorations(0);
+    assert!(
+        decos_on_heading
+            .iter()
+            .any(|d| d.line() == 0 && d.revealed())
+    );
+    assert!(
+        decos_on_heading
+            .iter()
+            .any(|d| d.line() == 2 && !d.revealed())
+    );
+
+    // 本地资源路径 canonicalize 白名单：工作区内文件放行，目录穿越被拒绝。
+    let temp = std::env::temp_dir().join(format!("apex-md-trust-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&temp);
+    fs::create_dir_all(temp.join("assets"))?;
+    let inside = temp.join("assets").join("diagram.png");
+    fs::write(&inside, b"png")?;
+    let outside = std::env::temp_dir().join(format!("apex-md-outside-{}.txt", std::process::id()));
+    fs::write(&outside, b"secret")?;
+
+    assert!(validate_local_asset_path(&temp, &inside).is_ok());
+    assert!(validate_local_asset_path(&temp, &outside).is_err());
+
+    let _ = fs::remove_dir_all(&temp);
+    let _ = fs::remove_file(&outside);
+    Ok(())
+}

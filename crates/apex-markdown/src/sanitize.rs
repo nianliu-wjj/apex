@@ -1,4 +1,44 @@
-//! Strict HTML label, SVG markup, and URL sanitization preventing script/event injection.
+//! Strict HTML label, SVG markup, URL sanitization, and local asset trust-boundary validation.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// Failure returned when a local asset path escapes the trusted workspace root.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssetPathError {
+    reason: String,
+}
+
+impl std::fmt::Display for AssetPathError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+
+impl std::error::Error for AssetPathError {}
+
+/// Canonicalizes `candidate` and verifies it resides strictly inside `workspace_root`,
+/// blocking `../` traversal and symlink escapes (`docs/APEX.md` §9.7).
+///
+/// # Errors
+/// Returns [`AssetPathError`] if either path cannot be canonicalized or `candidate` escapes `workspace_root`.
+pub fn validate_local_asset_path(
+    workspace_root: &Path,
+    candidate: &Path,
+) -> Result<PathBuf, AssetPathError> {
+    let root_canon = fs::canonicalize(workspace_root).map_err(|err| AssetPathError {
+        reason: format!("workspace root canonicalize failed: {err}"),
+    })?;
+    let candidate_canon = fs::canonicalize(candidate).map_err(|err| AssetPathError {
+        reason: format!("asset path canonicalize failed: {err}"),
+    })?;
+    if !candidate_canon.starts_with(&root_canon) {
+        return Err(AssetPathError {
+            reason: String::from("asset path escapes trusted workspace boundary"),
+        });
+    }
+    Ok(candidate_canon)
+}
 
 /// Sanitizes a URL against dangerous schemes (`javascript:`, `vbscript:`, `data:text/html`).
 ///

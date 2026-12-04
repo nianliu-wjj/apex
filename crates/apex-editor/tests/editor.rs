@@ -94,3 +94,64 @@ fn multi_cursor_decorations_compose_and_ime_preedit_stay_consistent()
     );
     Ok(())
 }
+
+#[test]
+fn search_replace_crlf_preservation_rust_highlighting_and_lsp_hooks_work()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_editor::{
+        DiagnosticSeverity, LanguageClient, LineEnding, LspDiagnostic, LspHover,
+        detect_line_ending, diagnostics_to_decorations, find_all, highlight_rust, normalize_to_lf,
+        replace_all_changeset, restore_line_ending,
+    };
+
+    // 1. CRLF 检测、归一化编辑与保存还原。
+    let raw = "fn main() {\r\n    let value = 42;\r\n}\r\n";
+    assert_eq!(detect_line_ending(raw), LineEnding::CrLf);
+    let (normalized, ending) = normalize_to_lf(raw);
+    assert_eq!(ending, LineEnding::CrLf);
+    assert!(!normalized.contains('\r'));
+    assert_eq!(restore_line_ending(&normalized, ending), raw);
+
+    // 2. 原子查找替换 ChangeSet + 撤销。
+    let state = EditorState::new(&normalized);
+    let hits = find_all(state.doc(), "value", true);
+    assert_eq!(hits.len(), 1);
+    let cs = replace_all_changeset(state.doc(), "value", "total", true)?;
+    let replaced = state.apply(Transaction::new(cs))?;
+    assert!(replaced.doc().to_string_owned().contains("let total = 42;"));
+    let restored = replaced.undo()?.ok_or("expected undo")?;
+    assert_eq!(restored.doc().to_string_owned(), normalized);
+
+    // 3. Rust 语法高亮装饰。
+    let hl = highlight_rust(&normalized);
+    assert!(hl.items().iter().any(|d| d.tag() == "keyword"));
+    assert!(hl.items().iter().any(|d| d.tag() == "number"));
+
+    // 4. LSP 诊断与悬停回调转 DecorationSet。
+    struct MockLsp;
+    impl LanguageClient for MockLsp {
+        fn diagnostics(&self, _version: u64, _doc: &apex_editor::Rope) -> Vec<LspDiagnostic> {
+            vec![LspDiagnostic::new(
+                0,
+                2,
+                DiagnosticSeverity::Warning,
+                "unused fn",
+            )]
+        }
+
+        fn hover(&self, _doc: &apex_editor::Rope, byte_offset: usize) -> Option<LspHover> {
+            Some(LspHover::new(byte_offset..byte_offset + 2, "fn main()"))
+        }
+    }
+
+    let lsp = MockLsp;
+    let diags = lsp.diagnostics(state.revision(), state.doc());
+    let decos = diagnostics_to_decorations(&diags);
+    assert_eq!(decos.items().len(), 1);
+    assert_eq!(decos.items()[0].kind(), DecorationKind::DiagnosticWarning);
+    assert_eq!(
+        lsp.hover(state.doc(), 0).map(|h| h.contents().to_owned()),
+        Some(String::from("fn main()"))
+    );
+    Ok(())
+}
