@@ -1,0 +1,5 @@
+# cargo-audit 漏洞扫描配置：生产基线保持零豁免（见 docs/SECURITY.md）
+
+[advisories]
+ignore = []
+informational_warnings = ["unmaintained", "unsound", "yanked"]

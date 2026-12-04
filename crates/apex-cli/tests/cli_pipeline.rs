@@ -95,3 +95,130 @@ fn scaffold_packages_signs_and_updates_end_to_end() -> Result<(), Box<dyn std::e
     let _ = fs::remove_dir_all(&tmp);
     Ok(())
 }
+
+#[test]
+fn cli_supports_verify_update_dev_docs_lsui_element_and_live_headless_bench()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_cli::{compute_workspace_fingerprint, run_live_headless_bench};
+
+    let tmp = std::env::temp_dir().join(format!("apex-cli-full-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp)?;
+
+    // 1. macOS LSUIElement 打包选项（刘海/状态栏无 Dock 图标应用必需）。
+    let v1_path = tmp.join("v1.bin");
+    let v2_path = tmp.join("v2.bin");
+    fs::write(&v1_path, b"APEX_APP_V1_COMMON_PAYLOAD_1234567890")?;
+    fs::write(&v2_path, b"APEX_APP_V2_COMMON_PAYLOAD_1234567890")?;
+
+    let mac_out = package_app(
+        &PackageConfig::new(
+            "NotchApp",
+            "dev.apex.notch",
+            "0.2.0",
+            TargetPlatform::MacOs,
+            &v2_path,
+            tmp.join("dist"),
+        )
+        .with_lsui_element(true),
+    )?;
+    let plist = fs::read_to_string(mac_out.root_path().join("Contents").join("Info.plist"))?;
+    assert!(plist.contains("<key>LSUIElement</key><true/>"));
+
+    // 2. CLI `sign` + `verify` + `update` 全命令链路。
+    let manifest_path = tmp.join("v2.manifest");
+    let sign_out = run_from_args(&[
+        "sign".into(),
+        "--version".into(),
+        "0.2.0".into(),
+        "--file".into(),
+        v2_path.display().to_string(),
+        "--key-id".into(),
+        "rel-key".into(),
+        "--seed".into(),
+        "secret-seed".into(),
+        "--out".into(),
+        manifest_path.display().to_string(),
+    ])?;
+    assert!(sign_out.contains("Signed 0.2.0"));
+
+    let verify_out = run_from_args(&[
+        "verify".into(),
+        "--manifest".into(),
+        manifest_path.display().to_string(),
+        "--file".into(),
+        v2_path.display().to_string(),
+        "--key-id".into(),
+        "rel-key".into(),
+        "--seed".into(),
+        "secret-seed".into(),
+    ])?;
+    assert!(verify_out.contains("Verified 0.2.0"));
+
+    let upgraded_path = tmp.join("upgraded.bin");
+    let update_out = run_from_args(&[
+        "update".into(),
+        "--current".into(),
+        "0.1.0".into(),
+        "--base".into(),
+        v1_path.display().to_string(),
+        "--target".into(),
+        v2_path.display().to_string(),
+        "--manifest".into(),
+        manifest_path.display().to_string(),
+        "--key-id".into(),
+        "rel-key".into(),
+        "--seed".into(),
+        "secret-seed".into(),
+        "--out".into(),
+        upgraded_path.display().to_string(),
+    ])?;
+    assert!(update_out.contains("Updated 0.1.0 -> 0.2.0"));
+    assert_eq!(fs::read(&upgraded_path)?, fs::read(&v2_path)?);
+
+    // 3. 工作区内容指纹忽略 target/ 和 .git/，且 `apex dev --once` 可无阻塞完成一次巡检。
+    let proj = init_project(&tmp, "watch-demo")?;
+    let fp1 = compute_workspace_fingerprint(&proj)?;
+    fs::create_dir_all(proj.join("target"))?;
+    fs::write(proj.join("target").join("ignored.o"), b"123")?;
+    let fp2 = compute_workspace_fingerprint(&proj)?;
+    assert_eq!(fp1, fp2);
+    fs::write(
+        proj.join("src").join("main.rs"),
+        b"fn main() { /* edited */ }\n",
+    )?;
+    let fp3 = compute_workspace_fingerprint(&proj)?;
+    assert_ne!(fp2, fp3);
+
+    let dev_out = run_from_args(&[
+        "dev".into(),
+        "--dir".into(),
+        proj.display().to_string(),
+        "--once".into(),
+    ])?;
+    assert!(dev_out.contains("fingerprint="));
+
+    // 4. `apex docs --out-dir` 生成组件目录 Markdown 与 HTML。
+    let docs_dir = tmp.join("generated-docs");
+    let docs_out = run_from_args(&[
+        "docs".into(),
+        "--out-dir".into(),
+        docs_dir.display().to_string(),
+    ])?;
+    assert!(docs_out.contains("Generated"));
+    assert!(fs::read_to_string(docs_dir.join("components.md"))?.contains("Button"));
+    assert!(fs::read_to_string(docs_dir.join("index.html"))?.contains("<html"));
+
+    // 5. 真实无头基准采集 + 8MB hello 包体硬阈值校验。
+    let live = run_live_headless_bench()?;
+    assert_eq!(live.idle_gpu_submits(), 0);
+    assert!(live.draw_calls() < 50);
+    assert!(evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 7.9)).passed());
+    assert!(!evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 9.5)).passed());
+
+    let bench_json = run_from_args(&["bench".into(), "--json".into()])?;
+    assert!(bench_json.starts_with('{') && bench_json.contains("\"passed\":true"));
+
+    let _ = fs::remove_dir_all(&tmp);
+    Ok(())
+}

@@ -42,6 +42,7 @@ pub struct PackageConfig {
     target: TargetPlatform,
     binary_path: PathBuf,
     output_dir: PathBuf,
+    lsui_element: bool,
 }
 
 impl PackageConfig {
@@ -62,7 +63,15 @@ impl PackageConfig {
             target,
             binary_path: binary_path.into(),
             output_dir: output_dir.into(),
+            lsui_element: false,
         }
+    }
+
+    /// Sets macOS `LSUIElement` in `Info.plist` (hides Dock icon for menu-bar / notch utilities).
+    #[must_use]
+    pub const fn with_lsui_element(mut self, enabled: bool) -> Self {
+        self.lsui_element = enabled;
+        self
     }
 }
 
@@ -111,9 +120,14 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             write_bytes(&bin_dst, &binary_bytes)?;
             created.push(bin_dst);
 
+            let lsui_entry = if config.lsui_element {
+                "  <key>LSUIElement</key><true/>\n"
+            } else {
+                ""
+            };
             let plist = format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n  <key>CFBundleName</key><string>{}</string>\n  <key>CFBundleIdentifier</key><string>{}</string>\n  <key>CFBundleVersion</key><string>{}</string>\n  <key>CFBundleExecutable</key><string>{}</string>\n  <key>NSHighResolutionCapable</key><true/>\n</dict></plist>\n",
-                config.app_name, config.bundle_id, config.version, config.app_name
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n  <key>CFBundleName</key><string>{}</string>\n  <key>CFBundleIdentifier</key><string>{}</string>\n  <key>CFBundleVersion</key><string>{}</string>\n  <key>CFBundleExecutable</key><string>{}</string>\n  <key>NSHighResolutionCapable</key><true/>\n{}</dict></plist>\n",
+                config.app_name, config.bundle_id, config.version, config.app_name, lsui_entry
             );
             let plist_path = contents.join("Info.plist");
             write_bytes(&plist_path, plist.as_bytes())?;
