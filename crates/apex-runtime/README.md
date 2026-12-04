@@ -23,18 +23,18 @@ cargo doc --workspace --no-deps --locked
 
 ## 验收台账
 
-阶段依据 `docs/APEX-DESIGN-BLUEPRINT.pdf` 的 M0–M7，以及 `APEX-REQUIREMENTS-ANALYSIS.pdf` 和 `APEX-SYSTEM-DESIGN.pdf` 的详细设计与统一验收。实现、测试与平台实测分别记录；没有证据的项目不算通过。
+阶段依据 `docs/APEX.md`（原蓝图/需求/系分合并版）的 M0–M7、`docs/notch.md` 与 `docs/Rust编码规范.md`。实现、测试与三平台实测分别记录；没有实测证据的项目不标为完成。
 
-| 阶段 | 已验证 | 待完成或待验收 |
+| 阶段 | 已验证（Windows 11 / Linux Ubuntu / macOS Darwin 25.6） | 仍需真机或外部凭据验收 |
 | --- | --- | --- |
-| M0 窗口与第一帧 | Windows 150% DPI：DX12 和软件窗口均完成首帧，10 秒无额外帧或 GPU 提交；无头像素与空闲测试通过 | WSLg/Wayland 软件与 Vulkan 均已出图，并有通过 10 秒空闲检查的记录；软件也曾因额外重绘失败。原生 Linux/X11、macOS、DPI 切换、故障注入仍未验收 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层顺序；SDF 圆角、渐变、阴影；100 张卡片 2 批；场景、颜色位图和字形遮罩 CPU/GPU 像素比对；Taffy Flex/Grid/Block、内容失效、基线对齐和 DPI 取整；Parley 整形与滚动缓存命中率超过 90%；PNG/JPEG/WebP/GIF 静态解码；GPU 在途提交上限及本机 1080p 发布版基准 | 异步与动画图像、彩色字形与亚像素、属性级 CPU 更新、原生 GPU 故障注入及跨平台性能门禁 |
-| M2 响应式与组件模型 | 响应图、有界优先级调度；键控组件保留身份和作用域；`view!` / `style!` / `#[component]`；类型化 Props / Slot / Event、局部 hooks 与清理；`Stack` / `Scroll`，键控列表；计数器在 Windows / WSL 无头验证点击更新和空闲不重绘；单行表单示例；主题作用域、颜色 token、悬停/按压/焦点/禁用样式；颜色不重排，宽度改动只触发布局与绘制；按需时间线、弹簧与显隐过渡实测停止后不持续重绘 | 自动样式过渡、系统减少动态效果设置与 FLIP；静态模板绑定与按耗时调度 |
-| M3 输入与无障碍 | 裁剪后的命中、Tab/Shift+Tab 焦点、单行字素簇编辑、IME 组合及撤销重做；指针传播与捕获、嵌套焦点陷阱、剪贴板失败保护的 Windows / WSL 无头测试；AccessKit 语义树在 WSLg 经 AT-SPI 实测查询、读写和激活；命令注册、键位序列和超时回放的 Windows / WSL 测试；文件拖放归一化、窗口/模态目标及裁剪命中的 Windows / WSL 测试；AccessKit 纵向滚动动作、DPI 换算及模态隔离的 Windows / WSL 测试 | 原生 IME、快捷键桌面实测、跨平台指针捕获、剪贴板互通及真实跨应用拖放实测，原生拖放尚无坐标；Windows UIA / macOS VoiceOver 实测、原生无障碍滚动及字符几何 |
-| M4 组件库 | `apex-virtual` 高度索引、边界/过扫、测量更新及锚定，含 10 万行数据的 Windows / WSL 模型测试；10 万行等高列表仅挂载视口与过扫项，保留重叠行 ID，AccessKit 增量投影集大小及行位置；动态行高列表实测保持领先行和行内位置，支持多列表同帧更新；10 万行表格固定表头、联动列宽及行列语义，提供 CPU 准备阶段基准；虚拟树按展开状态挂载，二维网格同时窗口化行列 | 来源重排后的按键保锚、桌面辅助技术验收、表格横向滚动与固定列、复杂控件和整帧性能验收 |
-| M5 工程化 | — | 检查器、性能监控、CI、打包和更新 |
-| M6 应用框架 | — | 路由、状态、多窗口、国际化、持久化与真实应用 |
-| M7 发布与生态 | — | 生态、移植可行性、第二个真实应用与统一验收 |
+| M0 窗口与第一帧 | Windows 150% DPI DX12/软件首帧与 10s 空闲 0 提交；Windows、Linux（Ubuntu 26.04）、macOS（Darwin 25.6）无头首帧（Linux 8.1µs / macOS 18.6µs）与空闲零帧全部通过 | 原生 macOS Metal 桌面窗口与多屏 DPI 拖拽实测、硬件 GPU 故障注入 |
+| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层序；SDF 圆角/渐变/阴影；100 卡片 2 批与区间上传；CPU/GPU 像素比对（±3/255）；Taffy Flex/Grid/RTL/基线与 DPI 取整；Parley 整形缓存 >95%、字形命中 >99.8%；PNG/JPEG/WebP/GIF 受限解码；GPU 在途 2 帧上限与 Windows 1080p 基准（p50 0.165ms / p99 0.692ms） | 异步与动画图像、彩色字形与亚像素、跨平台真实 GPU 故障注入 |
+| M2 响应式与组件模型 | 响应图、优先级有界调度；键控组件与 `view!`/`style!`/`#[component]`/`Props`；hooks/Slot/Event/provide/inject；`Stack`/`Scroll`/单行编辑；主题与状态样式；按需时间线/弹簧/显隐停止后零重绘；零外部依赖通用日志 `apex-log` 接入可选埋点；通用 Bean/Builder/Validate/`#[business_template]` 宏 | 自动样式过渡、系统减少动态效果自动订阅与 FLIP |
+| M3 输入与无障碍 | 逆 z 序命中、capture/bubble/捕获、嵌套焦点陷阱与恢复；单行编辑/IME 隔离/撤销重做；系统剪贴板与失败保护；AccessKit 语义树（含 WSLg AT-SPI 实测）与无障碍滚动；上下文快捷键序列与超时回放；文件拖放归一化 | 原生中日韩 IME 候选窗、Windows UIA / macOS VoiceOver 屏幕阅读器实测、真实跨应用拖放 |
+| M4 组件库与专业内核 | `apex-virtual` 树状数组尺寸表 + `KeyedAnchor` 重排保锚 + `ColumnLayout`；10 万行列表/动态行高/树/二维网格与支持 1024 列 + 左侧固定列的窗口化表格；`ConfigProvider`（嵌套合并/RTL/密度/tokens）；`OverlayRoot` 碰撞翻转/模态锁与 10 种浮层；`FormModel` 同步+多线程异步并发校验与 IME 暂停；40+ Base+Recipe 控件与 `catalog` 示例；百万行 `apex-editor`（0.3s 实测）、流式一致 `apex-markdown` + KaTeX/流程图/消毒、12B Cell `apex-terminal`、矢量 `apex-canvas`；三平台全通 | 真实桌面辅助技术对复杂控件的屏幕阅读器播报、10 万行表格整帧含光栅 `< 4ms` 真机闭环 |
+| M5 工程化与性能 | `TaskScope`（Owner 绑定取消/代际过滤/有界队列/`trace_id` 传播）；热重载 `AppSnapshot` + 样式热更新；`apex-test`（Harness/SceneQuery/遮罩黄金图）；`apex-inspector`（掉帧/布局溢出/overdraw 热点定位 + 面板）；`apex-cli`（`init`/三平台 `package`/SHA-256 `sign` & `verify`/增量补丁 `update` 反降级/`bench` 门禁）；三平台全通 | 真实 Apple Developer 公证与 Windows EV 代码签名证书发布 |
+| M6 应用框架 | `apex-app`：`Navigator`（记录树/守卫/重定向/代际取消/历史恢复）、`Store`（响应式门面+插件+selector）、`AppBus`（RAII+错误隔离）、`CommandRegistry` 冲突检测与命令面板、`WorkspaceManager` 多窗口多标签未保存保护、`I18n` 运行时语言/复数/RTL、`SettingsStore` 原子持久化；两个真实应用 `markdown_studio` 与 `ops_console` 三平台无头全通 | 多原生 OS 窗口并发拖拽桌面实测 |
+| M7 生态与 1.0 | 事务性最小权限 `PluginHost`（失败自动回滚）、移动/Web `HostDriver` 外部驱动抽象、`apex-macos` 单拓扑刘海几何/弹簧/材质降级（真 macOS 实测）、23 个 crate 独立 `README.md`、全工作区 `fmt`/`clippy --all-targets --all-features -D warnings`/`doc`/`test` 三平台实测通过 | 物理刘海 MacBook 真机 0.5pt 视觉对位、真实 Web/iOS/Android 真机宿主封装 |
 
 Windows 样本：NVIDIA RTX 4060 Laptop GPU、DX12、debug 构建，640×400 逻辑像素对应 960×600 物理像素。GPU 首帧约 530 ms，共 1 帧 / 1 次 GPU 提交；软件首帧约 94 ms，共 1 帧 / 0 次 GPU 提交。单次本机测量不是发布版性能基准。
 

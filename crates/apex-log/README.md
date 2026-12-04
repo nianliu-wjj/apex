@@ -5,7 +5,7 @@
 ## 模块职责
 
 - **级别与目标前缀过滤**：支持 `Off` / `Error` / `Warn` / `Info` / `Debug` / `Trace` 及多级 `target=level` 最长前缀匹配（例如 `warn,apex.render=debug,apex.render.gpu=trace`）。
-- **静态 Callsite 缓存与编译期裁剪**：每个调用点缓存当前代际的 `Interest`；禁用路径仅做原子读取，不求值参数、不分配内存；通过 `max_level_*` / `release_max_level_*` feature 可在编译期彻底消除低级别日志。
+- **静态 Callsite 缓存与编译期裁剪**：每个调用点缓存当前代际的 `Interest`；禁用路径仅做原子读取，不求值参数、不分配内存；通过 `max_level_*` / `release_max_level_*` feature 可在编译期彻底消除低级别日志（遵循 Cargo 可加性 feature unification，多特性并存时取最宽松上限）。
 - **层次化 Span 与跨线程 `trace_id`**：根 Span 自动分配非零 `trace_id`，子 Span 自动继承；工作线程通过 `span!(..., trace_id = parent_trace)` 显式延续调用链；离开 Span 时可选记录耗时 `time.busy_us`。
 - **可替换 Sink 生态**：内置 `StderrSink`（线程本地预格式化 + `BufWriter`，写失败不 panic）、`TestSink`（线程安全事件捕获）、`AsyncSink`（有界队列异步落盘，满载丢弃计数、不阻塞主线程）。
 - **隐私脱敏**：`redact()` 只输出字节长度和 FNV-1a 指纹，防止剪贴板/路径/token 泄漏。
