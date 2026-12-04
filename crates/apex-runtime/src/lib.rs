@@ -6,6 +6,7 @@ mod accessibility;
 mod animation;
 mod clipboard;
 mod desktop;
+pub mod dnd;
 mod headless;
 mod input;
 mod keyboard;
