@@ -1,0 +1,287 @@
+//! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
+
+pub mod display;
+pub mod inputs;
+pub mod layout;
+
+use apex_core::Rgba;
+
+use crate::{ColorToken, Density, UiConfig};
+
+/// Shared interactive state tracked by widget bases and consumed by recipes.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct BaseState {
+    hovered: bool,
+    pressed: bool,
+    focused: bool,
+    disabled: bool,
+    selected: bool,
+    loading: bool,
+    invalid: bool,
+}
+
+impl BaseState {
+    /// Creates a default idle state.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            hovered: false,
+            pressed: false,
+            focused: false,
+            disabled: false,
+            selected: false,
+            loading: false,
+            invalid: false,
+        }
+    }
+
+    /// Sets hovered state.
+    #[must_use]
+    pub const fn with_hovered(mut self, hovered: bool) -> Self {
+        self.hovered = hovered;
+        self
+    }
+
+    /// Sets pressed state.
+    #[must_use]
+    pub const fn with_pressed(mut self, pressed: bool) -> Self {
+        self.pressed = pressed;
+        self
+    }
+
+    /// Sets focused state.
+    #[must_use]
+    pub const fn with_focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    /// Sets disabled state.
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Sets selected state.
+    #[must_use]
+    pub const fn with_selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    /// Sets loading state.
+    #[must_use]
+    pub const fn with_loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Sets invalid/error state.
+    #[must_use]
+    pub const fn with_invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    /// Returns whether hovered.
+    #[must_use]
+    pub const fn is_hovered(self) -> bool {
+        self.hovered
+    }
+
+    /// Returns whether pressed.
+    #[must_use]
+    pub const fn is_pressed(self) -> bool {
+        self.pressed
+    }
+
+    /// Returns whether focused.
+    #[must_use]
+    pub const fn is_focused(self) -> bool {
+        self.focused
+    }
+
+    /// Returns whether disabled.
+    #[must_use]
+    pub const fn is_disabled(self) -> bool {
+        self.disabled
+    }
+
+    /// Returns whether selected.
+    #[must_use]
+    pub const fn is_selected(self) -> bool {
+        self.selected
+    }
+
+    /// Returns whether loading.
+    #[must_use]
+    pub const fn is_loading(self) -> bool {
+        self.loading
+    }
+
+    /// Returns whether invalid.
+    #[must_use]
+    pub const fn is_invalid(self) -> bool {
+        self.invalid
+    }
+}
+
+/// Visual emphasis variant shared across buttons, badges, alerts, and indicators.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Variant {
+    /// Primary brand emphasis.
+    #[default]
+    Primary,
+    /// Secondary neutral surface.
+    Secondary,
+    /// Minimal chrome ghost style.
+    Ghost,
+    /// Positive / completed semantic accent.
+    Success,
+    /// Cautionary semantic accent.
+    Warning,
+    /// Destructive / error semantic accent.
+    Danger,
+}
+
+/// Standard control size tiers scaled by active [`Density`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum WidgetSize {
+    /// Compact small control.
+    Sm,
+    /// Standard medium control.
+    #[default]
+    Md,
+    /// Prominent large control.
+    Lg,
+}
+
+impl WidgetSize {
+    /// Resolves control padding in logical pixels under `density`.
+    #[must_use]
+    pub fn padding(self, density: Density) -> f32 {
+        let base = match self {
+            Self::Sm => 4.0,
+            Self::Md => 8.0,
+            Self::Lg => 12.0,
+        };
+        base * density.scale()
+    }
+
+    /// Resolves typography size in logical pixels.
+    #[must_use]
+    pub const fn font_size(self) -> f32 {
+        match self {
+            Self::Sm => 13.0,
+            Self::Md => 15.0,
+            Self::Lg => 18.0,
+        }
+    }
+}
+
+/// Resolved visual recipe colors for a widget instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResolvedRecipe {
+    background: Rgba,
+    foreground: Rgba,
+    radius: u16,
+}
+
+impl ResolvedRecipe {
+    /// Resolves surface and ink colors from `config`, `variant`, and interactive `state`.
+    #[must_use]
+    pub fn resolve(config: &UiConfig, variant: Variant, state: BaseState) -> Self {
+        let theme = config.theme();
+        let tokens = config.tokens();
+        if state.is_disabled() {
+            return Self {
+                background: theme.color(ColorToken::Disabled).into(),
+                foreground: theme.color(ColorToken::OnDisabled).into(),
+                radius: tokens.radius_md() as u16,
+            };
+        }
+        let (bg, fg) = match variant {
+            Variant::Primary => {
+                let bg_tok = if state.is_pressed() {
+                    ColorToken::Pressed
+                } else if state.is_hovered() {
+                    ColorToken::Hover
+                } else {
+                    ColorToken::Action
+                };
+                (
+                    theme.color(bg_tok).into(),
+                    theme.color(ColorToken::OnAction).into(),
+                )
+            }
+            Variant::Secondary => (
+                theme.color(ColorToken::Surface).into(),
+                theme.color(ColorToken::Text).into(),
+            ),
+            Variant::Ghost => (
+                theme.color(ColorToken::Canvas).into(),
+                theme.color(ColorToken::Text).into(),
+            ),
+            Variant::Success => (
+                tokens.success().into(),
+                theme.color(ColorToken::OnAction).into(),
+            ),
+            Variant::Warning => (
+                tokens.warning().into(),
+                theme.color(ColorToken::OnAction).into(),
+            ),
+            Variant::Danger => (
+                tokens.danger().into(),
+                theme.color(ColorToken::OnAction).into(),
+            ),
+        };
+        let background = if state.is_invalid() {
+            tokens.danger().into()
+        } else {
+            bg
+        };
+        Self {
+            background,
+            foreground: fg,
+            radius: tokens.radius_md() as u16,
+        }
+    }
+
+    /// Returns the resolved background RGBA color.
+    #[must_use]
+    pub const fn background(self) -> Rgba {
+        self.background
+    }
+
+    /// Returns the resolved foreground RGBA color.
+    #[must_use]
+    pub const fn foreground(self) -> Rgba {
+        self.foreground
+    }
+
+    /// Returns the resolved corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius(self) -> f32 {
+        self.radius as f32
+    }
+}
+
+pub use display::{
+    alert, avatar, badge, empty_state, icon, image_box, kbd, progress, skeleton, spinner, text_view,
+};
+pub use inputs::{
+    AccordionItem, AccordionModel, CalendarDate, CalendarModel, CheckboxModel, ColorPickerModel,
+    ComboboxModel, DatePickerModel, NumberInputModel, RadioGroupModel, RangeSliderModel,
+    SelectModel, SelectOption, SliderModel, SwitchModel, TabItem, TabsModel, TextareaModel,
+    ToggleModel, accordion_view, button_view, calendar_view, checkbox_view, collapsible_view,
+    color_picker_view, combobox_view, date_picker_view, number_input_view, radio_group_view,
+    range_slider_view, select_view, slider_view, switch_view, tabs_view, textarea_view,
+    toggle_view,
+};
+pub use layout::{
+    ResizableModel, alert_dialog_view, available_width, card, container, context_menu_view,
+    custom_view, dialog_view, drawer_view, dropdown_menu_view, flow, grid, list_view,
+    menu_bar_view, popover_view, resizable_view, separator, sheet_view, spacer, toast_view,
+    tooltip_view,
+};

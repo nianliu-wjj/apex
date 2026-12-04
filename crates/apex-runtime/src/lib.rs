@@ -26,7 +26,7 @@ pub use apex_components::{
     OverlayRoot, Placement, PointerEvent, PointerInput, Props, Role, ScrollStep, Slot, TableColumn,
     TextCommand, Theme, TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats, ValidationIssue,
     ValidationSeverity, ValidationTrigger, VirtualTree, component, compute_overlay_rect, form_item,
-    overlay_surface, style, view,
+    overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
