@@ -1,0 +1,15 @@
+[package]
+name = "apex-markdown"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+logging = ["dep:apex-log"]
+
+[dependencies]
+apex-log = { workspace = true, optional = true }

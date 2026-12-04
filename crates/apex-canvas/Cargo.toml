@@ -1,0 +1,17 @@
+[package]
+name = "apex-canvas"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+logging = ["dep:apex-log"]
+
+[dependencies]
+apex-core.workspace = true
+apex-log = { workspace = true, optional = true }
+apex-markdown.workspace = true

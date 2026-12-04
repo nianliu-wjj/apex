@@ -8,17 +8,22 @@ version = "0.1.0"
 rust-version = "1.96"
 
 [workspace.dependencies]
+apex-canvas = { path = "crates/apex-canvas" }
 apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
+apex-editor = { path = "crates/apex-editor" }
 apex-layout = { path = "crates/apex-layout" }
 apex-log = { path = "crates/apex-log" }
 apex-macros = { path = "crates/apex-macros" }
+apex-markdown = { path = "crates/apex-markdown" }
 apex-platform = { path = "crates/apex-platform" }
 apex-reactive = { path = "crates/apex-reactive" }
 apex-render = { path = "crates/apex-render" }
 apex-scene = { path = "crates/apex-scene" }
 apex-software = { path = "crates/apex-software" }
+apex-terminal = { path = "crates/apex-terminal" }
 apex-text = { path = "crates/apex-text" }
+apex-virtual = { path = "crates/apex-virtual" }
 anyhow = "1.0"
 bytemuck = { version = "1.25", features = ["derive"] }
 font-test-data = "0.10.2"

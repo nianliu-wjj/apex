@@ -198,12 +198,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-canvas"
+version = "0.1.0"
+dependencies = [
+ "apex-core",
+ "apex-log",
+ "apex-markdown",
+]
+
+[[package]]
 name = "apex-components"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "apex-core",
  "apex-layout",
+ "apex-log",
  "apex-macros",
  "apex-reactive",
  "apex-scene",
@@ -219,6 +229,15 @@ name = "apex-core"
 version = "0.1.0"
 dependencies = [
  "slotmap",
+]
+
+[[package]]
+name = "apex-editor"
+version = "0.1.0"
+dependencies = [
+ "apex-log",
+ "apex-virtual",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -239,10 +258,18 @@ version = "0.1.0"
 name = "apex-macros"
 version = "0.1.0"
 dependencies = [
+ "apex-log",
  "proc-macro-crate",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "apex-markdown"
+version = "0.1.0"
+dependencies = [
+ "apex-log",
 ]
 
 [[package]]
@@ -323,6 +350,13 @@ dependencies = [
  "apex-core",
  "apex-scene",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "apex-terminal"
+version = "0.1.0"
+dependencies = [
+ "apex-log",
 ]
 
 [[package]]
