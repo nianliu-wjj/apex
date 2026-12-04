@@ -176,3 +176,58 @@ pub fn empty_state(
         .radius(config.tokens().radius_lg())
         .background_token(ColorToken::Surface)
 }
+
+/// Renders a selectable tag chip (`Chip`) that toggles emphasis when `selected` is true.
+pub fn chip(
+    label: impl Into<String>,
+    selected: bool,
+    config: &UiConfig,
+    on_click: impl Fn() + 'static,
+) -> Element {
+    let variant = if selected {
+        Variant::Primary
+    } else {
+        Variant::Secondary
+    };
+    let recipe = ResolvedRecipe::resolve(config, variant, BaseState::new().with_selected(selected));
+    Element::button(label.into(), on_click)
+        .font_size(config.tokens().font_size_sm())
+        .padding(4.0 * config.density().scale())
+        .radius(config.tokens().radius_lg())
+        .background(recipe.background())
+        .foreground(recipe.foreground())
+}
+
+/// Renders a structured list row (`ListItem`) with primary title and secondary subtitle.
+pub fn list_item(
+    title: impl Into<String>,
+    subtitle: impl Into<String>,
+    config: &UiConfig,
+) -> Element {
+    Element::column([
+        Element::text(title.into())
+            .font_size(config.tokens().font_size_md())
+            .foreground_token(ColorToken::Text),
+        Element::text(subtitle.into())
+            .font_size(config.tokens().font_size_sm())
+            .foreground_token(ColorToken::OnDisabled),
+    ])
+    .padding(config.tokens().spacing(0.75, config.density()))
+    .gap(2.0)
+    .radius(config.tokens().radius_sm())
+    .background_token(ColorToken::Surface)
+}
+
+/// Renders a horizontal key-value summary row (`KeyValue`).
+pub fn key_value(key: impl Into<String>, value: impl Into<String>, config: &UiConfig) -> Element {
+    Element::row([
+        Element::text(key.into())
+            .font_size(config.tokens().font_size_sm())
+            .foreground_token(ColorToken::OnDisabled),
+        Element::text(value.into())
+            .font_size(config.tokens().font_size_sm())
+            .foreground_token(ColorToken::Text),
+    ])
+    .gap(config.tokens().spacing(1.0, config.density()))
+    .padding(4.0)
+}

@@ -268,7 +268,8 @@ impl ResolvedRecipe {
 }
 
 pub use display::{
-    alert, avatar, badge, empty_state, icon, image_box, kbd, progress, skeleton, spinner, text_view,
+    alert, avatar, badge, chip, empty_state, icon, image_box, kbd, key_value, list_item, progress,
+    skeleton, spinner, text_view,
 };
 pub use inputs::{
     AccordionItem, AccordionModel, CalendarDate, CalendarModel, CheckboxModel, ColorPickerModel,
@@ -280,8 +281,8 @@ pub use inputs::{
     toggle_view,
 };
 pub use layout::{
-    ResizableModel, alert_dialog_view, available_width, card, container, context_menu_view,
-    custom_view, dialog_view, drawer_view, dropdown_menu_view, flow, grid, list_view,
-    menu_bar_view, popover_view, resizable_view, separator, sheet_view, spacer, toast_view,
-    tooltip_view,
+    ResizableModel, ToastItem, ToastState, alert_dialog_view, available_width, backdrop,
+    breadcrumb, card, container, context_menu_view, custom_view, dialog_view, divider, drawer_view,
+    dropdown_menu_view, flow, grid, list_view, menu_bar_view, pagination, popover_view,
+    resizable_view, separator, sheet_view, spacer, toast_host, toast_view, toolbar, tooltip_view,
 };

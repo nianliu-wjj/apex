@@ -298,3 +298,244 @@ pub fn tooltip_view(entry: &OverlayEntry, hint: &str) -> Element {
         Option::<fn()>::None,
     )
 }
+
+/// Renders a horizontal divider line (`Divider`) spanning `width` logical pixels.
+pub fn divider(width: f32, config: &UiConfig) -> Element {
+    separator(true, width, config)
+}
+
+/// Renders a horizontal action toolbar (`Toolbar`) grouping tool controls on a surface strip.
+pub fn toolbar(children: impl IntoIterator<Item = Element>, config: &UiConfig) -> Element {
+    Element::row(children)
+        .gap(config.tokens().spacing(0.75, config.density()))
+        .padding(config.tokens().spacing(0.75, config.density()))
+        .radius(config.tokens().radius_md())
+        .background_token(ColorToken::Surface)
+}
+
+/// Renders a clickable breadcrumb navigation trail (`Breadcrumb`).
+pub fn breadcrumb(
+    segments: &[&str],
+    config: &UiConfig,
+    on_select: impl Fn(usize) + 'static,
+) -> Element {
+    let cb = std::rc::Rc::new(on_select);
+    let mut children = Vec::with_capacity(segments.len() * 2);
+    for (idx, &segment) in segments.iter().enumerate() {
+        if idx > 0 {
+            children.push(
+                Element::text("/")
+                    .font_size(config.tokens().font_size_sm())
+                    .foreground_token(ColorToken::OnDisabled),
+            );
+        }
+        let cb = std::rc::Rc::clone(&cb);
+        let is_last = idx + 1 == segments.len();
+        children.push(
+            button_view(
+                segment,
+                if is_last {
+                    Variant::Secondary
+                } else {
+                    Variant::Ghost
+                },
+                WidgetSize::Sm,
+                BaseState::new().with_selected(is_last),
+                config,
+                move || cb(idx),
+            )
+            .key(format!("crumb-{idx}")),
+        );
+    }
+    Element::row(children).gap(4.0)
+}
+
+/// Renders a pagination bar (`Pagination`) with Prev, page indicators, and Next controls.
+pub fn pagination(
+    current_page: usize,
+    total_pages: usize,
+    config: &UiConfig,
+    on_page: impl Fn(usize) + 'static,
+) -> Element {
+    let total = total_pages.max(1);
+    let current = current_page.clamp(1, total);
+    let cb = std::rc::Rc::new(on_page);
+    let mut children = Vec::new();
+
+    let prev_cb = std::rc::Rc::clone(&cb);
+    children.push(
+        button_view(
+            "Prev",
+            Variant::Ghost,
+            WidgetSize::Sm,
+            BaseState::new().with_disabled(current <= 1),
+            config,
+            move || prev_cb(current.saturating_sub(1).max(1)),
+        )
+        .key("page-prev"),
+    );
+
+    let window_start = current.saturating_sub(2).max(1);
+    let window_end = (window_start + 4).min(total);
+    for page in window_start..=window_end {
+        let page_cb = std::rc::Rc::clone(&cb);
+        let selected = page == current;
+        children.push(
+            button_view(
+                page.to_string(),
+                if selected {
+                    Variant::Primary
+                } else {
+                    Variant::Ghost
+                },
+                WidgetSize::Sm,
+                BaseState::new().with_selected(selected),
+                config,
+                move || page_cb(page),
+            )
+            .key(format!("page-{page}")),
+        );
+    }
+
+    let next_cb = std::rc::Rc::clone(&cb);
+    children.push(
+        button_view(
+            "Next",
+            Variant::Ghost,
+            WidgetSize::Sm,
+            BaseState::new().with_disabled(current >= total),
+            config,
+            move || next_cb((current + 1).min(total)),
+        )
+        .key("page-next"),
+    );
+
+    Element::row(children).gap(4.0)
+}
+
+/// Renders a translucent modal scrim (`Backdrop`) sized to cover the target viewport.
+pub fn backdrop(scrim: apex_core::Rgba, width: f32, height: f32) -> Element {
+    Element::column([])
+        .width(width.max(1.0))
+        .height(height.max(1.0))
+        .background(scrim)
+}
+
+/// Single queued toast notification managed by [`ToastState`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToastItem {
+    id: u64,
+    message: String,
+    variant: Variant,
+    remaining_ms: u64,
+}
+
+impl ToastItem {
+    /// Unique monotonic toast identifier.
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// Display text for this toast.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Semantic emphasis variant.
+    #[must_use]
+    pub const fn variant(&self) -> Variant {
+        self.variant
+    }
+
+    /// Remaining lifetime in milliseconds before automatic dismissal.
+    #[must_use]
+    pub const fn remaining_ms(&self) -> u64 {
+        self.remaining_ms
+    }
+}
+
+/// Bounded queue controller managing transient toast notifications (`docs/IMPLEMENTATION.md` §6.8).
+#[derive(Debug, Clone)]
+pub struct ToastState {
+    max_visible: usize,
+    next_id: u64,
+    items: Vec<ToastItem>,
+}
+
+impl ToastState {
+    /// Creates an empty toast queue retaining at most `max_visible` active notifications.
+    #[must_use]
+    pub fn new(max_visible: usize) -> Self {
+        Self {
+            max_visible: max_visible.max(1),
+            next_id: 1,
+            items: Vec::new(),
+        }
+    }
+
+    /// Enqueues a toast with `ttl_ms` lifetime, evicting the oldest if capacity is reached.
+    pub fn push(&mut self, message: impl Into<String>, variant: Variant, ttl_ms: u64) -> u64 {
+        let id = self.next_id;
+        self.next_id = self.next_id.saturating_add(1);
+        if self.items.len() >= self.max_visible {
+            self.items.remove(0);
+        }
+        self.items.push(ToastItem {
+            id,
+            message: message.into(),
+            variant,
+            remaining_ms: ttl_ms.max(1),
+        });
+        id
+    }
+
+    /// Dismisses a toast by `id`, returning `true` if removed.
+    pub fn dismiss(&mut self, id: u64) -> bool {
+        let before = self.items.len();
+        self.items.retain(|item| item.id != id);
+        self.items.len() < before
+    }
+
+    /// Advances toast lifetimes by `elapsed_ms` and removes expired notifications.
+    pub fn tick(&mut self, elapsed_ms: u64) {
+        for item in &mut self.items {
+            item.remaining_ms = item.remaining_ms.saturating_sub(elapsed_ms);
+        }
+        self.items.retain(|item| item.remaining_ms > 0);
+    }
+
+    /// Currently active toast items from oldest to newest.
+    #[must_use]
+    pub fn items(&self) -> &[ToastItem] {
+        &self.items
+    }
+
+    /// Number of active toasts.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    /// Returns `true` when no toasts are active.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}
+
+/// Renders all active toasts in `state` as a vertical notification host stack (`docs/IMPLEMENTATION.md` §6.8).
+pub fn toast_host(state: &ToastState, config: &UiConfig) -> Element {
+    let children: Vec<Element> = state
+        .items()
+        .iter()
+        .map(|item| {
+            crate::widgets::display::badge(item.message(), item.variant(), config)
+                .key(format!("toast-{}", item.id()))
+        })
+        .collect();
+    Element::column(children)
+        .gap(config.tokens().spacing(0.5, config.density()))
+        .padding(config.tokens().spacing(0.5, config.density()))
+}

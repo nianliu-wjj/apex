@@ -11,7 +11,7 @@ pub use diagnose::{
     FrameDropFinding, LayoutOverflowFinding, OverdrawHotspot, diagnose_frame_drops,
     diagnose_layout_overflow, diagnose_overdraw,
 };
-pub use panel::render_inspector_panel;
+pub use panel::{inspector_overlay, inspector_panels, inspector_tree, render_inspector_panel};
 pub use profiler::{
     DiagnosticBundle, EventRecorder, FrameProfiler, RecordedEvent, TraceSpanRecord,
     export_chrome_trace,
