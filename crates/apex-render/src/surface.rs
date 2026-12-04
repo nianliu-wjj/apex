@@ -1,13 +1,16 @@
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use apex_core::{Color, PhysicalSize};
-use apex_scene::PaintItem;
+use apex_scene::{PaintItem, Primitive};
 use thiserror::Error;
-use wgpu::{CompositeAlphaMode, SurfaceError, TextureFormat};
+use wgpu::{CompositeAlphaMode, PresentMode, SurfaceError, TextureFormat};
 
 use crate::frame_gate::{FrameGate, MAX_IN_FLIGHT};
+use crate::paths::PathRenderer;
 use crate::quads::QuadRenderer;
+use crate::recovery::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};
 
 /// GPU initialization or presentation failed.
 #[derive(Debug, Error)]
@@ -78,23 +81,48 @@ pub enum GpuDraw {
     Idle,
 }
 
-/// A wgpu surface with its own device and queue.
+struct PassTimestamp {
+    query_set: wgpu::QuerySet,
+    resolve_buffer: wgpu::Buffer,
+    readback_buffer: wgpu::Buffer,
+    period_ns: f32,
+    pending: Arc<AtomicBool>,
+    last_ms: Arc<Mutex<f64>>,
+}
+
+/// A wgpu surface with its own device, queue, quad/path pipelines, GPU timing, and recovery tracking.
 pub struct GpuSurface {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    options: SurfaceOptions,
     configured_size: Option<PhysicalSize>,
     quads: Option<QuadRenderer>,
+    paths: Option<PathRenderer>,
     lost: Arc<AtomicBool>,
+    recovery: GpuRecoveryMachine,
     frames: FrameGate,
+    last_gpu_time_ms: Arc<Mutex<f64>>,
+    pass_timestamp: Option<PassTimestamp>,
 }
 
 impl GpuSurface {
-    /// Creates a surface from an owned native handle without taking a dependency on the host.
+    /// Creates a surface from an owned native handle with default opaque vsync options.
     /// # Errors
     /// Returns a typed error when the adapter, device or presentation surface is unavailable.
     pub async fn new(window: impl Into<wgpu::SurfaceTarget<'static>>) -> Result<Self, GpuError> {
+        Self::new_with_options(window, SurfaceOptions::default()).await
+    }
+
+    /// Creates a surface with explicit alpha compositing (opaque vs premultiplied transparent)
+    /// and vertical sync (`Fifo` vs `AutoNoVsync`) options.
+    /// # Errors
+    /// Returns a typed error when the adapter, device or presentation surface is unavailable.
+    pub async fn new_with_options(
+        window: impl Into<wgpu::SurfaceTarget<'static>>,
+        options: SurfaceOptions,
+    ) -> Result<Self, GpuError> {
         let descriptor = wgpu::InstanceDescriptor {
             backends: desktop_backends(),
             ..Default::default()
@@ -117,15 +145,52 @@ impl GpuSurface {
             .into_iter()
             .find(TextureFormat::is_srgb)
             .ok_or(GpuError::UnsupportedFormat)?;
-        if capabilities
-            .alpha_modes
-            .contains(&CompositeAlphaMode::Opaque)
+        config.alpha_mode = match options.alpha() {
+            SurfaceAlphaMode::Opaque => {
+                if capabilities
+                    .alpha_modes
+                    .contains(&CompositeAlphaMode::Opaque)
+                {
+                    CompositeAlphaMode::Opaque
+                } else {
+                    config.alpha_mode
+                }
+            }
+            SurfaceAlphaMode::Premultiplied => {
+                if capabilities
+                    .alpha_modes
+                    .contains(&CompositeAlphaMode::PreMultiplied)
+                {
+                    CompositeAlphaMode::PreMultiplied
+                } else if capabilities
+                    .alpha_modes
+                    .contains(&CompositeAlphaMode::PostMultiplied)
+                {
+                    CompositeAlphaMode::PostMultiplied
+                } else {
+                    config.alpha_mode
+                }
+            }
+        };
+        if !options.vsync()
+            && capabilities
+                .present_modes
+                .contains(&PresentMode::AutoNoVsync)
         {
-            config.alpha_mode = CompositeAlphaMode::Opaque;
+            config.present_mode = PresentMode::AutoNoVsync;
+        } else if options.vsync() && capabilities.present_modes.contains(&PresentMode::Fifo) {
+            config.present_mode = PresentMode::Fifo;
         }
+        let supports_timestamps = adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY);
+        let required_features = if supports_timestamps {
+            wgpu::Features::TIMESTAMP_QUERY
+        } else {
+            wgpu::Features::empty()
+        };
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("Apex device"),
+                required_features,
                 required_limits: wgpu::Limits::default().using_resolution(adapter.limits()),
                 ..Default::default()
             })
@@ -153,19 +218,79 @@ impl GpuSurface {
                 target: "apex.render",
                 adapter = %info.name,
                 backend = ?info.backend,
+                timestamps = supports_timestamps,
                 "Apex GPU device ready"
             );
         }
+        let pass_timestamp = supports_timestamps.then(|| {
+            let query_set = device.create_query_set(&wgpu::QuerySetDescriptor {
+                label: Some("Apex pass timestamps"),
+                ty: wgpu::QueryType::Timestamp,
+                count: 2,
+            });
+            let resolve_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Apex timestamp resolve"),
+                size: 16,
+                usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            });
+            let readback_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Apex timestamp readback"),
+                size: 16,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            PassTimestamp {
+                query_set,
+                resolve_buffer,
+                readback_buffer,
+                period_ns: queue.get_timestamp_period(),
+                pending: Arc::new(AtomicBool::new(false)),
+                last_ms: Arc::new(Mutex::new(0.0)),
+            }
+        });
         Ok(Self {
             surface,
             device,
             queue,
             config,
+            options,
             configured_size: None,
             quads: None,
+            paths: None,
             lost,
+            recovery: GpuRecoveryMachine::new(),
             frames: FrameGate::default(),
+            last_gpu_time_ms: Arc::new(Mutex::new(0.0)),
+            pass_timestamp,
         })
+    }
+
+    /// Most recent asynchronous GPU queue completion duration in milliseconds.
+    #[must_use]
+    pub fn last_gpu_time_ms(&self) -> f64 {
+        self.last_gpu_time_ms.lock().map_or(0.0, |v| *v)
+    }
+
+    /// Whether hardware per-pass GPU timestamp queries are supported on this adapter.
+    #[must_use]
+    pub const fn pass_timing_supported(&self) -> bool {
+        self.pass_timestamp.is_some()
+    }
+
+    /// Most recent per-pass hardware GPU execution duration in milliseconds (`0.0` if unsupported).
+    #[must_use]
+    pub fn last_pass_gpu_ms(&self) -> f64 {
+        self.pass_timestamp
+            .as_ref()
+            .and_then(|ts| ts.last_ms.lock().ok().map(|v| *v))
+            .unwrap_or(0.0)
+    }
+
+    /// Current GPU device recovery lifecycle state.
+    #[must_use]
+    pub const fn recovery_state(&self) -> GpuRecoveryState {
+        self.recovery.state()
     }
 
     /// Clears and presents once. Non-drawable extents and surface timeouts submit nothing.
@@ -207,6 +332,7 @@ impl GpuSurface {
         }
         self.device.poll(wgpu::PollType::Poll)?;
         if self.lost.load(Ordering::Acquire) {
+            self.recovery.on_device_lost();
             return Err(GpuError::DeviceLost);
         }
         let limit = self.device.limits().max_texture_dimension_2d;
@@ -249,8 +375,14 @@ impl GpuSurface {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Apex frame"),
             });
+        let has_paths = items
+            .iter()
+            .any(|item| matches!(item.draw, Primitive::Path(_)));
         if self.quads.is_none() && !items.is_empty() {
             self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
+        }
+        if self.paths.is_none() && has_paths {
+            self.paths = Some(PathRenderer::new(&self.device, self.config.format));
         }
         let completed_frame = self.frames.completed_frame();
         let frame_seq = self.frames.next_frame_seq();
@@ -261,8 +393,33 @@ impl GpuSurface {
             }
             None => GpuFrame::default(),
         };
-        let [r, g, b] = color.linear_rgb();
+        if let Some(paths) = &mut self.paths {
+            frame.instance_upload_bytes +=
+                paths.prepare(&self.device, &self.queue, size, scale, items);
+        }
+        let clear_color = match self.options.alpha() {
+            SurfaceAlphaMode::Opaque => {
+                let [r, g, b] = color.linear_rgb();
+                wgpu::Color { r, g, b, a: 1.0 }
+            }
+            SurfaceAlphaMode::Premultiplied => wgpu::Color::TRANSPARENT,
+        };
+        let record_pass_ts = self
+            .pass_timestamp
+            .as_ref()
+            .is_some_and(|ts| !ts.pending.load(Ordering::Acquire));
         {
+            let timestamp_writes = record_pass_ts
+                .then(|| {
+                    self.pass_timestamp
+                        .as_ref()
+                        .map(|ts| wgpu::RenderPassTimestampWrites {
+                            query_set: &ts.query_set,
+                            beginning_of_pass_write_index: Some(0),
+                            end_of_pass_write_index: Some(1),
+                        })
+                })
+                .flatten();
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Apex paint"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -270,21 +427,70 @@ impl GpuSurface {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color { r, g, b, a: 1.0 }),
+                        load: wgpu::LoadOp::Clear(clear_color),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
+                timestamp_writes,
                 ..Default::default()
             });
-            if !items.is_empty()
-                && let Some(quads) = &self.quads
-            {
-                frame.draw_calls = quads.encode(&mut pass);
+            if !items.is_empty() {
+                if let Some(quads) = &self.quads {
+                    frame.draw_calls += quads.encode(&mut pass);
+                }
+                if let Some(paths) = &self.paths {
+                    frame.draw_calls += paths.encode(&mut pass);
+                }
             }
         }
-        // 在本帧提交对应的围栏完成后推进完成帧号，延迟删除队列据此安全回收纹理资源。
-        encoder.on_submitted_work_done(self.frames.fence_for(frame_seq));
+        if record_pass_ts && let Some(ts) = &self.pass_timestamp {
+            encoder.resolve_query_set(&ts.query_set, 0..2, &ts.resolve_buffer, 0);
+            encoder.copy_buffer_to_buffer(&ts.resolve_buffer, 0, &ts.readback_buffer, 0, 16);
+        }
+        // 在本帧提交对应的围栏完成后推进完成帧号，并异步记录 GPU 队列完成耗时。
+        let submit_started = Instant::now();
+        let gpu_time_slot = Arc::clone(&self.last_gpu_time_ms);
+        let fence = self.frames.fence_for(frame_seq);
+        encoder.on_submitted_work_done(move || {
+            let elapsed_ms = submit_started.elapsed().as_secs_f64() * 1000.0;
+            if let Ok(mut slot) = gpu_time_slot.lock() {
+                *slot = elapsed_ms;
+            }
+            fence();
+        });
         self.queue.submit([encoder.finish()]);
+        if record_pass_ts && let Some(ts) = &self.pass_timestamp {
+            ts.pending.store(true, Ordering::Release);
+            let pending = Arc::clone(&ts.pending);
+            let last_ms = Arc::clone(&ts.last_ms);
+            let period_ns = ts.period_ns;
+            let readback = ts.readback_buffer.clone();
+            ts.readback_buffer
+                .slice(..)
+                .map_async(wgpu::MapMode::Read, move |res| {
+                    if res.is_ok() {
+                        let mapped = readback.slice(..).get_mapped_range();
+                        if mapped.len() >= 16 {
+                            let start = u64::from_le_bytes([
+                                mapped[0], mapped[1], mapped[2], mapped[3], mapped[4], mapped[5],
+                                mapped[6], mapped[7],
+                            ]);
+                            let end = u64::from_le_bytes([
+                                mapped[8], mapped[9], mapped[10], mapped[11], mapped[12],
+                                mapped[13], mapped[14], mapped[15],
+                            ]);
+                            let ms =
+                                (end.saturating_sub(start) as f64 * f64::from(period_ns)) / 1e6;
+                            if let Ok(mut slot) = last_ms.lock() {
+                                *slot = ms;
+                            }
+                        }
+                        drop(mapped);
+                        readback.unmap();
+                    }
+                    pending.store(false, Ordering::Release);
+                });
+        }
         before_present();
         if texture.suboptimal {
             self.configured_size = None;

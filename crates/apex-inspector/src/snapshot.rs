@@ -336,6 +336,7 @@ impl Inspector {
                 let bounds = match item.draw {
                     Primitive::Quad(q) => q.bounds(),
                     Primitive::Image(img) => img.bounds(),
+                    Primitive::Path(p) => p.bounds(),
                 };
                 PaintOrderEntry {
                     order,

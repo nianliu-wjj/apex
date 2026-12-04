@@ -6,6 +6,7 @@ use apex_core::{Color, PhysicalSize, Rect, Rgba};
 use thiserror::Error;
 
 use crate::Quad;
+use crate::path::PathPrim;
 
 /// Pixel encoding of an immutable texture asset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,6 +207,8 @@ pub enum Primitive {
     Quad(Quad),
     /// A sampled subregion of a reusable color image or glyph mask.
     Image(ImageQuad),
+    /// An arbitrary closed polygon vector path triangulated for GPU rendering or CPU rasterization.
+    Path(PathPrim),
 }
 
 impl From<Quad> for Primitive {
@@ -217,5 +220,11 @@ impl From<Quad> for Primitive {
 impl From<ImageQuad> for Primitive {
     fn from(image: ImageQuad) -> Self {
         Self::Image(image)
+    }
+}
+
+impl From<PathPrim> for Primitive {
+    fn from(path: PathPrim) -> Self {
+        Self::Path(path)
     }
 }

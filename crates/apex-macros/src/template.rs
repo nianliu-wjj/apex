@@ -40,7 +40,7 @@ impl Parse for TemplateArgs {
                     let flag: LitBool = stream.parse()?;
                     log = flag.value;
                 }
-                "logger" => logger = Some(stream.parse()?),
+                "logger" | "log_path" => logger = Some(stream.parse()?),
                 "target" => target = Some(stream.parse()?),
                 other => {
                     return Err(syn::Error::new(

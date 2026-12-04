@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
-use apex_core::{Color, PhysicalSize};
-use apex_scene::{BitmapFormat, Fill, ImageQuad, PaintItem, Primitive};
+use apex_core::{Color, PhysicalSize, Point};
+use apex_scene::{BitmapFormat, Fill, ImageQuad, PaintItem, PathPrim, Primitive};
 
 static DECODE: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|byte| {
@@ -20,6 +20,10 @@ pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[
         let quad = match &item.draw {
             Primitive::Image(image) => {
                 draw_image(pixels, size, scale, item, image);
+                continue;
+            }
+            Primitive::Path(path) => {
+                draw_path(pixels, size, scale, item, path);
                 continue;
             }
             Primitive::Quad(quad) => *quad,
@@ -154,4 +158,203 @@ fn blend(dst: u32, src: [f32; 4], coverage: f32) -> u32 {
         result |= ((encoded * 255.0).round().clamp(0.0, 255.0) as u32) << shift;
     }
     result
+}
+
+fn draw_path(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    scale: f32,
+    item: &PaintItem,
+    path: &PathPrim,
+) {
+    let extent = [size.width as f32, size.height as f32];
+    let stride = size.width as usize;
+    let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
+    let [l, t, r, b] = path.bounds().edges();
+    let [cl, ct, cr, cb] = item.clip.map_or(
+        [
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::INFINITY,
+            f32::INFINITY,
+        ],
+        |clip| clip.edges(),
+    );
+    let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+    let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+    let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+    let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+    let fill = path.fill().linear_premultiplied();
+    for y in y0..y1 {
+        let py = (y as f32 + 0.5) / scale;
+        if !(ct..cb).contains(&py) {
+            continue;
+        }
+        for x in x0..x1 {
+            let px = (x as f32 + 0.5) / scale;
+            if !(cl..cr).contains(&px) {
+                continue;
+            }
+            if path.contains(Point {
+                x: f64::from(px),
+                y: f64::from(py),
+            }) {
+                let dst = &mut pixels[y * stride + x];
+                *dst = blend(*dst, fill, 1.0);
+            }
+        }
+    }
+}
+
+/// Premultiplied linear-light RGBA8 rasterizer for transparent surfaces (`alpha = 0` outside primitives).
+pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: &[PaintItem]) {
+    let extent = [size.width as f32, size.height as f32];
+    let stride = size.width as usize;
+    for item in items {
+        let [cl, ct, cr, cb] = item.clip.map_or(
+            [
+                f32::NEG_INFINITY,
+                f32::NEG_INFINITY,
+                f32::INFINITY,
+                f32::INFINITY,
+            ],
+            |clip| clip.edges(),
+        );
+        match &item.draw {
+            Primitive::Quad(quad) => {
+                let [l, t, r, b] = quad.bounds().edges();
+                let aa = 0.5 / scale;
+                let feather = quad.feather();
+                let pad = aa + feather;
+                let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+                let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+                let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+                let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+                let (top, bottom) = match quad.fill() {
+                    Fill::Solid(color) => (color.linear_premultiplied(), None),
+                    Fill::Vertical { top, bottom } => (
+                        top.linear_premultiplied(),
+                        Some(bottom.linear_premultiplied()),
+                    ),
+                };
+                let [w, h] = quad.bounds().size();
+                let radius = quad.radius();
+                for y in y0..y1 {
+                    let py = (y as f32 + 0.5) / scale;
+                    if !(ct..cb).contains(&py) {
+                        continue;
+                    }
+                    let u = ((py - t) / h).clamp(0.0, 1.0);
+                    let color = bottom.map_or(top, |bottom| {
+                        std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
+                    });
+                    for x in x0..x1 {
+                        let px = (x as f32 + 0.5) / scale;
+                        if !(cl..cr).contains(&px) {
+                            continue;
+                        }
+                        let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
+                        let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
+                        let distance =
+                            qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
+                        let coverage =
+                            ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+                        if coverage > 0.0 {
+                            blend_rgba_premul(rgba, (y * stride + x) * 4, color, coverage);
+                        }
+                    }
+                }
+            }
+            Primitive::Path(path) => {
+                let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
+                let [l, t, r, b] = path.bounds().edges();
+                let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+                let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+                let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+                let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+                let fill = path.fill().linear_premultiplied();
+                for y in y0..y1 {
+                    let py = (y as f32 + 0.5) / scale;
+                    if !(ct..cb).contains(&py) {
+                        continue;
+                    }
+                    for x in x0..x1 {
+                        let px = (x as f32 + 0.5) / scale;
+                        if !(cl..cr).contains(&px) {
+                            continue;
+                        }
+                        if path.contains(Point {
+                            x: f64::from(px),
+                            y: f64::from(py),
+                        }) {
+                            blend_rgba_premul(rgba, (y * stride + x) * 4, fill, 1.0);
+                        }
+                    }
+                }
+            }
+            Primitive::Image(image) => {
+                let bounds = image.bounds();
+                let visible = match item.clip {
+                    Some(clip) => bounds.intersect(clip),
+                    None => Some(bounds),
+                };
+                let Some(visible) = visible else { continue };
+                let [l, t, r, b] = visible.edges();
+                let [left, top, _, _] = bounds.edges();
+                let [width, height] = bounds.size();
+                let x0 = (l * scale - 0.5).ceil().clamp(0.0, extent[0]) as usize;
+                let x1 = (r * scale - 0.5).ceil().clamp(0.0, extent[0]) as usize;
+                let y0 = (t * scale - 0.5).ceil().clamp(0.0, extent[1]) as usize;
+                let y1 = (b * scale - 0.5).ceil().clamp(0.0, extent[1]) as usize;
+                let [sl, st, sr, sb] = image.source();
+                let bitmap = image.bitmap();
+                let texture_stride = bitmap.size().width as usize;
+                let tint = image.tint().linear_premultiplied();
+                for y in y0..y1 {
+                    let fy = ((y as f32 + 0.5) / scale - top) / height;
+                    let sy =
+                        (st + ((fy * (sb - st) as f32).floor() as u32).min(sb - st - 1)) as usize;
+                    for x in x0..x1 {
+                        let fx = ((x as f32 + 0.5) / scale - left) / width;
+                        let sx = (sl + ((fx * (sr - sl) as f32).floor() as u32).min(sr - sl - 1))
+                            as usize;
+                        let index = sy * texture_stride + sx;
+                        let (src, coverage) = match bitmap.format() {
+                            BitmapFormat::Mask8 => (tint, f32::from(bitmap.bytes()[index]) / 255.0),
+                            BitmapFormat::Rgba8Srgb => {
+                                let start = index * 4;
+                                let px = &bitmap.bytes()[start..start + 4];
+                                let mut src = tint;
+                                for (channel, byte) in src.iter_mut().zip(&px[..3]) {
+                                    *channel *= DECODE[usize::from(*byte)];
+                                }
+                                (src, f32::from(px[3]) / 255.0)
+                            }
+                        };
+                        if coverage > 0.0 {
+                            blend_rgba_premul(rgba, (y * stride + x) * 4, src, coverage);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn blend_rgba_premul(rgba: &mut [u8], idx: usize, src: [f32; 4], coverage: f32) {
+    let src_a = (src[3] * coverage).clamp(0.0, 1.0);
+    let inv_a = 1.0 - src_a;
+    let dst_a = f32::from(rgba[idx + 3]) / 255.0;
+    let out_a = (src_a + dst_a * inv_a).clamp(0.0, 1.0);
+    for c in 0..3 {
+        let dst_lin = DECODE[usize::from(rgba[idx + c])];
+        let linear = (src[c] * coverage + dst_lin * inv_a).clamp(0.0, 1.0);
+        let encoded = if linear <= 0.003_130_8 {
+            linear * 12.92
+        } else {
+            1.055 * linear.powf(1.0 / 2.4) - 0.055
+        };
+        rgba[idx + c] = (encoded * 255.0).round().clamp(0.0, 255.0) as u8;
+    }
+    rgba[idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
 }

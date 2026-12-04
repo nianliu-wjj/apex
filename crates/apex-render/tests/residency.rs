@@ -87,3 +87,26 @@ fn residency_cache_enforces_byte_budget_and_defers_drop_until_frame_fence()
     assert_eq!(cache.stats().deferred_count, 0);
     Ok(())
 }
+
+#[test]
+fn gpu_recovery_state_machine_and_surface_options_work() {
+    use apex_render::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};
+
+    let mut machine = GpuRecoveryMachine::new();
+    assert_eq!(machine.state(), GpuRecoveryState::Active);
+    machine.on_device_lost();
+    assert_eq!(machine.state(), GpuRecoveryState::Lost);
+    machine.begin_recovery();
+    assert_eq!(machine.state(), GpuRecoveryState::Recovering);
+    machine.on_recovery_failed();
+    assert_eq!(machine.state(), GpuRecoveryState::SoftwareFallback);
+    assert_eq!(machine.recovery_attempts(), 1);
+    machine.on_retry_success();
+    assert_eq!(machine.state(), GpuRecoveryState::Active);
+
+    let opts = SurfaceOptions::default()
+        .with_alpha(SurfaceAlphaMode::Premultiplied)
+        .with_vsync(false);
+    assert_eq!(opts.alpha(), SurfaceAlphaMode::Premultiplied);
+    assert!(!opts.vsync());
+}

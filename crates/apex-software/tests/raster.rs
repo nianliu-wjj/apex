@@ -149,3 +149,57 @@ fn feathered_quad_decays_outside_its_bounds() -> Result<(), Box<dyn std::error::
     assert_eq!(row[8], 0);
     Ok(())
 }
+
+#[test]
+fn transparent_framebuffer_keeps_zero_alpha_corners_and_rasterizes_paths()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_scene::{PathPrim, Primitive};
+
+    let size = PhysicalSize {
+        width: 32,
+        height: 32,
+    };
+    let bounds = Rect::from_xywh(0.0, 0.0, 32.0, 32.0).ok_or("bounds")?;
+    let mut scene = Scene::default();
+    scene.insert(
+        None,
+        Node {
+            draw: Some(
+                Quad::new(bounds, Fill::Solid(Color::rgb(200, 40, 80).into()))
+                    .rounded(12.0)
+                    .into(),
+            ),
+            ..Node::default()
+        },
+    )?;
+
+    // 验证 docs/notch.md §3.3 验收：离屏透明圆角矩形四角 alpha == 0，中心不透明。
+    let mut fb = Framebuffer::default();
+    let rgba = fb.draw_transparent(size, 1.0, &scene.paint_items())?;
+    assert_eq!(rgba.len(), 32 * 32 * 4);
+    let corner_alpha = rgba[3];
+    let center_idx = (16 * 32 + 16) * 4;
+    assert_eq!(corner_alpha, 0);
+    assert_eq!(rgba[center_idx + 3], 255);
+    assert_eq!(rgba[center_idx], 200);
+
+    // 验证 Primitive::Path 在软件后端可直接光栅化。
+    let tri = PathPrim::new(
+        vec![[4.0, 4.0], [28.0, 4.0], [16.0, 28.0]],
+        Color::rgb(0, 220, 80).into(),
+    )
+    .ok_or("tri")?;
+    let mut path_scene = Scene::default();
+    path_scene.insert(
+        None,
+        Node {
+            draw: Some(Primitive::Path(tri)),
+            ..Node::default()
+        },
+    )?;
+    let path_rgba = fb.draw_transparent(size, 1.0, &path_scene.paint_items())?;
+    assert_eq!(path_rgba[3], 0);
+    assert_eq!(path_rgba[(12 * 32 + 16) * 4 + 3], 255);
+    assert_eq!(path_rgba[(12 * 32 + 16) * 4 + 1], 220);
+    Ok(())
+}

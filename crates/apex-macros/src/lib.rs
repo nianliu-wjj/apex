@@ -56,6 +56,20 @@ pub fn props(input: TokenStream) -> TokenStream {
 }
 
 /// Generates read accessors (`field(&self) -> &T` or `is_field(&self) -> bool`).
+///
+/// Rejects enums and reserved method names at compile time:
+///
+/// ```compile_fail
+/// use apex_macros::Getter;
+/// #[derive(Getter)]
+/// enum NotAStruct { A }
+/// ```
+///
+/// ```compile_fail
+/// use apex_macros::Getter;
+/// #[derive(Getter)]
+/// struct BadField { fmt: String }
+/// ```
 #[proc_macro_derive(Getter, attributes(apex, field))]
 pub fn derive_getter(input: TokenStream) -> TokenStream {
     let parsed = syn::parse_macro_input!(input as DeriveInput);
@@ -128,6 +142,14 @@ pub fn derive_data(input: TokenStream) -> TokenStream {
 }
 
 /// Generates `TypeBuilder`, fluent setters, `build()`, and `TypeBuilderError`.
+///
+/// Rejects reserved builder field names at compile time:
+///
+/// ```compile_fail
+/// use apex_macros::Builder;
+/// #[derive(Builder)]
+/// struct BadBuilder { build: u32 }
+/// ```
 #[proc_macro_derive(Builder, attributes(apex, field))]
 pub fn derive_builder(input: TokenStream) -> TokenStream {
     let parsed = syn::parse_macro_input!(input as DeriveInput);
@@ -137,6 +159,17 @@ pub fn derive_builder(input: TokenStream) -> TokenStream {
 }
 
 /// Generates JSR 303-inspired `validate(&self)` and violation error types.
+///
+/// Rejects invalid `not_null` on non-`Option` fields at compile time:
+///
+/// ```compile_fail
+/// use apex_macros::Validate;
+/// #[derive(Validate)]
+/// struct InvalidRule {
+///     #[validate(not_null)]
+///     name: String,
+/// }
+/// ```
 #[proc_macro_derive(Validate, attributes(validate))]
 pub fn derive_validate(input: TokenStream) -> TokenStream {
     let parsed = syn::parse_macro_input!(input as DeriveInput);
@@ -146,6 +179,17 @@ pub fn derive_validate(input: TokenStream) -> TokenStream {
 }
 
 /// Generates a standardized business template execution method on an inherent `impl`.
+///
+/// Rejects async hooks and missing `process` implementations at compile time:
+///
+/// ```compile_fail
+/// use apex_macros::business_template;
+/// struct Svc;
+/// #[business_template(input = u32, output = u32, error = ())]
+/// impl Svc {
+///     async fn process(&self, input: &u32) -> Result<u32, ()> { Ok(*input) }
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn business_template(attribute: TokenStream, item: TokenStream) -> TokenStream {
     template::expand_business_template(attribute.into(), item.into())

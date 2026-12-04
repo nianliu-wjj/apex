@@ -44,6 +44,7 @@ impl From<&PaintItem> for Instance {
                     [0.0, 0.0, mode, 0.0],
                 )
             }
+            Primitive::Path(path) => (path.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),
         };
         Self {
             bounds: bounds.edges(),
@@ -190,7 +191,15 @@ impl QuadRenderer {
             self.textures.end();
             return Ok(frame);
         }
-        let required = items.len() as u64 * stride;
+        let quad_items: Vec<&PaintItem> = items
+            .iter()
+            .filter(|item| !matches!(item.draw, Primitive::Path(_)))
+            .collect();
+        if quad_items.is_empty() {
+            self.textures.end();
+            return Ok(frame);
+        }
+        let required = quad_items.len() as u64 * stride;
         let reallocate = self
             .buffer
             .as_ref()
@@ -198,7 +207,7 @@ impl QuadRenderer {
         if reallocate {
             self.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("Apex quad instances"),
-                size: (items.len() as u64).next_power_of_two().min(limit) * stride,
+                size: (quad_items.len() as u64).next_power_of_two().min(limit) * stride,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -209,10 +218,10 @@ impl QuadRenderer {
         let mut start = None;
         let mut previous = None;
         let old_len = self.cache.len();
-        self.cache.resize(items.len(), Instance::zeroed());
-        for (i, item) in items.iter().enumerate() {
+        self.cache.resize(quad_items.len(), Instance::zeroed());
+        for (i, item) in quad_items.iter().enumerate() {
             let bitmap = match &item.draw {
-                Primitive::Quad(_) => None,
+                Primitive::Quad(_) | Primitive::Path(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
             // All draws here use premultiplied source-over. A page change ends a batch.
@@ -228,7 +237,7 @@ impl QuadRenderer {
                 self.batches.push((i as u32..i as u32 + 1, bitmap.cloned()));
                 previous = Some(key);
             }
-            let next = Instance::from(item);
+            let next = Instance::from(*item);
             if reallocate || i >= old_len || self.cache[i] != next {
                 self.cache[i] = next;
                 start.get_or_insert(i);
@@ -237,7 +246,8 @@ impl QuadRenderer {
             }
         }
         if let Some(start) = start {
-            frame.instance_upload_bytes += upload(queue, buffer, &self.cache, start..items.len());
+            frame.instance_upload_bytes +=
+                upload(queue, buffer, &self.cache, start..quad_items.len());
         }
         self.textures.end();
         Ok(frame)
