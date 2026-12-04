@@ -176,6 +176,7 @@ pub struct TextSystem {
     shapes: LruCache<ShapeKey, Arc<ShapedText>>,
     stats: TextCacheStats,
     atlas: Atlas,
+    subpixel_x: bool,
 }
 
 impl Default for TextSystem {
@@ -210,7 +211,19 @@ impl TextSystem {
             shapes: LruCache::new(SHAPE_CAPACITY),
             stats: TextCacheStats::default(),
             atlas: Atlas::new(),
+            subpixel_x: false,
         }
+    }
+
+    /// Enables or disables 4-phase horizontal quarter-pixel glyph positioning (`0 / 0.25 / 0.5 / 0.75 px`).
+    pub fn set_subpixel_x(&mut self, enabled: bool) {
+        self.subpixel_x = enabled;
+    }
+
+    /// Returns whether 4-phase horizontal subpixel glyph positioning is enabled.
+    #[must_use]
+    pub const fn subpixel_x(&self) -> bool {
+        self.subpixel_x
     }
 
     /// Registers trusted, application-supplied OpenType or TrueType bytes and invalidates cached font selection.
@@ -229,6 +242,16 @@ impl TextSystem {
         }
         self.shapes.clear();
         Ok(())
+    }
+
+    /// Returns the list of font family names currently registered in this text system.
+    #[must_use]
+    pub fn family_names(&mut self) -> Vec<String> {
+        self.fonts
+            .collection
+            .family_names()
+            .map(str::to_owned)
+            .collect()
     }
 
     /// Returns the cumulative cache counters.
@@ -250,7 +273,7 @@ impl TextSystem {
         color: Rgba,
     ) -> Result<Vec<ImageQuad>, TextError> {
         self.atlas
-            .paint(text, origin, scale, color, &mut self.stats)
+            .paint(text, origin, scale, color, self.subpixel_x, &mut self.stats)
     }
 
     /// Shapes and wraps a UTF-8 paragraph in logical pixels. `None` disables soft wrapping.

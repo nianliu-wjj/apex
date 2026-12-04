@@ -1,14 +1,18 @@
+//! Multi-page glyph atlas supporting both Mask8 grayscale (with optional 4-phase horizontal
+//! subpixel positioning) and dedicated Rgba8Srgb color glyph (COLR/CBDT emoji) pages.
+
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::num::NonZeroUsize;
 
-use apex_core::{PhysicalSize, Point, Rect, Rgba};
+use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 use apex_scene::{Bitmap, BitmapFormat, ImageQuad};
 use lru::LruCache;
 use parley::PositionedLayoutItem;
 use swash::FontRef;
-use swash::scale::image::Image;
+use swash::scale::image::{Content, Image};
 use swash::scale::{Render, ScaleContext, Source, StrikeWith};
+use swash::zeno::Vector;
 
 use crate::{ShapedText, TextCacheStats, TextError};
 
@@ -22,6 +26,8 @@ struct GlyphKey {
     size: u32,
     coords: Vec<i16>,
     bold: bool,
+    /// 水平 1/4 像素相位（0..=3，对应 0.0 / 0.25 / 0.5 / 0.75 px）。
+    subpixel_x: u8,
     id: u16,
 }
 
@@ -47,13 +53,22 @@ impl Region {
             (f64::from(bottom - top) / scale) as f32,
         )
         .ok_or(TextError::RasterScale(scale))?;
+        // 彩色字形保持其真实调色板，仅继承文本透明度；灰度遮罩字形使用完整前景色着色。
+        let tint = match bitmap.format() {
+            BitmapFormat::Rgba8Srgb => Rgba {
+                color: Color::rgb(255, 255, 255),
+                alpha: color.alpha,
+            },
+            BitmapFormat::Mask8 => color,
+        };
         Ok(ImageQuad::new(bitmap, bounds)
             .with_source(self.source)?
-            .tinted(color))
+            .tinted(tint))
     }
 }
 
 struct Page {
+    format: BitmapFormat,
     bytes: Vec<u8>,
     x: u32,
     y: u32,
@@ -61,8 +76,9 @@ struct Page {
 }
 
 impl Page {
-    fn new() -> Self {
+    fn new(format: BitmapFormat) -> Self {
         Self {
+            format,
             bytes: Vec::new(),
             x: 0,
             y: 0,
@@ -70,8 +86,12 @@ impl Page {
         }
     }
 
-    fn push(&mut self, image: &Image) -> Option<Region> {
+    fn push(&mut self, image: &Image, format: BitmapFormat) -> Option<Region> {
+        if self.format != format {
+            return None;
+        }
         let p = image.placement;
+        let bpp = format.bytes_per_pixel() as usize;
         let (x, y) = if self.x + p.width > EDGE {
             (0, self.bottom)
         } else {
@@ -83,10 +103,11 @@ impl Page {
         self.x = x + p.width;
         self.y = y;
         self.bottom = self.bottom.max(y + p.height);
-        self.bytes.resize((self.bottom * EDGE) as usize, 0);
-        for (row, src) in image.data.chunks_exact(p.width as usize).enumerate() {
-            let to = ((y as usize + row) * EDGE as usize) + x as usize;
-            self.bytes[to..to + src.len()].copy_from_slice(src);
+        self.bytes.resize((self.bottom * EDGE) as usize * bpp, 0);
+        let row_bytes = p.width as usize * bpp;
+        for (row, src) in image.data.chunks_exact(row_bytes).enumerate() {
+            let to = (((y as usize + row) * EDGE as usize) + x as usize) * bpp;
+            self.bytes[to..to + row_bytes].copy_from_slice(src);
         }
         Some(Region {
             source: [x, y, x + p.width, y + p.height],
@@ -100,7 +121,7 @@ impl Page {
                 width: EDGE,
                 height: self.bottom,
             },
-            BitmapFormat::Mask8,
+            self.format,
             self.bytes,
         )?)
     }
@@ -132,6 +153,7 @@ impl Atlas {
         origin: Point,
         scale: f64,
         color: Rgba,
+        subpixel_x_enabled: bool,
         stats: &mut TextCacheStats,
     ) -> Result<Vec<ImageQuad>, TextError> {
         if !(0.25..=16.0).contains(&scale) || !origin.x.is_finite() || !origin.y.is_finite() {
@@ -166,18 +188,27 @@ impl Atlas {
                     let Ok(id) = u16::try_from(glyph.id) else {
                         continue;
                     };
+                    let phys_x = (origin.x + f64::from(glyph.x)) * scale;
+                    let phys_y = (origin.y + f64::from(glyph.y)) * scale;
+                    let (aligned_x, subpixel_x) = if subpixel_x_enabled {
+                        // 量化至最近的 1/4 物理像素相位，同时保证 base_x 与相位和等于量化坐标。
+                        let quantized = (phys_x * 4.0).round() as i64;
+                        (
+                            quantized.div_euclid(4) as f64,
+                            quantized.rem_euclid(4) as u8,
+                        )
+                    } else {
+                        (phys_x.round(), 0)
+                    };
+                    let position = [aligned_x, phys_y.round()];
                     let key = GlyphKey {
                         face: face_id,
                         size: size.to_bits(),
                         coords: coords.clone(),
                         bold,
+                        subpixel_x,
                         id,
                     };
-                    // shortcut: pixel-aligned grayscale glyphs until subpixel phases and color glyphs are validated.
-                    let position = [
-                        ((origin.x + f64::from(glyph.x)) * scale).round(),
-                        ((origin.y + f64::from(glyph.y)) * scale).round(),
-                    ];
                     if let Some((bitmap, region)) = self.glyphs.get(&key) {
                         self.pages.promote(bitmap);
                         stats.glyph_hits += 1;
@@ -196,13 +227,17 @@ impl Atlas {
                                     .scaler
                                     .builder_with_id(font, face_id)
                                     .size(size)
-                                    .hint(true)
+                                    .hint(!subpixel_x_enabled)
                                     .normalized_coords(coords.iter())
                                     .build();
+                                // 优先尝试彩色字形（COLR/CBDT），再回退普通轮廓与位图字形，并应用水平亚像素偏移。
                                 let image = Render::new(&[
+                                    Source::ColorOutline(0),
+                                    Source::ColorBitmap(StrikeWith::BestFit),
                                     Source::Outline,
                                     Source::Bitmap(StrikeWith::BestFit),
                                 ])
+                                .offset(Vector::new(f32::from(subpixel_x) * 0.25, 0.0))
                                 .embolden(if bold { size / 32.0 } else { 0.0 })
                                 .render(&mut scaler, id);
                                 *entry.insert(pack(&mut pages, image)?)
@@ -264,18 +299,27 @@ fn pack(pages: &mut Vec<Page>, image: Option<Image>) -> Result<Option<Staged>, T
     if width == 0 || height == 0 {
         return Ok(None);
     }
-    if width > EDGE || height > EDGE || image.data.len() != (width * height) as usize {
+    let format = match image.content {
+        Content::Mask => BitmapFormat::Mask8,
+        Content::Color => BitmapFormat::Rgba8Srgb,
+        // 暂不产出 LCD 子像素条带位图，若字体返回 SubpixelMask 则按预算拒绝。
+        Content::SubpixelMask => return Err(TextError::RasterBudget),
+    };
+    let expected_len = (width * height) as usize * format.bytes_per_pixel() as usize;
+    if width > EDGE || height > EDGE || image.data.len() != expected_len {
         return Err(TextError::RasterBudget);
     }
-    let count = pages.len();
-    if let Some(region) = pages.last_mut().and_then(|page| page.push(&image)) {
-        return Ok(Some((count - 1, region)));
+    for (idx, page) in pages.iter_mut().enumerate().rev() {
+        if let Some(region) = page.push(&image, format) {
+            return Ok(Some((idx, region)));
+        }
     }
-    if count == PAGE_LIMIT.get() {
+    if pages.len() == PAGE_LIMIT.get() {
         return Err(TextError::RasterBudget);
     }
-    let mut page = Page::new();
-    let region = page.push(&image).ok_or(TextError::RasterBudget)?;
+    let mut page = Page::new(format);
+    let region = page.push(&image, format).ok_or(TextError::RasterBudget)?;
+    let idx = pages.len();
     pages.push(page);
-    Ok(Some((count, region)))
+    Ok(Some((idx, region)))
 }
