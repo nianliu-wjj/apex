@@ -9,6 +9,7 @@ rust-version = "1.96"
 
 [workspace.dependencies]
 apex-canvas = { path = "crates/apex-canvas" }
+apex-cli = { path = "crates/apex-cli" }
 apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
 apex-editor = { path = "crates/apex-editor" }

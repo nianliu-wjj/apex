@@ -1,4 +1,4 @@
-//! Deterministic headless testing harness, [`SceneQuery`], [`ManualClock`] driving,
+//! Deterministic headless testing harness, [`SceneQuery`], [`apex_runtime::ManualClock`] driving,
 //! and masked tolerance golden-image pixel comparison for Apex.
 
 mod golden;

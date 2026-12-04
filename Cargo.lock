@@ -207,6 +207,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-log",
+ "apex-runtime",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-components"
 version = "0.1.0"
 dependencies = [

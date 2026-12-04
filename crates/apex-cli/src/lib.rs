@@ -1,0 +1,20 @@
+//! Apex engineering CLI: project scaffolding, hot-restart dev loop, cross-platform packaging,
+//! cryptographic manifest signing, delta patching updater, and performance budget gates.
+
+mod bench_gate;
+mod cli;
+mod dev_reload;
+mod error;
+mod packager;
+mod scaffold;
+mod signer;
+mod updater;
+
+pub use bench_gate::{BenchMetrics, BudgetReport, BudgetViolation, evaluate_budget};
+pub use cli::{Command, run_command, run_from_args};
+pub use dev_reload::{DevWatcher, SnapshotSession};
+pub use error::CliError;
+pub use packager::{PackageConfig, PackageOutput, TargetPlatform, package_app};
+pub use scaffold::init_project;
+pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
+pub use updater::{DeltaPatch, UpdateResult, apply_verified_update, compute_delta};
