@@ -10,13 +10,13 @@ Apex is neither a WebView shell nor a rebuild-every-frame immediate-mode toolkit
 
 ## Key Capabilities
 
-- **On-Demand Scheduling & Zero Idle Frames**: Event-driven desktop and headless loops emit `0` frames, `0` GPU submissions, and `0` background timers while idle.
-- **Pixel-Consistent Dual Backends**: `apex-render` (`wgpu` Metal / D3D12 / Vulkan instanced SDF pipeline, range-based incremental uploads, 2-frame in-flight backpressure) and `apex-software` (deterministic CPU rasterizer) consume the exact same `apex-scene::PaintItem` list within `±3/255` channel tolerance at 150% DPI.
-- **Fine-Grained Reactivity & Declarative Macros**: Priority-scheduled `Signal` / `Computed` / `Effect` / `Owner` graph paired with compile-time `view!`, `style!`, `#[component]`, `Props`, `Slot`, `Emit`, and keyed reconciliation.
-- **Large-Scale Virtualization & 40+ Base+Recipe Widgets**: Fenwick-tree size indexing with stable business-key scroll anchors (`KeyedAnchor`), supporting 100k-row dynamic lists/trees/2D grids and 1024-column tables with pinned leading columns; complete `ConfigProvider` (nested overrides, RTL, density, design tokens), collision-flipping `OverlayRoot`, sync + concurrent async `FormModel` (IME-gated), and 40+ decoupled Base+Recipe controls.
-- **Four Specialized Domain Kernels**: Million-line COW `Rope` editor (`apex-editor`), streaming-equivalent Markdown + KaTeX box layout + SVG/HTML/URL sanitization (`apex-markdown`), compact 12-byte `Cell` + circular scrollback terminal emulator (`apex-terminal`), and adaptive Bezier flattening / ear-clipping / chart vector canvas (`apex-canvas`).
-- **Transparent / Non-Activating Surfaces & macOS Notch Engine**: Extended `WindowStyle::notch_panel()` contracts in `apex-platform` paired with `apex-macos` single-topology cubic Bezier contours, analytical spring controller, progressive blur halo geometry, and safe `LiquidGlass → Vibrancy → SolidFallback` degradation.
-- **Full Engineering & Ecosystem Stack**: Owner-bound `TaskScope` with generation filtering, hot-reload `AppSnapshot` + live theme overrides, `apex-test` (headless `Harness`, `SceneQuery`, masked golden-image diff), `apex-inspector` (frame-drop, layout-overflow, and 16×16 overdraw hotspot locators), `apex-cli` (`init`, 3-platform `package`, SHA-256 `sign`/`verify`, anti-downgrade delta `update`, performance `bench` gate), and `apex-app` (guarded `Navigator`, reactive `Store`, isolated `AppBus`, unified `CommandRegistry`, multi-window `WorkspaceManager`, runtime `I18n`/RTL, atomic `SettingsStore`, transactional ACL `PluginHost`, and Mobile/Web `HostDriver`).
+- **On-Demand Scheduling, Zero Idle Frames & 120–180 Hz High-Refresh Runtime**: Event-driven desktop/headless loops emit `0` frames and `0` GPU submits while idle; fixed-deadline `FramePacer`, `RedrawGate`, `LayoutCache`, `RenderSurface`, dynamic multi-window `run_multi_dynamic` / `MultiWindowControl`, and `AutoNoVsync` support.
+- **Pixel-Consistent Dual Backends & Complete Graphics Pipeline**: `apex-render` (`wgpu` Metal / D3D12 / Vulkan instanced SDF pipeline, GPU ear-clipped `path.wgsl` triangle pipeline, 64 MiB LRU `ResidencyCache` with frame-fenced deferred drops, `GpuRecoveryMachine`, `TIMESTAMP_QUERY` per-pass timing, `Premultiplied` alpha) and `apex-software` (deterministic opaque/premultiplied CPU rasterizer + 16×16 tile `DamageTracker`) stay within `±3/255` at 150% DPI.
+- **Time-Budgeted Reactivity & Declarative Macros**: `Signal` / `Computed` / `Effect` / `Owner` with cross-frame `flush_with_budget` / `sync_budgeted`, paired with `view!`, `style!`, `#[component]`, `ErrorBoundary`, RTL inheritance, `StyleTransition` / `FlipAnimator` / `PresenceList`, and keyed reconciliation.
+- **Large-Scale Virtualization, dnd-kit Drag & Drop & 40+ Widgets**: Fenwick-tree dynamic virtualization with `KeyedAnchor`, virtual table sorting/filtering/column resize, and in-place virtual tree updates; full `dnd-kit`-style drag-and-drop & optimistic sorting (`apex_runtime::dnd`: sensors, activation constraints, 4 collision strategies, modifiers, drag overlay, zero-relayout `SortPreview`); `PressableState`, `RovingFocus`, `FocusRingSpec`, WCAG 2.1 contrast checks, `ToastState`/`toast_host`, and 40+ Base+Recipe controls.
+- **Domain Kernels, Color Emoji, Subpixel Text & Animated Images**: Million-line COW `Rope` editor (`apex-editor`: find/replace, CRLF, Rust highlighting, LSP hooks), line-mapped `apex-markdown` (active decorations, `canonicalize` asset allowlist, KaTeX, sanitizer), 12B `Cell` terminal (`apex-terminal`: stable line IDs, OSC 8/52, image anchors, regex search, bounded `TerminalPump`/`PipeSession`), `apex-canvas`; COLR/CBDT color glyph pages & 4-phase subpixel-x rasterization in `apex-text`; animated GIF/WebP & `AsyncImageDecoder` in `apex-assets`.
+- **Native OS Services & macOS Notch Engine**: `apex-platform` provides `PlatformCapabilities`, `NativeServices` (`rfd` dialogs & injection-safe notifications), `NativeShell` (macOS/Windows `muda` menus, `tray-icon`, `global-hotkey`), multi-MIME `DragDataTransfer`, and `HeadlessServices`; `apex-macos` provides single-topology Bezier notch contours, spring controller, progressive blur, and safe material fallback.
+- **Production Application Shell & Tooling**: `apex-app` delivers ChaCha20-Poly1305 encrypted `SettingsStore` (random nonce + strict schema migration), strict-parity `I18n` with RTL `U+200F`, 64 MiB-capped binary IPC framing, `SavedLayout` pruning + `RecoveryStore`/`DocumentHost` crash recovery, `SingleInstanceGate` handoff, and `StartupFlags`; paired with `TaskScope`, `apex-test` (`FuzzDriver`/`LeakGuard`/`BenchGate`), `apex-inspector` (240-frame `FrameProfiler`, Chrome Tracing, replay, 3-panel UI), and `apex-cli` (full `init`/`check`/`run`/`dev`/`package`/`sign`/`notarize`/`update`/`bench --json`/`docs` + CI/`deny.toml`).
 - **Two Project-Agnostic Reusable Foundation Crates**:
   - `apex-log`: **Zero external dependencies**, compile-time level pruning, static callsite caching, hierarchical spans with cross-thread `trace_id`, privacy redaction, bounded `AsyncSink`, and configurable env prefixes (`from_env_with_prefix`) for drop-in reuse in any Rust project.
   - `apex-macros`: Standalone Bean accessors, constructors, `Builder`, JSR 303-inspired `Validate` (with inline Gregorian/leap-year date validation), and `#[business_template]` (`default-features = false` strips all UI template macros for non-UI projects).
@@ -110,15 +110,16 @@ cargo run -p apex-runtime --example catalog -- --headless
 cargo run -p apex-runtime --example virtual_table
 cargo run -p apex-runtime --example virtual_grid
 
-# 4. Real App #1: Multi-Document Markdown Studio
+# 4. Full Applications & Platform Smoke Examples
 cargo run -p apex-app --example markdown_studio -- --headless
-
-# 5. Real App #2: System Telemetry & Terminal Ops Console
 cargo run -p apex-app --example ops_console -- --headless
+cargo run -p apex-app --example markdown_viewer -- --headless
+cargo run -p apex-app --example notes -- --headless
+cargo run -p apex-app --example settings_panel -- --headless
 
-# 6. CLI tooling & performance regression gate
+# 5. CLI Tooling & Live Headless Performance Gate
 cargo run -p apex-cli -- --help
-cargo run -p apex-cli -- bench
+cargo run -p apex-cli -- bench --json
 ```
 
 ---
@@ -137,18 +138,21 @@ All entries below reflect live command executions on real target environments (r
 
 ## Engineering & Security Standards
 
-- Strict adherence to [`docs/Rust编码规范.md`](docs/Rust编码规范.md) and root [`Cargo.toml`](Cargo.toml) lints:
+- Strict adherence to root [`Cargo.toml`](Cargo.toml) lints and [`docs/SECURITY.md`](docs/SECURITY.md):
   - 22 crates strictly enforce `#![forbid(unsafe_code)]`; only the isolated platform bridge `apex-macos` uses `unsafe_code = "deny"`.
   - Workspace-wide `deny` on `missing_docs`, `unwrap_used`, `expect_used`, `panic`, `todo`, `print_stdout`, and `print_stderr`.
   - Facade-only `lib.rs` across all library crates; thin `main.rs` (≤ 50 lines) in `apex-cli`.
-  - All external SVG/HTML/URL inputs are sanitized in `apex-markdown`; sensitive log values are masked via `apex_log::redact()`.
+  - Sensitive settings use ChaCha20-Poly1305 (`save_encrypted`/`load_encrypted`, random nonce, caller-supplied key never stored); external SVG/HTML/URLs and local asset paths are sanitized and canonicalized in `apex-markdown`; logs use `apex_log::redact()`; supply chain enforced via `deny.toml`, `.cargo/audit.toml`, and `.github/workflows/ci.yml`.
 
 ---
 
 ## Documentation Index
 
 - [`docs/APEX.md`](docs/APEX.md): Full requirements, blueprint, system design, application-driven gaps, 40+ reference REAs, macro contracts, and `apex-log` design
+- [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md): Architecture internals, UML, high-refresh runtime, interaction primitives, production app shell, and `dnd-kit` drag-and-drop design
+- [`docs/SECURITY.md`](docs/SECURITY.md): Supply-chain policy, coding security rules, and encrypted persistence guidance
+- [`docs/components.md`](docs/components.md): Component catalog index
+- [`docs/PLATFORM_SMOKE.md`](docs/PLATFORM_SMOKE.md): Cross-platform real-hardware smoke checklist
 - [`docs/notch.md`](docs/notch.md): Token Monitor Notch reverse-engineering analysis and Apex implementation plan
 - [`docs/logging-libs.md`](docs/logging-libs.md): `log4rs` / `tracing` / `tklog` source REA and microbenchmarks
-- [`docs/Rust编码规范.md`](docs/Rust编码规范.md): Rust engineering, layering, ownership, async, macro, and delivery checklist standards
 - [`crates/apex-runtime/README.md`](crates/apex-runtime/README.md): Detailed M0–M7 verification ledger and benchmark records

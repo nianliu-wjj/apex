@@ -10,13 +10,13 @@ Apex 不是 WebView 套壳，也不是每帧重建整棵树的立即模式 UI，
 
 ## 核心特性
 
-- **按需驱动与空闲零帧**：基于 `winit` 事件驱动与保留场景图，空闲期间 0 帧、0 GPU 提交、0 周期定时器。
-- **双渲染后端像素一致**：`apex-render`（`wgpu` Metal / D3D12 / Vulkan 实例化 SDF 着色器 + 区间上传 + 在途帧背压）与 `apex-software`（确定性 CPU 光栅器）共享唯一 `apex-scene::PaintItem` 列表，150% DPI 下通道误差 ≤ `±3/255`。
-- **细粒度响应式与声明式作者层**：`Signal` / `Computed` / `Effect` / `Owner` 优先级有界调度，搭配 `view!`、`style!`、`#[component]`、`Props`、`Slot`、`Emit` 与键控 reconciliation。
-- **大规模虚拟化与 40+ Base+Recipe 控件库**：树状数组尺寸表 + 重排按键保锚，支持 10 万行动态列表/树/二维网格与 1024 列左侧固定列窗口化表格；内置 `ConfigProvider`（RTL/密度/tokens）、`OverlayRoot` 碰撞翻转浮层栈、`FormModel` 同步/并发异步校验（IME 暂停）与 40+ 控件。
-- **四大专业内核**：百万行 COW Rope 编辑器（`apex-editor`）、流式等价 Markdown + KaTeX 盒模型 + SVG 消毒（`apex-markdown`）、12 字节 `Cell` + 环形 Scrollback 终端内核（`apex-terminal`）、矢量展平三角化与图表画布（`apex-canvas`）。
-- **透明置顶表面与 macOS 刘海（Notch）引擎**：`WindowStyle::notch_panel()` 跨平台窗口扩展与 `apex-macos` 单拓扑三次贝塞尔轮廓、弹簧状态机、渐进模糊与 `LiquidGlass → Vibrancy → SolidFallback` 材质降级链。
-- **全套工程化与生态底座**：`TaskScope`（Owner 自动取消与代际过滤）、热重载快照、`apex-test`（无头 Harness + 遮罩黄金图）、`apex-inspector`（掉帧/溢出/overdraw 定位）、`apex-cli`（脚手架/三平台打包/SHA-256 签名/增量补丁/预算门禁）、`apex-app`（守卫路由/Store/事件总线/命令面板/多窗口/i18n/事务插件 ACL/移动与 Web 宿主驱动）。
+- **按需驱动、空闲零帧与 120–180 Hz 高刷运行时**：基于 `winit` 事件驱动与保留场景图，空闲期间 0 帧、0 GPU 提交；新增固定截止时间无漂移 `FramePacer`、`RedrawGate`、`LayoutCache`、`RenderSurface`、`run_multi_dynamic` 动态多窗口控制及 `AutoNoVsync` 无垂直同步模式。
+- **双渲染后端像素一致与完整图形管线**：`apex-render`（`wgpu` Metal / D3D12 / Vulkan 实例化 SDF 着色器 + GPU 耳切三角化 `path.wgsl` 管线 + 64 MiB LRU `ResidencyCache` 围栏延迟回收 + `GpuRecoveryMachine` 设备丢失恢复 + `TIMESTAMP_QUERY` 逐 Pass 计时 + 透明 `Premultiplied` 合成）与 `apex-software`（确定性不透明/预乘透明 CPU 光栅器 + 16×16 脏瓦片 `DamageTracker`）共享统一场景，150% DPI 误差 ≤ `±3/255`。
+- **细粒度响应式、时间预算调度与声明式作者层**：`Signal` / `Computed` / `Effect` / `Owner` 支持时间预算跨帧续跑（`flush_with_budget` / `sync_budgeted`），搭配 `view!`、`style!`、`#[component]`、`ErrorBoundary`、RTL 方向继承、`StyleTransition` / `FlipAnimator` / `PresenceList` 与键控 reconciliation。
+- **大规模虚拟化、组件拖拽与 40+ 控件体系**：树状数组尺寸表 + `KeyedAnchor` + 虚拟表格排序/过滤/列宽拖拽 + 虚拟树原地重排保展开；完整 `dnd-kit` 风格拖拽与乐观排序引擎（`apex_runtime::dnd`：传感器/激活约束/4 种碰撞算法/修改器/拖拽预览/`SortPreview` 零重排）；交互原语（`PressableState`、`RovingFocus`、`FocusRingSpec`、WCAG 2.1 对比度校验）与 `ToastState`/`toast_host` 等 40+ Base+Recipe 控件。
+- **四大专业内核与彩色亚像素文本/动图**：百万行 COW Rope 编辑器（`apex-editor`：查找替换/CRLF/Rust 高亮/LSP 钩子）、增量行映射 Markdown（`apex-markdown`：活动语法装饰/资源路径 `canonicalize` 白名单/KaTeX/消毒）、12B Cell 终端（`apex-terminal`：稳定行 ID/OSC8/OSC52/图片锚点/正则查找/有界 `TerminalPump`/`PipeSession`）、矢量与图表画布（`apex-canvas`）；`apex-text` 支持 COLR/CBDT 彩色字形与 4 相位水平亚像素光栅；`apex-assets` 支持动图 GIF/WebP 与异步解码。
+- **原生系统集成与 macOS 刘海（Notch）引擎**：`apex-platform` 提供跨平台能力探测、`NativeServices`（`rfd` 文件对话框与防注入通知）、`NativeShell`（macOS/Windows `muda` 菜单、`tray-icon` 托盘、`global-hotkey` 快捷键）、跨应用多 MIME `DragDataTransfer` 协商与 `HeadlessServices`；`apex-macos` 提供单拓扑贝塞尔刘海轮廓、弹簧状态机、渐进模糊与材质降级链。
+- **生产级应用壳与全套工程化工具链**：`apex-app` 提供 ChaCha20-Poly1305 加密 `SettingsStore`（随机 nonce + 严格 schema 迁移）、严格 key 校验 + RTL `U+200F` `I18n`、64 MiB 上限二进制 IPC 帧协议、`SavedLayout` 裁剪与 `DocumentHost`/`RecoveryStore` 崩溃恢复、`SingleInstanceGate` 单实例交接门与 `StartupFlags`；配合 `TaskScope`、`apex-test`（模糊/泄漏/高刷 `BenchGate`）、`apex-inspector`（240 帧剖析/Chrome Tracing/录制回放/三联面板）与 `apex-cli`（全量 `init`/`check`/`run`/`dev`/`package`/`sign`/`notarize`/`update`/`bench --json`/`docs` 与 `deny.toml`/CI 治理）。
 - **两个可独立复用的通用基础设施 crate**：
   - `apex-log`：**0 外部依赖**通用结构化日志与跨线程 Span/Trace 底座，支持自定义环境变量前缀（`from_env_with_prefix`），可改名迁入任意 Rust 项目。
   - `apex-macros`：提供通用 Bean 访问器、构造器、`Builder`、JSR 303 风格 `Validate`（含 5 种真实日历/闰年校验）与 `#[business_template]`，关闭默认 `ui` feature（`default-features = false`）即可脱离 UI 框架在任意项目中复用。
@@ -110,15 +110,16 @@ cargo run -p apex-runtime --example catalog -- --headless
 cargo run -p apex-runtime --example virtual_table
 cargo run -p apex-runtime --example virtual_grid
 
-# 4. 真实应用 #1：多文档 Markdown 编辑器工作台（LiveMD 级验证）
+# 4. 真实应用与冒烟示例（LiveMD / token-monitor / PLATFORM_SMOKE 全覆盖）
 cargo run -p apex-app --example markdown_studio -- --headless
-
-# 5. 真实应用 #2：系统监控与终端管理台（token-monitor + motty 级验证）
 cargo run -p apex-app --example ops_console -- --headless
+cargo run -p apex-app --example markdown_viewer -- --headless
+cargo run -p apex-app --example notes -- --headless
+cargo run -p apex-app --example settings_panel -- --headless
 
-# 6. CLI 工程工具链与性能预算门禁
+# 5. CLI 工程工具链与实时性能预算门禁
 cargo run -p apex-cli -- --help
-cargo run -p apex-cli -- bench
+cargo run -p apex-cli -- bench --json
 ```
 
 ---
@@ -137,18 +138,21 @@ cargo run -p apex-cli -- bench
 
 ## 编码与安全规范
 
-- 严格遵守 [`docs/Rust编码规范.md`](docs/Rust编码规范.md) 与根 [`Cargo.toml`](Cargo.toml) 工作区 Lint：
-  - 核心与上层 22 个 crate 全部 `#![forbid(unsafe_code)]`；独立平台桥 crate `apex-macos` 按 §13 白名单为 `unsafe_code = "deny"`。
+- 严格遵守工作区 [`Cargo.toml`](Cargo.toml) Lint 与 [`docs/SECURITY.md`](docs/SECURITY.md) 安全策略：
+  - 核心与上层 22 个 crate 全部 `#![forbid(unsafe_code)]`；独立平台桥 crate `apex-macos` 限制为 `unsafe_code = "deny"`。
   - 全局禁用 `unwrap_used`、`expect_used`、`panic`、`todo`、`print_stdout`、`print_stderr`，全量强制 `missing_docs = "deny"`。
   - 所有库 crate 的 `lib.rs` 仅作门面声明与重导出，无实现项；`apex-cli` 采用 `bin + lib` 混合形态且 `main.rs` ≤ 50 行。
-  - 外部 SVG / HTML 标签 / URL 均经 `apex-markdown` 消毒，日志敏感文本经 `apex_log::redact()` 脱敏。
+  - 敏感配置使用 ChaCha20-Poly1305（`save_encrypted` / `load_encrypted`，随机 nonce，密钥由外部注入不落盘）；外部 SVG/HTML/URL 与本地资源路径经 `apex-markdown` 消毒和 `canonicalize` 白名单校验；日志敏感文本经 `apex_log::redact()` 脱敏；供应链由 `deny.toml`、`.cargo/audit.toml` 与 `.github/workflows/ci.yml` 守卫。
 
 ---
 
 ## 文档索引
 
 - [`docs/APEX.md`](docs/APEX.md)：Apex 全量需求分析、设计蓝图、系统设计、应用驱动缺口、40+ 参照系 REA、宏契约与 `apex-log` 规范
+- [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md)：实现原理、核心 UML、高刷运行时、交互原语、应用壳与 `dnd-kit` 拖拽设计
+- [`docs/SECURITY.md`](docs/SECURITY.md)：供应链审计、代码安全约定与加密持久化策略
+- [`docs/components.md`](docs/components.md)：Apex 组件目录总览
+- [`docs/PLATFORM_SMOKE.md`](docs/PLATFORM_SMOKE.md)：三平台真机冒烟清单
 - [`docs/notch.md`](docs/notch.md)：Token Monitor 刘海表面逆向分析与 Apex 实现方案
 - [`docs/logging-libs.md`](docs/logging-libs.md)：`log4rs` / `tracing` / `tklog` 源码逆向与微基准
-- [`docs/Rust编码规范.md`](docs/Rust编码规范.md)：Rust 工程化、分层、所有权、异步、宏与交付 Checklist 规范
 - [`crates/apex-runtime/README.md`](crates/apex-runtime/README.md)：M0–M7 详细验收台账与基准实测明细

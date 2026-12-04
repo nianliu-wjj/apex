@@ -1,6 +1,6 @@
 # apex-macos
 
-macOS 原生窗口/材质探测桥与跨平台纯函数刘海（Notch）表面引擎（对齐 `docs/notch.md`）。
+macOS 原生窗口/材质探测桥与跨平台纯函数刘海（Notch）表面引擎（对齐 `../../docs/notch.md`）。
 
 ## 模块职责
 

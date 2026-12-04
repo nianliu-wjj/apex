@@ -23,18 +23,18 @@ cargo doc --workspace --no-deps --locked
 
 ## 验收台账
 
-阶段依据 `docs/APEX.md`（原蓝图/需求/系分合并版）的 M0–M7、`docs/notch.md` 与 `docs/Rust编码规范.md`。实现、测试与三平台实测分别记录；没有实测证据的项目不标为完成。
+阶段依据 `../../docs/APEX.md` 的 M0–M7、`../../docs/IMPLEMENTATION.md` 与 `../../docs/notch.md`。实现、测试与三平台实测分别记录；仅需真机硬件或外部签名凭据验收的项目单独列出。
 
 | 阶段 | 已验证（Windows 11 / Linux Ubuntu / macOS Darwin 25.6） | 仍需真机或外部凭据验收 |
 | --- | --- | --- |
-| M0 窗口与第一帧 | Windows 150% DPI DX12/软件首帧与 10s 空闲 0 提交；Windows、Linux（Ubuntu 26.04）、macOS（Darwin 25.6）无头首帧（Linux 8.1µs / macOS 18.6µs）与空闲零帧全部通过 | 原生 macOS Metal 桌面窗口与多屏 DPI 拖拽实测、硬件 GPU 故障注入 |
-| M1 场景、绘制与布局 | 保留场景 ID / 剪裁 / 层序；SDF 圆角/渐变/阴影；100 卡片 2 批与区间上传；CPU/GPU 像素比对（±3/255）；Taffy Flex/Grid/RTL/基线与 DPI 取整；Parley 整形缓存 >95%、字形命中 >99.8%；PNG/JPEG/WebP/GIF 受限解码；GPU 在途 2 帧上限与 Windows 1080p 基准（p50 0.165ms / p99 0.692ms） | 异步与动画图像、彩色字形与亚像素、跨平台真实 GPU 故障注入 |
-| M2 响应式与组件模型 | 响应图、优先级有界调度；键控组件与 `view!`/`style!`/`#[component]`/`Props`；hooks/Slot/Event/provide/inject；`Stack`/`Scroll`/单行编辑；主题与状态样式；按需时间线/弹簧/显隐停止后零重绘；零外部依赖通用日志 `apex-log` 接入可选埋点；通用 Bean/Builder/Validate/`#[business_template]` 宏 | 自动样式过渡、系统减少动态效果自动订阅与 FLIP |
-| M3 输入与无障碍 | 逆 z 序命中、capture/bubble/捕获、嵌套焦点陷阱与恢复；单行编辑/IME 隔离/撤销重做；系统剪贴板与失败保护；AccessKit 语义树（含 WSLg AT-SPI 实测）与无障碍滚动；上下文快捷键序列与超时回放；文件拖放归一化 | 原生中日韩 IME 候选窗、Windows UIA / macOS VoiceOver 屏幕阅读器实测、真实跨应用拖放 |
-| M4 组件库与专业内核 | `apex-virtual` 树状数组尺寸表 + `KeyedAnchor` 重排保锚 + `ColumnLayout`；10 万行列表/动态行高/树/二维网格与支持 1024 列 + 左侧固定列的窗口化表格；`ConfigProvider`（嵌套合并/RTL/密度/tokens）；`OverlayRoot` 碰撞翻转/模态锁与 10 种浮层；`FormModel` 同步+多线程异步并发校验与 IME 暂停；40+ Base+Recipe 控件与 `catalog` 示例；百万行 `apex-editor`（0.3s 实测）、流式一致 `apex-markdown` + KaTeX/流程图/消毒、12B Cell `apex-terminal`、矢量 `apex-canvas`；三平台全通 | 真实桌面辅助技术对复杂控件的屏幕阅读器播报、10 万行表格整帧含光栅 `< 4ms` 真机闭环 |
-| M5 工程化与性能 | `TaskScope`（Owner 绑定取消/代际过滤/有界队列/`trace_id` 传播）；热重载 `AppSnapshot` + 样式热更新；`apex-test`（Harness/SceneQuery/遮罩黄金图）；`apex-inspector`（掉帧/布局溢出/overdraw 热点定位 + 面板）；`apex-cli`（`init`/三平台 `package`/SHA-256 `sign` & `verify`/增量补丁 `update` 反降级/`bench` 门禁）；三平台全通 | 真实 Apple Developer 公证与 Windows EV 代码签名证书发布 |
-| M6 应用框架 | `apex-app`：`Navigator`（记录树/守卫/重定向/代际取消/历史恢复）、`Store`（响应式门面+插件+selector）、`AppBus`（RAII+错误隔离）、`CommandRegistry` 冲突检测与命令面板、`WorkspaceManager` 多窗口多标签未保存保护、`I18n` 运行时语言/复数/RTL、`SettingsStore` 原子持久化；两个真实应用 `markdown_studio` 与 `ops_console` 三平台无头全通 | 多原生 OS 窗口并发拖拽桌面实测 |
-| M7 生态与 1.0 | 事务性最小权限 `PluginHost`（失败自动回滚）、移动/Web `HostDriver` 外部驱动抽象、`apex-macos` 单拓扑刘海几何/弹簧/材质降级（真 macOS 实测）、23 个 crate 独立 `README.md`、全工作区 `fmt`/`clippy --all-targets --all-features -D warnings`/`doc`/`test` 三平台实测通过 | 物理刘海 MacBook 真机 0.5pt 视觉对位、真实 Web/iOS/Android 真机宿主封装 |
+| M0 窗口与第一帧 | Windows 150% DPI DX12/软件首帧与 10s 空闲 0 提交；三平台无头首帧与空闲零帧全绿；120–180 Hz `FramePacer`/`RedrawGate`/`LayoutCache`/`RenderSurface`/`AutoNoVsync` 与 `run_multi_dynamic` 动态多窗口控制全量通过 | 原生 macOS Metal 桌面窗口与 120–180 Hz 物理高刷屏实测 |
+| M1 场景、绘制与布局 | 保留场景 ID / 16×16 脏瓦片 `DamageTracker` / `DirtyFlags` / 耳切多边形 `PathPrim`；SDF 与 GPU `path.wgsl` 三角形管线 + 64 MiB LRU `ResidencyCache` 围栏延迟回收 + `GpuRecoveryMachine` + `TIMESTAMP_QUERY` 逐 Pass 计时 + `Premultiplied` 透明合成；PNG/JPEG/WebP/GIF 动图与 `AsyncImageDecoder`；COLR/CBDT 彩色字形与 4 相位水平亚像素光栅；RTL 方向继承与像素取整 | 跨平台真实硬件 GPU 驱动挂起故障注入 |
+| M2 响应式与组件模型 | 响应图时间预算跨帧续跑（`flush_with_budget`/`sync_budgeted`）；键控组件、`view!`/`style!`/`#[component]`/`Props`/`ErrorBoundary`；`ThemeMetrics` + `SystemPreferences`；`StyleTransition` + `FlipAnimator` + `PresenceList`；`Scroll` 滚动条与键盘滚动；全工作区彻底移除 `tracing` 统一至零依赖 `apex-log` | — |
+| M3 输入与无障碍 | 逆 z 序命中、capture/bubble/捕获、多键/多击 `ClickTracker` + `Touch`；嵌套焦点陷阱与恢复；`Keymap` 自定义谓词与配置持久化；AccessKit 真实字符几何与 `TextSelection`；完整 `dnd-kit` 拖拽与乐观排序（`apex_runtime::dnd`）；`PressableState`/`RovingFocus`/`FocusRingSpec`/WCAG 2.1 对比度；跨应用多 MIME `DragDataTransfer` 与 `NativeServices`/`NativeShell` | 原生中日韩 IME 候选窗、Windows UIA / macOS VoiceOver 真机屏幕阅读器播报、Linux 原生菜单/托盘（#75） |
+| M4 组件库与专业内核 | `apex-virtual` 树状数组 + `KeyedAnchor` + 虚拟表格排序/过滤/列宽拖拽 + 虚拟树原地重排保展开；40+ 控件含 `chip`/`divider`/`list_item`/`key_value`/`toolbar`/`breadcrumb`/`pagination`/`backdrop`/`ToastState`/`toast_host`；`apex-editor`（百万行 Rope + 查找替换/CRLF/Rust 高亮/LSP 钩子）、`apex-markdown`（增量行映射/活动装饰/`canonicalize` 资源白名单/KaTeX/消毒）、`apex-terminal`（稳定行 ID/OSC8/OSC52/图片锚点/查找/有界 `TerminalPump`/`PipeSession`）、`apex-canvas` | 10 万行表格真机桌面端到端含屏幕合成 `< 4ms` 闭环 |
+| M5 工程化与性能 | `TaskScope`；原子热重载快照；`apex-test`（Harness/黄金图/`FuzzDriver`/`LeakGuard`/高刷 `BenchGate`）；`apex-inspector`（240 帧 `FrameProfiler`/Chrome Tracing/录制回放/预算裁剪 + `inspector_overlay`/`inspector_tree`/`inspector_panels`）；`apex-cli` 全子命令（`init`/`check`/`run`/`dev`/`package`/`sign`/`notarize`/`update`/`bench --json`/`docs`）与 `deny.toml`/`.cargo/audit.toml`/CI 工作流 | 真实 Apple Developer 公证与 Windows EV 代码签名证书发布 |
+| M6 应用框架 | `apex-app`：`Navigator`、`Store`、`AppBus`、`CommandRegistry`、`WorkspaceManager`、严格 key 校验 + RTL `U+200F` `I18n`、ChaCha20-Poly1305 加密 `SettingsStore` + 严格 schema 迁移、64 MiB 上限二进制 IPC 帧协议、`SavedLayout` 裁剪 + `RecoveryStore`/`DocumentHost`、`SingleInstanceGate` + `StartupFlags`；5 个无头验证应用（`markdown_studio`/`ops_console`/`markdown_viewer`/`notes`/`settings_panel`）全通 | 多原生 OS 窗口并发跨屏拖拽真机实测 |
+| M7 生态与 1.0 | 事务性最小权限 `PluginHost`、`HostDriver`、`apex-macos` 单拓扑刘海几何/弹簧/材质降级、23 个 crate 独立 `README.md`、全工作区 `fmt`/`clippy --all-targets --all-features -D warnings`/`doc`/`test` 全绿 | 物理刘海 MacBook 真机 0.5pt 视觉对位、真实 Web/iOS/Android 真机宿主封装 |
 
 Windows 样本：NVIDIA RTX 4060 Laptop GPU、DX12、debug 构建，640×400 逻辑像素对应 960×600 物理像素。GPU 首帧约 530 ms，共 1 帧 / 1 次 GPU 提交；软件首帧约 94 ms，共 1 帧 / 0 次 GPU 提交。单次本机测量不是发布版性能基准。
 

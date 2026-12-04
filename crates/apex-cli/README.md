@@ -12,7 +12,8 @@ Apex 桌面应用工程化命令行工具（bin + lib 混合形态，`main.rs` �
 - **`apex sign`（`sign_manifest` / `verify_manifest`）**：纯 Rust 零 `unsafe` SHA-256 与常量时间 HMAC-SHA256 清单签验。
 - **增量更新器（`compute_delta` / `apply_verified_update`）**：前/后缀去重二进制补丁 + 反降级 SemVer 校验 + SHA-256 校验与失败原子回滚。
 - **开发热重启（`DevWatcher` / `SnapshotSession`）**：文件变更轮询 + `AppSnapshot` 持久化与恢复。
-- **性能回归门禁（`evaluate_budget` / `apex bench`）**：自动校验 `../../docs/deprecated/20261204/APEX.md` §12.1 全部硬性性能预算（空闲 0 提交、1080p p50/p99、10 万行滚动、draw call、文本/字形缓存命中率、包体大小）。
+- **工程与开发子命令（`check` / `run` / `dev` / `notarize` / `docs`）**：提供格式/clippy/测试一体化体检、应用运行、进程级热重启、macOS 公证命令封装及 `components.md` / `docs/site/index.html` 文档站点生成。
+- **性能回归门禁（`evaluate_budget` / `apex bench [--json]`）**：运行真实无头场景基准并自动校验 `../../docs/APEX.md` §12.1 全部硬性性能预算（空闲 0 提交、1080p p50/p99、10 万行滚动、draw call、文本/字形缓存命中率、包体大小）。
 
 ## 快速使用
 
