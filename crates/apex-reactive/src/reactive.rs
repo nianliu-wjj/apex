@@ -1,5 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::time::{Duration, Instant};
 
 use thiserror::Error;
 
@@ -120,13 +121,46 @@ impl Reactive {
         apply()
     }
 
+    /// Returns whether queued effects are waiting for the next flush.
+    #[must_use]
+    pub fn has_pending(&self) -> bool {
+        self.0.pending()
+    }
+
     /// Runs up to `budget` queued effects by priority and FIFO order within a priority.
     /// Reentrant calls leave work for the outer flush.
     pub fn flush(&self, budget: usize) -> Flush {
+        self.flush_until(budget, |_| true)
+    }
+
+    /// Runs queued effects until either `max_callbacks` or `time_budget` is exhausted,
+    /// deferring remaining lower-priority work cleanly to a subsequent frame.
+    ///
+    /// A zero `time_budget` yields immediately without running callbacks so callers can
+    /// cooperatively pause when frame time is already spent.
+    pub fn flush_with_budget(&self, max_callbacks: usize, time_budget: Duration) -> Flush {
+        if time_budget.is_zero() {
+            return Flush {
+                ran: 0,
+                pending: self.0.pending(),
+            };
+        }
+        let started = Instant::now();
+        self.flush_until(max_callbacks, |_| started.elapsed() < time_budget)
+    }
+
+    /// Runs queued effects in priority and FIFO order while `ran < max_callbacks` and
+    /// `should_continue(ran)` returns `true`. Reentrant calls leave work for the outer flush.
+    pub fn flush_until(
+        &self,
+        max_callbacks: usize,
+        mut should_continue: impl FnMut(usize) -> bool,
+    ) -> Flush {
         let mut ran = 0;
+        // 仅在非批处理且非重入刷新时消费队列，避免递归刷新破坏状态一致性。
         if !self.0.batching.get() && !self.0.flushing.replace(true) {
             let _restore = Restore(&self.0.flushing, false);
-            while ran < budget {
+            while ran < max_callbacks && should_continue(ran) {
                 let Some((id, callback)) = self.0.next() else {
                     break;
                 };

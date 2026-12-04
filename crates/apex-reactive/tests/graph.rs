@@ -202,3 +202,50 @@ fn computed_cycle_is_an_error_and_can_recover_after_branch_change() {
     assert_eq!(first.get(), Ok(7));
     back_edge.take();
 }
+
+#[test]
+fn time_budgeted_flush_defers_remaining_effects_across_turns() {
+    use std::time::Duration;
+
+    let graph = Reactive::default();
+    let owner = Owner::default();
+    let executed = Rc::new(RefCell::new(Vec::new()));
+    for idx in 0..5 {
+        let executed = Rc::clone(&executed);
+        let priority = if idx < 2 {
+            EffectPriority::Input
+        } else {
+            EffectPriority::Normal
+        };
+        graph.effect_at(&owner, priority, move || executed.borrow_mut().push(idx));
+    }
+
+    assert!(graph.has_pending());
+    // 模拟时间预算在执行 2 个高优回调后耗尽，剩余回调留待下一帧续跑。
+    let first = graph.flush_until(64, |ran| ran < 2);
+    assert_eq!(
+        first,
+        Flush {
+            ran: 2,
+            pending: true,
+        }
+    );
+    assert!(graph.has_pending());
+    assert_eq!(&*executed.borrow(), &[0, 1]);
+
+    // 零时间预算下仍允许至少检查并立即让出（不阻塞帧循环），后续给予充足预算完成续跑。
+    let yielded = graph.flush_with_budget(64, Duration::ZERO);
+    assert_eq!(yielded.ran, 0);
+    assert!(yielded.pending);
+
+    let finished = graph.flush_with_budget(64, Duration::from_secs(1));
+    assert_eq!(
+        finished,
+        Flush {
+            ran: 3,
+            pending: false,
+        }
+    );
+    assert!(!graph.has_pending());
+    assert_eq!(&*executed.borrow(), &[0, 1, 2, 3, 4]);
+}

@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use apex_platform::DesktopError;
 use apex_text::TextSystem;
@@ -12,6 +13,8 @@ use crate::{
 };
 
 const EFFECT_BUDGET: usize = 4096;
+/// 每帧响应式续跑时间片上限（4ms），避免长耗时 Effect 阻塞交互帧（见 docs/APEX.md FR-L-05）。
+const FRAME_REACTIVE_BUDGET: Duration = Duration::from_millis(4);
 
 /// Drives a reactive view against a retained scene on the application's UI thread.
 /// The build function tracks its reads in `reactive`. Render the same scene each turn.
@@ -61,6 +64,29 @@ impl ViewHost {
         size: PhysicalSize,
         scale: f64,
     ) -> Result<(), UiError> {
+        let has_more = self.sync_budgeted(scene, size, scale, EFFECT_BUDGET, Duration::MAX)?;
+        if has_more {
+            #[cfg(feature = "logging")]
+            apex_log::warn!(target: "apex.frame", "reactive effect turn budget exhausted");
+            return Err(UiError::EffectBudget);
+        }
+        Ok(())
+    }
+
+    /// Flushes dependent callbacks within both `max_callbacks` and `time_budget`, reconciles any
+    /// produced views, updates scene geometry, and returns whether deferred work remains for a
+    /// subsequent continuation frame.
+    ///
+    /// # Errors
+    /// Returns an error if reconciling, laying out, or painting the view fails.
+    pub fn sync_budgeted(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+        max_callbacks: usize,
+        time_budget: Duration,
+    ) -> Result<bool, UiError> {
         #[cfg(feature = "logging")]
         let _frame_span = apex_log::span!(
             apex_log::Level::Debug,
@@ -69,16 +95,25 @@ impl ViewHost {
             height = size.height,
         )
         .enter();
-        let mut budget = EFFECT_BUDGET;
+        let started = Instant::now();
+        let mut remaining_callbacks = max_callbacks;
+        let mut deferred = false;
         loop {
-            let flush = self.graph.flush(budget);
+            let remaining_time = time_budget.saturating_sub(started.elapsed());
+            let flush = self
+                .graph
+                .flush_with_budget(remaining_callbacks, remaining_time);
+            remaining_callbacks = remaining_callbacks.saturating_sub(flush.ran);
             if flush.pending {
+                // 达到回调或时间片预算：先提交本帧已生成的视图变化，再将剩余回调留到下一帧续跑。
+                deferred = true;
                 #[cfg(feature = "logging")]
-                apex_log::warn!(target: "apex.frame", "reactive effect turn budget exhausted");
-                // shortcut: report runaway effects until the native driver has a separate continuation queue.
-                return Err(UiError::EffectBudget);
+                apex_log::debug!(
+                    target: "apex.frame",
+                    ran = flush.ran,
+                    "reactive frame budget reached; deferring remaining effects to next frame"
+                );
             }
-            budget -= flush.ran;
             let view = self.pending.take();
             if view.is_some() && self.mounted.is_none() {
                 self.mounted = Some(Ui::with_reactive(
@@ -94,19 +129,26 @@ impl ViewHost {
                 let _reconcile = apex_log::span!(apex_log::Level::Debug, "apex.reconcile").enter();
                 ui.set_view(scene, view)?;
             }
-            if !ui.apply_component_updates(scene)? && !changed {
+            let components_applied = ui.apply_component_updates(scene)?;
+            if deferred || (!components_applied && !changed) {
                 {
                     #[cfg(feature = "logging")]
                     let _layout = apex_log::span!(apex_log::Level::Debug, "apex.layout").enter();
                     ui.sync(scene, size, scale)?;
                 }
-                // A virtual viewport can mount row scopes only after layout.
-                if !self.graph.flush(0).pending {
+                // 虚拟视口在布局后可能挂载新行并排入新 Effect；若还有预算则继续在本帧收敛。
+                if deferred || !self.graph.has_pending() {
                     break;
                 }
             }
         }
-        Ok(())
+        Ok(self.has_pending_work())
+    }
+
+    /// Returns whether deferred reactive effects or unmounted view updates await the next frame.
+    #[must_use]
+    pub fn has_pending_work(&self) -> bool {
+        self.graph.has_pending() || self.pending.borrow().is_some()
     }
 
     /// Retained UI after the first successful mount.
@@ -154,7 +196,10 @@ pub fn run_view(
             let sync = match event {
                 AppEvent::Ready
                 | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
-                AppEvent::Frame(now) => host.ui_mut().is_some_and(|ui| input.timeout(ui, now)),
+                AppEvent::Frame(now) => {
+                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, now));
+                    timed_out || host.has_pending_work()
+                }
                 AppEvent::Window(Event::Accessibility(event)) => match event {
                     AccessibilityEvent::InitialTreeRequested => {
                         projection.reset();
@@ -181,10 +226,20 @@ pub fn run_view(
             let scale = window.window().scale_factor();
             if sync {
                 let size = window.window().physical_size();
-                window.update_scene(|scene| host.sync(scene, size, scale))?;
+                window.update_scene(|scene| {
+                    host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
+                        .map(|_| ())
+                })?;
             }
             if let Some(ui) = host.ui() {
-                window.schedule_frame_at(input.deadline(ui));
+                // 若时间片耗尽仍有剩余 Effect，立即预约下一帧续跑，同时兼容快捷键序列超时。
+                let input_deadline = input.deadline(ui);
+                let next_deadline = if host.has_pending_work() {
+                    Some(Instant::now())
+                } else {
+                    input_deadline
+                };
+                window.schedule_frame_at(next_deadline);
                 if !sync {
                     return Ok(());
                 }
