@@ -8,6 +8,7 @@ use apex_reactive::{Reactive, Signal};
 use crate::{Element, Role, Ui, UiError};
 
 /// A labeled record in a virtual tree's preorder source.
+#[derive(Clone)]
 pub struct TreeEntry {
     key: Rc<str>,
     label: Rc<str>,
@@ -26,17 +27,25 @@ impl TreeEntry {
     }
 }
 
+#[derive(Clone)]
 struct Source {
     entries: Vec<TreeEntry>,
     ends: Vec<usize>,
     branches: HashMap<Rc<str>, usize>,
 }
 
-/// An immutable tree source with keyed, reactive expansion state.
+impl PartialEq for Source {
+    fn eq(&self, _other: &Self) -> bool {
+        // 每次显式 replace_entries 都触发信号更新，避免按全表逐项深度比较。
+        false
+    }
+}
+
+/// A reactive preorder tree source with key-stable expansion state across in-place refreshes.
 #[derive(Clone)]
 pub struct VirtualTree {
-    source: Rc<Source>,
-    expanded: Signal<HashSet<usize>>,
+    source: Signal<Rc<Source>>,
+    expanded: Signal<HashSet<Rc<str>>>,
 }
 
 pub(crate) struct TreeItem {
@@ -45,7 +54,7 @@ pub(crate) struct TreeItem {
     parent: Option<usize>,
     expanded: Option<bool>,
     model: VirtualTree,
-    index: usize,
+    key: Rc<str>,
 }
 
 /// Navigation within the open projection of a virtual tree.
@@ -88,61 +97,51 @@ impl VirtualTree {
     /// Rejects repeated keys, more than ten million entries, or an invalid level
     /// (roots are zero; depth increases by at most one and levels are below 64).
     pub fn new(graph: &Reactive, entries: Vec<TreeEntry>) -> Result<Self, UiError> {
-        let len = entries.len();
-        if len > crate::virtual_list::MAX_ROWS {
-            return Err(UiError::TreeSize(len));
-        }
-        let mut ends = vec![len; len];
-        let mut parents = Vec::<usize>::new();
-        let mut keys = HashSet::with_capacity(len);
-        let mut branches = HashMap::new();
-        for (index, entry) in entries.iter().enumerate() {
-            let level = usize::from(entry.level);
-            if level > parents.len() || level >= 64 {
-                return Err(UiError::TreeLevel { index, level });
-            }
-            if !keys.insert(entry.key.as_ref()) {
-                return Err(UiError::DuplicateKey(entry.key.to_string()));
-            }
-            while parents.len() > level {
-                if let Some(previous) = parents.pop() {
-                    ends[previous] = index;
-                }
-            }
-            if entries
-                .get(index + 1)
-                .is_some_and(|next| next.level == entry.level + 1)
-            {
-                branches.insert(Rc::clone(&entry.key), index);
-            }
-            parents.push(index);
-        }
+        let source = build_source(entries)?;
         Ok(Self {
-            source: Rc::new(Source {
-                entries,
-                ends,
-                branches,
-            }),
+            source: graph.signal(Rc::new(source)),
             expanded: graph.signal(HashSet::new()),
         })
+    }
+
+    /// Replaces or reorders the tree source in place while preserving expanded state for every
+    /// branch whose stable string key still exists in the updated forest.
+    ///
+    /// # Errors
+    /// Rejects invalid preorder levels, duplicate keys, or oversized sources without modifying state.
+    pub fn replace_entries(&self, entries: Vec<TreeEntry>) -> Result<(), UiError> {
+        let next = build_source(entries)?;
+        // 清理已不存在于新数据源中的过期展开键，保留所有仍存在的分支展开态。
+        self.expanded
+            .update(|open| open.retain(|key| next.branches.contains_key(key)));
+        self.source.set(Rc::new(next));
+        Ok(())
+    }
+
+    /// Returns whether the branch identified by `key` is currently expanded.
+    #[must_use]
+    pub fn is_expanded(&self, key: &str) -> bool {
+        let source = self.source.get();
+        source.branches.contains_key(key) && self.expanded.get().contains(key)
     }
 
     /// Opens or closes a branch by key, returning whether it changed.
     /// Hidden descendant branches retain their expansion state.
     pub fn set_expanded(&self, key: &str, expanded: bool) -> bool {
-        self.source
-            .branches
-            .get(key)
-            .is_some_and(|&index| self.set_branch(index, expanded))
+        let source = self.source.get();
+        let Some((branch_key, _)) = source.branches.get_key_value(key) else {
+            return false;
+        };
+        self.set_branch(Rc::clone(branch_key), expanded)
     }
 
-    fn set_branch(&self, index: usize, expanded: bool) -> bool {
+    fn set_branch(&self, key: Rc<str>, expanded: bool) -> bool {
         let mut changed = false;
         self.expanded.update(|open| {
             changed = if expanded {
-                open.insert(index)
+                open.insert(key)
             } else {
-                open.remove(&index)
+                open.remove(&key)
             };
         });
         changed
@@ -153,26 +152,26 @@ impl VirtualTree {
     /// # Errors
     /// Returns an error for invalid row heights, as in [`Element::virtual_list`].
     pub fn view(&self, height: f32) -> Result<Element, UiError> {
+        let source = self.source.get();
         let expanded = self.expanded.get();
         let mut visible = Vec::new();
         let mut parents = [0; 64];
         let mut index = 0;
-        // shortcut: rebuild the open projection on expansion, not on scroll;
-        // use an order-statistic index when high fanout changes need sublinear updates.
-        while let Some(entry) = self.source.entries.get(index) {
+        // 仅在展开集合或数据源变更时重算可见投影，滚动本身不重建投影。
+        while let Some(entry) = source.entries.get(index) {
             let level = usize::from(entry.level);
             let parent = level.checked_sub(1).map(|level| parents[level]);
             parents[level] = visible.len();
-            let end = self.source.ends[index];
+            let end = source.ends[index];
             let branch = end > index + 1;
-            let open = branch.then(|| expanded.contains(&index));
+            let open = branch.then(|| expanded.contains(&entry.key));
             visible.push((index, parent, open));
             index = if open == Some(false) { end } else { index + 1 };
         }
         let model = self.clone();
         let mut tree = Element::virtual_list(visible.len(), height, move |row| {
             let (index, parent, expanded) = visible[row];
-            let entry = &model.source.entries[index];
+            let entry = &source.entries[index];
             let level = usize::from(entry.level);
             let marker = match expanded {
                 Some(true) => "▾ ",
@@ -188,13 +187,50 @@ impl VirtualTree {
                 parent,
                 expanded,
                 model: model.clone(),
-                index,
+                key: Rc::clone(&entry.key),
             }));
             item
         })?;
         tree.role = Role::VirtualTree;
         Ok(tree)
     }
+}
+
+fn build_source(entries: Vec<TreeEntry>) -> Result<Source, UiError> {
+    let len = entries.len();
+    if len > crate::virtual_list::MAX_ROWS {
+        return Err(UiError::TreeSize(len));
+    }
+    let mut ends = vec![len; len];
+    let mut parents = Vec::<usize>::new();
+    let mut keys = HashSet::with_capacity(len);
+    let mut branches = HashMap::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let level = usize::from(entry.level);
+        if level > parents.len() || level >= 64 {
+            return Err(UiError::TreeLevel { index, level });
+        }
+        if !keys.insert(entry.key.as_ref()) {
+            return Err(UiError::DuplicateKey(entry.key.to_string()));
+        }
+        while parents.len() > level {
+            if let Some(previous) = parents.pop() {
+                ends[previous] = index;
+            }
+        }
+        if entries
+            .get(index + 1)
+            .is_some_and(|next| next.level == entry.level + 1)
+        {
+            branches.insert(Rc::clone(&entry.key), index);
+        }
+        parents.push(index);
+    }
+    Ok(Source {
+        entries,
+        ends,
+        branches,
+    })
 }
 
 impl Ui {
@@ -213,7 +249,7 @@ impl Ui {
                 .get(&id)
                 .and_then(|node| node.tree_item.as_ref())
                 .is_some_and(|item| {
-                    item.expanded.is_some() && item.model.set_branch(item.index, expanded)
+                    item.expanded.is_some() && item.model.set_branch(Rc::clone(&item.key), expanded)
                 })
     }
 

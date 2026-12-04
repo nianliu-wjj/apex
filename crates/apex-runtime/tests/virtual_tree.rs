@@ -163,3 +163,43 @@ fn rejects_invalid_preorder_and_duplicate_keys() {
         Err(UiError::DuplicateKey(_))
     ));
 }
+
+#[test]
+fn virtual_tree_replace_entries_preserves_expansion_by_stable_key() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let tree = VirtualTree::new(
+        &graph,
+        vec![
+            TreeEntry::new("a", "Folder A", 0),
+            TreeEntry::new("a1", "Child A1", 1),
+            TreeEntry::new("b", "Folder B", 0),
+            TreeEntry::new("b1", "Child B1", 1),
+        ],
+    )?;
+    assert!(tree.set_expanded("b", true));
+    assert!(tree.is_expanded("b"));
+    assert!(!tree.is_expanded("a"));
+
+    // 原地重排并插入新分支：原展开的 "b" 换位置后仍保持展开状态。
+    tree.replace_entries(vec![
+        TreeEntry::new("b", "Folder B Renamed", 0),
+        TreeEntry::new("b1", "Child B1", 1),
+        TreeEntry::new("b2", "Child B2", 1),
+        TreeEntry::new("a", "Folder A", 0),
+        TreeEntry::new("a1", "Child A1", 1),
+    ])?;
+    assert!(tree.is_expanded("b"));
+    assert!(!tree.is_expanded("a"));
+
+    let mut host = ViewHost::new(graph, move || {
+        let tree = tree.clone();
+        Element::component(move |_| Ok(tree.view(20.0)?.height(120.0)))
+    });
+    let mut scene = Scene::default();
+    let ui = sync(&mut host, &mut scene)?;
+    let scope = ui.view().context("root")?;
+    let list_id = ui.children(scope).context("tree")?[0];
+    // b(展开) + b1 + b2 + a(折叠) = 4 个可见项
+    assert_eq!(ui.list_size(list_id), Some(4));
+    Ok(())
+}

@@ -219,3 +219,38 @@ fn windowed_table_pins_leading_columns_and_windows_horizontal_cells() -> anyhow:
     assert!(matches!(invalid, Err(UiError::TableColumns)));
     Ok(())
 }
+
+#[test]
+fn table_column_resize_and_pure_query_pipeline_work_deterministically() {
+    use apex_runtime::{ColumnResizeState, SortOrder, TableQuery};
+
+    // 1. 列宽拖拽调整模型，带最小/最大宽度夹取。
+    let mut columns = vec![
+        TableColumn::new("ID", 80.0),
+        TableColumn::new("Name", 160.0),
+    ];
+    let mut resize = ColumnResizeState::default();
+    resize.begin(1, columns[1].width(), 240.0);
+    let updated = resize.drag(&mut columns, 300.0, 40.0, 400.0);
+    assert_eq!(updated, Some(220.0));
+    assert_eq!(columns[1].width(), 220.0);
+    let clamped = resize.drag(&mut columns, 50.0, 40.0, 400.0);
+    assert_eq!(clamped, Some(40.0));
+    resize.end();
+    assert!(!resize.is_active());
+
+    // 2. 纯函数数据管线：过滤 + 多列排序 + 分页，与 UI 渲染完全解耦。
+    let rows = [
+        ("beta", 20_u32),
+        ("alpha", 30_u32),
+        ("alpha", 10_u32),
+        ("gamma", 5_u32),
+    ];
+    let indices = TableQuery::new(rows.len())
+        .filter(|&i| rows[i].1 >= 10)
+        .sort_by(|&a, &b| rows[a].0.cmp(rows[b].0), SortOrder::Asc)
+        .then_by(|&a, &b| rows[a].1.cmp(&rows[b].1), SortOrder::Desc)
+        .page(0, 2)
+        .collect_indices();
+    assert_eq!(indices, vec![1, 2]);
+}

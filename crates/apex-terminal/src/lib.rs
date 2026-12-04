@@ -1,15 +1,18 @@
 //! High-density terminal emulator kernel: 12-byte [`Cell`] + sparse extended side table,
-//! bounded [`CircularList`] scrollback, alt-screen buffer, table-driven VT/ANSI [`TerminalModel`],
-//! dirty-row coalescing, input encoders, and IME preedit overlay.
+//! stable [`BufferLineId`] tracking, bounded [`CircularList`] scrollback, alt-screen buffer,
+//! table-driven VT/ANSI [`TerminalModel`] (OSC 0/8/52 + image anchors + search), bounded
+//! [`TerminalPump`] / [`PipeSession`], dirty-row coalescing, input encoders, and IME overlay.
 
 mod cell;
 mod circular;
 mod grid;
 mod input;
 mod parser;
+mod pump;
 
 pub use cell::{Cell, CellFlags, ExtendedCell};
 pub use circular::CircularList;
-pub use grid::{DirtyRows, Grid, TerminalImeOverlay};
+pub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, TerminalImeOverlay};
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
 pub use parser::TerminalModel;
+pub use pump::{PipeSession, PumpStats, TerminalPump};

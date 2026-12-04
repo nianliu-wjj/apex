@@ -1,6 +1,6 @@
 //! State-machine VT/ANSI parser driving primary/alternate [`Grid`] buffers.
 
-use crate::cell::{Cell, CellFlags};
+use crate::cell::{Cell, CellFlags, ExtendedCell};
 use crate::grid::{Grid, TerminalImeOverlay};
 
 const DEFAULT_FG: u32 = 0xE6ED_F3FF;
@@ -39,6 +39,8 @@ pub struct TerminalModel {
     bg: u32,
     flags: CellFlags,
     title: String,
+    active_hyperlink: Option<String>,
+    clipboard_writes: Vec<String>,
     state: ParseState,
     ime: Option<TerminalImeOverlay>,
 }
@@ -59,6 +61,8 @@ impl TerminalModel {
             bg: DEFAULT_BG,
             flags: CellFlags::NONE,
             title: String::new(),
+            active_hyperlink: None,
+            clipboard_writes: Vec::new(),
             state: ParseState::Ground,
             ime: None,
         }
@@ -117,6 +121,25 @@ impl TerminalModel {
         &self.title
     }
 
+    /// Drains decoded clipboard text payloads emitted via OSC 52 (`ESC ] 52 ; sel ; base64 BEL`).
+    pub fn take_clipboard_writes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.clipboard_writes)
+    }
+
+    /// Anchors a decoded inline image asset to the current cursor line and column.
+    pub fn attach_image_at_cursor(
+        &mut self,
+        asset_id: u64,
+        width_cells: usize,
+        height_cells: usize,
+    ) -> u64 {
+        let row = self.cursor_row;
+        let col = self.cursor_col;
+        self.active_grid_mut()
+            .attach_image(row, col, asset_id, width_cells, height_cells)
+            .unwrap_or(0)
+    }
+
     /// Updates the uncommitted IME composition overlay at the current cursor location.
     pub fn set_ime_preedit(&mut self, preedit: Option<String>) {
         self.ime = preedit.and_then(|text| {
@@ -171,11 +194,9 @@ impl TerminalModel {
             }
             ParseState::Osc { mut buf } => {
                 if ch == '\x07' {
-                    if let Some((_, title)) = buf.split_once(';') {
-                        self.title = title.to_owned();
-                    }
+                    self.execute_osc(&buf);
                     self.state = ParseState::Ground;
-                } else if buf.len() < 512 {
+                } else if buf.len() < 4096 {
                     buf.push(ch);
                     self.state = ParseState::Osc { buf };
                 }
@@ -209,6 +230,10 @@ impl TerminalModel {
         let row = self.cursor_row;
         let col = self.cursor_col;
         self.active_grid_mut().set_cell(row, col, cell);
+        if let Some(uri) = self.active_hyperlink.clone() {
+            let ext = ExtendedCell::new(ch.to_string(), Some(uri));
+            self.active_grid_mut().set_extended(row, col, ext);
+        }
         if width == 2 && col + 1 < cols {
             let continuation = Cell::from_char(' ', 0, self.flags, self.fg, self.bg);
             self.active_grid_mut().set_cell(row, col + 1, continuation);
@@ -321,6 +346,69 @@ impl TerminalModel {
         self.bg = DEFAULT_BG;
         self.flags = CellFlags::NONE;
     }
+
+    fn execute_osc(&mut self, buf: &str) {
+        let Some((code, rest)) = buf.split_once(';') else {
+            return;
+        };
+        match code {
+            "0" | "2" => self.title = rest.to_owned(),
+            // OSC 8 ; params ; uri BEL — 开启或关闭超链接区域。
+            "8" => {
+                if let Some((_, uri)) = rest.split_once(';') {
+                    let trimmed = uri.trim();
+                    if trimmed.is_empty() {
+                        self.active_hyperlink = None;
+                    } else if trimmed.starts_with("https://")
+                        || trimmed.starts_with("http://")
+                        || trimmed.starts_with("mailto:")
+                    {
+                        self.active_hyperlink = Some(trimmed.to_owned());
+                    }
+                }
+            }
+            // OSC 52 ; selection ; base64 BEL — 终端安全剪贴板写入请求。
+            "52" => {
+                if let Some((_, b64)) = rest.split_once(';')
+                    && let Some(bytes) = decode_base64(b64.trim())
+                    && let Ok(text) = String::from_utf8(bytes)
+                {
+                    self.clipboard_writes.push(text);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn decode_base64(input: &str) -> Option<Vec<u8>> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    let mut acc: u32 = 0;
+    let mut bits: u8 = 0;
+    for &b in bytes {
+        if b == b'=' {
+            break;
+        }
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        let val = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        };
+        acc = (acc << 6) | u32::from(val);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((acc >> bits) & 0xff) as u8);
+        }
+    }
+    Some(out)
 }
 
 fn is_wide_char(ch: char) -> bool {

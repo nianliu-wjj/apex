@@ -41,7 +41,7 @@ pub use overlay::{
 };
 pub use pointer::{ClickTracker, PointerEvent, PointerInput, TouchPhase};
 pub use props::{Event, Props, Slot};
-pub use table::TableColumn;
+pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use theme::{ColorToken, SystemPreferences, Theme, ThemeMetrics};
 pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

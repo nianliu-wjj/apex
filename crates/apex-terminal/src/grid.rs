@@ -1,9 +1,106 @@
-//! Terminal viewport grid, dirty-row coalescing, sparse side table, and IME preedit overlay.
+//! Terminal viewport grid, stable buffer line IDs, dirty-row coalescing, sparse side table,
+//! image anchors, scrollback search, and IME preedit overlay.
 
 use std::collections::HashMap;
 
 use crate::cell::{Cell, ExtendedCell};
 use crate::circular::CircularList;
+
+/// Stable monotonic identifier assigned to every terminal buffer line so selections, search hits,
+/// and inline image anchors remain accurate even as lines scroll into scrollback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct BufferLineId(u64);
+
+impl BufferLineId {
+    /// Constructs a line identifier from a raw monotonic sequence number.
+    #[must_use]
+    pub const fn new(raw: u64) -> Self {
+        Self(raw)
+    }
+
+    /// Underlying monotonic sequence number.
+    #[must_use]
+    pub const fn raw(self) -> u64 {
+        self.0
+    }
+}
+
+/// Inline terminal image placement anchored to a stable [`BufferLineId`] rather than a fragile viewport row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImageAnchor {
+    id: u64,
+    line_id: BufferLineId,
+    col: usize,
+    width_cells: usize,
+    height_cells: usize,
+    asset_id: u64,
+}
+
+impl ImageAnchor {
+    /// Unique anchor identifier.
+    #[must_use]
+    pub const fn id(self) -> u64 {
+        self.id
+    }
+
+    /// Stable buffer line where the top edge of this image is anchored.
+    #[must_use]
+    pub const fn line_id(self) -> BufferLineId {
+        self.line_id
+    }
+
+    /// Zero-based starting column.
+    #[must_use]
+    pub const fn col(self) -> usize {
+        self.col
+    }
+
+    /// Width in terminal cells.
+    #[must_use]
+    pub const fn width_cells(self) -> usize {
+        self.width_cells
+    }
+
+    /// Height in terminal cells.
+    #[must_use]
+    pub const fn height_cells(self) -> usize {
+        self.height_cells
+    }
+
+    /// Backing image asset handle id.
+    #[must_use]
+    pub const fn asset_id(self) -> u64 {
+        self.asset_id
+    }
+}
+
+/// One search match across either scrollback history or the visible viewport.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SearchMatch {
+    line_id: BufferLineId,
+    col_start: usize,
+    col_end: usize,
+}
+
+impl SearchMatch {
+    /// Stable line identifier containing this match.
+    #[must_use]
+    pub const fn line_id(self) -> BufferLineId {
+        self.line_id
+    }
+
+    /// Inclusive starting column index.
+    #[must_use]
+    pub const fn col_start(self) -> usize {
+        self.col_start
+    }
+
+    /// Exclusive ending column index.
+    #[must_use]
+    pub const fn col_end(self) -> usize {
+        self.col_end
+    }
+}
 
 /// Tracks the coalesced `[min_row..=max_row]` dirty range for incremental terminal rendering.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -80,14 +177,19 @@ impl TerminalImeOverlay {
     }
 }
 
-/// Active screen cell matrix paired with bounded scrollback ring buffer and sparse extended side table.
+/// Active screen cell matrix paired with bounded scrollback ring buffer, stable line IDs,
+/// sparse extended side table, and inline image anchors.
 #[derive(Debug, Clone)]
 pub struct Grid {
     rows: usize,
     cols: usize,
     screen: Vec<Vec<Cell>>,
-    scrollback: CircularList<Vec<Cell>>,
+    screen_ids: Vec<BufferLineId>,
+    scrollback: CircularList<(BufferLineId, Vec<Cell>)>,
+    next_line_id: u64,
     extended: HashMap<(usize, usize), ExtendedCell>,
+    image_anchors: Vec<ImageAnchor>,
+    next_anchor_id: u64,
     dirty: DirtyRows,
     default_fg: u32,
     default_bg: u32,
@@ -103,14 +205,19 @@ impl Grid {
         let default_bg = 0x0D11_17FF;
         let blank = Cell::blank(default_fg, default_bg);
         let screen = vec![vec![blank; cols]; rows];
+        let screen_ids: Vec<BufferLineId> = (1..=rows as u64).map(BufferLineId).collect();
         let mut dirty = DirtyRows::default();
         dirty.mark_all(rows);
         Self {
             rows,
             cols,
             screen,
+            screen_ids,
             scrollback: CircularList::with_capacity(scrollback_limit),
+            next_line_id: rows as u64 + 1,
             extended: HashMap::new(),
+            image_anchors: Vec::new(),
+            next_anchor_id: 1,
             dirty,
             default_fg,
             default_bg,
@@ -127,6 +234,26 @@ impl Grid {
     #[must_use]
     pub const fn cols(&self) -> usize {
         self.cols
+    }
+
+    /// Returns the stable [`BufferLineId`] for visible viewport `row`.
+    #[must_use]
+    pub fn line_id(&self, row: usize) -> Option<BufferLineId> {
+        self.screen_ids.get(row).copied()
+    }
+
+    /// Returns the stable [`BufferLineId`] for historical scrollback line `index`.
+    #[must_use]
+    pub fn scrollback_line_id(&self, index: usize) -> Option<BufferLineId> {
+        self.scrollback.get(index).map(|(id, _)| *id)
+    }
+
+    /// Resolves a stable [`BufferLineId`] back to its current visible viewport row, if still visible.
+    #[must_use]
+    pub fn row_for_line_id(&self, id: BufferLineId) -> Option<usize> {
+        self.screen_ids
+            .iter()
+            .position(|&candidate| candidate == id)
     }
 
     /// Returns the cell at `(row, col)` if in bounds.
@@ -162,18 +289,71 @@ impl Grid {
         self.extended.get(&(row, col))
     }
 
-    /// Scrolls the viewport up by one line, pushing the top line into bounded scrollback.
+    /// Anchors an inline terminal image to the stable [`BufferLineId`] at `(row, col)`.
+    pub fn attach_image(
+        &mut self,
+        row: usize,
+        col: usize,
+        asset_id: u64,
+        width_cells: usize,
+        height_cells: usize,
+    ) -> Option<u64> {
+        let line_id = self.line_id(row)?;
+        let id = self.next_anchor_id;
+        self.next_anchor_id = self.next_anchor_id.saturating_add(1);
+        self.image_anchors.push(ImageAnchor {
+            id,
+            line_id,
+            col,
+            width_cells: width_cells.max(1),
+            height_cells: height_cells.max(1),
+            asset_id,
+        });
+        self.dirty.mark(row);
+        Some(id)
+    }
+
+    /// Returns all live inline image anchors still retained within scrollback or viewport.
+    #[must_use]
+    pub fn image_anchors(&self) -> &[ImageAnchor] {
+        &self.image_anchors
+    }
+
+    /// Scrolls the viewport up by one line, pushing the top line into bounded scrollback and
+    /// shifting sparse extended metadata up by one row without losing active links or graphemes.
     pub fn scroll_up(&mut self) {
         if self.screen.is_empty() {
             return;
         }
-        let evicted = self.screen.remove(0);
-        self.scrollback.push(evicted);
+        let evicted_cells = self.screen.remove(0);
+        let evicted_id = self.screen_ids.remove(0);
+        self.scrollback.push((evicted_id, evicted_cells));
+
+        let next_id = BufferLineId(self.next_line_id);
+        self.next_line_id = self.next_line_id.saturating_add(1);
         self.screen.push(vec![
             Cell::blank(self.default_fg, self.default_bg);
             self.cols
         ]);
-        self.extended.clear();
+        self.screen_ids.push(next_id);
+
+        // 将仍在视口内的稀疏扩展旁表项向上平移一行，仅淘汰滚出顶行的 row == 0。
+        let old_extended = std::mem::take(&mut self.extended);
+        for ((row, col), ext) in old_extended {
+            if row > 0 {
+                self.extended.insert((row - 1, col), ext);
+            }
+        }
+
+        // 仅清理已经从 scrollback 彻底淘汰的最老行对应的图片锚点。
+        let oldest_retained = self
+            .scrollback
+            .get(0)
+            .map(|(id, _)| *id)
+            .or_else(|| self.screen_ids.first().copied());
+        if let Some(oldest) = oldest_retained {
+            self.image_anchors.retain(|anchor| anchor.line_id >= oldest);
+        }
         self.dirty.mark_all(self.rows);
     }
 
@@ -184,6 +364,7 @@ impl Grid {
             for cell in line.iter_mut().skip(start_col) {
                 *cell = blank;
             }
+            self.extended.retain(|&(r, c), _| r != row || c < start_col);
             self.dirty.mark(row);
         }
     }
@@ -204,13 +385,30 @@ impl Grid {
         let Some(cells) = self.screen.get(row) else {
             return String::new();
         };
-        let mut out = String::with_capacity(cells.len());
-        for &cell in cells {
-            if cell.width() > 0 {
-                out.push(cell.ch());
+        cells_to_string(cells)
+    }
+
+    /// Searches across both retained scrollback history and visible viewport rows for `needle`.
+    #[must_use]
+    pub fn search(&self, needle: &str, case_sensitive: bool) -> Vec<SearchMatch> {
+        if needle.is_empty() {
+            return Vec::new();
+        }
+        let target = if case_sensitive {
+            needle.to_owned()
+        } else {
+            needle.to_lowercase()
+        };
+        let mut matches = Vec::new();
+        for idx in 0..self.scrollback.len() {
+            if let Some((line_id, cells)) = self.scrollback.get(idx) {
+                search_line(*line_id, cells, &target, case_sensitive, &mut matches);
             }
         }
-        out.trim_end().to_owned()
+        for (&line_id, cells) in self.screen_ids.iter().zip(&self.screen) {
+            search_line(line_id, cells, &target, case_sensitive, &mut matches);
+        }
+        matches
     }
 
     /// Returns the number of historical lines stored in the bounded scrollback buffer.
@@ -222,11 +420,65 @@ impl Grid {
     /// Reads a historical line from the scrollback ring (`0` is oldest retained).
     #[must_use]
     pub fn scrollback_line(&self, index: usize) -> Option<&[Cell]> {
-        self.scrollback.get(index).map(Vec::as_slice)
+        self.scrollback
+            .get(index)
+            .map(|(_, cells)| cells.as_slice())
     }
 
     /// Consumes and resets the coalesced dirty-row range.
     pub fn take_dirty_rows(&mut self) -> Option<(usize, usize)> {
         self.dirty.take()
+    }
+}
+
+fn cells_to_string(cells: &[Cell]) -> String {
+    let mut out = String::with_capacity(cells.len());
+    for &cell in cells {
+        if cell.width() > 0 {
+            out.push(cell.ch());
+        }
+    }
+    out.trim_end().to_owned()
+}
+
+fn search_line(
+    line_id: BufferLineId,
+    cells: &[Cell],
+    needle: &str,
+    case_sensitive: bool,
+    out: &mut Vec<SearchMatch>,
+) {
+    // 为每个非延续单元格建立字符偏移到列索引的映射表，确保宽字符列号准确。
+    let mut text = String::with_capacity(cells.len());
+    let mut byte_to_col = Vec::with_capacity(cells.len());
+    for (col, &cell) in cells.iter().enumerate() {
+        if cell.width() > 0 {
+            let ch = cell.ch();
+            let piece = if case_sensitive {
+                ch.to_string()
+            } else {
+                ch.to_lowercase().to_string()
+            };
+            for _ in 0..piece.len() {
+                byte_to_col.push((col, usize::from(cell.width())));
+            }
+            text.push_str(&piece);
+        }
+    }
+    let mut offset = 0usize;
+    while let Some(pos) = text[offset..].find(needle) {
+        let abs_start = offset + pos;
+        let abs_end = abs_start + needle.len();
+        if let (Some(&(col_start, _)), Some(&(last_col, last_w))) = (
+            byte_to_col.get(abs_start),
+            byte_to_col.get(abs_end.saturating_sub(1)),
+        ) {
+            out.push(SearchMatch {
+                line_id,
+                col_start,
+                col_end: last_col + last_w,
+            });
+        }
+        offset = abs_end;
     }
 }

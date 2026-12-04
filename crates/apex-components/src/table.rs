@@ -53,6 +53,170 @@ impl TableColumn {
     pub const fn is_pinned(&self) -> bool {
         self.pinned
     }
+
+    /// Updates the column width in logical pixels (ignoring non-finite or non-positive values).
+    pub fn set_width(&mut self, width: f32) {
+        if width.is_finite() && width >= 1.0 {
+            self.width = width;
+        }
+    }
+}
+
+/// Interactive column-resize drag state machine for virtual data tables.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct ColumnResizeState {
+    active: Option<(usize, f32, f32)>,
+}
+
+impl ColumnResizeState {
+    /// Starts resizing `column_index` with `initial_width` anchored at pointer `start_x`.
+    pub fn begin(&mut self, column_index: usize, initial_width: f32, start_x: f32) {
+        if initial_width.is_finite() && start_x.is_finite() {
+            self.active = Some((column_index, initial_width, start_x));
+        }
+    }
+
+    /// Applies pointer movement to `current_x`, clamping width into `[min_width, max_width]`
+    /// and updating `columns[column_index]` in place. Returns the newly clamped width.
+    pub fn drag(
+        &self,
+        columns: &mut [TableColumn],
+        current_x: f32,
+        min_width: f32,
+        max_width: f32,
+    ) -> Option<f32> {
+        let (index, initial, start_x) = self.active?;
+        if !current_x.is_finite() {
+            return None;
+        }
+        let col = columns.get_mut(index)?;
+        let low = min_width.max(1.0);
+        let high = max_width.max(low);
+        let next = (initial + (current_x - start_x)).clamp(low, high);
+        col.set_width(next);
+        Some(next)
+    }
+
+    /// Completes or cancels the active column resize drag.
+    pub fn end(&mut self) {
+        self.active = None;
+    }
+
+    /// Returns whether a column is currently being dragged.
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        self.active.is_some()
+    }
+
+    /// Returns the index of the column currently being resized, if any.
+    #[must_use]
+    pub fn active_column(&self) -> Option<usize> {
+        self.active.map(|(index, _, _)| index)
+    }
+}
+
+/// Sort direction applied by [`TableQuery`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortOrder {
+    /// Ascending order (`a < b`).
+    Asc,
+    /// Descending order (`a > b`).
+    Desc,
+}
+
+type RowComparator<'a> = (
+    Box<dyn Fn(&usize, &usize) -> std::cmp::Ordering + 'a>,
+    SortOrder,
+);
+
+/// Pure-function data table pipeline computing filtered, multi-column sorted, and paginated
+/// row indices independently of UI rendering (decoupled from virtual row mounting).
+pub struct TableQuery<'a> {
+    indices: Vec<usize>,
+    comparators: Vec<RowComparator<'a>>,
+    page_spec: Option<(usize, usize)>,
+}
+
+impl<'a> TableQuery<'a> {
+    /// Initializes a query over `row_count` source rows `0..row_count`.
+    #[must_use]
+    pub fn new(row_count: usize) -> Self {
+        Self {
+            indices: (0..row_count).collect(),
+            comparators: Vec::new(),
+            page_spec: None,
+        }
+    }
+
+    /// Retains only row indices matching `predicate`.
+    #[must_use]
+    pub fn filter(mut self, mut predicate: impl FnMut(&usize) -> bool) -> Self {
+        self.indices.retain(|idx| predicate(idx));
+        self
+    }
+
+    /// Sets the primary sort comparator and direction.
+    #[must_use]
+    pub fn sort_by(
+        mut self,
+        compare: impl Fn(&usize, &usize) -> std::cmp::Ordering + 'a,
+        order: SortOrder,
+    ) -> Self {
+        self.comparators.clear();
+        self.comparators.push((Box::new(compare), order));
+        self
+    }
+
+    /// Appends a secondary tie-breaker comparator for multi-column sorting.
+    #[must_use]
+    pub fn then_by(
+        mut self,
+        compare: impl Fn(&usize, &usize) -> std::cmp::Ordering + 'a,
+        order: SortOrder,
+    ) -> Self {
+        self.comparators.push((Box::new(compare), order));
+        self
+    }
+
+    /// Selects zero-based `page_index` of `page_size` rows after filtering and sorting.
+    #[must_use]
+    pub const fn page(mut self, page_index: usize, page_size: usize) -> Self {
+        self.page_spec = Some((page_index, page_size));
+        self
+    }
+
+    /// Executes the pipeline and returns the resulting source row indices.
+    #[must_use]
+    pub fn collect_indices(mut self) -> Vec<usize> {
+        if !self.comparators.is_empty() {
+            let comps = &self.comparators;
+            self.indices.sort_by(|a, b| {
+                for (cmp, order) in comps {
+                    let ord = cmp(a, b);
+                    let directed = match order {
+                        SortOrder::Asc => ord,
+                        SortOrder::Desc => ord.reverse(),
+                    };
+                    if directed != std::cmp::Ordering::Equal {
+                        return directed;
+                    }
+                }
+                a.cmp(b)
+            });
+        }
+        if let Some((page_index, page_size)) = self.page_spec {
+            if page_size == 0 {
+                return Vec::new();
+            }
+            let start = page_index.saturating_mul(page_size);
+            if start >= self.indices.len() {
+                return Vec::new();
+            }
+            let end = start.saturating_add(page_size).min(self.indices.len());
+            return self.indices[start..end].to_vec();
+        }
+        self.indices
+    }
 }
 
 impl Element {

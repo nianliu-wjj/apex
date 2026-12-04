@@ -23,14 +23,14 @@ pub use animation::{
     AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track,
 };
 pub use apex_components::{
-    AsyncFieldRule, ClickTracker, ColorToken, ComponentFailure, ConfigOverrides, ConfigProvider,
-    Cx, Density, DesignTokens, Direction, Element, Event as Emit, FieldRule, FieldState, FileDrag,
-    FormModel, FormValidationReport, IntoView, OverlayEntry, OverlayId, OverlayKind,
-    OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput, Props, Role, ScrollStep,
-    ScrollbarGeometry, Slot, SystemPreferences, TableColumn, TextCommand, Theme, ThemeMetrics,
-    TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats, ValidationIssue,
-    ValidationSeverity, ValidationTrigger, VirtualTree, component, compute_overlay_rect, form_item,
-    overlay_surface, style, view, widgets,
+    AsyncFieldRule, ClickTracker, ColorToken, ColumnResizeState, ComponentFailure, ConfigOverrides,
+    ConfigProvider, Cx, Density, DesignTokens, Direction, Element, Event as Emit, FieldRule,
+    FieldState, FileDrag, FormModel, FormValidationReport, IntoView, OverlayEntry, OverlayId,
+    OverlayKind, OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput, Props, Role,
+    ScrollStep, ScrollbarGeometry, Slot, SortOrder, SystemPreferences, TableColumn, TableQuery,
+    TextCommand, Theme, ThemeMetrics, TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError,
+    UiStats, ValidationIssue, ValidationSeverity, ValidationTrigger, VirtualTree, component,
+    compute_overlay_rect, form_item, overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
