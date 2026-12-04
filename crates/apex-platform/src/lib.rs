@@ -13,7 +13,7 @@ pub use arboard::Error as ClipboardError;
 pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
-pub use event::{Event, ScrollDelta};
+pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput};
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
 pub use window::{Window, WindowOptions};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};

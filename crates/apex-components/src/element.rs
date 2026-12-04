@@ -6,7 +6,8 @@ use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
 
-use crate::component::Build;
+use crate::component::{Build, ComponentFailure};
+use crate::config::Direction;
 use crate::edit::Field;
 use crate::pointer::Handlers;
 use crate::theme::ColorSource;
@@ -77,6 +78,9 @@ pub struct Element {
     pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) theme: Option<Theme>,
+    pub(crate) explicit_direction: Option<Direction>,
+    pub(crate) show_scrollbar: bool,
+    pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
 }
@@ -184,6 +188,19 @@ impl Element {
         element
     }
 
+    /// Mounts a component inside an error boundary that catches both returned [`crate::UiError`]
+    /// values and Rust panics (`catch_unwind`), rendering `fallback` instead of tearing down the window.
+    pub fn error_boundary<F, V, B>(build: F, fallback: B) -> Self
+    where
+        F: Fn(Cx<'_>) -> V + 'static,
+        V: IntoView,
+        B: Fn(&ComponentFailure) -> Self + 'static,
+    {
+        let mut element = Self::column([]);
+        element.build = Some(Build::error_boundary(build, fallback));
+        element
+    }
+
     fn leaf(role: Role, label: Option<Rc<str>>) -> Self {
         Self {
             role,
@@ -202,6 +219,9 @@ impl Element {
             table_column_count: None,
             style: Style::default(),
             theme: None,
+            explicit_direction: None,
+            show_scrollbar: false,
+            keyboard_scroll: false,
             paint: PaintStyle {
                 background: None,
                 foreground: None,
@@ -211,6 +231,29 @@ impl Element {
             font_size: 16.0,
             font_family: None,
         }
+    }
+
+    /// Sets an explicit layout flow direction (`Ltr` or `Rtl`) inherited by all descendant nodes
+    /// that do not declare their own direction override.
+    pub fn direction(mut self, direction: Direction) -> Self {
+        self.explicit_direction = Some(direction);
+        self.style.direction = match direction {
+            Direction::Ltr => apex_layout::style::Direction::Ltr,
+            Direction::Rtl => apex_layout::style::Direction::Rtl,
+        };
+        self
+    }
+
+    /// Enables or disables rendering a proportional vertical scrollbar overlay on a [`Role::Scroll`] viewport.
+    pub const fn scrollbar(mut self, visible: bool) -> Self {
+        self.show_scrollbar = visible;
+        self
+    }
+
+    /// Enables or disables keyboard focus and arrow/page scrolling on a [`Role::Scroll`] viewport.
+    pub const fn keyboard_scroll(mut self, enabled: bool) -> Self {
+        self.keyboard_scroll = enabled;
+        self
     }
 
     /// Assigns an identity unique among siblings so state survives reordering.

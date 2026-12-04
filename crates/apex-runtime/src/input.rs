@@ -1,17 +1,18 @@
 use std::time::Instant;
 
-use apex_platform::{Ime, ModifiersState};
+use apex_platform::{Ime, ModifiersState, PlatformTouchPhase};
 
 use crate::keyboard::{Keyboard, Stroke};
 
 use crate::{
-    ElementState, Event, FileDrag, Keymap, MouseButton, NodeId, Point, PointerInput, Rect,
-    ScrollDelta, TextCommand, Ui, UiError, Window,
+    ClickTracker, ElementState, Event, FileDrag, Keymap, MouseButton, NodeId, Point, PointerInput,
+    Rect, ScrollDelta, TextCommand, TouchPhase, Ui, UiError, Window,
 };
 
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
     modifiers: ModifiersState,
+    clicks: ClickTracker,
     keyboard: Keyboard,
     ime_target: Option<NodeId>,
     ime_area: Option<Rect>,
@@ -23,6 +24,7 @@ impl NativeInput {
             keyboard: Keyboard::new(keymap),
             pointer: None,
             modifiers: ModifiersState::empty(),
+            clicks: ClickTracker::default(),
             ime_target: None,
             ime_area: None,
         }
@@ -50,6 +52,7 @@ impl NativeInput {
             Event::Focused(false) => {
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
+                self.clicks.reset();
                 self.keyboard.cancel();
                 let left = ui.file_drag(FileDrag::Left, None);
                 return Ok(left
@@ -76,9 +79,11 @@ impl NativeInput {
                 };
                 return ui.pointer_input(input, self.pointer);
             }
-            // shortcut: route primary mouse gestures first; extend when touch and other buttons share capture.
             Event::PointerButton(MouseButton::Left, state) => {
                 let input = if state == ElementState::Pressed {
+                    if let Some(pos) = self.pointer {
+                        let _click_count = self.clicks.register_down(pos, Instant::now());
+                    }
                     PointerInput::Down {
                         extend: self.modifiers.shift_key(),
                     }
@@ -86,6 +91,38 @@ impl NativeInput {
                     PointerInput::Up
                 };
                 return ui.pointer_input(input, self.pointer);
+            }
+            Event::PointerButton(MouseButton::Right, state) => {
+                let input = if state == ElementState::Pressed {
+                    PointerInput::SecondaryDown
+                } else {
+                    PointerInput::SecondaryUp
+                };
+                return ui.pointer_input(input, self.pointer);
+            }
+            Event::PointerButton(MouseButton::Middle, state) => {
+                let input = if state == ElementState::Pressed {
+                    PointerInput::MiddleDown
+                } else {
+                    PointerInput::MiddleUp
+                };
+                return ui.pointer_input(input, self.pointer);
+            }
+            Event::Touch(touch) => {
+                self.pointer = Some(touch.position);
+                let phase = match touch.phase {
+                    PlatformTouchPhase::Started => TouchPhase::Started,
+                    PlatformTouchPhase::Moved => TouchPhase::Moved,
+                    PlatformTouchPhase::Ended => TouchPhase::Ended,
+                    PlatformTouchPhase::Cancelled => TouchPhase::Cancelled,
+                };
+                return ui.pointer_input(
+                    PointerInput::Touch {
+                        id: touch.id,
+                        phase,
+                    },
+                    Some(touch.position),
+                );
             }
             Event::Keyboard(event) if event.state == ElementState::Pressed => {
                 let stroke = Stroke::new(event, self.modifiers);

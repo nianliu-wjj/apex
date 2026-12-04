@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 
 use thiserror::Error;
 
-use crate::{Key, ModifiersState, Ui};
+use crate::{Key, ModifiersState, NamedKey, Ui};
 
 /// Stable application command identity, separate from its localized label and bindings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -55,7 +56,7 @@ impl KeyChord {
     }
 }
 
-/// Focus context in which a binding may run, including inside a modal.
+/// Focus context in which a binding may run, including inside a modal or custom predicate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyContext {
     /// Matches any focus state in the window.
@@ -66,23 +67,26 @@ pub enum KeyContext {
     Content,
     /// Matches a subtree whose modal focus trap is active.
     Modal,
+    /// Matches whenever the registered custom context predicate with this name returns `true`.
+    Custom(&'static str),
 }
 
 impl KeyContext {
-    fn matches(self, ui: &Ui) -> bool {
-        match self {
-            Self::Window => true,
-            Self::TextInput => ui.accepts_text(),
-            Self::Content => !ui.accepts_text(),
-            Self::Modal => ui.focus_trap().is_some(),
-        }
-    }
-
     fn overlaps(self, other: Self) -> bool {
         !matches!(
             (self, other),
             (Self::TextInput, Self::Content) | (Self::Content, Self::TextInput)
         )
+    }
+
+    fn format_config(self) -> String {
+        match self {
+            Self::Window => String::from("window"),
+            Self::TextInput => String::from("text_input"),
+            Self::Content => String::from("content"),
+            Self::Modal => String::from("modal"),
+            Self::Custom(name) => format!("custom:{name}"),
+        }
     }
 }
 
@@ -107,9 +111,13 @@ pub enum KeymapError {
         /// Previously registered binding's action.
         existing: ActionId,
     },
+    /// Keymap configuration text contained an invalid line, context, or key chord.
+    #[error("invalid keymap configuration: {0}")]
+    InvalidConfig(String),
 }
 
 type Callback = Box<dyn Fn(&mut Ui)>;
+type Predicate = Box<dyn Fn(&Ui) -> bool>;
 
 struct Binding {
     keys: Vec<KeyChord>,
@@ -132,6 +140,7 @@ struct Binding {
 #[derive(Default)]
 pub struct Keymap {
     actions: BTreeMap<ActionId, (ActionInfo, Callback)>,
+    predicates: BTreeMap<&'static str, Predicate>,
     bindings: Vec<Binding>,
 }
 
@@ -150,6 +159,15 @@ impl Keymap {
         };
         entry.insert((info, Box::new(run)));
         Ok(())
+    }
+
+    /// Registers a named custom context predicate evaluated for [`KeyContext::Custom`] bindings.
+    pub fn register_predicate(
+        &mut self,
+        name: &'static str,
+        predicate: impl Fn(&Ui) -> bool + 'static,
+    ) {
+        self.predicates.insert(name, Box::new(predicate));
     }
 
     /// Adds a binding. Sequences can share a prefix but it cannot itself be bound in
@@ -191,6 +209,81 @@ impl Keymap {
         self.actions.values().map(|(info, _)| info)
     }
 
+    /// Resolves an exact chord sequence against the current UI state and custom predicates.
+    #[must_use]
+    pub fn lookup(&self, keys: &[KeyChord], ui: &Ui) -> Option<ActionId> {
+        match self.resolve(keys.len(), keys.iter(), ui) {
+            Resolution::Run(action) => Some(action),
+            Resolution::Unbound | Resolution::Pending => None,
+        }
+    }
+
+    /// Serializes all current key bindings into a line-oriented configuration format:
+    /// `<context> | <chord1> <chord2> = <action_id>`.
+    #[must_use]
+    pub fn save_config(&self) -> String {
+        let mut out = String::new();
+        for binding in &self.bindings {
+            let chords: Vec<String> = binding.keys.iter().map(format_chord).collect();
+            let _ = writeln!(
+                out,
+                "{} | {} = {}",
+                binding.context.format_config(),
+                chords.join(" "),
+                binding.action.0
+            );
+        }
+        out
+    }
+
+    /// Parses and registers key bindings from configuration text produced by [`Self::save_config`].
+    ///
+    /// Actions and custom context predicates must already be registered before loading.
+    /// Returns the number of bindings successfully installed.
+    ///
+    /// # Errors
+    /// Returns [`KeymapError`] if any line is malformed, references an unknown action/predicate,
+    /// or introduces a binding conflict.
+    pub fn load_config(&mut self, config: &str) -> Result<usize, KeymapError> {
+        let mut parsed = Vec::new();
+        for (line_idx, raw_line) in config.lines().enumerate() {
+            let line = raw_line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (left, action_raw) = line.split_once('=').ok_or_else(|| {
+                KeymapError::InvalidConfig(format!("line {}: missing '=' separator", line_idx + 1))
+            })?;
+            let (ctx_raw, chords_raw) = left.split_once('|').ok_or_else(|| {
+                KeymapError::InvalidConfig(format!("line {}: missing '|' separator", line_idx + 1))
+            })?;
+            let context = self.parse_context(ctx_raw.trim(), line_idx + 1)?;
+            let action_name = action_raw.trim();
+            let action = self
+                .actions
+                .keys()
+                .copied()
+                .find(|id| id.0 == action_name)
+                .ok_or_else(|| {
+                    KeymapError::InvalidConfig(format!(
+                        "line {}: unknown action '{action_name}'",
+                        line_idx + 1
+                    ))
+                })?;
+            let chords = chords_raw
+                .split_whitespace()
+                .map(|token| parse_chord(token, line_idx + 1))
+                .collect::<Result<Vec<_>, _>>()?;
+            parsed.push((context, chords, action));
+        }
+        let mut loaded = 0usize;
+        for (context, chords, action) in parsed {
+            self.bind(context, chords, action)?;
+            loaded += 1;
+        }
+        Ok(loaded)
+    }
+
     /// Invokes a registered command independently of its keyboard bindings.
     /// Commands can apply their own enabling rules; no command runs during IME composition.
     pub fn invoke(&self, action: ActionId, ui: &mut Ui) -> bool {
@@ -205,16 +298,52 @@ impl Keymap {
         }
     }
 
+    fn context_matches(&self, context: KeyContext, ui: &Ui) -> bool {
+        match context {
+            KeyContext::Window => true,
+            KeyContext::TextInput => ui.accepts_text(),
+            KeyContext::Content => !ui.accepts_text(),
+            KeyContext::Modal => ui.focus_trap().is_some(),
+            KeyContext::Custom(name) => self
+                .predicates
+                .get(name)
+                .is_some_and(|predicate| predicate(ui)),
+        }
+    }
+
+    fn parse_context(&self, raw: &str, line: usize) -> Result<KeyContext, KeymapError> {
+        match raw {
+            "window" => Ok(KeyContext::Window),
+            "text_input" => Ok(KeyContext::TextInput),
+            "content" => Ok(KeyContext::Content),
+            "modal" => Ok(KeyContext::Modal),
+            other => {
+                if let Some(custom_name) = other.strip_prefix("custom:")
+                    && let Some(&registered) = self.predicates.keys().find(|&&k| k == custom_name)
+                {
+                    Ok(KeyContext::Custom(registered))
+                } else {
+                    Err(KeymapError::InvalidConfig(format!(
+                        "line {line}: unknown context '{other}'"
+                    )))
+                }
+            }
+        }
+    }
+
     pub(crate) fn resolve<'a>(
         &self,
         len: usize,
         keys: impl Iterator<Item = &'a KeyChord> + Clone,
         ui: &Ui,
     ) -> Resolution {
+        if len == 0 {
+            return Resolution::Unbound;
+        }
         let mut result = Resolution::Unbound;
         for binding in &self.bindings {
             if binding.keys.len() >= len
-                && binding.context.matches(ui)
+                && self.context_matches(binding.context, ui)
                 && binding.keys.iter().zip(keys.clone()).all(|(a, b)| a == b)
             {
                 if binding.keys.len() == len {
@@ -225,6 +354,72 @@ impl Keymap {
         }
         result
     }
+}
+
+fn format_chord(chord: &KeyChord) -> String {
+    let mut parts = Vec::new();
+    let m = chord.modifiers();
+    if m.control_key() {
+        parts.push(String::from("Ctrl"));
+    }
+    if m.alt_key() {
+        parts.push(String::from("Alt"));
+    }
+    if m.shift_key() {
+        parts.push(String::from("Shift"));
+    }
+    if m.super_key() {
+        parts.push(String::from("Super"));
+    }
+    let key_part = match chord.key() {
+        Key::Character(s) => s.to_string(),
+        Key::Named(named) => format!("{named:?}"),
+        Key::Unidentified(_) | Key::Dead(_) => String::from("Unknown"),
+    };
+    parts.push(key_part);
+    parts.join("+")
+}
+
+fn parse_chord(token: &str, line: usize) -> Result<KeyChord, KeymapError> {
+    let mut modifiers = ModifiersState::empty();
+    let parts: Vec<&str> = token.split('+').collect();
+    let Some((key_raw, mod_parts)) = parts.split_last() else {
+        return Err(KeymapError::InvalidConfig(format!(
+            "line {line}: empty key chord"
+        )));
+    };
+    for &modifier in mod_parts {
+        match modifier.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => modifiers |= ModifiersState::CONTROL,
+            "alt" => modifiers |= ModifiersState::ALT,
+            "shift" => modifiers |= ModifiersState::SHIFT,
+            "super" | "cmd" | "meta" => modifiers |= ModifiersState::SUPER,
+            other => {
+                return Err(KeymapError::InvalidConfig(format!(
+                    "line {line}: unknown modifier '{other}'"
+                )));
+            }
+        }
+    }
+    let key = match key_raw.to_ascii_lowercase().as_str() {
+        "enter" => Key::Named(NamedKey::Enter),
+        "escape" | "esc" => Key::Named(NamedKey::Escape),
+        "space" => Key::Named(NamedKey::Space),
+        "tab" => Key::Named(NamedKey::Tab),
+        "backspace" => Key::Named(NamedKey::Backspace),
+        "delete" => Key::Named(NamedKey::Delete),
+        "arrowup" | "up" => Key::Named(NamedKey::ArrowUp),
+        "arrowdown" | "down" => Key::Named(NamedKey::ArrowDown),
+        "arrowleft" | "left" => Key::Named(NamedKey::ArrowLeft),
+        "arrowright" | "right" => Key::Named(NamedKey::ArrowRight),
+        other if !other.is_empty() => Key::Character(other.into()),
+        _ => {
+            return Err(KeymapError::InvalidConfig(format!(
+                "line {line}: empty key name in '{token}'"
+            )));
+        }
+    };
+    Ok(KeyChord::new(key, modifiers))
 }
 
 pub(crate) enum Resolution {

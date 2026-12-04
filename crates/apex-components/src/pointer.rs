@@ -1,8 +1,81 @@
+use std::time::{Duration, Instant};
+
 use apex_core::{NodeId, Point};
 
 use crate::{Element, Ui, UiError};
 
-/// Primary pointer input in window-logical coordinates, supplied via [`Ui::pointer_input`].
+/// Lifecycle phase of a routed touch contact.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TouchPhase {
+    /// Contact pressed down on the surface.
+    Started,
+    /// Contact moved while touching.
+    Moved,
+    /// Contact lifted cleanly.
+    Ended,
+    /// Contact cancelled by the OS or focus loss.
+    Cancelled,
+}
+
+/// Configurable multi-click recognizer (default 500 ms window, 4 logical px radius).
+#[derive(Debug, Clone, Copy)]
+pub struct ClickTracker {
+    max_interval: Duration,
+    max_distance: f64,
+    last_position: Option<Point>,
+    last_time: Option<Instant>,
+    count: u8,
+}
+
+impl Default for ClickTracker {
+    fn default() -> Self {
+        Self::new(Duration::from_millis(500), 4.0)
+    }
+}
+
+impl ClickTracker {
+    /// Creates a click recognizer with custom interval and movement tolerance in logical pixels.
+    #[must_use]
+    pub const fn new(max_interval: Duration, max_distance: f64) -> Self {
+        Self {
+            max_interval,
+            max_distance,
+            last_position: None,
+            last_time: None,
+            count: 0,
+        }
+    }
+
+    /// Registers a primary pointer press at `position` and `now`, returning the sequential click
+    /// count (`1` single click, `2` double click, `3` triple click, ...).
+    pub fn register_down(&mut self, position: Point, now: Instant) -> u8 {
+        let within_window = self
+            .last_time
+            .is_some_and(|prev| now.saturating_duration_since(prev) <= self.max_interval);
+        let within_distance = self.last_position.is_some_and(|prev| {
+            let dx = position.x - prev.x;
+            let dy = position.y - prev.y;
+            (dx * dx + dy * dy).sqrt() <= self.max_distance
+        });
+        self.count = if within_window && within_distance {
+            self.count.saturating_add(1)
+        } else {
+            1
+        };
+        self.last_position = Some(position);
+        self.last_time = Some(now);
+        self.count
+    }
+
+    /// Resets any pending multi-click chain (for example on window blur).
+    pub fn reset(&mut self) {
+        self.last_position = None;
+        self.last_time = None;
+        self.count = 0;
+    }
+}
+
+/// Primary, auxiliary, and touch pointer input in window-logical coordinates, supplied via [`Ui::pointer_input`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub enum PointerInput {
@@ -15,6 +88,21 @@ pub enum PointerInput {
     },
     /// Primary release, delivered to the original press target while it is mounted.
     Up,
+    /// Secondary (typically right) mouse button press.
+    SecondaryDown,
+    /// Secondary (typically right) mouse button release.
+    SecondaryUp,
+    /// Middle mouse button press.
+    MiddleDown,
+    /// Middle mouse button release.
+    MiddleUp,
+    /// Multi-touch contact event routed with its contact identifier and lifecycle phase.
+    Touch {
+        /// Stable OS touch contact identifier.
+        id: u64,
+        /// Touch lifecycle phase.
+        phase: TouchPhase,
+    },
     /// End the current press without activation, for example on window deactivation.
     Cancel,
     /// Scroll by a signed distance in logical pixels; positive reveals content below.
@@ -153,7 +241,12 @@ impl Ui {
             PointerInput::ScrollXY(delta) => {
                 !prevented && position.is_some_and(|point| self.scroll_by_axes(point, delta))
             }
-            PointerInput::Move => false,
+            PointerInput::Move
+            | PointerInput::SecondaryDown
+            | PointerInput::SecondaryUp
+            | PointerInput::MiddleDown
+            | PointerInput::MiddleUp
+            | PointerInput::Touch { .. } => false,
         };
         Ok(invoked | changed | self.pointer_style(position, self.press.map(|press| press.target)))
     }

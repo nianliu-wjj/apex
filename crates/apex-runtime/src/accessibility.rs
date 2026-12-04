@@ -4,7 +4,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::accesskit::{
     Action, ActionData, ActionRequest, Node, NodeId as AccessId, Rect as AccessRect,
-    Role as AccessRole, ScrollUnit, TreeId, TreeInfo, TreeUpdate,
+    Role as AccessRole, ScrollUnit, TextPosition, TextSelection, TreeId, TreeInfo, TreeUpdate,
 };
 use crate::{NodeId, Rect, Role, ScrollStep, Ui};
 
@@ -267,11 +267,26 @@ fn project(
         }
     }
     if let Some(value) = ui.input_value(id) {
-        // AT-SPI gates its editable text interface on the presence of a text run.
-        // shortcut: expose committed text without selection or fabricated character bounds.
+        // AT-SPI 与 UIA 依赖 TextRun 暴露可编辑文本、真实字形几何以及选区位置。
         let run = AccessId(access_id.0 + 1);
+        let geometry = ui.input_character_geometry(id);
+        let (run_node, byte_to_char_idx) = text_run(value, geometry, units);
         children.push(run);
-        projected.insert(run, (text_run(value), None));
+        projected.insert(run, (run_node, None));
+        if let Some((anchor_byte, caret_byte)) = ui.input_selection(id) {
+            let anchor_idx = byte_offset_to_char_index(&byte_to_char_idx, anchor_byte);
+            let focus_idx = byte_offset_to_char_index(&byte_to_char_idx, caret_byte);
+            node.set_text_selection(TextSelection {
+                anchor: TextPosition {
+                    node: run,
+                    character_index: anchor_idx,
+                },
+                focus: TextPosition {
+                    node: run,
+                    character_index: focus_idx,
+                },
+            });
+        }
         node.set_value(value);
     }
     node.set_children(children);
@@ -286,18 +301,43 @@ fn scaled(bounds: Rect, units: f64) -> Option<AccessRect> {
         .then_some(AccessRect::new(x0, y0, x1, y1))
 }
 
-fn text_run(value: &str) -> Node {
+fn text_run(value: &str, geometry: Option<(&[f32], &[f32])>, units: f64) -> (Node, Vec<usize>) {
     let mut run = Node::new(AccessRole::TextRun);
     run.set_value(value);
     let mut lengths = Vec::new();
+    let mut boundaries = vec![0usize];
+    let mut cursor = 0usize;
     for grapheme in value.graphemes(true) {
         if let Ok(length) = u8::try_from(grapheme.len()) {
             lengths.push(length);
+            cursor += usize::from(length);
+            boundaries.push(cursor);
         } else {
             // AccessKit stores byte lengths in u8; keep a valid UTF-8 mapping even here.
-            lengths.extend(grapheme.chars().map(|scalar| scalar.len_utf8() as u8));
+            for scalar in grapheme.chars() {
+                let len = scalar.len_utf8() as u8;
+                lengths.push(len);
+                cursor += usize::from(len);
+                boundaries.push(cursor);
+            }
         }
     }
+    if let Some((positions, widths)) = geometry
+        && positions.len() == lengths.len()
+        && widths.len() == lengths.len()
+        && units > 0.0
+        && units.is_finite()
+    {
+        let scale = units as f32;
+        run.set_character_positions(positions.iter().map(|&p| p * scale).collect::<Vec<_>>());
+        run.set_character_widths(widths.iter().map(|&w| w * scale).collect::<Vec<_>>());
+    }
     run.set_character_lengths(lengths);
-    run
+    (run, boundaries)
+}
+
+fn byte_offset_to_char_index(boundaries: &[usize], byte: usize) -> usize {
+    boundaries
+        .partition_point(|&boundary| boundary < byte)
+        .min(boundaries.len().saturating_sub(1))
 }

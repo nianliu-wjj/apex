@@ -7,7 +7,7 @@ use apex_text::{ShapedText, TextStyle, TextSystem};
 
 use crate::edit::Edit;
 
-use crate::tree::Mounted;
+use crate::tree::{Mounted, compute_scrollbar_geometry};
 use crate::{ColorToken, Role, Theme, Ui, UiError};
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -274,6 +274,7 @@ fn paint(
         };
         let clip = node.edit.as_ref().map(|_| content);
         let caret = if let Some(edit) = &mut node.edit {
+            edit.update_character_geometry(&shaped);
             let cursor = focused_caret
                 .and_then(|byte| shaped.caret(byte))
                 .or_else(|| {
@@ -306,6 +307,40 @@ fn paint(
             };
             ink.push(visual(Quad::new(bar, Fill::Solid(color)), None));
         }
+    }
+    // 普通滚动视口启用 `.scrollbar(true)` 时在右侧叠加绘制轨道与比例滑块。
+    if node.show_scrollbar
+        && node.is_scrollable()
+        && let Some(bounds) = geometry.bounds
+        && let Some(scrollbar) =
+            compute_scrollbar_geometry(bounds, node.scroll.offset, node.scroll.max)
+    {
+        let track_color = Rgba {
+            color: appearance.theme.color(ColorToken::Disabled),
+            alpha: 120,
+        };
+        let thumb_color = Rgba {
+            color: appearance.theme.color(ColorToken::Action),
+            alpha: 190,
+        };
+        ink.push(Node {
+            draw: Some(
+                Quad::new(scrollbar.track(), Fill::Solid(track_color))
+                    .rounded(3.0)
+                    .into(),
+            ),
+            layer: 1,
+            ..Node::default()
+        });
+        ink.push(Node {
+            draw: Some(
+                Quad::new(scrollbar.thumb(), Fill::Solid(thumb_color))
+                    .rounded(3.0)
+                    .into(),
+            ),
+            layer: 2,
+            ..Node::default()
+        });
     }
     scene.update(
         id,

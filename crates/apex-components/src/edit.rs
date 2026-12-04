@@ -60,6 +60,9 @@ pub(crate) struct Edit {
     redo: Vec<Snapshot>,
     pub(crate) horizontal_offset: f32,
     pub(crate) cursor_rect: Option<Rect>,
+    character_geometry_text: Rc<str>,
+    character_positions: Vec<f32>,
+    character_widths: Vec<f32>,
 }
 
 struct Snapshot {
@@ -86,6 +89,60 @@ impl Edit {
             redo: Vec::new(),
             horizontal_offset: 0.0,
             cursor_rect: None,
+            character_geometry_text: Rc::from(""),
+            character_positions: Vec::new(),
+            character_widths: Vec::new(),
+        }
+    }
+
+    pub(crate) const fn anchor_byte(&self) -> usize {
+        self.anchor
+    }
+
+    pub(crate) const fn caret_byte(&self) -> usize {
+        self.caret
+    }
+
+    /// 缓存已提交文本每个字素集群的真实整形 x 坐标与宽度（供 AccessKit 字符几何查询）。
+    pub(crate) fn update_character_geometry(&mut self, shaped: &apex_text::ShapedText) {
+        if self.composing() {
+            return;
+        }
+        let text = &self.field.value;
+        let mut positions = Vec::new();
+        let mut widths = Vec::new();
+        let mut cursor_x = 0.0_f32;
+        for (byte_start, grapheme) in text.grapheme_indices(true) {
+            let byte_end = byte_start + grapheme.len();
+            if u8::try_from(grapheme.len()).is_ok() {
+                let (x, w) = measure_span(shaped, byte_start, byte_end, cursor_x);
+                positions.push(x);
+                widths.push(w);
+                cursor_x = x + w;
+            } else {
+                // 超长字素按 AccessKit 的 u8 长度切分逻辑拆成各 UTF-8 标量分别测距。
+                let mut offset = byte_start;
+                for ch in grapheme.chars() {
+                    let next = offset + ch.len_utf8();
+                    let (x, w) = measure_span(shaped, offset, next, cursor_x);
+                    positions.push(x);
+                    widths.push(w);
+                    cursor_x = x + w;
+                    offset = next;
+                }
+            }
+        }
+        self.character_geometry_text = Rc::clone(text);
+        self.character_positions = positions;
+        self.character_widths = widths;
+    }
+
+    /// 仅当缓存与当前已提交文本完全一致时返回各字符逻辑 x 坐标和宽度。
+    pub(crate) fn character_geometry(&self) -> Option<(&[f32], &[f32])> {
+        if self.character_geometry_text == self.field.value {
+            Some((&self.character_positions, &self.character_widths))
+        } else {
+            None
         }
     }
 
@@ -298,6 +355,26 @@ impl Edit {
     fn next(&self) -> usize {
         at_or_after(&self.field.value, self.caret + 1)
     }
+}
+
+fn measure_span(
+    shaped: &apex_text::ShapedText,
+    start: usize,
+    end: usize,
+    fallback_x: f32,
+) -> (f32, f32) {
+    if let Some(rect) = shaped.selection(start..end).into_iter().next() {
+        let [left, _, right, _] = rect.edges();
+        let width = (right - left).max(0.0);
+        if left.is_finite() && width.is_finite() {
+            return (left, width);
+        }
+    }
+    let start_x = shaped
+        .caret(start)
+        .map_or(fallback_x, |rect| rect.edges()[0]);
+    let end_x = shaped.caret(end).map_or(start_x, |rect| rect.edges()[0]);
+    (start_x.min(end_x), (end_x - start_x).abs())
 }
 
 pub(crate) fn valid_text(text: &str, limit: usize) -> bool {

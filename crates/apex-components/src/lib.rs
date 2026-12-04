@@ -25,7 +25,7 @@ pub mod widgets;
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
-pub use component::{Cx, IntoView};
+pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use drag::FileDrag;
 pub use edit::TextCommand;
@@ -39,9 +39,9 @@ pub use overlay::{
     OverlayEntry, OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement,
     compute_overlay_rect, overlay_surface,
 };
-pub use pointer::{PointerEvent, PointerInput};
+pub use pointer::{ClickTracker, PointerEvent, PointerInput, TouchPhase};
 pub use props::{Event, Props, Slot};
 pub use table::TableColumn;
-pub use theme::{ColorToken, Theme};
-pub use tree::{ScrollStep, Ui, UiStats};
+pub use theme::{ColorToken, SystemPreferences, Theme, ThemeMetrics};
+pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

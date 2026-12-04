@@ -244,6 +244,22 @@ impl Ui {
             .flatten()
     }
 
+    /// Returns committed text selection `(anchor_byte, caret_byte)` for a text input node.
+    /// During IME composition, this continues returning the committed selection unchanged so
+    /// uncommitted preedit state never leaks into assistive technologies.
+    #[must_use]
+    pub fn input_selection(&self, id: NodeId) -> Option<(usize, usize)> {
+        let edit = self.nodes.get(&id)?.edit.as_ref()?;
+        Some((edit.anchor_byte(), edit.caret_byte()))
+    }
+
+    /// Returns cached logical per-character `(positions, widths)` measured during the latest paint
+    /// of a text input node, or `None` if the text has changed since the last sync.
+    #[must_use]
+    pub fn input_character_geometry(&self, id: NodeId) -> Option<(&[f32], &[f32])> {
+        self.nodes.get(&id)?.edit.as_ref()?.character_geometry()
+    }
+
     /// Replaces a visible text field as one edit, without stealing keyboard focus.
     /// Disabled or blocked fields, live compositions and invalid single-line values are ignored.
     pub fn set_input_value(&mut self, id: NodeId, value: &str) -> bool {

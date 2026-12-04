@@ -10,13 +10,95 @@ use apex_scene::{Node, Scene};
 use apex_text::{MAX_TEXT_BYTES, TextSystem};
 
 use crate::component::{Scope, Updates};
+use crate::config::Direction;
 use crate::edit::{Edit, valid_text};
 use crate::element::PaintStyle;
 use crate::focus::Trap;
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
-use crate::theme::PointerStyle;
+use crate::theme::{PointerStyle, SystemPreferences};
 use crate::{Element, Role, Theme, UiError};
+
+/// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScrollbarGeometry {
+    track: Rect,
+    thumb: Rect,
+    max_offset: f64,
+}
+
+impl ScrollbarGeometry {
+    /// Full vertical track rectangle along the trailing edge of the scroll viewport.
+    #[must_use]
+    pub const fn track(self) -> Rect {
+        self.track
+    }
+
+    /// Proportional thumb rectangle reflecting the current viewport-to-content ratio and scroll offset.
+    #[must_use]
+    pub const fn thumb(self) -> Rect {
+        self.thumb
+    }
+
+    /// Translates a vertical thumb drag delta (in logical pixels) into a scroll offset delta.
+    #[must_use]
+    pub fn offset_delta_for_drag(self, thumb_delta_y: f32) -> f64 {
+        let travel = f64::from((self.track.size()[1] - self.thumb.size()[1]).max(0.0));
+        if travel <= f64::EPSILON || !thumb_delta_y.is_finite() {
+            return 0.0;
+        }
+        (f64::from(thumb_delta_y) / travel) * self.max_offset
+    }
+}
+
+pub(crate) fn compute_scrollbar_geometry(
+    bounds: Rect,
+    offset: f64,
+    max: f64,
+) -> Option<ScrollbarGeometry> {
+    if max <= 0.0 || !max.is_finite() {
+        return None;
+    }
+    let [left, top, right, bottom] = bounds.edges();
+    let viewport_h = (bottom - top).max(0.0);
+    let viewport_w = (right - left).max(0.0);
+    if viewport_h < 8.0 || viewport_w < 8.0 {
+        return None;
+    }
+    const BAR_WIDTH: f32 = 6.0;
+    const MARGIN: f32 = 2.0;
+    const MIN_THUMB: f32 = 16.0;
+    let track = Rect::from_edges(
+        (right - BAR_WIDTH - MARGIN).max(left),
+        top + MARGIN,
+        (right - MARGIN).max(left + 1.0),
+        bottom - MARGIN,
+    )?;
+    let track_h = track.size()[1];
+    let content_h = f64::from(viewport_h) + max;
+    let ratio = (f64::from(viewport_h) / content_h).clamp(0.05, 1.0) as f32;
+    let thumb_h = (track_h * ratio).clamp(MIN_THUMB.min(track_h), track_h);
+    let progress = (offset / max).clamp(0.0, 1.0) as f32;
+    let thumb_top = track.edges()[1] + (track_h - thumb_h) * progress;
+    let thumb = Rect::from_edges(
+        track.edges()[0],
+        thumb_top,
+        track.edges()[2],
+        thumb_top + thumb_h,
+    )?;
+    Some(ScrollbarGeometry {
+        track,
+        thumb,
+        max_offset: max,
+    })
+}
+
+const fn to_taffy_direction(dir: Direction) -> apex_layout::style::Direction {
+    match dir {
+        Direction::Ltr => apex_layout::style::Direction::Ltr,
+        Direction::Rtl => apex_layout::style::Direction::Rtl,
+    }
+}
 
 const MAX_DEPTH: usize = 128;
 
@@ -47,6 +129,7 @@ pub struct Ui {
     pub(crate) traps: Vec<Trap>,
     pub(crate) window_active: bool,
     pub(crate) theme: Theme,
+    pub(crate) preferences: SystemPreferences,
     pub(crate) pointer: PointerStyle,
     pub(crate) press: Option<Press>,
     pub(crate) file_hover: Option<NodeId>,
@@ -78,6 +161,10 @@ pub(crate) struct Mounted {
     style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) theme: Option<Theme>,
+    pub(crate) explicit_direction: Option<Direction>,
+    pub(crate) effective_direction: Direction,
+    pub(crate) show_scrollbar: bool,
+    pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
@@ -166,6 +253,7 @@ impl Ui {
             traps: Vec::new(),
             window_active: true,
             theme: Theme::default(),
+            preferences: SystemPreferences::default(),
             pointer: PointerStyle::default(),
             press: None,
             file_hover: None,
@@ -347,6 +435,18 @@ impl Ui {
             .then_some((node.scroll.x, node.scroll.x_max))
     }
 
+    /// Returns the proportional vertical scrollbar track and thumb geometry when a scroll
+    /// viewport has `.scrollbar(true)` enabled and scrollable overflow.
+    #[must_use]
+    pub fn scrollbar_geometry(&self, id: NodeId) -> Option<ScrollbarGeometry> {
+        let node = self.nodes.get(&id)?;
+        if !node.show_scrollbar || !node.is_scrollable() {
+            return None;
+        }
+        let bounds = node.geometry.bounds?;
+        compute_scrollbar_geometry(bounds, node.scroll.offset, node.scroll.max)
+    }
+
     /// Returns the current and maximum vertical offset of a scroll viewport in logical pixels.
     #[must_use]
     pub fn scroll_position(&self, id: NodeId) -> Option<(f64, f64)> {
@@ -427,6 +527,9 @@ impl Ui {
         }
         *current = offset;
         self.geometry_dirty = true;
+        if node.show_scrollbar {
+            self.paint_dirty.insert(id);
+        }
         true
     }
 
@@ -530,6 +633,11 @@ impl Ui {
         let depth = parent_node.depth + 1;
         let owner = Rc::new(parent_node.owner.child());
         let context = parent_node.context.clone();
+        // 继承父节点布局方向（LTR / RTL），仅在子节点未显式指定时生效。
+        let effective_direction = element
+            .explicit_direction
+            .unwrap_or(parent_node.effective_direction);
+        element.style.direction = to_taffy_direction(effective_direction);
         let id = scene.insert(Some(parent), Node::default())?;
         if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
             scene.remove(id)?;
@@ -551,6 +659,7 @@ impl Ui {
         });
         let context = scope.as_ref().map_or(context, Rc::downgrade);
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
+        mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
         if mounted.rows.is_some() {
             self.virtual_lists.insert(id);
@@ -562,8 +671,32 @@ impl Ui {
         Ok(id)
     }
 
-    fn update(&mut self, scene: &mut Scene, id: NodeId, element: Element) -> Result<(), UiError> {
+    fn update(
+        &mut self,
+        scene: &mut Scene,
+        id: NodeId,
+        mut element: Element,
+    ) -> Result<(), UiError> {
+        let parent_direction = self
+            .nodes
+            .get(&id)
+            .and_then(|n| n.parent)
+            .and_then(|pid| self.nodes.get(&pid))
+            .map_or(Direction::Ltr, |p| p.effective_direction);
+        let effective_direction = element.explicit_direction.unwrap_or(parent_direction);
+        element.style.direction = to_taffy_direction(effective_direction);
+
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+        let direction_changed = node.effective_direction != effective_direction;
+        node.explicit_direction = element.explicit_direction;
+        node.effective_direction = effective_direction;
+        if node.show_scrollbar != element.show_scrollbar
+            || node.keyboard_scroll != element.keyboard_scroll
+        {
+            node.show_scrollbar = element.show_scrollbar;
+            node.keyboard_scroll = element.keyboard_scroll;
+            self.paint_dirty.insert(id);
+        }
         if node.style != element.style {
             self.layout.set_style(id, element.style.clone())?;
             node.style = element.style;
@@ -623,6 +756,33 @@ impl Ui {
         if theme_changed {
             self.invalidate_theme(id);
         }
+        if direction_changed {
+            self.propagate_direction(id, effective_direction)?;
+        }
+        Ok(())
+    }
+
+    fn propagate_direction(&mut self, root: NodeId, direction: Direction) -> Result<(), UiError> {
+        let mut stack: Vec<NodeId> = self
+            .nodes
+            .get(&root)
+            .map(|n| n.children.clone())
+            .unwrap_or_default();
+        while let Some(child_id) = stack.pop() {
+            let Some(child) = self.nodes.get_mut(&child_id) else {
+                continue;
+            };
+            if child.explicit_direction.is_some() || child.effective_direction == direction {
+                continue;
+            }
+            child.effective_direction = direction;
+            child.style.direction = to_taffy_direction(direction);
+            let style = child.style.clone();
+            let grandchildren = child.children.clone();
+            self.layout.set_style(child_id, style)?;
+            self.layout_dirty = true;
+            stack.extend(grandchildren);
+        }
         Ok(())
     }
 
@@ -654,10 +814,11 @@ impl Mounted {
     }
 
     pub(crate) fn is_keyboard_viewport(&self) -> bool {
-        matches!(
+        (matches!(
             self.role,
             Role::VirtualList | Role::TableBody | Role::VirtualGrid
-        ) && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
+        ) || (self.role == Role::Scroll && self.keyboard_scroll))
+            && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
             || self.role == Role::VirtualTree && !self.children.is_empty()
     }
 
@@ -705,6 +866,10 @@ impl Mounted {
             style: element.style,
             paint: element.paint,
             theme: element.theme,
+            explicit_direction: element.explicit_direction,
+            effective_direction: element.explicit_direction.unwrap_or(Direction::Ltr),
+            show_scrollbar: element.show_scrollbar,
+            keyboard_scroll: element.keyboard_scroll,
             font_size: element.font_size,
             font_family: element.font_family,
             ink: Vec::new(),

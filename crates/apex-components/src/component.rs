@@ -1,12 +1,45 @@
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::{Rc, Weak};
 
 use apex_core::NodeId;
 use apex_reactive::{Computed, Owner, Reactive, Signal};
 
 use crate::{Element, UiError};
+
+/// Diagnostic record passed to an [`Element::error_boundary`] fallback when a child component
+/// returns an error or panics during rendering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComponentFailure {
+    message: String,
+    is_panic: bool,
+}
+
+impl ComponentFailure {
+    /// Human-readable error or panic message captured by the error boundary.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Returns `true` if this failure originated from a Rust panic caught via `catch_unwind`.
+    #[must_use]
+    pub const fn is_panic(&self) -> bool {
+        self.is_panic
+    }
+}
+
+fn extract_panic_message(payload: Box<dyn Any + Send>) -> String {
+    if let Some(msg) = payload.downcast_ref::<&str>() {
+        (*msg).to_owned()
+    } else if let Some(msg) = payload.downcast_ref::<String>() {
+        msg.clone()
+    } else {
+        String::from("component panicked without a string message")
+    }
+}
 
 /// Converts a component's return value into a description or a typed render error.
 pub trait IntoView {
@@ -135,6 +168,50 @@ impl Build {
         Self {
             kind: TypeId::of::<F>(),
             render: Rc::new(move |cx| view(cx).into_view()),
+        }
+    }
+
+    /// Wraps a component render function inside a panic & error isolation boundary.
+    pub(crate) fn error_boundary<F, V, B>(view: F, fallback: B) -> Self
+    where
+        F: Fn(Cx<'_>) -> V + 'static,
+        V: IntoView,
+        B: Fn(&ComponentFailure) -> Element + 'static,
+    {
+        Self {
+            kind: TypeId::of::<(F, B)>(),
+            render: Rc::new(move |cx| {
+                // 使用 catch_unwind 隔离组件渲染期 panic，同时捕获常规 UiError，防止拖垮整窗。
+                match catch_unwind(AssertUnwindSafe(|| view(cx).into_view())) {
+                    Ok(Ok(element)) => Ok(element),
+                    Ok(Err(error)) => {
+                        let failure = ComponentFailure {
+                            message: error.to_string(),
+                            is_panic: false,
+                        };
+                        #[cfg(feature = "logging")]
+                        apex_log::error!(
+                            target: "apex.components",
+                            error = %failure.message,
+                            "error boundary caught component render error"
+                        );
+                        Ok(fallback(&failure))
+                    }
+                    Err(payload) => {
+                        let failure = ComponentFailure {
+                            message: extract_panic_message(payload),
+                            is_panic: true,
+                        };
+                        #[cfg(feature = "logging")]
+                        apex_log::error!(
+                            target: "apex.components",
+                            panic = %failure.message,
+                            "error boundary isolated component panic"
+                        );
+                        Ok(fallback(&failure))
+                    }
+                }
+            }),
         }
     }
 }

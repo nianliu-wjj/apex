@@ -30,52 +30,237 @@ pub enum ColorToken {
     Selection,
 }
 
-/// Inheritable color palette. Changing it invalidates paint, not layout or component state.
+/// Typography, spacing, and corner-radius metrics carried alongside a [`Theme`] palette.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ThemeMetrics {
+    font_size_sm: f32,
+    font_size_md: f32,
+    font_size_lg: f32,
+    spacing_sm: f32,
+    spacing_md: f32,
+    spacing_lg: f32,
+    radius_sm: f32,
+    radius_md: f32,
+    radius_lg: f32,
+    line_height: f32,
+}
+
+impl ThemeMetrics {
+    /// Default desktop typography, spacing, and corner-radius metrics.
+    pub const DEFAULT: Self = Self {
+        font_size_sm: 13.0,
+        font_size_md: 15.0,
+        font_size_lg: 18.0,
+        spacing_sm: 4.0,
+        spacing_md: 8.0,
+        spacing_lg: 16.0,
+        radius_sm: 4.0,
+        radius_md: 6.0,
+        radius_lg: 10.0,
+        line_height: 1.4,
+    };
+
+    /// Small text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_sm(self) -> f32 {
+        self.font_size_sm
+    }
+
+    /// Standard body text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_md(self) -> f32 {
+        self.font_size_md
+    }
+
+    /// Heading text size in logical pixels.
+    #[must_use]
+    pub const fn font_size_lg(self) -> f32 {
+        self.font_size_lg
+    }
+
+    /// Small spacing unit in logical pixels.
+    #[must_use]
+    pub const fn spacing_sm(self) -> f32 {
+        self.spacing_sm
+    }
+
+    /// Medium spacing unit in logical pixels.
+    #[must_use]
+    pub const fn spacing_md(self) -> f32 {
+        self.spacing_md
+    }
+
+    /// Large spacing unit in logical pixels.
+    #[must_use]
+    pub const fn spacing_lg(self) -> f32 {
+        self.spacing_lg
+    }
+
+    /// Small corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_sm(self) -> f32 {
+        self.radius_sm
+    }
+
+    /// Medium corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_md(self) -> f32 {
+        self.radius_md
+    }
+
+    /// Large corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius_lg(self) -> f32 {
+        self.radius_lg
+    }
+
+    /// Default relative line-height multiplier.
+    #[must_use]
+    pub const fn line_height(self) -> f32 {
+        self.line_height
+    }
+
+    /// Returns a copy with an updated medium body font size.
+    #[must_use]
+    pub const fn with_font_size_md(mut self, size: f32) -> Self {
+        self.font_size_md = size;
+        self
+    }
+
+    /// Returns a copy with an updated medium corner radius.
+    #[must_use]
+    pub const fn with_radius_md(mut self, radius: f32) -> Self {
+        self.radius_md = radius;
+        self
+    }
+
+    /// Returns a copy with an updated medium spacing unit.
+    #[must_use]
+    pub const fn with_spacing_md(mut self, spacing: f32) -> Self {
+        self.spacing_md = spacing;
+        self
+    }
+}
+
+impl Default for ThemeMetrics {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+
+impl Eq for ThemeMetrics {}
+
+/// Host operating-system appearance and accessibility preferences subscribed by [`Ui`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SystemPreferences {
+    theme: Theme,
+    reduced_motion: bool,
+    reduced_transparency: bool,
+}
+
+impl SystemPreferences {
+    /// Creates a system preferences snapshot.
+    #[must_use]
+    pub const fn new(theme: Theme, reduced_motion: bool, reduced_transparency: bool) -> Self {
+        Self {
+            theme,
+            reduced_motion,
+            reduced_transparency,
+        }
+    }
+
+    /// Preferred OS theme (light/dark/custom).
+    pub const fn theme(self) -> Theme {
+        self.theme
+    }
+
+    /// Whether the OS requests reduced motion animations.
+    #[must_use]
+    pub const fn reduced_motion(self) -> bool {
+        self.reduced_motion
+    }
+
+    /// Whether the OS requests reduced translucency/vibrancy effects.
+    #[must_use]
+    pub const fn reduced_transparency(self) -> bool {
+        self.reduced_transparency
+    }
+}
+
+impl Default for SystemPreferences {
+    fn default() -> Self {
+        Self::new(Theme::LIGHT, false, false)
+    }
+}
+
+/// Inheritable color palette and typography/spacing metrics.
+/// Changing it invalidates paint, not layout or component state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[must_use]
-pub struct Theme([Color; ColorToken::Selection as usize + 1]);
+pub struct Theme {
+    colors: [Color; ColorToken::Selection as usize + 1],
+    metrics: ThemeMetrics,
+}
 
 impl Theme {
     /// Default light palette.
-    pub const LIGHT: Self = Self([
-        Color::rgb(235, 241, 248),
-        Color::rgb(255, 255, 255),
-        Color::rgb(28, 35, 47),
-        Color::rgb(35, 88, 178),
-        Color::rgb(28, 73, 155),
-        Color::rgb(19, 52, 120),
-        Color::rgb(255, 255, 255),
-        Color::rgb(218, 225, 234),
-        Color::rgb(75, 85, 100),
-        Color::rgb(38, 104, 207),
-        Color::rgb(176, 210, 247),
-    ]);
+    pub const LIGHT: Self = Self {
+        colors: [
+            Color::rgb(235, 241, 248),
+            Color::rgb(255, 255, 255),
+            Color::rgb(28, 35, 47),
+            Color::rgb(35, 88, 178),
+            Color::rgb(28, 73, 155),
+            Color::rgb(19, 52, 120),
+            Color::rgb(255, 255, 255),
+            Color::rgb(218, 225, 234),
+            Color::rgb(75, 85, 100),
+            Color::rgb(38, 104, 207),
+            Color::rgb(176, 210, 247),
+        ],
+        metrics: ThemeMetrics::DEFAULT,
+    };
 
     /// Dark palette with paired text and surface colors.
-    pub const DARK: Self = Self([
-        Color::rgb(22, 26, 34),
-        Color::rgb(34, 40, 51),
-        Color::rgb(233, 238, 247),
-        Color::rgb(130, 180, 252),
-        Color::rgb(160, 199, 253),
-        Color::rgb(107, 158, 232),
-        Color::rgb(16, 25, 43),
-        Color::rgb(55, 63, 77),
-        Color::rgb(168, 179, 194),
-        Color::rgb(177, 212, 255),
-        Color::rgb(53, 86, 140),
-    ]);
+    pub const DARK: Self = Self {
+        colors: [
+            Color::rgb(22, 26, 34),
+            Color::rgb(34, 40, 51),
+            Color::rgb(233, 238, 247),
+            Color::rgb(130, 180, 252),
+            Color::rgb(160, 199, 253),
+            Color::rgb(107, 158, 232),
+            Color::rgb(16, 25, 43),
+            Color::rgb(55, 63, 77),
+            Color::rgb(168, 179, 194),
+            Color::rgb(177, 212, 255),
+            Color::rgb(53, 86, 140),
+        ],
+        metrics: ThemeMetrics::DEFAULT,
+    };
 
     /// Returns a palette with one color replaced.
     pub const fn with(mut self, token: ColorToken, color: Color) -> Self {
-        self.0[token as usize] = color;
+        self.colors[token as usize] = color;
         self
     }
 
     /// Resolves a token to its opaque sRGB color.
     #[must_use]
     pub const fn color(self, token: ColorToken) -> Color {
-        self.0[token as usize]
+        self.colors[token as usize]
+    }
+
+    /// Returns the typography, spacing, and corner-radius metrics for this theme.
+    #[must_use]
+    pub const fn metrics(self) -> ThemeMetrics {
+        self.metrics
+    }
+
+    /// Returns a copy of this theme using updated [`ThemeMetrics`].
+    pub const fn with_metrics(mut self, metrics: ThemeMetrics) -> Self {
+        self.metrics = metrics;
+        self
     }
 }
 
@@ -113,8 +298,41 @@ impl Ui {
     pub fn set_theme(&mut self, theme: Theme) {
         if self.theme != theme {
             self.theme = theme;
+            self.preferences = SystemPreferences::new(
+                theme,
+                self.preferences.reduced_motion(),
+                self.preferences.reduced_transparency(),
+            );
             self.invalidate_theme(self.root);
         }
+    }
+
+    /// Applies updated host system preferences (theme, reduced motion, reduced transparency)
+    /// without re-running component builders. Returns whether anything changed.
+    pub fn apply_system_preferences(&mut self, preferences: SystemPreferences) -> bool {
+        if self.preferences == preferences && self.theme == preferences.theme() {
+            return false;
+        }
+        let theme_changed = self.theme != preferences.theme();
+        self.preferences = preferences;
+        if theme_changed {
+            self.theme = preferences.theme();
+            self.invalidate_theme(self.root);
+        }
+        #[cfg(feature = "logging")]
+        apex_log::info!(
+            target: "apex.components",
+            reduced_motion = preferences.reduced_motion(),
+            reduced_transparency = preferences.reduced_transparency(),
+            "applied host system preferences"
+        );
+        true
+    }
+
+    /// Returns the most recently applied host [`SystemPreferences`].
+    #[must_use]
+    pub const fn system_preferences(&self) -> SystemPreferences {
+        self.preferences
     }
 
     /// Tracks the pointer and the original target of a held press. Returns whether a
