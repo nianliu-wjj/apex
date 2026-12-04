@@ -36,21 +36,26 @@ accesskit_winit = "0.34.2"
 anyhow = "1.0"
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
+chacha20poly1305 = "0.11"
 font-test-data = "0.10.2"
+global-hotkey = "0.11"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 lru = { version = "0.19.2", default-features = false }
+muda = "0.22"
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
 proc-macro-crate = "3"
 proc-macro2 = "1"
 quote = "1"
 raw-window-handle = "0.6.2"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 slotmap = "1.1.1"
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 swash = "0.2.10"
 syn = { version = "2", features = ["full"] }
 taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
+tray-icon = "0.28"
 unicode-segmentation = "1.13.3"
 wgpu = { version = "27.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl"] }
 winit = "0.30.13"

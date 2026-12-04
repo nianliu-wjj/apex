@@ -27,20 +27,25 @@ pub use animation::{
 pub use apex_components::{
     AsyncFieldRule, ClickTracker, ColorToken, ColumnResizeState, ComponentFailure, ConfigOverrides,
     ConfigProvider, Cx, Density, DesignTokens, Direction, Element, Event as Emit, FieldRule,
-    FieldState, FileDrag, FormModel, FormValidationReport, IntoView, OverlayEntry, OverlayId,
-    OverlayKind, OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput, Props, Role,
-    ScrollStep, ScrollbarGeometry, Slot, SortOrder, SystemPreferences, TableColumn, TableQuery,
-    TextCommand, Theme, ThemeMetrics, TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError,
-    UiStats, ValidationIssue, ValidationSeverity, ValidationTrigger, VirtualTree, component,
-    compute_overlay_rect, form_item, overlay_surface, style, view, widgets,
+    FieldState, FileDrag, FocusRingSpec, FormModel, FormValidationReport, IntoView, OverlayEntry,
+    OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput,
+    PressOutcome, PressableState, Props, Role, RovingFocus, RovingOrientation, ScrollStep,
+    ScrollbarGeometry, Slot, SortOrder, SystemPreferences, TableColumn, TableQuery, TextCommand,
+    Theme, ThemeMetrics, TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats,
+    ValidationIssue, ValidationSeverity, ValidationTrigger, VirtualTree, component,
+    compute_overlay_rect, contrast_ratio, form_item, meets_wcag_aa, meets_wcag_aaa,
+    overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
-    AccessibilityEvent, Backdrop, BackdropMask, Clipboard, ClipboardError, DispatchError,
-    Dispatcher, ElementState, Event, Key, ModifiersState, MouseButton, MultiWindowControl,
-    NamedKey, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, SystemClipboard,
-    TouchInput, Window, WindowCommand, WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle,
-    accesskit, run_multi_dynamic,
+    AccessibilityEvent, Backdrop, BackdropMask, CapabilitySupport, Clipboard, ClipboardError,
+    DispatchError, Dispatcher, DragDataTransfer, DragEffect, ElementState, Event, FileDialogSpec,
+    FileFilter, HeadlessServices, Key, MenuItemSpec, MenuSpec, ModifiersState, MouseButton,
+    MultiWindowControl, NamedKey, NativeServices, NativeShell, NotificationSpec,
+    PlatformCapabilities, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, ServiceError,
+    ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec, Window, WindowCommand,
+    WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle, accesskit,
+    escape_notification_text, run_multi_dynamic,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,

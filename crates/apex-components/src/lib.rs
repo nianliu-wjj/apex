@@ -14,6 +14,7 @@ mod macros;
 mod overlay;
 mod paint;
 mod pointer;
+mod primitives;
 mod props;
 mod table;
 mod theme;
@@ -40,6 +41,10 @@ pub use overlay::{
     compute_overlay_rect, overlay_surface,
 };
 pub use pointer::{ClickTracker, PointerEvent, PointerInput, TouchPhase};
+pub use primitives::{
+    FocusRingSpec, PressOutcome, PressableState, RovingFocus, RovingOrientation, contrast_ratio,
+    meets_wcag_aa, meets_wcag_aaa,
+};
 pub use props::{Event, Props, Slot};
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use theme::{ColorToken, SystemPreferences, Theme, ThemeMetrics};

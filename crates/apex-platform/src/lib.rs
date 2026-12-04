@@ -1,10 +1,12 @@
-//! Desktop window lifecycle, dynamic multi-window control, logical input, and cross-thread dispatch.
+//! Desktop window lifecycle, dynamic multi-window control, native system services,
+//! logical input, and cross-thread dispatch.
 
 mod clipboard;
 mod desktop;
 mod dispatcher;
 mod event;
 mod multi_window;
+mod services;
 mod surface_ext;
 mod window;
 
@@ -16,6 +18,11 @@ pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
 pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput};
 pub use multi_window::{MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic};
+pub use services::{
+    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
+    MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
+    ServiceError, ShortcutSpec, SystemServices, TraySpec, escape_notification_text,
+};
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
 pub use window::{Window, WindowOptions};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
