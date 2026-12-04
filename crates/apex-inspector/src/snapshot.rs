@@ -228,6 +228,26 @@ impl SceneSnapshot {
         );
         out
     }
+
+    /// Exports a byte-budgeted JSON diagnostic summary guaranteed to stay within `max_bytes`
+    /// (`docs/APEX.md` §9.9: prevents oversized scene snapshots from flooding logs or IPC).
+    #[must_use]
+    pub fn to_json_budgeted(&self, max_bytes: usize) -> String {
+        let full = self.to_json();
+        if full.len() <= max_bytes {
+            return full;
+        }
+        if max_bytes <= 3 {
+            return ".".repeat(max_bytes);
+        }
+        let mut cutoff = max_bytes - 3;
+        while cutoff > 0 && !full.is_char_boundary(cutoff) {
+            cutoff -= 1;
+        }
+        let mut trimmed = full[..cutoff].to_owned();
+        trimmed.push_str("...");
+        trimmed
+    }
 }
 
 /// Core contract implemented by inspectable runtime targets (`docs/APEX.md` §11.3).

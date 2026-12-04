@@ -75,3 +75,73 @@ fn inspector_locates_frame_drop_layout_overflow_and_overdraw_hotspot()
     let _panel = render_inspector_panel(&snapshot, 8.0);
     Ok(())
 }
+
+#[test]
+fn profiler_budgeted_json_chrome_trace_and_event_replay_work()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_core::Point;
+    use apex_inspector::{
+        DiagnosticBundle, EventRecorder, FrameProfiler, RecordedEvent, TraceSpanRecord,
+        export_chrome_trace,
+    };
+
+    // 1. 240 帧环形 FrameProfiler（120Hz 预算 8.33ms）。
+    let mut profiler = FrameProfiler::new(240, 8.33);
+    for idx in 0..300 {
+        let ms = if idx % 50 == 0 { 11.5 } else { 2.0 };
+        profiler.record(ms);
+    }
+    assert_eq!(profiler.sample_count(), 240);
+    assert!(profiler.p50_ms() <= 2.5);
+    assert!(profiler.max_ms() >= 11.0);
+    assert!(profiler.over_budget_count() >= 4);
+
+    // 2. Chrome Tracing JSON 导出。
+    let trace_json = export_chrome_trace(&[
+        TraceSpanRecord::new("apex.frame", "frame", 1_000, 2_100, 1),
+        TraceSpanRecord::new("apex.layout", "layout", 1_200, 400, 1),
+    ]);
+    assert!(trace_json.starts_with("{\"traceEvents\":["));
+    assert!(trace_json.contains("\"name\":\"apex.frame\""));
+    assert!(trace_json.contains("\"ph\":\"X\""));
+
+    // 3. 事件录制与回放。
+    let mut recorder = EventRecorder::new();
+    recorder.record(10, RecordedEvent::Click(Point { x: 12.0, y: 18.0 }));
+    recorder.record(
+        25,
+        RecordedEvent::Scroll {
+            origin: Point { x: 12.0, y: 18.0 },
+            dy: 40.0,
+        },
+    );
+    recorder.record(40, RecordedEvent::Text(String::from("apex")));
+    let mut replayed = Vec::new();
+    recorder.replay(|ts, ev| replayed.push((ts, ev.clone())));
+    assert_eq!(replayed.len(), 3);
+    assert_eq!(replayed[0].0, 10);
+
+    // 4. 快照按字节预算裁剪 + 综合诊断包。
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(&mut scene, Element::button("Inspect", || {}))?;
+    ui.sync(
+        &mut scene,
+        PhysicalSize {
+            width: 200,
+            height: 80,
+        },
+        1.0,
+    )?;
+    let inspector = Inspector::new();
+    let vp = Rect::from_xywh(0.0, 0.0, 200.0, 80.0).ok_or("vp")?;
+    let snap = inspector.capture(&ui, &scene, FrameStats::default(), vp);
+
+    let budgeted = snap.to_json_budgeted(80);
+    assert!(budgeted.len() <= 80);
+
+    let bundle = DiagnosticBundle::build(&snap, &profiler, 8.33);
+    assert_eq!(bundle.a11y_node_count(), snap.nodes().len());
+    assert!(bundle.to_json().contains("\"p99_ms\":"));
+    Ok(())
+}

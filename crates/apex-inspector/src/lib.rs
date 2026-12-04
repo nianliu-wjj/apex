@@ -1,8 +1,10 @@
 //! Runtime UI Inspector: scene/layout/hit/paint-order snapshots, overdraw heatmaps,
-//! frame-drop diagnosis, layout overflow detection, and embeddable diagnostic panel UI.
+//! frame-drop diagnosis, layout overflow detection, 240-frame [`FrameProfiler`], Chrome Tracing
+//! export, event recorder/replayer, byte-budgeted diagnostic bundles, and embeddable panel UI.
 
 mod diagnose;
 mod panel;
+mod profiler;
 mod snapshot;
 
 pub use diagnose::{
@@ -10,6 +12,10 @@ pub use diagnose::{
     diagnose_layout_overflow, diagnose_overdraw,
 };
 pub use panel::render_inspector_panel;
+pub use profiler::{
+    DiagnosticBundle, EventRecorder, FrameProfiler, RecordedEvent, TraceSpanRecord,
+    export_chrome_trace,
+};
 pub use snapshot::{
     CacheSummary, Inspect, Inspector, NodeSnapshot, PaintOrderEntry, SceneSnapshot,
 };

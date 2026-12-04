@@ -69,3 +69,49 @@ fn harness_clicks_reactive_button_verifies_query_and_masked_golden_diff()
     harness.advance(Duration::from_millis(16));
     Ok(())
 }
+
+#[test]
+fn fuzz_driver_leak_guard_and_bench_gate_validate_stability()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_test::{BenchGate, FuzzDriver, LeakGuard};
+
+    // 1. 确定性随机事件模糊驱动：64 步随机点击/滚动不崩溃且完全可复现。
+    let graph = Reactive::default();
+    let hits = graph.signal(0_u32);
+    let hits_r = hits.clone();
+    let size = PhysicalSize {
+        width: 200,
+        height: 120,
+    };
+    let mut harness = Harness::new(size, 1.0, Color::rgb(245, 248, 252), graph, move || {
+        let h = hits_r.clone();
+        Element::scroll([Element::column([
+            Element::button(format!("Hits: {}", hits_r.get()), move || {
+                h.update(|v| *v += 1)
+            })
+            .width(120.0)
+            .height(40.0),
+            Element::text("Item").height(140.0),
+        ])])
+        .width(200.0)
+        .height(120.0)
+    })?;
+
+    let mut fuzz = FuzzDriver::new(0xA9E5_2026);
+    let report = fuzz.run(&mut harness, 64)?;
+    assert_eq!(report.steps_executed(), 64);
+
+    // 2. 泄漏检测守卫：组件卸载后活跃资源计数归零。
+    let guard = LeakGuard::new();
+    {
+        let _token = guard.track();
+        assert_eq!(guard.live_count(), 1);
+    }
+    assert!(guard.assert_zero_leaks().is_ok());
+
+    // 3. 120Hz/180Hz 性能门禁断言。
+    let gate = BenchGate::new(8.33, 5.56);
+    assert!(gate.evaluate(&[1.2, 2.0, 2.5, 3.1]).passed());
+    assert!(!gate.evaluate(&[2.0, 9.8, 10.4]).passed());
+    Ok(())
+}

@@ -1,10 +1,12 @@
 //! Deterministic headless testing harness, [`SceneQuery`], [`apex_runtime::ManualClock`] driving,
-//! and masked tolerance golden-image pixel comparison for Apex.
+//! masked tolerance golden-image pixel comparison, [`FuzzDriver`], [`LeakGuard`], and [`BenchGate`].
 
+mod fuzz;
 mod golden;
 mod harness;
 mod query;
 
+pub use fuzz::{BenchGate, BenchGateReport, FuzzDriver, FuzzReport, LeakGuard, LeakToken};
 pub use golden::{GoldenDiff, GoldenReport, compare_golden};
 pub use harness::{Harness, HarnessError};
 pub use query::SceneQuery;
