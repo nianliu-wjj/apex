@@ -402,7 +402,8 @@ mod view {
 
 #[cfg(feature = "ui")]
 mod component {
-    use crate::component::expand;
+    use crate::component::{derive, expand, ui_crate};
+    use proc_macro2::Span;
     use quote::quote;
 
     #[test]
@@ -442,5 +443,47 @@ mod component {
         ] {
             assert!(expand(quote!(), input).is_err());
         }
+    }
+
+    #[test]
+    fn malformed_items_receivers_and_variadics_emit_specific_diagnostics() {
+        assert!(
+            expand(
+                quote!(),
+                quote!(
+                    struct View;
+                )
+            )
+            .is_err()
+        );
+        assert!(
+            derive(quote!(
+                fn View() {}
+            ))
+            .is_err()
+        );
+        assert!(matches!(
+            expand(quote!(), quote!(fn View(&self) -> Element {})),
+            Err(error) if error.to_string().contains("cannot take `self`")
+        ));
+        assert!(matches!(
+            expand(quote!(), quote!(fn View(cx: Cx<'_>, ...) -> Element {})),
+            Err(error) if error.to_string().contains("synchronous function returning `IntoView`")
+        ));
+    }
+
+    #[test]
+    fn consumer_without_ui_dependency_reports_how_to_resolve_component_and_props() {
+        let message = "add a direct dependency";
+        assert!(
+            matches!(ui_crate(Span::call_site()), Err(error) if error.to_string().contains(message))
+        );
+        assert!(matches!(
+            expand(quote!(), quote!(fn View(cx: Cx<'_>) -> Element {})),
+            Err(error) if error.to_string().contains(message)
+        ));
+        assert!(
+            matches!(derive(quote!(struct Props {})), Err(error) if error.to_string().contains(message))
+        );
     }
 }

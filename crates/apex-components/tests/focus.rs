@@ -76,6 +76,7 @@ fn window_focus_cancels_composition_and_input_queries_reject_non_fields()
         cursor: Some((0, 1))
     }));
     assert!(ui.is_composing());
+    assert_eq!(ui.selected_text(), None);
     assert!(ui.window_focus(false));
     assert!(!ui.is_composing());
     assert!(!ui.window_focus(false));
@@ -87,6 +88,81 @@ fn window_focus_cancels_composition_and_input_queries_reject_non_fields()
     assert!(!ui.accepts_text());
     assert!(!ui.edit_text(TextCommand::Insert("ignored")));
     assert_eq!(ui.selected_text(), None);
+    assert_eq!(ui.ime_area(), None);
+    Ok(())
+}
+
+#[test]
+fn removing_nested_traps_restores_the_surviving_scope_then_original_focus()
+-> Result<(), Box<dyn std::error::Error>> {
+    let view = |modal, nested| {
+        let mut children = vec![Element::button("outside", || {}).key("outside")];
+        if modal {
+            let mut controls = vec![Element::button("outer", || {}).key("outer")];
+            if nested {
+                controls.push(
+                    Element::column([Element::button("inner", || {}).key("inner")]).key("nested"),
+                );
+            }
+            children.push(Element::column(controls).key("modal"));
+        }
+        Element::column(children)
+    };
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(&mut scene, view(true, true))?;
+    ui.sync(&mut scene, PhysicalSize::new(400, 200), 1.0)?;
+    let outside = ui.find_by_key("outside").ok_or("outside")?;
+    let outer = ui.find_by_key("outer").ok_or("outer")?;
+    let inner = ui.find_by_key("inner").ok_or("inner")?;
+    let modal = ui.find_by_key("modal").ok_or("modal")?;
+    let nested = ui.find_by_key("nested").ok_or("nested")?;
+    assert!(ui.focus(Some(outside)));
+    assert!(ui.push_focus_trap(modal));
+    assert_eq!(ui.focused(), Some(outer));
+    assert!(ui.push_focus_trap(nested));
+    assert_eq!(ui.focused(), Some(inner));
+    ui.set_view(&mut scene, view(true, false))?;
+    ui.sync(&mut scene, PhysicalSize::new(400, 200), 1.0)?;
+    assert_eq!(ui.focus_trap(), Some(modal));
+    assert_eq!(ui.focused(), Some(outer));
+    ui.set_view(&mut scene, view(false, false))?;
+    ui.sync(&mut scene, PhysicalSize::new(400, 200), 1.0)?;
+    assert_eq!(ui.focus_trap(), None);
+    assert_eq!(ui.focused(), Some(outside));
+    assert!(!ui.push_focus_trap(nested));
+    Ok(())
+}
+
+#[test]
+fn ime_candidate_anchor_is_projected_clipped_and_hidden_when_window_loses_focus()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut text = TextSystem::without_system_fonts();
+    text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, text)?;
+    ui.set_view(
+        &mut scene,
+        Element::text_input("input", "long value that must horizontally scroll", |_| {})
+            .width(100.0)
+            .height(30.0)
+            .key("input"),
+    )?;
+    ui.sync(&mut scene, PhysicalSize::new(100, 30), 1.0)?;
+    let input = ui.find_by_key("input").ok_or("input")?;
+    assert!(ui.focus(Some(input)));
+    ui.sync(&mut scene, PhysicalSize::new(100, 30), 1.0)?;
+    let anchor = ui.ime_area().ok_or("candidate anchor")?;
+    let visible = ui.visible_bounds(input).ok_or("visible input")?;
+    assert_eq!(anchor.intersect(visible), Some(anchor));
+    assert!(ui.window_focus(false));
+    assert_eq!(ui.ime_area(), None);
+    assert!(ui.window_focus(true));
+    ui.sync(&mut scene, PhysicalSize::new(100, 30), 1.0)?;
+    assert!(ui.ime_area().is_some());
+    assert!(ui.set_visual_translation(input, [150.0, 0.0]));
+    ui.sync(&mut scene, PhysicalSize::new(100, 30), 1.0)?;
+    assert_eq!(ui.visible_bounds(input), None);
     assert_eq!(ui.ime_area(), None);
     Ok(())
 }

@@ -125,6 +125,72 @@ mod edit {
         assert!(!edit.apply(TextCommand::Undo));
         assert_eq!(edit.field.value.len(), 8);
     }
+
+    #[test]
+    fn selected_backspace_and_previous_collapse_preserve_single_change_notifications() {
+        let changes = Rc::new(RefCell::new(Vec::new()));
+        let mut edit = editor("abcd", Rc::clone(&changes));
+        assert!(edit.place_caret(1, false));
+        assert!(edit.place_caret(3, true));
+        assert!(edit.apply(TextCommand::Previous(false)));
+        assert_eq!(edit.selection(), 1..1);
+        assert!(edit.place_caret(3, true));
+        assert!(edit.apply(TextCommand::Backspace));
+        assert_eq!(&*edit.field.value, "ad");
+        assert_eq!(changes.borrow().as_slice(), ["ad"]);
+        assert!(edit.apply(TextCommand::SelectAll));
+        assert!(edit.apply(TextCommand::Insert("ad")));
+        assert_eq!(edit.selection(), 2..2);
+        assert_eq!(changes.borrow().as_slice(), ["ad"]);
+    }
+
+    #[test]
+    fn oversized_grapheme_geometry_uses_scalar_slots_and_preserves_committed_ime_cache()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let value = format!("a{}", "\u{301}".repeat(130));
+        let mut text = apex_text::TextSystem::without_system_fonts();
+        text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+        let shaped = text.shape(&value, apex_text::TextStyle::default(), None)?;
+        let mut edit = editor(&value, Rc::new(RefCell::new(Vec::new())));
+        assert!(edit.character_geometry().is_none());
+        edit.update_character_geometry(&shaped);
+        let (positions, widths) = edit.character_geometry().ok_or("geometry")?;
+        assert_eq!(positions.len(), 131);
+        assert_eq!(widths.len(), 131);
+        assert!(positions.iter().all(|x| x.is_finite()));
+        assert!(
+            widths
+                .iter()
+                .all(|width| width.is_finite() && *width >= 0.0)
+        );
+        let committed = (positions.to_vec(), widths.to_vec());
+        assert!(edit.apply(TextCommand::Preedit {
+            text: "replacement",
+            cursor: None,
+        }));
+        let overlay = text.shape("replacement", apex_text::TextStyle::default(), None)?;
+        edit.update_character_geometry(&overlay);
+        assert_eq!(
+            edit.character_geometry(),
+            Some((committed.0.as_slice(), committed.1.as_slice()))
+        );
+        assert!(edit.apply(TextCommand::Commit("z")));
+        assert!(edit.character_geometry().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn geometry_without_glyph_rectangles_retains_finite_zero_width_slots()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut text = apex_text::TextSystem::without_system_fonts();
+        let shaped = text.shape("", apex_text::TextStyle::default(), None)?;
+        let mut edit = editor("abc", Rc::new(RefCell::new(Vec::new())));
+        edit.update_character_geometry(&shaped);
+        let (positions, widths) = edit.character_geometry().ok_or("geometry")?;
+        assert_eq!(positions, [0.0; 3]);
+        assert_eq!(widths, [0.0; 3]);
+        Ok(())
+    }
 }
 
 mod element {
@@ -212,8 +278,10 @@ mod element {
 
 mod tree {
     use crate::tree::{compute_scrollbar_geometry, validate};
-    use crate::{Element, UiError};
-    use apex_core::Rect;
+    use crate::{Direction, Element, Ui, UiError};
+    use apex_core::{PhysicalSize, Rect};
+    use apex_scene::Scene;
+    use apex_text::TextSystem;
 
     #[test]
     fn validates_depth_duplicate_keys_and_text_controls_before_mounting() {
@@ -252,6 +320,90 @@ mod tree {
     {
         let viewport = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("viewport")?;
         assert!(compute_scrollbar_geometry(viewport, 100.0, 0.0).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn scrollbar_tracks_proportional_offsets_and_translates_drag_in_both_directions()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let viewport = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("viewport")?;
+        let geometry = compute_scrollbar_geometry(viewport, 50.0, 100.0).ok_or("scrollbar")?;
+        assert_eq!(geometry.track().edges(), [92.0, 2.0, 98.0, 98.0]);
+        assert_eq!(geometry.thumb().edges(), [92.0, 26.0, 98.0, 74.0]);
+        assert_eq!(geometry.offset_delta_for_drag(24.0), 50.0);
+        assert_eq!(geometry.offset_delta_for_drag(-24.0), -50.0);
+        assert_eq!(geometry.offset_delta_for_drag(f32::NAN), 0.0);
+        let start = compute_scrollbar_geometry(viewport, -100.0, 100.0).ok_or("start")?;
+        let end = compute_scrollbar_geometry(viewport, 200.0, 100.0).ok_or("end")?;
+        assert_eq!(start.thumb().edges()[1], 2.0);
+        assert_eq!(end.thumb().edges()[3], 98.0);
+        Ok(())
+    }
+
+    #[test]
+    fn tiny_or_invalid_scrollbars_are_rejected_and_full_track_thumb_cannot_drag()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let viewport = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("viewport")?;
+        for max in [-1.0, f64::NAN, f64::INFINITY] {
+            assert!(compute_scrollbar_geometry(viewport, 0.0, max).is_none());
+        }
+        for (width, height) in [(7.0, 100.0), (100.0, 7.0)] {
+            let small = Rect::from_xywh(0.0, 0.0, width, height).ok_or("small viewport")?;
+            assert!(compute_scrollbar_geometry(small, 0.0, 100.0).is_none());
+        }
+        let small = Rect::from_xywh(0.0, 0.0, 8.0, 8.0).ok_or("small viewport")?;
+        let geometry = compute_scrollbar_geometry(small, 100.0, 1000.0).ok_or("scrollbar")?;
+        assert_eq!(geometry.track(), geometry.thumb());
+        assert_eq!(geometry.offset_delta_for_drag(100.0), 0.0);
+        Ok(())
+    }
+
+    #[test]
+    fn direction_changes_reach_retained_virtual_rows_and_respect_explicit_overrides()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let list = |direction| {
+            Element::virtual_list(1, 40.0, |_| {
+                Element::row([
+                    Element::text("inherited").key("inherited"),
+                    Element::column([Element::text("explicit child").key("explicit-child")])
+                        .direction(Direction::Ltr)
+                        .key("explicit"),
+                ])
+                .key("content")
+            })
+            .map(|view| view.key("list").direction(direction).height(60.0))
+        };
+        let mut scene = Scene::default();
+        let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+        ui.set_view(&mut scene, list(Direction::Ltr)?)?;
+        ui.sync(&mut scene, PhysicalSize::new(400, 100), 1.0)?;
+        let inherited = ui.find_by_key("inherited").ok_or("inherited")?;
+        let explicit = ui.find_by_key("explicit").ok_or("explicit")?;
+        let explicit_child = ui.find_by_key("explicit-child").ok_or("explicit child")?;
+        ui.set_view(&mut scene, list(Direction::Rtl)?)?;
+        assert_eq!(
+            ui.nodes
+                .get(&inherited)
+                .ok_or("inherited node")?
+                .effective_direction,
+            Direction::Rtl
+        );
+        assert_eq!(
+            ui.nodes
+                .get(&explicit)
+                .ok_or("explicit node")?
+                .effective_direction,
+            Direction::Ltr
+        );
+        assert_eq!(
+            ui.nodes
+                .get(&explicit_child)
+                .ok_or("explicit child node")?
+                .effective_direction,
+            Direction::Ltr
+        );
+        ui.sync(&mut scene, PhysicalSize::new(400, 100), 1.0)?;
+        assert_eq!(ui.find_by_key("inherited"), Some(inherited));
         Ok(())
     }
 }
