@@ -250,4 +250,16 @@ fn table_column_resize_and_pure_query_pipeline_work_deterministically() {
         .page(0, 2)
         .collect_indices();
     assert_eq!(indices, vec![1, 2]);
+    let last_page = TableQuery::new(10)
+        .filter(|index| index % 2 == 0)
+        .sort_by(|_, _| std::cmp::Ordering::Equal, SortOrder::Desc)
+        .page(1, 3)
+        .collect_indices();
+    assert_eq!(last_page, [6, 8]);
+    assert!(
+        TableQuery::new(10)
+            .page(usize::MAX, 3)
+            .collect_indices()
+            .is_empty()
+    );
 }

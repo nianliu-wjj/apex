@@ -190,7 +190,8 @@ impl<'a> TableQuery<'a> {
     pub fn collect_indices(mut self) -> Vec<usize> {
         if !self.comparators.is_empty() {
             let comps = &self.comparators;
-            self.indices.sort_by(|a, b| {
+            // The final index tie-breaker already defines a unique order.
+            self.indices.sort_unstable_by(|a, b| {
                 for (cmp, order) in comps {
                     let ord = cmp(a, b);
                     let directed = match order {
@@ -213,7 +214,9 @@ impl<'a> TableQuery<'a> {
                 return Vec::new();
             }
             let end = start.saturating_add(page_size).min(self.indices.len());
-            return self.indices[start..end].to_vec();
+            if start != 0 || end != self.indices.len() {
+                return self.indices[start..end].to_vec();
+            }
         }
         self.indices
     }
