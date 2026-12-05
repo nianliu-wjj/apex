@@ -130,3 +130,28 @@ fn intrinsic_content_reuses_cache_and_updates_baseline_in_rtl_row()
     );
     Ok(())
 }
+
+#[test]
+fn retained_solution_changes_when_the_available_space_changes()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut scene = Scene::default();
+    let root = scene.insert(None, Node::default())?;
+    let mut layout = LayoutTree::new(
+        root,
+        Style {
+            size: Size {
+                width: apex_layout::style_helpers::percent(1.0),
+                height: length(10.0),
+            },
+            ..Style::default()
+        },
+    )?;
+    for width in [80.0, 100.0, 80.0] {
+        layout.compute(viewport(width, 50.0), |_, _, _| None)?;
+        assert_eq!(
+            layout.rect(root).map(apex_core::Rect::edges),
+            Some([0.0, 0.0, width, 10.0])
+        );
+    }
+    Ok(())
+}

@@ -56,7 +56,7 @@ pub struct LayoutTree {
     tree: TaffyTree<NodeId>,
     nodes: HashMap<NodeId, taffy::NodeId>,
     root: taffy::NodeId,
-    ready: bool,
+    computed_space: Option<Size<AvailableSpace>>,
 }
 
 impl LayoutTree {
@@ -71,7 +71,7 @@ impl LayoutTree {
             tree,
             nodes: HashMap::from([(id, root)]),
             root,
-            ready: false,
+            computed_space: None,
         })
     }
 
@@ -86,7 +86,7 @@ impl LayoutTree {
         let node = self.tree.new_leaf_with_context(style, id)?;
         self.tree.add_child(parent, node)?;
         self.nodes.insert(id, node);
-        self.ready = false;
+        self.computed_space = None;
         Ok(())
     }
 
@@ -100,7 +100,7 @@ impl LayoutTree {
         }
         self.tree.remove(node)?;
         self.nodes.remove(&id);
-        self.ready = false;
+        self.computed_space = None;
         Ok(())
     }
 
@@ -120,7 +120,7 @@ impl LayoutTree {
                 return Err(LayoutError::InvalidOrder);
             }
             self.tree.set_children(parent, &order)?;
-            self.ready = false;
+            self.computed_space = None;
         }
         Ok(())
     }
@@ -132,7 +132,7 @@ impl LayoutTree {
         let node = self.raw(id)?;
         if self.tree.style(node)? != &style {
             self.tree.set_style(node, style)?;
-            self.ready = false;
+            self.computed_space = None;
         }
         Ok(())
     }
@@ -142,11 +142,11 @@ impl LayoutTree {
     /// Returns an error if the node is missing.
     pub fn invalidate(&mut self, id: NodeId) -> Result<(), LayoutError> {
         self.tree.mark_dirty(self.raw(id)?)?;
-        self.ready = false;
+        self.computed_space = None;
         Ok(())
     }
 
-    /// Computes layout, measuring uncached intrinsic leaves with the supplied callback.
+    /// Computes layout or reuses the current solution when neither the tree nor space changed.
     ///
     /// The callback receives known content dimensions and the available content space.
     /// Return `None` for ordinary leaves; their intrinsic content is empty. Use finite,
@@ -165,6 +165,11 @@ impl LayoutTree {
                 return Err(LayoutError::InvalidExtent(value));
             }
         }
+        // Mutations clear the space, so this exact key never reuses stale intrinsic sizes.
+        if self.computed_space == Some(space) {
+            return Ok(());
+        }
+        self.computed_space = None;
         self.tree
             .compute_layout_with_measure(self.root, space, |input, _, id, style| {
                 let mut baseline = None;
@@ -186,7 +191,7 @@ impl LayoutTree {
                 });
                 output
             })?;
-        self.ready = true;
+        self.computed_space = Some(space);
         Ok(())
     }
 
@@ -194,7 +199,7 @@ impl LayoutTree {
     /// Returns `None` for hidden, stale or not yet laid out nodes.
     #[must_use]
     pub fn rect(&self, id: NodeId) -> Option<Rect> {
-        if !self.ready {
+        if self.computed_space.is_none() {
             return None;
         }
         let node = self.raw(id).ok()?;
@@ -214,7 +219,7 @@ impl LayoutTree {
     /// Returns `None` if the node is missing or layout is stale.
     #[must_use]
     pub fn size(&self, id: NodeId) -> Option<Size<f32>> {
-        if !self.ready {
+        if self.computed_space.is_none() {
             return None;
         }
         Some(self.tree.layout(self.raw(id).ok()?).ok()?.size)
