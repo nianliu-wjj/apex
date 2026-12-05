@@ -58,7 +58,7 @@ impl SamplingMode {
     }
 }
 
-/// Selectable target refresh-rate tiers aligned with Apex's 60–180 Hz pacer design.
+/// Selectable target refresh-rate tiers aligned with Apex's 60–240 Hz pacer design.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum TargetRefreshRate {
     /// Standard 60 Hz display target (16.67 ms budget).
@@ -72,16 +72,19 @@ pub enum TargetRefreshRate {
     Hz165,
     /// Ultra-high-refresh 180 Hz target (5.56 ms budget).
     Hz180,
+    /// 240 Hz target for high-refresh stress testing (4.17 ms budget).
+    Hz240,
 }
 
 impl TargetRefreshRate {
     /// All supported refresh-rate tiers in ascending order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Hz60,
         Self::Hz120,
         Self::Hz144,
         Self::Hz165,
         Self::Hz180,
+        Self::Hz240,
     ];
 
     /// Target frames per second as an integer frequency.
@@ -93,6 +96,7 @@ impl TargetRefreshRate {
             Self::Hz144 => 144,
             Self::Hz165 => 165,
             Self::Hz180 => 180,
+            Self::Hz240 => 240,
         }
     }
 
@@ -102,7 +106,7 @@ impl TargetRefreshRate {
         1000.0 / f64::from(self.hz())
     }
 
-    /// Compact button label (`"60Hz"` .. `"180Hz"`).
+    /// Compact button label (`"60Hz"` .. `"240Hz"`).
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -111,6 +115,7 @@ impl TargetRefreshRate {
             Self::Hz144 => "144Hz",
             Self::Hz165 => "165Hz",
             Self::Hz180 => "180Hz",
+            Self::Hz240 => "240Hz",
         }
     }
 
@@ -123,6 +128,7 @@ impl TargetRefreshRate {
             144 => Some(Self::Hz144),
             165 => Some(Self::Hz165),
             180 => Some(Self::Hz180),
+            240 => Some(Self::Hz240),
             _ => None,
         }
     }

@@ -99,7 +99,7 @@ impl AppConfig {
 /// Returns concise CLI usage instructions logged when `--help` / `-h` is supplied.
 #[must_use]
 pub const fn usage_text() -> &'static str {
-    "Usage: apex-workbench [--headless | --benchmark] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180>] [--help]"
+    "Usage: apex-workbench [--headless | --benchmark] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180|240>] [--help]"
 }
 
 /// Parses CLI arguments (excluding argv[0]) into an [`AppConfig`].
@@ -125,7 +125,7 @@ where
             "--help" | "-h" => config.show_help = true,
             "--target-fps" => {
                 let value = iter.next().context(
-                    "Missing value after --target-fps (expected 60, 120, 144, 165, or 180)",
+                    "Missing value after --target-fps (expected 60, 120, 144, 165, 180, or 240)",
                 )?;
                 let hz: u32 = value.as_ref().parse().with_context(|| {
                     format!("Invalid integer for --target-fps: {}", value.as_ref())
@@ -159,15 +159,18 @@ struct DesktopBenchmark {
     frame_cadence: FrameProfiler,
     sync: FrameProfiler,
     render: FrameProfiler,
+    stages: [FrameProfiler; 6],
+    frames: usize,
+    gpu_frames: usize,
     max_draws: u32,
     max_instances: usize,
     instance_upload_bytes: u64,
     texture_upload_bytes: u64,
-    finished: Rc<Cell<bool>>,
+    finished: Rc<Cell<Option<bool>>>,
 }
 
 impl DesktopBenchmark {
-    fn new(finished: Rc<Cell<bool>>) -> Self {
+    fn new(finished: Rc<Cell<Option<bool>>>) -> Self {
         const CAPACITY: usize = 24_000;
         Self {
             warmup_started: None,
@@ -175,6 +178,9 @@ impl DesktopBenchmark {
             frame_cadence: FrameProfiler::new(CAPACITY, 1000.0 / 180.0),
             sync: FrameProfiler::new(CAPACITY, 1.5),
             render: FrameProfiler::new(CAPACITY, 4.0),
+            stages: std::array::from_fn(|_| FrameProfiler::new(CAPACITY, 4.0)),
+            frames: 0,
+            gpu_frames: 0,
             max_draws: 0,
             max_instances: 0,
             instance_upload_bytes: 0,
@@ -184,7 +190,7 @@ impl DesktopBenchmark {
     }
 
     fn record(&mut self, stats: FrameStats, now: Instant, diagnostics: &FpsTracker) {
-        if self.finished.get() {
+        if self.finished.get().is_some() {
             return;
         }
         let start = *self.warmup_started.get_or_insert(now) + Duration::from_secs(2);
@@ -196,9 +202,23 @@ impl DesktopBenchmark {
             self.frame_cadence
                 .record(ms(now.saturating_duration_since(last)));
         }
-        self.sync.record(ms(stats.view_sync().total()));
+        self.frames += 1;
+        let sync = stats.view_sync();
+        self.sync.record(ms(sync.total()));
+        let stages = [
+            *sync.build(),
+            *sync.reconcile(),
+            *sync.layout(),
+            *sync.paint(),
+            stats.prepare(),
+            stats.present(),
+        ];
+        for (profiler, elapsed) in self.stages.iter_mut().zip(stages) {
+            profiler.record(ms(elapsed));
+        }
         self.render.record(ms(stats.last_render_time()));
         if let Some(gpu) = stats.last_gpu_frame() {
+            self.gpu_frames += 1;
             self.max_draws = self.max_draws.max(*gpu.draw_calls());
             self.max_instances = self.max_instances.max(*gpu.instances());
             self.instance_upload_bytes += gpu.instance_upload_bytes();
@@ -206,28 +226,58 @@ impl DesktopBenchmark {
         }
         let elapsed = now - start;
         if elapsed >= Duration::from_secs(60) {
-            let frames = self.render.sample_count();
-            let budget_pass_rate =
-                100.0 * (1.0 - self.render.over_budget_count() as f64 / frames as f64);
+            let fps = self.frames as f64 / elapsed.as_secs_f64();
+            let rate = diagnostics.effective_target_hz();
+            let passed = self.budget_met(fps, rate);
+            let [build, reconcile, layout, paint, prepare, present] = &self.stages;
             apex_log::info!(
                 target: "apex.workbench.benchmark",
                 debug = cfg!(debug_assertions),
-                effective_hz = diagnostics.effective_target_hz(),
+                effective_hz = rate,
                 seconds = elapsed.as_secs_f64(),
-                fps = frames as f64 / elapsed.as_secs_f64(),
+                fps = fps,
+                gpu_frames = self.gpu_frames,
+                passed = passed,
                 cadence_p95_ms = self.frame_cadence.p95_ms(),
                 sync_p95_ms = self.sync.p95_ms(),
                 render_avg_ms = self.render.mean_ms(),
                 render_p95_ms = self.render.p95_ms(),
-                render_under_4ms_pct = budget_pass_rate,
+                render_under_4ms_pct = 100.0 * self.render_budget_ratio(),
+                build_p95_ms = build.p95_ms(),
+                reconcile_p95_ms = reconcile.p95_ms(),
+                layout_p95_ms = layout.p95_ms(),
+                paint_p95_ms = paint.p95_ms(),
+                prepare_p95_ms = prepare.p95_ms(),
+                present_p95_ms = present.p95_ms(),
                 max_draws = self.max_draws,
                 max_instances = self.max_instances,
                 instance_upload_bytes = self.instance_upload_bytes,
                 texture_upload_bytes = self.texture_upload_bytes,
                 "Completed 60s native benchmark"
             );
-            self.finished.set(true);
+            self.finished.set(Some(passed));
         }
+    }
+
+    fn render_budget_ratio(&self) -> f64 {
+        1.0 - self.render.over_budget_count() as f64 / self.frames.max(1) as f64
+    }
+
+    fn budget_met(&self, fps: f64, rate: u32) -> bool {
+        let minimum_fps = match rate {
+            240.. => 120.0,
+            100.. => 100.0,
+            // Display modes reported as 60 Hz can actually run at 59.94 Hz.
+            _ => 0.99 * f64::from(rate),
+        };
+        self.frames > 0
+            && self.gpu_frames == self.frames
+            && self.max_draws < 20
+            && self.sync.p95_ms() < 1.5
+            && self.render.mean_ms() < 3.0
+            && self.render.p95_ms() < 4.0
+            && self.render_budget_ratio() >= 0.95
+            && fps >= minimum_fps
     }
 }
 
@@ -459,7 +509,7 @@ impl ViewObserver for WorkbenchObserver {
     fn should_close(&self) -> bool {
         self.benchmark
             .as_ref()
-            .is_some_and(|benchmark| benchmark.finished.get())
+            .is_some_and(|benchmark| benchmark.finished.get().is_some())
     }
 
     fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {
@@ -489,7 +539,7 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
         config.vsync(),
     );
     let mut observer = WorkbenchObserver::new(state.clone(), config.vsync());
-    let benchmark_completed = Rc::new(Cell::new(false));
+    let benchmark_completed = Rc::new(Cell::new(None));
     if config.benchmark {
         state.set_stress_node_count(crate::state::MAX_STRESS_NODES);
         observer.benchmark = Some(DesktopBenchmark::new(Rc::clone(&benchmark_completed)));
@@ -510,8 +560,15 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
     )
     .map_err(|error| anyhow::anyhow!("{error:#}"))?;
     anyhow::ensure!(
-        !config.benchmark || benchmark_completed.get(),
+        !config.benchmark || benchmark_completed.get().is_some(),
         "The native benchmark window closed before sampling completed"
+    );
+    anyhow::ensure!(
+        !config.benchmark
+            || config.backend() != Backend::Gpu
+            || cfg!(debug_assertions)
+            || benchmark_completed.get() == Some(true),
+        "Native release benchmark exceeded a GPU performance budget; see the benchmark report"
     );
     apex_log::info!(
         target: "apex.workbench.lifecycle",
@@ -635,9 +692,32 @@ mod tests {
         assert_eq!(parsed.initial_mode(), SamplingMode::OnDemandIdle);
         assert_eq!(parsed.target_rate(), TargetRefreshRate::Hz180);
 
+        assert_eq!(
+            parse_args(["--target-fps", "240"])?.target_rate(),
+            TargetRefreshRate::Hz240
+        );
         let help = parse_args(["--help"])?;
         assert!(help.show_help());
         Ok(())
+    }
+
+    #[test]
+    fn native_budget_rejects_unbatched_frames_and_slow_rendering() {
+        let mut sample = super::DesktopBenchmark::new(std::rc::Rc::default());
+        sample.frames = 1;
+        sample.gpu_frames = 1;
+        sample.sync.record(1.0);
+        sample.render.record(1.0);
+        sample.max_draws = 19;
+        assert!(sample.budget_met(120.0, 240));
+        assert!(!sample.budget_met(119.0, 240));
+        sample.max_draws = 20;
+        assert!(!sample.budget_met(120.0, 240));
+        sample.max_draws = 1;
+        sample.frames += 1;
+        sample.gpu_frames += 1;
+        sample.render.record(5.0);
+        assert!(!sample.budget_met(120.0, 240));
     }
 
     #[test]
