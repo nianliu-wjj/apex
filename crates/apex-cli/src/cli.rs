@@ -409,3 +409,7 @@ fn require_flag(args: &[String], flag: &str) -> Result<String, CliError> {
     find_flag(args, flag)
         .ok_or_else(|| CliError::InvalidArgs(format!("missing required flag '{flag}'")))
 }
+
+#[cfg(test)]
+#[path = "cli_tests.rs"]
+mod tests;

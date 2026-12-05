@@ -338,3 +338,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     }
     diff == 0
 }
+
+#[cfg(test)]
+#[path = "signer_tests.rs"]
+mod tests;

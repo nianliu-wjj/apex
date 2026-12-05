@@ -155,3 +155,7 @@ fn is_newer_semver(current: &str, candidate: &str) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+#[path = "updater_tests.rs"]
+mod tests;
