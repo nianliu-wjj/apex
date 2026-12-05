@@ -159,6 +159,27 @@ impl<V> ResidencyCache<V> {
         }
     }
 
+    pub(super) fn evict_completed_matching(
+        &mut self,
+        through_frame: u64,
+        limit: usize,
+        matches: impl Fn(&V) -> bool,
+    ) {
+        let mut candidates: Vec<_> = self
+            .slots
+            .iter()
+            .filter(|(_, slot)| slot.last_used_frame <= through_frame && matches(&slot.value))
+            .map(|(key, slot)| (slot.last_used_frame, key.clone()))
+            .collect();
+        candidates.sort_unstable_by_key(|(frame, _)| *frame);
+        for (_, key) in candidates.into_iter().take(limit) {
+            if let Some(slot) = self.slots.remove(&key) {
+                self.resident_bytes = self.resident_bytes.saturating_sub(slot.bytes);
+                self.evictions = self.evictions.saturating_add(1);
+            }
+        }
+    }
+
     /// Drops deferred resources whose referencing GPU frame fence `<= completed_frame`.
     pub fn retire_completed(&mut self, completed_frame: u64) {
         self.deferred

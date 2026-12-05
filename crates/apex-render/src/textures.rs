@@ -8,8 +8,9 @@ use crate::GpuError;
 use crate::residency::{DEFAULT_TEXTURE_BUDGET_BYTES, ResidencyCache, TextureResidencyStats};
 
 const MASK_WIDTH: u32 = 512;
-const MASK_HEIGHT: u32 = 64;
-const MASK_LAYERS: u32 = 128;
+const MASK_HEIGHT: u32 = 128;
+const MASK_LAYERS: u32 = 256;
+const MASK_LAYER_RESERVE: usize = 24;
 
 enum ResidentTexture {
     Shared { layer: u32, _lease: Arc<()> },
@@ -23,6 +24,7 @@ pub(super) struct Textures {
     layers: Vec<Weak<()>>,
     cache: ResidencyCache<ResidentTexture>,
     frame_seq: u64,
+    completed_frame: u64,
 }
 
 impl Textures {
@@ -42,12 +44,27 @@ impl Textures {
             layout,
             cache: ResidencyCache::new(DEFAULT_TEXTURE_BUDGET_BYTES),
             frame_seq: 0,
+            completed_frame: 0,
         }
     }
 
     pub(super) fn begin(&mut self, frame_seq: u64) {
         self.frame_seq = frame_seq;
         self.cache.begin_frame(frame_seq);
+        let free = self
+            .layers
+            .iter()
+            .filter(|slot| slot.strong_count() == 0)
+            .count();
+        let reserve = MASK_LAYER_RESERVE.min(self.layers.len());
+        // Reuse only completed layers, and keep recent pages warm for changing labels.
+        if free < reserve {
+            self.cache.evict_completed_matching(
+                self.completed_frame.min(frame_seq.saturating_sub(4)),
+                reserve - free,
+                |texture| matches!(texture, ResidentTexture::Shared { .. }),
+            );
+        }
     }
 
     pub(super) fn ensure(
@@ -99,6 +116,7 @@ impl Textures {
     }
 
     pub(super) fn retire_completed(&mut self, completed_frame: u64) {
+        self.completed_frame = self.completed_frame.max(completed_frame);
         self.cache.retire_completed(completed_frame);
     }
 

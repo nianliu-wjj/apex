@@ -236,5 +236,49 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
         submission_index: Some(submission),
         timeout: Some(timeout),
     })?;
+    // Mask pages introduced over many frames must not spill into standalone draws
+    // just because historical (now fence-complete) pages filled the array.
+    for generation in 0..17_u32 {
+        let mut churn = Scene::default();
+        for index in 0..18_u32 {
+            let id = (generation * 18 + index).to_le_bytes();
+            let mut pixels = vec![255; 96 * 3];
+            pixels[..4].copy_from_slice(&id);
+            let mask = Bitmap::new(PhysicalSize::new(3, 96), BitmapFormat::Mask8, pixels)?;
+            churn.insert(
+                None,
+                Node::default().with_draw(Some(ImageQuad::new(mask, bounds).into())),
+            )?;
+        }
+        let frame = 4 + u64::from(generation);
+        renderer.prepare_for_frame(&device, &queue, size, scale, &churn.paint_items(), frame)?;
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            assert_eq!(
+                renderer.encode(&mut pass),
+                1,
+                "mask generation {generation}"
+            );
+        }
+        let submission = queue.submit([encoder.finish()]);
+        device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: Some(timeout),
+        })?;
+        renderer.retire_completed(frame);
+    }
+    assert!(*renderer.residency_stats().evictions() > 0);
     Ok(())
 }
