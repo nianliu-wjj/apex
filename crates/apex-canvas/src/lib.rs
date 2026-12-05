@@ -7,7 +7,10 @@ mod scene;
 mod svg;
 mod transform;
 
-pub use charts::{ChartSeries, bar_chart, line_chart, pie_chart};
+pub use charts::{
+    ChartSeries, area_chart, bar_chart, donut_chart, line_chart, pie_chart, scatter_chart,
+    sparkline,
+};
 pub use path::{
     FillRule, Path, PathPoint, PathVerb, Triangle, contains_point, flatten_path, tessellate_fill,
 };

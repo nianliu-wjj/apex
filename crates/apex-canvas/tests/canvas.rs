@@ -84,3 +84,28 @@ fn charts_export_and_sanitized_svg_import_roundtrip() {
     assert_eq!(imported.nodes().len(), 1);
     assert!(imported.hit_test(PathPoint::new(15.0, 15.0)).is_some());
 }
+
+#[test]
+fn chart_variants_preserve_holes_strokes_and_valid_samples() {
+    use apex_canvas::{area_chart, donut_chart, scatter_chart, sparkline};
+
+    let accent = Color::rgb(35, 108, 198).into();
+    let series = ChartSeries::new("cpu", vec![2.0, 4.0, 2.0], accent);
+    let area = area_chart(&series, 200.0, 100.0);
+    assert!(area.hit_test(PathPoint::new(100.0, 80.0)).is_some());
+    assert!(area.hit_test(PathPoint::new(10.0, 10.0)).is_none());
+    let spark = sparkline(&series, 200.0, 100.0);
+    assert_eq!(spark.nodes()[0].style().stroke_color(), Some(accent));
+    assert_eq!(spark.nodes()[0].style().stroke_width(), 1.0);
+    let ring = donut_chart(&[("all", f32::MAX, accent)], 120.0);
+    assert!(ring.hit_test(PathPoint::new(60.0, 60.0)).is_none());
+    assert!(ring.hit_test(PathPoint::new(40.0, 20.0)).is_some());
+    let scatter = scatter_chart(
+        &[[0.5, 0.5], [f32::NAN, 0.5], [1.2, 0.0]],
+        200.0,
+        100.0,
+        accent,
+    );
+    assert_eq!(scatter.nodes().len(), 1);
+    assert!(scatter.hit_test(PathPoint::new(100.0, 50.0)).is_some());
+}
