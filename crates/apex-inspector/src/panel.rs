@@ -68,7 +68,7 @@ pub fn inspector_overlay(snapshot: &SceneSnapshot, profiler: &FrameProfiler) -> 
             snapshot.frame_stats().gpu_submissions(),
         ))
         .font_size(12.0)
-        .foreground_token(ColorToken::OnDisabled),
+        .foreground_token(ColorToken::TextSecondary),
     ])
     .padding(8.0)
     .gap(4.0)
@@ -104,7 +104,7 @@ pub fn inspector_tree(snapshot: &SceneSnapshot, max_nodes: usize) -> Element {
                 snapshot.nodes().len() - limit
             ))
             .font_size(12.0)
-            .foreground_token(ColorToken::OnDisabled),
+            .foreground_token(ColorToken::TextSecondary),
         );
     }
     Element::column(rows)

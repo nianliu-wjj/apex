@@ -119,7 +119,9 @@ fn paint_only_does_not_reflow_and_equal_description_is_idle() -> anyhow::Result<
     let recolored_revision = scene.revision();
     ui.set_view(&mut scene, view(160.0, green))?;
     ui.sync(&mut scene, VIEWPORT, 1.0)?;
-    assert_eq!(ui.stats(), recolored);
+    assert_eq!(ui.stats().layouts(), recolored.layouts());
+    assert_eq!(ui.stats().painted(), recolored.painted());
+    assert_eq!(*ui.stats().last_paint_time(), std::time::Duration::ZERO);
     assert_eq!(scene.revision(), recolored_revision);
     ui.set_view(&mut scene, view(90.0, green))?;
     ui.sync(&mut scene, VIEWPORT, 1.0)?;

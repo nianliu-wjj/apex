@@ -7,8 +7,8 @@ use apex_scene::{BitmapError, ImageQuad};
 use lru::LruCache;
 use parley::fontique::{Blob, Collection, CollectionOptions};
 use parley::{
-    Affinity, Cursor, FontContext, FontFamily, FontWeight, Layout, LayoutContext, Selection,
-    StyleProperty,
+    Affinity, Cursor, FontContext, FontFamily, FontFeatures, FontWeight, Layout, LayoutContext,
+    Selection, StyleProperty,
 };
 use thiserror::Error;
 
@@ -23,22 +23,33 @@ const SHORT_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(2047
 const LONG_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
 
 /// Uniform paragraph styling. Paint color does not affect logical shaping.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    apex_macros::Getter,
-    apex_macros::Setter,
-    apex_macros::AllArgsConstructor,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, apex_macros::Getter, apex_macros::Setter)]
 pub struct TextStyle<'a> {
     family: Option<&'a str>,
     size: f32,
     weight: u16,
+    tabular_numbers: bool,
 }
 
 impl<'a> TextStyle<'a> {
+    /// Creates a paragraph style using the font's default numeral spacing.
+    #[must_use]
+    pub const fn with_all(family: Option<&'a str>, size: f32, weight: u16) -> Self {
+        Self {
+            family,
+            size,
+            weight,
+            tabular_numbers: false,
+        }
+    }
+
+    /// Requests equal-width numerals in fonts exposing the OpenType `tnum` feature.
+    #[must_use]
+    pub const fn with_tabular_numbers(mut self, enabled: bool) -> Self {
+        self.tabular_numbers = enabled;
+        self
+    }
+
     /// Sets the CSS font family list.
     #[must_use]
     pub const fn with_family(mut self, family: Option<&'a str>) -> Self {
@@ -67,6 +78,7 @@ impl Default for TextStyle<'_> {
             family: None,
             size: 16.0,
             weight: 400,
+            tabular_numbers: false,
         }
     }
 }
@@ -201,6 +213,7 @@ struct ShapeKey {
     family: String,
     size: u32,
     weight: u16,
+    tabular_numbers: bool,
     wrap: Option<u32>,
 }
 
@@ -354,6 +367,7 @@ impl TextSystem {
         self.lookup.family.push_str(family);
         self.lookup.size = style.size.to_bits();
         self.lookup.weight = style.weight;
+        self.lookup.tabular_numbers = style.tabular_numbers;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
         if let Some(shaped) = shapes.get(&self.lookup) {
             self.stats.shape_hits += 1;
@@ -367,6 +381,9 @@ impl TextSystem {
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
             style.weight,
         ))));
+        if style.tabular_numbers {
+            builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
+        }
         let mut layout = builder.build(text);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });

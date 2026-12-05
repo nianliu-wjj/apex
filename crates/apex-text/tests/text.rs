@@ -184,3 +184,16 @@ fn color_glyphs_rasterize_into_dedicated_rgba_atlas_pages() -> Result<(), TextEr
     assert_eq!(*quad.tint().color(), Color::rgb(255, 255, 255));
     Ok(())
 }
+
+#[test]
+fn tabular_numbers_are_part_of_shaping_and_cache_identity() -> Result<(), TextError> {
+    let mut system = TextSystem::without_system_fonts();
+    system.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let ordinary = system.shape("0123456789", cantarell(), None)?;
+    let tabular = cantarell().with_tabular_numbers(true);
+    let first = system.shape("0123456789", tabular, None)?;
+    let second = system.shape("0123456789", tabular, None)?;
+    assert!(!Arc::ptr_eq(&ordinary, &first));
+    assert!(Arc::ptr_eq(&first, &second));
+    Ok(())
+}

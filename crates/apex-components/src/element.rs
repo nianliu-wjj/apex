@@ -83,6 +83,7 @@ pub struct Element {
     pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
+    pub(crate) tabular_numbers: bool,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -244,6 +245,7 @@ impl Element {
             },
             font_size: 16.0,
             font_family: None,
+            tabular_numbers: false,
         }
     }
 
@@ -392,6 +394,12 @@ impl Element {
     /// Selects a CSS-style comma-separated list of font families for this node.
     pub fn font_family(mut self, family: impl Into<Rc<str>>) -> Self {
         self.font_family = Some(family.into());
+        self
+    }
+
+    /// Aligns digits in changing readouts when the font supports tabular numerals.
+    pub const fn tabular_numbers(mut self, enabled: bool) -> Self {
+        self.tabular_numbers = enabled;
         self
     }
 

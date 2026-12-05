@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use crate::widgets::inputs::TabsModel;
 use crate::widgets::{WidgetSize, flow};
-use crate::{Element, Material, UiConfig};
+use crate::{ColorToken, Element, Material, UiConfig};
 
 /// Selectable horizontal strip for tools, sections, or mutually exclusive options.
 pub fn selector_bar(
@@ -12,7 +12,7 @@ pub fn selector_bar(
     config: &UiConfig,
     on_activate: impl Fn(usize) + 'static,
 ) -> Element {
-    flow(selection_buttons(model, config, on_activate), 4.0)
+    flow(selection_buttons(model, config, on_activate, true), 4.0)
 }
 
 /// A horizontal selector coupled with the current content panel.
@@ -33,7 +33,7 @@ pub fn navigation_view(
     on_activate: impl Fn(usize) + 'static,
 ) -> Element {
     Element::row([
-        Element::column(selection_buttons(model, config, on_activate)).gap(4.0),
+        Element::column(selection_buttons(model, config, on_activate, false)).gap(4.0),
         panel,
     ])
     .gap(8.0)
@@ -43,16 +43,26 @@ fn selection_buttons(
     model: &TabsModel,
     config: &UiConfig,
     on_activate: impl Fn(usize) + 'static,
+    underline: bool,
 ) -> impl Iterator<Item = Element> {
     let on_activate = Rc::new(on_activate);
     let padding = WidgetSize::Sm.padding(config.density());
     model.entries().map(move |(index, tab, selected)| {
         let on_activate = Rc::clone(&on_activate);
-        Element::button(tab.label(), move || on_activate(index))
+        let button = Element::button(tab.label(), move || on_activate(index))
             .key(tab.id())
             .padding(padding)
             .disabled(tab.is_disabled())
-            .quiet_button(selected)
+            .quiet_button(selected);
+        if underline {
+            let mut indicator = Element::row([]).height(3.0).radius(1.5);
+            if selected {
+                indicator = indicator.background_token(ColorToken::Focus);
+            }
+            Element::column([button, indicator])
+        } else {
+            button
+        }
     })
 }
 

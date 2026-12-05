@@ -182,6 +182,7 @@ pub(crate) struct Mounted {
     pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
+    pub(crate) tabular_numbers: bool,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
 }
@@ -776,6 +777,7 @@ impl Ui {
             || node.label != element.label
             || node.font_size != element.font_size
             || node.font_family != element.font_family
+            || node.tabular_numbers != element.tabular_numbers
         {
             if intrinsic_changed || !element.paint.fixed_text {
                 self.layout.invalidate(id)?;
@@ -784,6 +786,7 @@ impl Ui {
             node.label = element.label;
             node.font_size = element.font_size;
             node.font_family = element.font_family;
+            node.tabular_numbers = element.tabular_numbers;
             self.paint_dirty.insert(id);
         }
         if node.paint != element.paint {
@@ -945,6 +948,7 @@ impl Mounted {
             keyboard_scroll: element.keyboard_scroll,
             font_size: element.font_size,
             font_family: element.font_family,
+            tabular_numbers: element.tabular_numbers,
             ink: Vec::new(),
             geometry: Geometry::default(),
         }
