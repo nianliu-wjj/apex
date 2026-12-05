@@ -91,8 +91,10 @@ impl WindowSlotTracker {
         self.next_id
     }
 
-    /// Records the bidirectional association between `logical_id` and `native_key`.
+    /// Records the bidirectional association, replacing any previous match on either side.
     pub fn register(&mut self, logical_id: u64, native_key: u64) {
+        self.remove_by_logical(logical_id);
+        self.remove_by_native(native_key);
         self.logical_to_native.insert(logical_id, native_key);
         self.native_to_logical.insert(native_key, logical_id);
     }

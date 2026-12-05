@@ -110,3 +110,34 @@ fn gpu_recovery_state_machine_and_surface_options_work() {
     assert_eq!(opts.alpha(), SurfaceAlphaMode::Premultiplied);
     assert!(!opts.vsync());
 }
+
+#[test]
+fn failed_upload_is_not_cached_and_active_texture_survives_a_zero_budget()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_render::GpuError;
+
+    let mut cache = ResidencyCache::new(0);
+    let bitmap = solid_bitmap(1, 2, 2)?;
+    let before = cache.stats();
+    cache.begin_frame(1);
+    assert!(matches!(
+        cache.ensure(&bitmap, 1, || Err(GpuError::UnsupportedFormat)),
+        Err(GpuError::UnsupportedFormat)
+    ));
+    assert_eq!(cache.stats(), before);
+    assert_eq!(cache.ensure(&bitmap, 1, || Ok(42))?, (false, 16));
+    cache.end_frame(1);
+    assert_eq!(cache.get(&bitmap), Some(&42));
+    assert_eq!(
+        cache.ensure(&bitmap, 1, || Err(GpuError::UnsupportedFormat))?,
+        (true, 0)
+    );
+    cache.begin_frame(2);
+    cache.end_frame(2);
+    assert_eq!(*cache.stats().deferred_count(), 1);
+    cache.clear();
+    assert_eq!(*cache.stats().deferred_count(), 0);
+    assert_eq!(*cache.stats().resident_bytes(), 0);
+    assert_eq!(*cache.stats().hits(), 1);
+    Ok(())
+}

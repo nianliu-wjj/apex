@@ -96,16 +96,20 @@ impl WorkspaceManager {
     /// Opens or updates a window entry.
     pub fn open_window(&mut self, id: impl Into<String>, title: impl Into<String>) {
         let id_str = id.into();
-        self.windows
+        let window = self
+            .windows
             .entry(id_str.clone())
             .or_insert_with(|| WindowRecord {
                 id: id_str,
-                title: title.into(),
+                title: String::new(),
                 active_tab: None,
             });
+        window.title = title.into();
     }
 
     /// Opens a tab in `window_id` and activates it while keeping previous tabs resident.
+    /// Reopening a resident tab preserves its state. Returns false if its ID belongs to another
+    /// window or the requested window does not exist.
     pub fn open_tab(
         &mut self,
         window_id: &str,
@@ -117,6 +121,13 @@ impl WorkspaceManager {
             return false;
         };
         let id = tab_id.into();
+        if let Some(tab) = self.tabs.get(&id) {
+            if tab.window_id != window_id {
+                return false;
+            }
+            window.active_tab = Some(id);
+            return true;
+        }
         self.tabs.insert(
             id.clone(),
             WorkspaceTab {

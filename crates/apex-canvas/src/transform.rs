@@ -44,7 +44,7 @@ impl Transform2D {
         }
     }
 
-    /// Composes `self` after `other` (`self * other`).
+    /// Applies `self` first, then `other` (`other * self`).
     #[must_use]
     pub fn then(self, other: Self) -> Self {
         let [a1, b1, c1, d1, tx1, ty1] = self.m;
