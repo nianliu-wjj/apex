@@ -206,6 +206,12 @@ pub trait ViewObserver {
     /// Called once when the native window is ready, before the first frame is synchronized.
     fn on_ready(&mut self, _window: &Window) {}
 
+    /// Called when the window moves, resizes, or changes scale.
+    /// Return `true` to synchronize the view even if its size did not change.
+    fn on_window_metrics_changed(&mut self, _window: &Window, _now: Instant) -> bool {
+        false
+    }
+
     /// Called when a scheduled frame deadline arrives, before reactive view synchronization.
     /// Return `true` when the view should synchronize even if no native input occurred.
     fn on_frame(&mut self, _now: Instant) -> bool {
@@ -310,7 +316,13 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     observer.on_ready(window.window());
                     true
                 }
-                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
+                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
+                    observer.on_window_metrics_changed(window.window(), now);
+                    true
+                }
+                AppEvent::Window(Event::Moved) => {
+                    observer.on_window_metrics_changed(window.window(), now)
+                }
                 AppEvent::Frame(frame_now) => {
                     if observer_deadline.is_some_and(|at| at <= frame_now) {
                         observer_deadline = None;

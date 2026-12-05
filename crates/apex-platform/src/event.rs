@@ -55,6 +55,8 @@ pub enum Event {
     CloseRequested,
     /// New framebuffer extent in physical pixels.
     Resized(PhysicalSize),
+    /// The window moved and may be on a different display.
+    Moved,
     /// New device pixel ratio.
     ScaleFactorChanged(f64),
     /// The OS changed window focus.
@@ -92,6 +94,7 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
         WindowEvent::RedrawRequested => Event::Redraw,
         WindowEvent::CloseRequested | WindowEvent::Destroyed => Event::CloseRequested,
         WindowEvent::Resized(size) => Event::Resized(PhysicalSize::new(size.width, size.height)),
+        WindowEvent::Moved(_) => Event::Moved,
         WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
             Event::ScaleFactorChanged(scale_factor)
         }

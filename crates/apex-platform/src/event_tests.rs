@@ -4,6 +4,14 @@ use winit::event::{DeviceId, TouchPhase};
 use super::*;
 
 #[test]
+fn native_window_move_is_forwarded() {
+    assert_eq!(
+        normalize(WindowEvent::Moved(PhysicalPosition::new(-100, 50)), 2.0),
+        Some(Event::Moved)
+    );
+}
+
+#[test]
 fn dpi_conversion_preserves_scroll_units_and_pointer_coordinates() {
     let device_id = DeviceId::dummy();
     let pixel = WindowEvent::MouseWheel {
