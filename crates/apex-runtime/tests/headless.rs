@@ -102,3 +102,30 @@ fn tiled_redraw_matches_a_full_composite_at_fractional_scale()
     }
     Ok(())
 }
+
+#[test]
+fn fixed_labels_update_in_place_without_layout() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_runtime::{Element, Scene, Ui};
+    use apex_text::TextSystem;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let size = PhysicalSize::new(240, 128);
+    ui.set_view(&mut scene, Element::fixed_text("9", 48.0, 24.0))?;
+    ui.sync(&mut scene, size, 1.25)?;
+    let label = ui.view().ok_or("fixed label")?;
+    let original = ui.bounds(label);
+    let layout_passes = *ui.stats().layouts();
+    let revision = scene.revision();
+    assert!(ui.set_fixed_text(label, "a much longer label")?);
+    assert!(!ui.set_fixed_text(label, "a much longer label")?);
+    ui.sync(&mut scene, size, 1.25)?;
+    assert_eq!(ui.label(label), Some("a much longer label"));
+    assert_eq!(ui.bounds(label), original);
+    assert_eq!(*ui.stats().layouts(), layout_passes);
+    assert_ne!(scene.revision(), revision);
+    ui.set_view(&mut scene, Element::text("intrinsic"))?;
+    ui.sync(&mut scene, size, 1.25)?;
+    assert_eq!(*ui.stats().layouts(), layout_passes + 1);
+    Ok(())
+}

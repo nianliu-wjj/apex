@@ -175,6 +175,9 @@ fn measure(
     available: Size<AvailableSpace>,
 ) -> Result<Option<Measurement>, UiError> {
     let node = nodes.get(&id).ok_or(UiError::Missing(id))?;
+    if node.paint.fixed_text {
+        return Ok(None);
+    }
     let Some(label) = &node.label else {
         return Ok(None);
     };
@@ -269,7 +272,7 @@ fn paint(
         } else {
             text.shape(label, style(node), Some(width))?
         };
-        let clip = node.edit.as_ref().map(|_| content);
+        let clip = (node.edit.is_some() || node.paint.fixed_text).then_some(content);
         let caret = if let Some(edit) = &mut node.edit {
             edit.update_character_geometry(&shaped);
             let cursor = focused_caret

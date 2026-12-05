@@ -362,6 +362,31 @@ impl Ui {
             .or(node.label.as_deref())
     }
 
+    /// Updates a mounted [`Element::fixed_text`] leaf without rebuilding or laying out the view.
+    /// Returns `false` for a stale identity, a different element kind, or an unchanged label.
+    ///
+    /// # Errors
+    /// Returns an error if the label exceeds the text engine's size limit.
+    pub fn set_fixed_text(
+        &mut self,
+        id: NodeId,
+        label: impl Into<Rc<str>>,
+    ) -> Result<bool, UiError> {
+        let Some(node) = self.nodes.get_mut(&id).filter(|node| node.paint.fixed_text) else {
+            return Ok(false);
+        };
+        let label = label.into();
+        if label.len() > MAX_TEXT_BYTES {
+            return Err(apex_text::TextError::TextLength(label.len()).into());
+        }
+        if node.label.as_ref() == Some(&label) {
+            return Ok(false);
+        }
+        node.label = Some(label);
+        self.paint_dirty.insert(id);
+        Ok(true)
+    }
+
     /// Finds the topmost mounted element at a logical window point, respecting clips.
     #[must_use]
     pub fn hit_test(&self, point: Point) -> Option<NodeId> {
@@ -704,15 +729,19 @@ impl Ui {
             node.style = element.style;
             self.layout_dirty = true;
         }
-        if node.label != element.label
+        let intrinsic_changed = node.paint.fixed_text != element.paint.fixed_text;
+        if intrinsic_changed
+            || node.label != element.label
             || node.font_size != element.font_size
             || node.font_family != element.font_family
         {
-            self.layout.invalidate(id)?;
+            if intrinsic_changed || !element.paint.fixed_text {
+                self.layout.invalidate(id)?;
+                self.layout_dirty = true;
+            }
             node.label = element.label;
             node.font_size = element.font_size;
             node.font_family = element.font_family;
-            self.layout_dirty = true;
             self.paint_dirty.insert(id);
         }
         if node.paint != element.paint {

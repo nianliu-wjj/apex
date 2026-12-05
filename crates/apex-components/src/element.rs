@@ -93,6 +93,7 @@ pub(crate) struct PaintStyle {
     pub(crate) foreground: Option<ColorSource>,
     pub(crate) radius: f32,
     pub(crate) clip: bool,
+    pub(crate) fixed_text: bool,
 }
 
 impl Element {
@@ -143,6 +144,14 @@ impl Element {
     /// Creates a text leaf from UTF-8 content.
     pub fn text(label: impl Into<Rc<str>>) -> Self {
         Self::leaf(Role::Text, Some(label.into()))
+    }
+
+    /// Creates a text leaf measured by its declared size, not its glyphs.
+    /// Text is clipped to the content box and does not provide an intrinsic baseline.
+    pub fn fixed_text(label: impl Into<Rc<str>>, width: f32, height: f32) -> Self {
+        let mut element = Self::text(label).width(width).height(height);
+        element.paint.fixed_text = true;
+        element
     }
 
     /// Creates a labeled button that invokes `activate` when enabled.
@@ -227,6 +236,7 @@ impl Element {
                 foreground: None,
                 radius: 0.0,
                 clip: false,
+                fixed_text: false,
             },
             font_size: 16.0,
             font_family: None,
