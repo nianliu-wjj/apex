@@ -10,6 +10,7 @@ mod host_driver;
 mod i18n;
 mod instance;
 mod ipc;
+mod mobile_web;
 mod navigator;
 mod persist;
 mod plugin;
@@ -27,6 +28,10 @@ pub use instance::{
 pub use ipc::{
     IpcFrame, IpcStatus, MAX_FRAME, StderrRelay, UNASKED, check_reply, read_frame_capped,
     write_frame,
+};
+pub use mobile_web::{
+    AndroidHostBridge, IosHostBridge, MobileGesture, SafeAreaInsets, SoftKeyboardState,
+    TouchContact, TouchGestureRecognizer, WebCanvasBridge,
 };
 pub use navigator::{GuardOutcome, NavNode, NavSnapshot, NavTarget, NavToken, Navigator};
 pub use persist::{PersistError, SettingsSchema, SettingsStore};

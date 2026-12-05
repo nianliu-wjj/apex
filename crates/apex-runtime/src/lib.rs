@@ -8,6 +8,7 @@ mod clipboard;
 mod desktop;
 pub mod dnd;
 mod headless;
+mod hotswap;
 mod input;
 mod keyboard;
 mod keymap;
@@ -61,6 +62,7 @@ pub use apex_scene::{
 };
 pub use desktop::{AppEvent, WindowContext, run, run_with};
 pub use headless::HeadlessWindow;
+pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use pacer::{FramePacer, LayoutCache, LayoutSignatureEntry, RedrawGate, RenderSurface};
 pub use presence::{Presence, PresenceList};
