@@ -11,7 +11,7 @@ use crate::config::Direction;
 use crate::edit::Field;
 use crate::pointer::Handlers;
 use crate::theme::ColorSource;
-use crate::{ColorToken, Cx, IntoView, Theme};
+use crate::{ColorToken, Cx, IntoView, Material, Theme};
 
 /// The intrinsic semantic role of a mounted element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +91,7 @@ pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
 pub(crate) struct PaintStyle {
     pub(crate) background: Option<ColorSource>,
     pub(crate) foreground: Option<ColorSource>,
+    pub(crate) material: Option<Material>,
     pub(crate) radius: f32,
     pub(crate) clip: bool,
     pub(crate) fixed_text: bool,
@@ -233,6 +234,7 @@ impl Element {
             keyboard_scroll: false,
             paint: PaintStyle {
                 background: None,
+                material: None,
                 foreground: None,
                 radius: 0.0,
                 clip: false,
@@ -330,6 +332,7 @@ impl Element {
 
     /// Sets a solid background without affecting layout.
     pub const fn background(mut self, color: Rgba) -> Self {
+        self.paint.material = None;
         self.paint.background = Some(ColorSource::Literal(color));
         self
     }
@@ -342,7 +345,15 @@ impl Element {
 
     /// Paints the background with a token from the nearest theme.
     pub const fn background_token(mut self, token: ColorToken) -> Self {
+        self.paint.material = None;
         self.paint.background = Some(ColorSource::Token(token));
+        self
+    }
+
+    /// Paints a themed backdrop without changing layout. Replaces any background.
+    pub const fn material(mut self, material: Material) -> Self {
+        self.paint.background = None;
+        self.paint.material = Some(material);
         self
     }
 

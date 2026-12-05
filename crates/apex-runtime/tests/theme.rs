@@ -155,3 +155,44 @@ fn palette_text_pairs_meet_aa_in_both_modes() {
         }
     }
 }
+
+#[test]
+fn material_fallback_repaints_nested_surfaces_without_relayout() -> anyhow::Result<()> {
+    use apex_runtime::{Element, Material, MaterialBackend, MaterialFidelity, SystemPreferences};
+    let painted = Material::Acrylic.resolve(false);
+    assert_eq!(*painted.requested(), Material::Acrylic);
+    assert_eq!(*painted.effective(), Material::Acrylic);
+    assert_eq!(*painted.backend(), MaterialBackend::Scene);
+    assert_eq!(*painted.fidelity(), MaterialFidelity::PaintedMaterial);
+    assert_eq!(
+        *Material::Acrylic.resolve(true).effective(),
+        Material::Solid
+    );
+    let size = PhysicalSize::new(40, 40);
+    let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
+    let mut host = ViewHost::new(Reactive::default(), || {
+        Element::column([])
+            .theme(Theme::DARK)
+            .height(40.0)
+            .width(40.0)
+            .material(Material::Acrylic)
+    });
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?);
+    let sample = 20 * 40 + 20;
+    assert_ne!(
+        window.pixels()[sample],
+        Theme::DARK.color(ColorToken::Surface).rgb32()
+    );
+    let ui = host.ui_mut().context("mounted")?;
+    let layouts = *ui.stats().layouts();
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, false, true)));
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?);
+    assert_eq!(
+        window.pixels()[sample],
+        Theme::DARK.color(ColorToken::Surface).rgb32()
+    );
+    assert_eq!(*host.ui().context("mounted")?.stats().layouts(), layouts);
+    Ok(())
+}

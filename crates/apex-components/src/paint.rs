@@ -56,6 +56,7 @@ impl Ui {
         while let Some(id) = self.paint_dirty.first().copied() {
             let appearance = Appearance {
                 theme: self.theme_for(id),
+                reduced_transparency: self.preferences.reduced_transparency(),
                 focused: self.window_active && self.focused == Some(id),
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
@@ -84,8 +85,10 @@ impl Ui {
                 None
             };
             let geometry = Geometry { bounds, content };
-            let visual =
-                node.label.is_some() || node.paint.background.is_some() || node.clips_children();
+            let visual = node.label.is_some()
+                || node.paint.background.is_some()
+                || node.paint.material.is_some()
+                || node.clips_children();
             if visual && (node.geometry != geometry || scaled && content.is_some()) {
                 self.paint_dirty.insert(id);
             }
@@ -205,6 +208,7 @@ fn measure(
 #[derive(Clone, Copy)]
 struct Appearance {
     theme: Theme,
+    reduced_transparency: bool,
     focused: bool,
     hovered: bool,
     pressed: bool,
@@ -212,6 +216,9 @@ struct Appearance {
 
 impl Appearance {
     fn background(self, node: &Mounted) -> Option<Fill> {
+        if let Some(material) = node.paint.material {
+            return Some(material.resolve(self.reduced_transparency).fill(self.theme));
+        }
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
             Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),

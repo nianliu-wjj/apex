@@ -17,6 +17,7 @@ pub struct WindowOptions {
     position: Option<(f64, f64)>,
     style: WindowStyle,
     vsync: bool,
+    overlay_titlebar: bool,
     pub(crate) accessibility: bool,
 }
 
@@ -30,6 +31,7 @@ impl WindowOptions {
             position: None,
             style: WindowStyle::standard(),
             vsync: true,
+            overlay_titlebar: false,
             accessibility: false,
         }
     }
@@ -51,6 +53,15 @@ impl WindowOptions {
     #[must_use]
     pub const fn with_decorations(mut self, decorated: bool) -> Self {
         self.style = self.style.with_decorations(decorated);
+        self
+    }
+
+    /// Extends content into the decorated macOS title bar while keeping the native
+    /// traffic lights. Reserve space for them in the top-left of your content.
+    /// Has no effect on other platforms or undecorated windows.
+    #[must_use]
+    pub const fn with_overlay_titlebar(mut self, overlay: bool) -> Self {
+        self.overlay_titlebar = overlay;
         self
     }
 
@@ -96,6 +107,14 @@ impl WindowOptions {
             .with_resizable(self.style.resizable())
             .with_window_level(to_winit_level(self.style.level()))
             .with_visible(!self.accessibility);
+        #[cfg(target_os = "macos")]
+        if self.overlay_titlebar && self.style.decorations() {
+            use winit::platform::macos::WindowAttributesExtMacOS;
+            attrs = attrs
+                .with_fullsize_content_view(true)
+                .with_titlebar_transparent(true)
+                .with_title_hidden(true);
+        }
         if let Some((x, y)) = self.position {
             attrs = attrs.with_position(LogicalPosition::new(x, y));
         }
@@ -152,6 +171,21 @@ impl Window {
     /// Updates the native window title.
     pub fn set_title(&self, title: &str) {
         self.0.set_title(title);
+    }
+
+    /// Minimizes the native window.
+    pub fn minimize(&self) {
+        self.0.set_minimized(true);
+    }
+
+    /// Toggles the native maximized state.
+    pub fn toggle_maximize(&self) {
+        self.0.set_maximized(!self.0.is_maximized());
+    }
+
+    /// Requests a native drag. Call during the initiating left-pointer press.
+    pub fn drag_window(&self) -> bool {
+        self.0.drag_window().is_ok()
     }
 
     /// Shows or hides the window.

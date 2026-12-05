@@ -3,6 +3,7 @@
 pub mod display;
 pub mod inputs;
 pub mod layout;
+pub mod window;
 
 use apex_core::Rgba;
 

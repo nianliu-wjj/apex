@@ -2,6 +2,85 @@ use apex_core::{Color, NodeId, Point, Rgba};
 
 use crate::{Role, Ui};
 
+/// Backdrop intent, independent of the window system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Material {
+    /// An opaque surface.
+    Solid,
+    /// A soft, opaque base layer.
+    Mica,
+    /// A tinted, translucent surface; the painted fallback does not blur.
+    Acrylic,
+    /// A dark scrim for modal content.
+    Smoke,
+}
+
+/// How a backdrop is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaterialBackend {
+    /// Standard scene quad, shared by both renderers.
+    Scene,
+}
+
+/// Fidelity of the selected backdrop implementation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaterialFidelity {
+    /// Only an opaque fill is applied.
+    Solid,
+    /// Scene-based approximation without compositor effects.
+    PaintedMaterial,
+}
+
+/// Observable resolution of a backdrop request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, apex_macros::Getter)]
+pub struct MaterialTreatment {
+    requested: Material,
+    effective: Material,
+    backend: MaterialBackend,
+    fidelity: MaterialFidelity,
+}
+
+impl Material {
+    /// Resolves the treatment using the current renderer and accessibility policy.
+    #[must_use]
+    pub const fn resolve(self, reduced_transparency: bool) -> MaterialTreatment {
+        let effective = if reduced_transparency {
+            Self::Solid
+        } else {
+            self
+        };
+        MaterialTreatment {
+            requested: self,
+            effective,
+            backend: MaterialBackend::Scene,
+            fidelity: match effective {
+                Self::Solid => MaterialFidelity::Solid,
+                _ => MaterialFidelity::PaintedMaterial,
+            },
+        }
+    }
+}
+
+impl MaterialTreatment {
+    pub(crate) fn fill(self, theme: Theme) -> apex_scene::Fill {
+        use apex_scene::Fill;
+        let color = |token| theme.color(token).into();
+        let translucent = |token, alpha| Rgba::new(theme.color(token), alpha);
+        match self.effective {
+            Material::Solid => Fill::Solid(color(ColorToken::Surface)),
+            Material::Mica => Fill::Vertical {
+                top: color(ColorToken::Mica),
+                bottom: color(ColorToken::Canvas),
+            },
+            Material::Acrylic => Fill::Vertical {
+                top: translucent(ColorToken::Acrylic, 245),
+                bottom: translucent(ColorToken::Surface, 228),
+            },
+            Material::Smoke => Fill::Solid(Rgba::new(Color::rgb(0, 0, 0), 156)),
+        }
+    }
+}
+
 /// Semantic colors resolved against the nearest theme in the mounted tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -521,7 +600,16 @@ impl Ui {
             return false;
         }
         let theme_changed = self.theme != preferences.theme();
+        let transparency_changed =
+            self.preferences.reduced_transparency() != preferences.reduced_transparency();
         self.preferences = preferences;
+        if transparency_changed {
+            self.paint_dirty.extend(
+                self.nodes
+                    .iter()
+                    .filter_map(|(id, node)| node.paint.material.is_some().then_some(*id)),
+            );
+        }
         if theme_changed {
             self.theme = preferences.theme();
             self.invalidate_theme(self.root);
@@ -588,7 +676,10 @@ impl Ui {
             if id != root && node.theme.is_some() {
                 continue;
             }
-            if node.label.is_some() || node.paint.background.is_some() {
+            if node.label.is_some()
+                || node.paint.background.is_some()
+                || node.paint.material.is_some()
+            {
                 self.paint_dirty.insert(id);
             }
             pending.extend(node.children.iter().copied());
