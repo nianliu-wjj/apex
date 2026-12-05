@@ -280,16 +280,25 @@ impl QuadRenderer {
     }
 }
 
-fn visible(item: &PaintItem, [width, height]: [f32; 2], scale: f32) -> bool {
-    let (bounds, pad) = match item.draw() {
+fn visible(item: &PaintItem, extent: [f32; 2], scale: f32) -> bool {
+    let clip = item
+        .clip()
+        .map_or([0.0, 0.0, extent[0], extent[1]], |clip| clip.edges());
+    intersects_clip(item.draw(), extent, clip, scale)
+}
+
+pub(super) fn intersects_clip(
+    draw: &Primitive,
+    [width, height]: [f32; 2],
+    [cl, ct, cr, cb]: [f32; 4],
+    scale: f32,
+) -> bool {
+    let (bounds, pad) = match draw {
         Primitive::Quad(quad) => (quad.bounds(), 0.5 / scale + quad.feather()),
         Primitive::Image(image) => (image.bounds(), 0.0),
         Primitive::Path(_) => return false,
     };
     let [l, t, r, b] = bounds.edges();
-    let [cl, ct, cr, cb] = item
-        .clip()
-        .map_or([0.0, 0.0, width, height], |clip| clip.edges());
     let left = cl.max(0.0);
     let top = ct.max(0.0);
     let right = cr.min(width);

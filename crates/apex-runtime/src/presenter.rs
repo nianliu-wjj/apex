@@ -107,11 +107,12 @@ impl Presenter {
         #[cfg(feature = "logging")]
         let _submit_span = apex_log::span!(apex_log::Level::Debug, "apex.render.submit").enter();
         if let Self::Gpu(surface) = self {
-            match surface.draw(
+            match surface.draw_with_damage(
                 window.physical_size(),
                 color,
                 window.scale_factor() as f32,
                 items,
+                Some(damage),
                 || window.pre_present_notify(),
             ) {
                 Ok(GpuDraw::Presented(frame)) => {

@@ -6,6 +6,7 @@ mod paths;
 mod quads;
 mod recovery;
 mod residency;
+mod retained;
 mod surface;
 mod textures;
 

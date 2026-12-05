@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use apex_core::{Color, PhysicalSize};
-use apex_scene::{PaintItem, Primitive};
+use apex_scene::{DamageTracker, PaintItem, Primitive};
 use thiserror::Error;
 use wgpu::{CompositeAlphaMode, PresentMode, SurfaceError, TextureFormat};
 
@@ -11,6 +11,7 @@ use crate::frame_gate::{FrameGate, MAX_IN_FLIGHT};
 use crate::paths::PathRenderer;
 use crate::quads::QuadRenderer;
 use crate::recovery::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};
+use crate::retained::{RetainedTarget, damage_region, paint_region};
 
 /// GPU initialization or presentation failed.
 #[derive(Debug, Error)]
@@ -125,6 +126,8 @@ pub struct GpuSurface {
     configured_size: Option<PhysicalSize>,
     quads: Option<QuadRenderer>,
     paths: Option<PathRenderer>,
+    retained: Option<RetainedTarget>,
+    damaged_items: Vec<PaintItem>,
     lost: Arc<AtomicBool>,
     recovery: GpuRecoveryMachine,
     frames: FrameGate,
@@ -198,6 +201,9 @@ impl GpuSurface {
             }
         };
         config.present_mode = present_mode(options.vsync(), &capabilities.present_modes);
+        if options.alpha() == SurfaceAlphaMode::Opaque {
+            config.usage |= capabilities.usages & wgpu::TextureUsages::COPY_DST;
+        }
         let supports_timestamps = adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY);
         let required_features = if supports_timestamps {
             wgpu::Features::TIMESTAMP_QUERY
@@ -276,6 +282,8 @@ impl GpuSurface {
             configured_size: None,
             quads: None,
             paths: None,
+            retained: None,
+            damaged_items: Vec::new(),
             lost,
             recovery: GpuRecoveryMachine::new(),
             frames: FrameGate::default(),
@@ -339,6 +347,22 @@ impl GpuSurface {
         items: &[PaintItem],
         before_present: impl FnOnce(),
     ) -> Result<GpuDraw, GpuError> {
+        self.draw_with_damage(size, color, scale, items, None, before_present)
+    }
+
+    /// Draws the scene, retaining the previous pixels on opaque, copyable surfaces for sparse damage.
+    /// Damage must describe all changes since the previous successful presentation.
+    /// # Errors
+    /// Returns an error for invalid viewport or scene data, device loss or swapchain failure.
+    pub fn draw_with_damage(
+        &mut self,
+        size: PhysicalSize,
+        color: Color,
+        scale: f32,
+        items: &[PaintItem],
+        damage: Option<&DamageTracker>,
+        before_present: impl FnOnce(),
+    ) -> Result<GpuDraw, GpuError> {
         if scale <= 0.0
             || !scale.is_finite()
             || !((*size.width()).max(*size.height()) as f32 / scale).is_finite()
@@ -387,9 +411,6 @@ impl GpuSurface {
             Err(error) => return Err(GpuError::Acquire(error)),
         };
         let acquire_time = acquire_started.elapsed();
-        let view = texture
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -399,6 +420,41 @@ impl GpuSurface {
         let has_paths = items
             .iter()
             .any(|item| matches!(item.draw(), Primitive::Path(_)));
+        let mut retained = self.retained.take();
+        let region = damage.and_then(|damage| {
+            // shortcut: path or transparent scenes use full redraw until their partial parity is tested.
+            (!has_paths
+                && !items.is_empty()
+                && self.config.usage.contains(wgpu::TextureUsages::COPY_DST))
+            .then(|| damage_region(size, scale, damage))
+            .flatten()
+        });
+        let mut partial = false;
+        let items = if let Some(region) = region {
+            if retained
+                .as_ref()
+                .is_some_and(|target| target.matches(size, scale, color))
+            {
+                partial = paint_region(&mut self.damaged_items, items, region, color, scale);
+                if partial { &self.damaged_items } else { items }
+            } else {
+                retained = Some(RetainedTarget::new(
+                    &self.device,
+                    self.config.format,
+                    size,
+                    scale,
+                    color,
+                ));
+                items
+            }
+        } else {
+            retained = None;
+            items
+        };
+        let view = retained.as_ref().map_or_else(
+            || texture.texture.create_view(&Default::default()),
+            |target| target.view.clone(),
+        );
         if self.quads.is_none() && !items.is_empty() {
             self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
         }
@@ -450,7 +506,11 @@ impl GpuSurface {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(clear_color),
+                        load: if partial {
+                            wgpu::LoadOp::Load
+                        } else {
+                            wgpu::LoadOp::Clear(clear_color)
+                        },
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -470,6 +530,9 @@ impl GpuSurface {
             encoder.resolve_query_set(&ts.query_set, 0..2, &ts.resolve_buffer, 0);
             encoder.copy_buffer_to_buffer(&ts.resolve_buffer, 0, &ts.readback_buffer, 0, 16);
         }
+        if let Some(target) = &retained {
+            target.copy_to(&mut encoder, &texture.texture);
+        }
         // 在本帧提交对应的围栏完成后推进完成帧号，并异步记录 GPU 队列完成耗时。
         let submit_started = Instant::now();
         let gpu_time_slot = Arc::clone(&self.last_gpu_time_ms);
@@ -482,6 +545,8 @@ impl GpuSurface {
             fence();
         });
         self.queue.submit([encoder.finish()]);
+        self.retained = retained;
+        self.damaged_items.clear();
         if record_pass_ts && let Some(ts) = &self.pass_timestamp {
             ts.pending.store(true, Ordering::Release);
             let pending = Arc::clone(&ts.pending);

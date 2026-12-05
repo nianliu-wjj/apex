@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux'
         env:
           WGPU_BACKEND: vulkan
-        run: cargo test -p apex-render --lib quads_images_and_shaped_glyphs_match_software -- --ignored
+        run: cargo test -p apex-render --lib -- --ignored --test-threads=1
 
       - name: Doc tests & rustdoc
         run: |
