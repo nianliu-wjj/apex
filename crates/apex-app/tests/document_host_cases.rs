@@ -57,6 +57,15 @@ impl DocumentEngine for Engine {
 
 #[test]
 fn document_lifecycle_errors_do_not_discard_recovery() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(feature = "logging")]
+    let capture = {
+        let sink = std::sync::Arc::new(apex_log::TestSink::new());
+        apex_log::init_with_sink(
+            apex_log::Config::new().with_level(apex_log::Level::Trace),
+            sink.clone(),
+        )?;
+        sink
+    };
     let root = std::env::temp_dir().join(format!(
         "apex-document-host-{}-{}",
         std::process::id(),
@@ -83,6 +92,13 @@ fn document_lifecycle_errors_do_not_discard_recovery() -> Result<(), Box<dyn std
     host.engine_mut().fail = "";
     assert!(host.restart_and_recover(&doc)?);
     assert_eq!(host.engine().restored, vec![1, 2, 3]);
+    #[cfg(feature = "logging")]
+    assert!(capture.snapshot().iter().any(|event| {
+        event.target() == "apex_app::recovery"
+            && event.message() == "restarted document engine and restored recovery checkpoint"
+            && event.field("doc_id") == Some("\"doc\"")
+            && event.field("generation") == Some("1")
+    }));
     host.save(&doc, Path::new("doc"))?;
     assert!(recovery.load_latest(&doc)?.is_none());
     host.close(&doc)?;
