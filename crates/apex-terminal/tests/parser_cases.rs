@@ -2,6 +2,21 @@
 use apex_terminal::{CellFlags, TerminalModel};
 
 #[test]
+fn extreme_relative_cursor_moves_clamp_from_nonzero_positions() {
+    for (command, expected) in [('B', (2, 1)), ('C', (1, 3))] {
+        let mut model = TerminalModel::new(3, 4, 0);
+        model.feed(b"\x1b[2;2H");
+        assert_eq!(model.cursor(), (1, 1));
+
+        let movement = format!("\x1b[{}{command}", usize::MAX);
+        model.feed(movement.as_bytes());
+        assert_eq!(model.cursor(), expected);
+        model.feed(movement.as_bytes());
+        assert_eq!(model.cursor(), expected);
+    }
+}
+
+#[test]
 fn cursor_controls_and_sgr_cover_all_supported_commands() -> Result<(), Box<dyn std::error::Error>>
 {
     let mut model = TerminalModel::new(3, 16, 2);

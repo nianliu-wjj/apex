@@ -323,11 +323,11 @@ impl TerminalModel {
             }
             'B' => {
                 let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_row = (self.cursor_row + n).min(rows - 1);
+                self.cursor_row = self.cursor_row.saturating_add(n).min(rows - 1);
             }
             'C' => {
                 let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_col = (self.cursor_col + n).min(cols - 1);
+                self.cursor_col = self.cursor_col.saturating_add(n).min(cols - 1);
             }
             'D' => {
                 let n = nums.first().copied().unwrap_or(1).max(1);
