@@ -220,12 +220,18 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     context.inside_frame = false;
                 }
                 let started = Instant::now();
-                if *context.scene_dirty {
+                let started_paint_list = *context.scene_dirty;
+                if started_paint_list {
                     context.scene.take_changes();
                     *context.scene_dirty = false;
                     // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
                     context.scene.collect_paint_items(&mut self.items);
                 }
+                let paint_list = if started_paint_list {
+                    started.elapsed()
+                } else {
+                    Duration::ZERO
+                };
                 match presenter.draw(
                     window,
                     *context.background,
@@ -233,10 +239,11 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     &self.items,
                     context.scene.damage(),
                 )? {
-                    Draw::Presented(backend, gpu) => {
+                    Draw::Presented(backend, gpu, prepare, present) => {
                         context.scene.clear_damage();
                         let finished = Instant::now();
                         self.stats.record(gpu, finished - now, finished - started);
+                        self.stats.set_render_stages(paint_list, prepare, present);
                         (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
                     }
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),

@@ -50,6 +50,8 @@ fn pointer_action_updates_a_retained_view_without_idle_frames() -> anyhow::Resul
     count.set(1);
     sync(&mut host, &mut window)?;
     assert!(!window.render()?);
+    assert_eq!(*host.last_sync_timing().layout(), std::time::Duration::ZERO);
+    assert_eq!(*host.last_sync_timing().paint(), std::time::Duration::ZERO);
     assert_eq!(builds.get(), 2);
     window.update_scene(|scene| host.unmount(scene))?;
     count.set(7);

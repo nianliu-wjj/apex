@@ -9,7 +9,8 @@ use crate::desktop::run_with;
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameStats,
-    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, Window, WindowOptions,
+    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, ViewSyncTiming, Window,
+    WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -24,6 +25,8 @@ pub struct ViewHost {
     pending: Rc<RefCell<Option<Element>>>,
     mounted: Option<Ui>,
     keymap: Keymap,
+    last_sync: ViewSyncTiming,
+    pending_sync: ViewSyncTiming,
 }
 
 impl ViewHost {
@@ -45,6 +48,8 @@ impl ViewHost {
             pending,
             mounted: None,
             keymap: Keymap::default(),
+            last_sync: ViewSyncTiming::default(),
+            pending_sync: ViewSyncTiming::default(),
         }
     }
 
@@ -96,13 +101,16 @@ impl ViewHost {
         )
         .enter();
         let started = Instant::now();
+        self.last_sync = ViewSyncTiming::default();
         let mut remaining_callbacks = max_callbacks;
         let mut deferred = false;
         loop {
-            let remaining_time = time_budget.saturating_sub(started.elapsed());
+            let build = Instant::now();
+            let remaining_time = time_budget.saturating_sub(build - started);
             let flush = self
                 .graph
                 .flush_with_budget(remaining_callbacks, remaining_time);
+            self.last_sync.build += build.elapsed();
             remaining_callbacks = remaining_callbacks.saturating_sub(*flush.ran());
             if flush.is_pending() {
                 // 达到回调或时间片预算：先提交本帧已生成的视图变化，再将剩余回调留到下一帧续跑。
@@ -114,6 +122,7 @@ impl ViewHost {
                     "reactive frame budget reached; deferring remaining effects to next frame"
                 );
             }
+            let reconcile = Instant::now();
             let view = self.pending.take();
             if view.is_some() && self.mounted.is_none() {
                 self.mounted = Some(Ui::with_reactive(
@@ -130,11 +139,14 @@ impl ViewHost {
                 ui.set_view(scene, view)?;
             }
             let components_applied = ui.apply_component_updates(scene)?;
+            self.last_sync.reconcile += reconcile.elapsed();
             if deferred || (!components_applied && !changed) {
                 {
                     #[cfg(feature = "logging")]
                     let _layout = apex_log::span!(apex_log::Level::Debug, "apex.layout").enter();
                     ui.sync(scene, size, scale)?;
+                    self.last_sync.layout += *ui.stats().last_layout_time();
+                    self.last_sync.paint += *ui.stats().last_paint_time();
                 }
                 // 虚拟视口在布局后可能挂载新行并排入新 Effect；若还有预算则继续在本帧收敛。
                 if deferred || !self.graph.has_pending() {
@@ -142,7 +154,17 @@ impl ViewHost {
                 }
             }
         }
+        self.pending_sync.build += self.last_sync.build;
+        self.pending_sync.reconcile += self.last_sync.reconcile;
+        self.pending_sync.layout += self.last_sync.layout;
+        self.pending_sync.paint += self.last_sync.paint;
         Ok(self.has_pending_work())
+    }
+
+    /// CPU stage timings of the latest synchronization.
+    #[must_use]
+    pub const fn last_sync_timing(&self) -> ViewSyncTiming {
+        self.last_sync
     }
 
     /// Returns whether deferred reactive effects or unmounted view updates await the next frame.
@@ -245,11 +267,12 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
     let mut accessible = false;
     let title = options.title().to_owned();
     let mut observer_deadline = None;
-    run_with(
+    let mut last_sync = ViewSyncTiming::default();
+    let mut final_stats = run_with(
         options.with_accessibility(),
         backend,
         background,
-        move |window, event| {
+        |window, event| {
             let now = Instant::now();
             let sync = match event {
                 AppEvent::Ready => {
@@ -266,7 +289,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     let observer_dirty = observer.on_frame(frame_now);
                     timed_out || observer_dirty || host.has_pending_work()
                 }
-                AppEvent::Presented(presented_backend, stats) => {
+                AppEvent::Presented(presented_backend, mut stats) => {
+                    last_sync = std::mem::take(&mut host.pending_sync);
+                    stats.set_view_sync(last_sync);
                     // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
                     observer.on_presented(presented_backend, stats, now);
                     let reactive_deadline = if host.has_pending_work() {
@@ -334,7 +359,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
             }
             Ok(())
         },
-    )
+    )?;
+    final_stats.set_view_sync(last_sync);
+    Ok(final_stats)
 }
 
 #[cfg(test)]

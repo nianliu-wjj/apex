@@ -2,6 +2,27 @@ use std::time::Duration;
 
 use apex_render::GpuFrame;
 
+/// CPU time spent synchronizing a view since the previous presentation.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, apex_macros::Getter)]
+pub struct ViewSyncTiming {
+    /// Reactive effects, including root view builders.
+    pub(crate) build: Duration,
+    /// Reconcile and evaluate updates in retained component scopes.
+    pub(crate) reconcile: Duration,
+    /// Layout and projected bounds refresh.
+    pub(crate) layout: Duration,
+    /// Projecting changed visuals into the scene.
+    pub(crate) paint: Duration,
+}
+
+impl ViewSyncTiming {
+    /// Total measured view work, excluding uninstrumented runtime overhead.
+    #[must_use]
+    pub fn total(self) -> Duration {
+        self.build + self.reconcile + self.layout + self.paint
+    }
+}
+
 /// Cumulative counters for one desktop or headless window.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct FrameStats {
@@ -10,6 +31,10 @@ pub struct FrameStats {
     last_gpu_frame: Option<GpuFrame>,
     last_frame_time: Duration,
     last_render_time: Duration,
+    view_sync: ViewSyncTiming,
+    paint_list: Duration,
+    prepare: Duration,
+    present: Duration,
 }
 
 impl FrameStats {
@@ -44,6 +69,45 @@ impl FrameStats {
     #[must_use]
     pub const fn last_render_time(self) -> Duration {
         self.last_render_time
+    }
+
+    /// View synchronization time, including any updates before redraw entry.
+    #[must_use]
+    pub const fn view_sync(self) -> ViewSyncTiming {
+        self.view_sync
+    }
+
+    /// Time collecting the paint list before renderer entry.
+    #[must_use]
+    pub const fn paint_list(self) -> Duration {
+        self.paint_list
+    }
+
+    /// CPU time preparing GPU resources or rasterizing the software framebuffer.
+    #[must_use]
+    pub const fn prepare(self) -> Duration {
+        self.prepare
+    }
+
+    /// CPU time acquiring and presenting buffers; excludes GPU execution.
+    #[must_use]
+    pub const fn present(self) -> Duration {
+        self.present
+    }
+
+    pub(crate) fn set_view_sync(&mut self, timing: ViewSyncTiming) {
+        self.view_sync = timing;
+    }
+
+    pub(crate) fn set_render_stages(
+        &mut self,
+        paint_list: Duration,
+        prepare: Duration,
+        present: Duration,
+    ) {
+        self.paint_list = paint_list;
+        self.prepare = prepare;
+        self.present = present;
     }
 
     pub(crate) fn record(

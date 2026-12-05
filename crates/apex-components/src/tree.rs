@@ -116,6 +116,10 @@ const MAX_DEPTH: usize = 128;
 )]
 #[non_exhaustive]
 pub struct UiStats {
+    /// Layout and geometry CPU time for the most recent UI synchronization.
+    last_layout_time: std::time::Duration,
+    /// Visual projection CPU time for the most recent UI synchronization.
+    last_paint_time: std::time::Duration,
     layouts: u64,
     painted: u64,
 }

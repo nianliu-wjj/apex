@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use apex_core::{Color, PhysicalSize};
 use apex_scene::{PaintItem, Primitive};
@@ -67,6 +67,12 @@ pub struct GpuFrame {
     instances: usize,
     instance_upload_bytes: u64,
     texture_upload_bytes: u64,
+    /// CPU time preparing quad and path resources.
+    prepare_time: Duration,
+    /// CPU time acquiring and presenting the surface buffer.
+    present_time: Duration,
+    /// Latest asynchronously available GPU render-pass timestamp duration.
+    sampled_pass_time: Option<Duration>,
 }
 
 impl GpuFrame {
@@ -82,6 +88,9 @@ impl GpuFrame {
             instances: 0,
             instance_upload_bytes,
             texture_upload_bytes,
+            prepare_time: Duration::ZERO,
+            present_time: Duration::ZERO,
+            sampled_pass_time: None,
         }
     }
 }
@@ -362,6 +371,7 @@ impl GpuSurface {
         if reconfigure {
             self.configure(size);
         }
+        let acquire_started = Instant::now();
         let mut acquisition = self.surface.get_current_texture();
         if matches!(
             acquisition,
@@ -383,6 +393,7 @@ impl GpuSurface {
             }
             Err(error) => return Err(GpuError::Acquire(error)),
         };
+        let acquire_time = acquire_started.elapsed();
         let view = texture
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -391,6 +402,7 @@ impl GpuSurface {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Apex frame"),
             });
+        let prepare_started = Instant::now();
         let has_paths = items
             .iter()
             .any(|item| matches!(item.draw(), Primitive::Path(_)));
@@ -413,6 +425,7 @@ impl GpuSurface {
             let uploaded = paths.prepare(&self.device, &self.queue, size, scale, items);
             frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
+        frame.prepare_time = prepare_started.elapsed();
         let clear_color = match self.options.alpha() {
             SurfaceAlphaMode::Opaque => {
                 let [r, g, b] = color.linear_rgb();
@@ -508,11 +521,16 @@ impl GpuSurface {
                     pending.store(false, Ordering::Release);
                 });
         }
+        let present_started = Instant::now();
         before_present();
         if texture.suboptimal {
             self.configured_size = None;
         }
         texture.present();
+        frame.present_time = acquire_time + present_started.elapsed();
+        let pass_ms = self.last_pass_gpu_ms();
+        frame.sampled_pass_time =
+            (pass_ms > 0.0).then(|| Duration::from_secs_f64(pass_ms / 1000.0));
         Ok(GpuDraw::Presented(frame))
     }
 

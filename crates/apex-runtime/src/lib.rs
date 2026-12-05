@@ -69,7 +69,7 @@ pub use pacer::{FramePacer, LayoutCache, LayoutSignatureEntry, RedrawGate, Rende
 pub use presence::{Presence, PresenceList};
 pub use presenter::{Backend, RenderError};
 pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
-pub use stats::FrameStats;
+pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use transition::{FlipAnimator, StyleTransition};
 pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer};

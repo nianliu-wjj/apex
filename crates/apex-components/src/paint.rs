@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::{AvailableSpace, Measurement, Size};
@@ -30,6 +31,8 @@ impl Ui {
         if !scale.is_finite() || scale <= 0.0 || !(scale as f32).is_normal() {
             return Err(UiError::Scale(scale));
         }
+        self.stats.set_last_layout_time(Duration::ZERO);
+        self.stats.set_last_paint_time(Duration::ZERO);
         if !size.is_drawable() {
             self.viewport = None;
             return Ok(());
@@ -39,6 +42,7 @@ impl Ui {
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
         let reflow = resized || self.layout_dirty;
+        let layout_started = Instant::now();
         if reflow {
             self.layout(scene, extent)?;
         }
@@ -47,12 +51,14 @@ impl Ui {
             self.refresh_geometry(scale as f32, scaled)?;
             self.layout_dirty = false;
             self.geometry_dirty = false;
+            self.stats.set_last_layout_time(layout_started.elapsed());
         }
         self.viewport = Some((size, scale));
         self.refresh_focus();
         self.finish_tree_focus();
         self.reset_outside_press();
         self.refresh_pointer_style();
+        let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
         while let Some(id) = self.paint_dirty.first().copied() {
             let appearance = Appearance {
                 theme: self.theme_for(id),
@@ -65,6 +71,9 @@ impl Ui {
             paint(scene, &mut self.text, id, node, scale, appearance)?;
             self.paint_dirty.remove(&id);
             self.stats.set_painted(*self.stats.painted() + 1);
+        }
+        if let Some(started) = paint_started {
+            self.stats.set_last_paint_time(started.elapsed());
         }
         Ok(())
     }

@@ -1,4 +1,5 @@
 use std::num::NonZeroU32;
+use std::time::{Duration, Instant};
 
 use apex_platform::Window;
 use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
@@ -53,7 +54,7 @@ pub(crate) enum Presenter {
 }
 
 pub(crate) enum Draw {
-    Presented(Backend, Option<GpuFrame>),
+    Presented(Backend, Option<GpuFrame>, Duration, Duration),
     Retry,
     Idle,
 }
@@ -122,7 +123,12 @@ impl Presenter {
                         texture_upload_bytes = *frame.texture_upload_bytes(),
                         "GPU frame presented"
                     );
-                    return Ok(Draw::Presented(Backend::Gpu, Some(frame)));
+                    return Ok(Draw::Presented(
+                        Backend::Gpu,
+                        Some(frame),
+                        *frame.prepare_time(),
+                        *frame.present_time(),
+                    ));
                 }
                 Ok(GpuDraw::Retry) => return Ok(Draw::Retry),
                 Ok(GpuDraw::Idle) => return Ok(Draw::Idle),
@@ -141,9 +147,9 @@ impl Presenter {
             }
         }
         if let Self::Software(presenter) = self
-            && presenter.draw(window, color, items, damage)?
+            && let Some((prepare, present)) = presenter.draw(window, color, items, damage)?
         {
-            return Ok(Draw::Presented(Backend::Software, None));
+            return Ok(Draw::Presented(Backend::Software, None, prepare, present));
         }
         Ok(Draw::Idle)
     }
@@ -161,16 +167,18 @@ impl SoftwarePresenter {
         color: Color,
         items: &[PaintItem],
         damage: &DamageTracker,
-    ) -> Result<bool, RenderError> {
+    ) -> Result<Option<(Duration, Duration)>, RenderError> {
         let size = window.physical_size();
         let (Some(width), Some(height)) = (
             NonZeroU32::new(*size.width()),
             NonZeroU32::new(*size.height()),
         ) else {
-            return Ok(false);
+            return Ok(None);
         };
+        let started = Instant::now();
         self.framebuffer
             .draw_damage(size, color, window.scale_factor() as f32, items, damage)?;
+        let prepared = Instant::now();
         self.surface.resize(width, height)?;
         let mut buffer = self.surface.buffer_mut()?;
         let pixels = self.framebuffer.pixels();
@@ -183,6 +191,6 @@ impl SoftwarePresenter {
         buffer.copy_from_slice(pixels);
         window.pre_present_notify();
         buffer.present()?;
-        Ok(true)
+        Ok(Some((prepared - started, prepared.elapsed())))
     }
 }
