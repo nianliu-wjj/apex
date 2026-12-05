@@ -383,6 +383,23 @@ impl WorkbenchObserver {
         self.tracker.snapshot()
     }
 
+    fn update_monitor_hz(&mut self, monitor_hz: Option<u32>, now: Instant) -> bool {
+        if self.monitor_hz == monitor_hz {
+            return false;
+        }
+        self.monitor_hz = monitor_hz;
+        self.tracker.set_monitor_hz(monitor_hz);
+        self.scheduler.reconfigure(
+            self.state.sampling_mode(),
+            self.state.target_rate(),
+            self.vsync,
+            monitor_hz,
+            now,
+        );
+        self.state.set_telemetry(self.tracker.snapshot());
+        true
+    }
+
     /// Synchronizes any pending UI configuration or reset changes into the tracker and scheduler.
     fn sync_config_from_state(&mut self, now: Instant) -> bool {
         let rev = self.state.config_revision();
@@ -413,16 +430,9 @@ impl ViewObserver for WorkbenchObserver {
         let size = window.physical_size();
         let scale = window.scale_factor();
         let monitor_hz = window.refresh_rate_hz();
-        self.monitor_hz = monitor_hz;
-        self.tracker.set_monitor_hz(monitor_hz);
-        self.scheduler.reconfigure(
-            self.state.sampling_mode(),
-            self.state.target_rate(),
-            self.vsync,
-            monitor_hz,
-            Instant::now(),
-        );
-        self.state.set_telemetry(self.tracker.snapshot());
+        if !self.update_monitor_hz(monitor_hz, Instant::now()) {
+            self.state.set_telemetry(self.tracker.snapshot());
+        }
         apex_log::info!(
             target: "apex.workbench.lifecycle",
             width = *size.width(),
@@ -433,6 +443,20 @@ impl ViewObserver for WorkbenchObserver {
             vsync = self.vsync,
             "Workbench desktop window ready"
         );
+    }
+
+    fn on_window_metrics_changed(&mut self, window: &Window, now: Instant) -> bool {
+        let monitor_hz = window.refresh_rate_hz();
+        let changed = self.update_monitor_hz(monitor_hz, now);
+        if changed {
+            apex_log::info!(
+                target: "apex.workbench.lifecycle",
+                monitor_hz = ?monitor_hz,
+                effective_hz = self.tracker.effective_target_hz(),
+                "Workbench display refresh rate changed"
+            );
+        }
+        changed
     }
 
     fn on_frame(&mut self, now: Instant) -> bool {
@@ -737,6 +761,30 @@ mod tests {
 
     use super::{AppConfig, BenchmarkScenario, parse_args};
     use crate::telemetry::{SamplingMode, TargetRefreshRate};
+
+    #[test]
+    fn monitor_changes_update_the_vsync_cap_and_ignore_duplicate_notifications() {
+        for (vsync, expected) in [(true, 60), (false, 180)] {
+            let graph = super::Reactive::default();
+            let state = super::WorkbenchState::new(
+                &graph,
+                SamplingMode::Continuous,
+                TargetRefreshRate::Hz180,
+                vsync,
+            );
+            let mut observer = super::WorkbenchObserver::new(state, vsync);
+            let now = super::Instant::now();
+            assert!(observer.update_monitor_hz(Some(165), now));
+            assert_eq!(
+                observer.snapshot().effective_target_hz(),
+                if vsync { 165 } else { 180 }
+            );
+            assert!(observer.update_monitor_hz(Some(60), now));
+            assert!(!observer.update_monitor_hz(Some(60), now));
+            assert_eq!(observer.snapshot().monitor_hz(), Some(60));
+            assert_eq!(observer.snapshot().effective_target_hz(), expected);
+        }
+    }
 
     #[test]
     fn parse_args_handles_defaults_and_all_supported_flags() -> anyhow::Result<()> {
