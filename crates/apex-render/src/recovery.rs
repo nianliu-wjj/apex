@@ -1,5 +1,5 @@
 //! GPU device-loss recovery state machine (`docs/APEX.md` §5A.7) and surface presentation options
-//! supporting transparent premultiplied surfaces and unthrottled high-refresh (`AutoNoVsync`) modes.
+//! supporting transparent premultiplied surfaces and unthrottled high-refresh (immediate or mailbox when supported) modes.
 
 /// Composite alpha mode requested for a wgpu presentation surface.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,7 @@ impl SurfaceOptions {
         self
     }
 
-    /// Enables (`Fifo`) or disables (`AutoNoVsync`) vertical sync for 120–180 Hz rendering.
+    /// Enables (`Fifo`) or disables (immediate or mailbox when supported) vertical sync for 120–180 Hz rendering.
     #[must_use]
     pub const fn with_vsync(mut self, vsync: bool) -> Self {
         self.vsync = vsync;

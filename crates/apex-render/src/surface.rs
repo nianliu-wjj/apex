@@ -141,7 +141,7 @@ impl GpuSurface {
     }
 
     /// Creates a surface with explicit alpha compositing (opaque vs premultiplied transparent)
-    /// and vertical sync (`Fifo` vs `AutoNoVsync`) options.
+    /// and vertical sync (`Fifo` vs the best available low-latency mode) options.
     /// # Errors
     /// Returns a typed error when the adapter, device or presentation surface is unavailable.
     pub async fn new_with_options(
@@ -197,15 +197,7 @@ impl GpuSurface {
                 }
             }
         };
-        if !options.vsync()
-            && capabilities
-                .present_modes
-                .contains(&PresentMode::AutoNoVsync)
-        {
-            config.present_mode = PresentMode::AutoNoVsync;
-        } else if options.vsync() && capabilities.present_modes.contains(&PresentMode::Fifo) {
-            config.present_mode = PresentMode::Fifo;
-        }
+        config.present_mode = present_mode(options.vsync(), &capabilities.present_modes);
         let supports_timestamps = adapter.features().contains(wgpu::Features::TIMESTAMP_QUERY);
         let required_features = if supports_timestamps {
             wgpu::Features::TIMESTAMP_QUERY
@@ -243,6 +235,7 @@ impl GpuSurface {
                 target: "apex.render",
                 adapter = %info.name,
                 backend = ?info.backend,
+                present_mode = ?config.present_mode,
                 timestamps = supports_timestamps,
                 "Apex GPU device ready"
             );
@@ -562,5 +555,31 @@ fn desktop_backends() -> wgpu::Backends {
         wgpu::Backends::METAL
     } else {
         wgpu::Backends::VULKAN
+    }
+}
+
+fn present_mode(vsync: bool, supported: &[PresentMode]) -> PresentMode {
+    if vsync {
+        return PresentMode::Fifo;
+    }
+    // AutoNoVsync is a fallback policy, not a reported surface capability.
+    [PresentMode::Immediate, PresentMode::Mailbox]
+        .into_iter()
+        .find(|mode| supported.contains(mode))
+        .unwrap_or(PresentMode::Fifo)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn selects_the_best_supported_present_mode_for_vsync() {
+        use PresentMode::*;
+        let supported = [Fifo, Mailbox, Immediate];
+        assert_eq!(present_mode(true, &supported), Fifo);
+        assert_eq!(present_mode(false, &supported), Immediate);
+        assert_eq!(present_mode(false, &[Fifo, Mailbox]), Mailbox);
+        assert_eq!(present_mode(false, &[Fifo]), Fifo);
     }
 }
