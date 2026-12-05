@@ -23,6 +23,14 @@ fn char_stroke(text: &str) -> Stroke {
     }
 }
 
+fn named_stroke(key: NamedKey, modifiers: ModifiersState, repeat: bool) -> Stroke {
+    Stroke {
+        chord: KeyChord::new(Key::Named(key), modifiers),
+        text: None,
+        repeat,
+    }
+}
+
 fn sequence(a: &str, b: &str) -> [KeyChord; 2] {
     [char_stroke(a).chord, char_stroke(b).chord]
 }
@@ -240,6 +248,19 @@ fn virtual_viewport_scrolls_from_keyboard_and_assistive_focus() -> anyhow::Resul
         ui.scroll_position(list).map(|(offset, _)| offset),
         Some(116.0)
     );
+    assert!(!press(&mut ui, NamedKey::ArrowLeft, plain, false));
+    assert!(!press(&mut ui, NamedKey::ArrowRight, plain, false));
+    assert!(press(&mut ui, NamedKey::ArrowUp, plain, false));
+    assert_eq!(
+        ui.scroll_position(list).map(|(offset, _)| offset),
+        Some(80.0)
+    );
+    assert!(press(&mut ui, NamedKey::PageUp, plain, false));
+    assert_eq!(
+        ui.scroll_position(list).map(|(offset, _)| offset),
+        Some(0.0)
+    );
+    assert!(!press(&mut ui, NamedKey::PageUp, plain, false));
     assert!(!press(
         &mut ui,
         NamedKey::Home,
@@ -318,5 +339,224 @@ fn tree_arrows_take_precedence_over_scroll_fallback() -> anyhow::Result<()> {
     }
     let ui = host.ui().context("focused tree")?;
     assert_eq!(ui.focused().and_then(|id| ui.label(id)), Some("Leaf"));
+    for (key, expected) in [
+        (NamedKey::ArrowUp, "Folder"),
+        (NamedKey::ArrowDown, "Leaf"),
+        (NamedKey::ArrowLeft, "Folder"),
+        (NamedKey::End, "Leaf"),
+        (NamedKey::Home, "Folder"),
+    ] {
+        host.sync(&mut scene, size, 1.0)?;
+        let ui = host.ui_mut().context("tree UI")?;
+        assert!(
+            keyboard.press(
+                ui,
+                named_stroke(key, ModifiersState::empty(), false),
+                Instant::now()
+            ),
+            "{key:?}"
+        );
+        assert_eq!(ui.focused().and_then(|id| ui.label(id)), Some(expected));
+    }
+    Ok(())
+}
+
+#[test]
+fn modifier_dead_escape_and_repeat_keys_preserve_command_sequence_rules() -> anyhow::Result<()> {
+    let hits = Rc::new(Cell::new(0));
+    let mut map = Keymap::default();
+    map.register(action(EDIT), {
+        let hits = Rc::clone(&hits);
+        move |_| hits.set(hits.get() + 1)
+    })?;
+    map.bind(
+        KeyContext::TextInput,
+        [
+            char_stroke("j").chord,
+            char_stroke("k").chord,
+            char_stroke("l").chord,
+        ],
+        EDIT,
+    )?;
+    map.bind(KeyContext::TextInput, [char_stroke("q").chord], EDIT)?;
+    let mut input = Keyboard::new(map);
+    let (mut ui, field, _) = fields()?;
+    let now = Instant::now();
+    for key in [
+        NamedKey::Shift,
+        NamedKey::Control,
+        NamedKey::Alt,
+        NamedKey::AltGraph,
+        NamedKey::Super,
+        NamedKey::Meta,
+        NamedKey::Hyper,
+    ] {
+        assert!(!input.press(
+            &mut ui,
+            named_stroke(key, ModifiersState::empty(), false),
+            now
+        ));
+        assert_eq!(input.deadline(&ui), None);
+    }
+    for key in ["j", "q"] {
+        let mut repeated = char_stroke(key);
+        repeated.repeat = true;
+        assert!(!input.press(&mut ui, repeated, now));
+        assert_eq!(input.deadline(&ui), None);
+    }
+    assert!(!input.press(&mut ui, char_stroke("j"), now));
+    assert!(!input.press(&mut ui, char_stroke("k"), now + Duration::from_millis(1)));
+    assert_eq!(
+        input.deadline(&ui),
+        Some(now + Duration::from_millis(1) + WAIT)
+    );
+    assert!(!input.press(
+        &mut ui,
+        named_stroke(NamedKey::Escape, ModifiersState::empty(), false),
+        now
+    ));
+    assert_eq!(input.deadline(&ui), None);
+    assert_eq!(ui.input_value(field), Some(""));
+    assert!(!input.press(&mut ui, char_stroke("j"), now));
+    assert!(!input.press(&mut ui, char_stroke("k"), now));
+    assert!(input.press(&mut ui, char_stroke("l"), now));
+    assert_eq!(hits.get(), 1);
+    assert!(!input.press(&mut ui, char_stroke("j"), now));
+    assert!(input.press(
+        &mut ui,
+        Stroke {
+            chord: KeyChord::new(Key::Dead(Some('´')), ModifiersState::empty()),
+            text: None,
+            repeat: false,
+        },
+        now
+    ));
+    assert_eq!(ui.input_value(field), Some("j"));
+    assert_eq!(input.deadline(&ui), None);
+    assert!(input.press(
+        &mut ui,
+        Stroke {
+            chord: KeyChord::new(Key::Dead(Some('é')), ModifiersState::empty()),
+            text: Some("é".into()),
+            repeat: false,
+        },
+        now
+    ));
+    assert_eq!(ui.input_value(field), Some("jé"));
+    Ok(())
+}
+
+#[test]
+fn editing_keys_shortcuts_and_composition_update_values_without_spurious_clipboard_access()
+-> anyhow::Result<()> {
+    let (mut ui, field, _) = fields()?;
+    let mut input = Keyboard::new(Keymap::default());
+    let now = Instant::now();
+    let plain = ModifiersState::empty();
+    let shortcut = if cfg!(target_os = "macos") {
+        ModifiersState::SUPER
+    } else {
+        ModifiersState::CONTROL
+    };
+    assert!(input.press(&mut ui, char_stroke("abcd"), now));
+    for key in [
+        NamedKey::Home,
+        NamedKey::ArrowRight,
+        NamedKey::Delete,
+        NamedKey::End,
+        NamedKey::Backspace,
+    ] {
+        assert!(input.press(&mut ui, named_stroke(key, plain, false), now));
+    }
+    assert_eq!(ui.input_value(field), Some("ac"));
+    assert!(input.press(
+        &mut ui,
+        named_stroke(NamedKey::ArrowLeft, ModifiersState::SHIFT, false),
+        now
+    ));
+    assert!(input.press(
+        &mut ui,
+        named_stroke(NamedKey::Home, ModifiersState::SHIFT, false),
+        now
+    ));
+    assert!(input.press(&mut ui, named_stroke(NamedKey::End, plain, false), now));
+    for key in ["c", "x", "v"] {
+        let mut stroke = char_stroke(key);
+        stroke.chord = KeyChord::new(Key::Character(key.into()), shortcut);
+        stroke.repeat = key == "v";
+        assert!(!input.press(&mut ui, stroke, now));
+    }
+    assert!(input.clipboard.is_none());
+    let mut command = |ui: &mut Ui, key: &str, modifiers| {
+        let mut stroke = char_stroke(key);
+        stroke.chord = KeyChord::new(Key::Character(key.into()), modifiers);
+        input.press(ui, stroke, now)
+    };
+    assert!(command(&mut ui, "a", shortcut));
+    assert!(command(&mut ui, "X", plain));
+    assert_eq!(ui.input_value(field), Some("X"));
+    assert!(command(&mut ui, "z", shortcut));
+    assert_eq!(ui.input_value(field), Some("ac"));
+    assert!(command(&mut ui, "z", shortcut | ModifiersState::SHIFT));
+    assert_eq!(ui.input_value(field), Some("X"));
+    #[cfg(not(target_os = "macos"))]
+    {
+        assert!(command(&mut ui, "z", shortcut));
+        assert!(command(&mut ui, "y", shortcut));
+        assert_eq!(ui.input_value(field), Some("X"));
+    }
+    assert!(!command(&mut ui, "b", ModifiersState::SUPER));
+    assert!(!command(&mut ui, "b", ModifiersState::CONTROL));
+    assert!(!input.press(&mut ui, named_stroke(NamedKey::Enter, plain, false), now));
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "中文",
+        cursor: None
+    }));
+    assert!(!input.press(&mut ui, char_stroke("ignored"), now));
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Escape, plain, false), now));
+    assert!(!ui.is_composing());
+    assert_eq!(ui.input_value(field), Some("X"));
+    Ok(())
+}
+
+#[test]
+fn button_activation_ignores_repeat_and_tab_moves_in_both_directions() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let clicks = Rc::new(Cell::new(0));
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::button("One", {
+                let clicks = Rc::clone(&clicks);
+                move || clicks.set(clicks.get() + 1)
+            })
+            .key("one"),
+            Element::button("Two", || {}).key("two"),
+        ]),
+    )?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 100), 1.0)?;
+    let one = ui.find_by_key("one").context("one")?;
+    let two = ui.find_by_key("two").context("two")?;
+    let mut input = Keyboard::new(Keymap::default());
+    let now = Instant::now();
+    let plain = ModifiersState::empty();
+    assert!(!input.press(&mut ui, char_stroke("x"), now));
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Tab, plain, false), now));
+    assert_eq!(ui.focused(), Some(one));
+    for key in [NamedKey::Enter, NamedKey::Space] {
+        assert!(!input.press(&mut ui, named_stroke(key, plain, true), now));
+        assert!(input.press(&mut ui, named_stroke(key, plain, false), now));
+    }
+    assert_eq!(clicks.get(), 2);
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Tab, plain, false), now));
+    assert_eq!(ui.focused(), Some(two));
+    assert!(input.press(
+        &mut ui,
+        named_stroke(NamedKey::Tab, ModifiersState::SHIFT, false),
+        now
+    ));
+    assert_eq!(ui.focused(), Some(one));
+    assert!(!input.press(&mut ui, char_stroke("x"), now));
     Ok(())
 }

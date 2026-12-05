@@ -166,3 +166,58 @@ fn native_ime_commits_only_to_a_focused_text_field_and_disable_cancels_compositi
     assert_eq!(*changes.borrow(), ["中文"]);
     Ok(())
 }
+
+#[test]
+fn losing_window_focus_cancels_pressed_button_and_external_file_hover()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let clicks = Rc::new(Cell::new(0));
+    let files = Rc::new(RefCell::new(Vec::new()));
+    ui.set_view(
+        &mut scene,
+        Element::button("Button", {
+            let clicks = Rc::clone(&clicks);
+            move || clicks.set(clicks.get() + 1)
+        })
+        .width(100.0)
+        .height(40.0)
+        .on_file_drag({
+            let files = Rc::clone(&files);
+            move |event| {
+                let record = match event {
+                    FileDrag::Hovered(path) => Some(("hover", Some(path.to_owned()))),
+                    FileDrag::Dropped(path) => Some(("drop", Some(path.to_owned()))),
+                    FileDrag::Left => Some(("left", None)),
+                    _ => None,
+                };
+                assert!(record.is_some(), "unexpected file drag event");
+                files.borrow_mut().extend(record);
+            }
+        }),
+    )?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 100), 1.0)?;
+    let mut input = NativeInput::new(Keymap::default());
+    let path = std::path::PathBuf::from("目录/file.txt");
+    assert!(input.handle(&mut ui, Event::FileHovered(path.clone()))?);
+    input.handle(&mut ui, Event::PointerMoved(Point::new(20.0, 20.0)))?;
+    input.handle(
+        &mut ui,
+        Event::PointerButton(MouseButton::Left, ElementState::Pressed),
+    )?;
+    assert!(input.handle(&mut ui, Event::Focused(false))?);
+    assert_eq!(
+        &*files.borrow(),
+        &[("hover", Some(path.clone())), ("left", None)]
+    );
+    input.handle(
+        &mut ui,
+        Event::PointerButton(MouseButton::Left, ElementState::Released),
+    )?;
+    assert_eq!(clicks.get(), 0);
+    input.handle(&mut ui, Event::Focused(true))?;
+    assert!(input.handle(&mut ui, Event::FileDropped(path.clone()))?);
+    assert_eq!(files.borrow().last(), Some(&("drop", Some(path))));
+    assert!(!input.handle(&mut ui, Event::FileHoverCancelled)?);
+    Ok(())
+}

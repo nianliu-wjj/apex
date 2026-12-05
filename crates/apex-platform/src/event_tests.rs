@@ -131,3 +131,19 @@ fn every_native_touch_phase_preserves_id_and_converts_position_to_logical_units(
         );
     }
 }
+
+#[test]
+fn native_modifier_updates_preserve_combinations_and_release() {
+    for state in [
+        ModifiersState::SHIFT,
+        ModifiersState::CONTROL | ModifiersState::ALT,
+        ModifiersState::SHIFT | ModifiersState::SUPER,
+        ModifiersState::all(),
+        ModifiersState::empty(),
+    ] {
+        assert_eq!(
+            normalize(WindowEvent::ModifiersChanged(state.into()), 2.0),
+            Some(Event::Modifiers(state))
+        );
+    }
+}
