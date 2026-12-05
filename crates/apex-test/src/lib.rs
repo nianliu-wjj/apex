@@ -6,7 +6,9 @@ mod golden;
 mod harness;
 mod query;
 
-pub use fuzz::{BenchGate, BenchGateReport, FuzzDriver, FuzzReport, LeakGuard, LeakToken};
+pub use fuzz::{
+    BenchGate, BenchGateReport, FuzzDriver, FuzzReport, LeakGuard, LeakToken, RefreshTier,
+};
 pub use golden::{GoldenDiff, GoldenReport, compare_golden};
 pub use harness::{Harness, HarnessError};
 pub use query::SceneQuery;

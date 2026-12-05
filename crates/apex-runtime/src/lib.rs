@@ -55,8 +55,9 @@ pub use apex_render::{
     TextureResidencyStats,
 };
 pub use apex_scene::{
-    Bitmap, BitmapError, BitmapFormat, DamageTracker, DirtyBoundary, DirtyFlags, Fill, ImageQuad,
-    Node, NodeId, PathPrim, PathStroke, Primitive, Quad, Scene, SceneError,
+    AaVertex, Bitmap, BitmapError, BitmapFormat, DamageTracker, DirtyBoundary, DirtyFlags, Fill,
+    ImageQuad, LineCap, LineJoin, Node, NodeId, PathPrim, PathStroke, Primitive, Quad, Scene,
+    SceneError,
 };
 pub use desktop::{AppEvent, WindowContext, run, run_with};
 pub use headless::HeadlessWindow;

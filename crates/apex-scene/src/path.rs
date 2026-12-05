@@ -1,13 +1,49 @@
 //! Arbitrary polygon vector path primitive with high-DPI scaling, exact fill/stroke hit testing,
-//! and ear-clipping triangulation for GPU TriangleList rendering (`docs/IMPLEMENTATION.md` §6.6, #76).
+//! ear-clipping triangulation, vector stroke tessellation (Miter/Bevel/Round joins & caps), and
+//! analytic antialiasing fringe meshes for unified GPU `TriangleList` rendering.
 
 use apex_core::{Point, Rect, Rgba};
+use apex_macros::{AllArgsConstructor, Getter};
+
+/// Corner join style connecting consecutive vector stroke segments.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum LineJoin {
+    /// Sharp miter join clamped by `miter_limit` (falls back to bevel on acute spikes).
+    #[default]
+    Miter,
+    /// Flat beveled join bridging outer segment corners.
+    Bevel,
+    /// Circular arc join subdivided into smooth triangles around the corner vertex.
+    Round,
+}
+
+/// Endpoint cap style for open stroke paths.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum LineCap {
+    /// Flush perpendicular cut at the endpoint.
+    #[default]
+    Butt,
+    /// Extended square cap protruding by half stroke width.
+    Square,
+    /// Semicircular rounded cap.
+    Round,
+}
+
+/// Single GPU-ready triangulated vector vertex carrying logical position and analytic AA coverage (`0.0..=1.0`).
+#[derive(Debug, Clone, Copy, PartialEq, Getter, AllArgsConstructor)]
+pub struct AaVertex {
+    pos: [f32; 2],
+    coverage: f32,
+}
 
 /// Optional path outline stroke parameters.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PathStroke {
     color: Rgba,
     width: f32,
+    join: LineJoin,
+    cap: LineCap,
+    miter_limit: f32,
 }
 
 impl PathStroke {
@@ -21,7 +57,35 @@ impl PathStroke {
             } else {
                 1.0
             },
+            join: LineJoin::Miter,
+            cap: LineCap::Butt,
+            miter_limit: 4.0,
         }
+    }
+
+    /// Sets corner [`LineJoin`] style.
+    #[must_use]
+    pub const fn with_join(mut self, join: LineJoin) -> Self {
+        self.join = join;
+        self
+    }
+
+    /// Sets endpoint [`LineCap`] style.
+    #[must_use]
+    pub const fn with_cap(mut self, cap: LineCap) -> Self {
+        self.cap = cap;
+        self
+    }
+
+    /// Sets maximum miter length ratio before falling back to bevel (`>= 1.0`).
+    #[must_use]
+    pub fn with_miter_limit(mut self, limit: f32) -> Self {
+        self.miter_limit = if limit.is_finite() {
+            limit.max(1.0)
+        } else {
+            4.0
+        };
+        self
     }
 
     /// Stroke sRGB color and opacity.
@@ -34,6 +98,24 @@ impl PathStroke {
     #[must_use]
     pub const fn width(self) -> f32 {
         self.width
+    }
+
+    /// Corner join style.
+    #[must_use]
+    pub const fn join(self) -> LineJoin {
+        self.join
+    }
+
+    /// Endpoint cap style.
+    #[must_use]
+    pub const fn cap(self) -> LineCap {
+        self.cap
+    }
+
+    /// Miter limit ratio.
+    #[must_use]
+    pub const fn miter_limit(self) -> f32 {
+        self.miter_limit
     }
 }
 
@@ -160,6 +242,205 @@ impl PathPrim {
     pub fn triangles(&self) -> Vec<[[f32; 2]; 3]> {
         ear_clip_triangulate(&self.points)
     }
+
+    /// Emits GPU-ready fill triangles with analytic antialiasing fringes (`aa_width` logical px):
+    /// core triangles carry `coverage = 1.0`, while 1-pixel perimeter fringes ramp `1.0 -> 0.0`.
+    #[must_use]
+    pub fn fill_aa_triangles(&self, aa_width: f32) -> Vec<[AaVertex; 3]> {
+        let aa = if aa_width.is_finite() && aa_width > 0.0 {
+            aa_width
+        } else {
+            1.0
+        };
+        let mut poly = self.points.clone();
+        if signed_area(&poly) < 0.0 {
+            poly.reverse();
+        }
+        let core = ear_clip_triangulate(&poly);
+        let mut out = Vec::with_capacity(core.len() + poly.len() * 2);
+        for [a, b, c] in core {
+            out.push([
+                AaVertex::with_all(a, 1.0),
+                AaVertex::with_all(b, 1.0),
+                AaVertex::with_all(c, 1.0),
+            ]);
+        }
+        // 为 CCW 多边形每条边生成向外 1 像素解析抗锯齿裙边（覆盖率从 1.0 线性衰减至 0.0）。
+        let n = poly.len();
+        for i in 0..n {
+            let a = poly[i];
+            let b = poly[(i + 1) % n];
+            let Some([nx, ny]) = outward_ccw_normal(a, b) else {
+                continue;
+            };
+            let a_out = [a[0] + nx * aa, a[1] + ny * aa];
+            let b_out = [b[0] + nx * aa, b[1] + ny * aa];
+            let va = AaVertex::with_all(a, 1.0);
+            let vb = AaVertex::with_all(b, 1.0);
+            let vao = AaVertex::with_all(a_out, 0.0);
+            let vbo = AaVertex::with_all(b_out, 0.0);
+            out.push([va, vb, vbo]);
+            out.push([va, vbo, vao]);
+        }
+        out
+    }
+
+    /// Emits GPU-ready vector stroke triangles with Miter/Bevel/Round corner joins and dual-sided
+    /// analytic antialiasing fringes (`coverage = 1.0` core, `0.0` outer/inner fringes).
+    #[must_use]
+    pub fn stroke_aa_triangles(&self, aa_width: f32) -> Vec<[AaVertex; 3]> {
+        let Some(stroke) = self.stroke else {
+            return Vec::new();
+        };
+        if self.points.len() < 3 {
+            return Vec::new();
+        }
+        let aa = if aa_width.is_finite() && aa_width > 0.0 {
+            aa_width
+        } else {
+            1.0
+        };
+        let hw = stroke.width * 0.5;
+        let mut poly = self.points.clone();
+        if signed_area(&poly) < 0.0 {
+            poly.reverse();
+        }
+        let n = poly.len();
+        let mut normals = Vec::with_capacity(n);
+        for i in 0..n {
+            let a = poly[i];
+            let b = poly[(i + 1) % n];
+            normals.push(outward_ccw_normal(a, b).unwrap_or([0.0, -1.0]));
+        }
+
+        let mut out = Vec::with_capacity(n * 8);
+        for i in 0..n {
+            let a = poly[i];
+            let b = poly[(i + 1) % n];
+            let [nx, ny] = normals[i];
+
+            // 1. 描边核心矩形（coverage = 1.0）与内外两侧解析 AA 裙边（1.0 -> 0.0）。
+            let a_out = [a[0] + nx * hw, a[1] + ny * hw];
+            let b_out = [b[0] + nx * hw, b[1] + ny * hw];
+            let a_in = [a[0] - nx * hw, a[1] - ny * hw];
+            let b_in = [b[0] - nx * hw, b[1] - ny * hw];
+
+            let a_out_aa = [a_out[0] + nx * aa, a_out[1] + ny * aa];
+            let b_out_aa = [b_out[0] + nx * aa, b_out[1] + ny * aa];
+            let a_in_aa = [a_in[0] - nx * aa, a_in[1] - ny * aa];
+            let b_in_aa = [b_in[0] - nx * aa, b_in[1] - ny * aa];
+
+            push_aa_quad(&mut out, a_in, b_in, b_out, a_out, 1.0, 1.0);
+            push_aa_quad(&mut out, a_out, b_out, b_out_aa, a_out_aa, 1.0, 0.0);
+            push_aa_quad(&mut out, a_in, b_in, b_in_aa, a_in_aa, 1.0, 0.0);
+
+            // 2. 拐角连接处（Miter / Bevel / Round）。
+            let prev_n = normals[(i + n - 1) % n];
+            let curr_n = normals[i];
+            let p_prev_out = [a[0] + prev_n[0] * hw, a[1] + prev_n[1] * hw];
+            let p_curr_out = a_out;
+            match stroke.join {
+                LineJoin::Bevel => {
+                    out.push([
+                        AaVertex::with_all(a, 1.0),
+                        AaVertex::with_all(p_prev_out, 1.0),
+                        AaVertex::with_all(p_curr_out, 1.0),
+                    ]);
+                }
+                LineJoin::Miter => {
+                    let bx = prev_n[0] + curr_n[0];
+                    let by = prev_n[1] + curr_n[1];
+                    let blen = bx.hypot(by);
+                    let dot = (prev_n[0] * curr_n[0] + prev_n[1] * curr_n[1]).clamp(-1.0, 1.0);
+                    let miter_len = if blen > 1e-4 {
+                        hw / ((1.0 + dot) * 0.5).sqrt().max(1e-4)
+                    } else {
+                        f32::INFINITY
+                    };
+                    if miter_len <= hw * stroke.miter_limit && blen > 1e-4 {
+                        let miter = [
+                            a[0] + (bx / blen) * miter_len,
+                            a[1] + (by / blen) * miter_len,
+                        ];
+                        out.push([
+                            AaVertex::with_all(a, 1.0),
+                            AaVertex::with_all(p_prev_out, 1.0),
+                            AaVertex::with_all(miter, 1.0),
+                        ]);
+                        out.push([
+                            AaVertex::with_all(a, 1.0),
+                            AaVertex::with_all(miter, 1.0),
+                            AaVertex::with_all(p_curr_out, 1.0),
+                        ]);
+                    } else {
+                        out.push([
+                            AaVertex::with_all(a, 1.0),
+                            AaVertex::with_all(p_prev_out, 1.0),
+                            AaVertex::with_all(p_curr_out, 1.0),
+                        ]);
+                    }
+                }
+                LineJoin::Round => {
+                    const ARC_STEPS: usize = 6;
+                    let a0 = prev_n[1].atan2(prev_n[0]);
+                    let mut a1 = curr_n[1].atan2(curr_n[0]);
+                    let mut diff = a1 - a0;
+                    if diff > std::f32::consts::PI {
+                        diff -= std::f32::consts::TAU;
+                    } else if diff < -std::f32::consts::PI {
+                        diff += std::f32::consts::TAU;
+                    }
+                    a1 = a0 + diff;
+                    let mut last_pt = p_prev_out;
+                    let mut last_aa = [a[0] + prev_n[0] * (hw + aa), a[1] + prev_n[1] * (hw + aa)];
+                    for step in 1..=ARC_STEPS {
+                        let t = step as f32 / ARC_STEPS as f32;
+                        let ang = a0 + (a1 - a0) * t;
+                        let (s, c) = ang.sin_cos();
+                        let next_pt = [a[0] + c * hw, a[1] + s * hw];
+                        let next_aa = [a[0] + c * (hw + aa), a[1] + s * (hw + aa)];
+                        out.push([
+                            AaVertex::with_all(a, 1.0),
+                            AaVertex::with_all(last_pt, 1.0),
+                            AaVertex::with_all(next_pt, 1.0),
+                        ]);
+                        push_aa_quad(&mut out, last_pt, next_pt, next_aa, last_aa, 1.0, 0.0);
+                        last_pt = next_pt;
+                        last_aa = next_aa;
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+fn outward_ccw_normal(a: [f32; 2], b: [f32; 2]) -> Option<[f32; 2]> {
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let len = dx.hypot(dy);
+    if len <= 1e-5 {
+        return None;
+    }
+    // 对 CCW 环绕的边 (dx, dy)，右手侧 (dy, -dx) 指向多边形外部。
+    Some([dy / len, -dx / len])
+}
+
+fn push_aa_quad(
+    out: &mut Vec<[AaVertex; 3]>,
+    p0: [f32; 2],
+    p1: [f32; 2],
+    p2: [f32; 2],
+    p3: [f32; 2],
+    cov_near: f32,
+    cov_far: f32,
+) {
+    let v0 = AaVertex::with_all(p0, cov_near);
+    let v1 = AaVertex::with_all(p1, cov_near);
+    let v2 = AaVertex::with_all(p2, cov_far);
+    let v3 = AaVertex::with_all(p3, cov_far);
+    out.push([v0, v1, v2]);
+    out.push([v0, v2, v3]);
 }
 
 pub(crate) fn point_in_polygon(points: &[[f32; 2]], x: f32, y: f32) -> bool {

@@ -152,6 +152,59 @@ impl LeakGuard {
     }
 }
 
+/// Standard high-refresh performance tiers enforced by Apex (`docs/IMPLEMENTATION.md` §1.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum RefreshTier {
+    /// Minimum baseline floor: 120 fps (`8.33 ms/frame`).
+    Hz120,
+    /// Steady mid-high refresh tier: 144 fps (`6.94 ms/frame`).
+    Hz144,
+    /// Steady high refresh tier: 165 fps (`6.06 ms/frame`).
+    Hz165,
+    /// Stretch peak refresh target: 180 fps (`5.56 ms/frame`).
+    Hz180,
+}
+
+impl RefreshTier {
+    /// Nominal frames per second for this tier.
+    #[must_use]
+    pub const fn fps(self) -> u32 {
+        match self {
+            Self::Hz120 => 120,
+            Self::Hz144 => 144,
+            Self::Hz165 => 165,
+            Self::Hz180 => 180,
+        }
+    }
+
+    /// Single-frame duration budget in milliseconds (`1000.0 / fps`).
+    #[must_use]
+    pub const fn budget_ms(self) -> f64 {
+        match self {
+            Self::Hz120 => 1000.0 / 120.0,
+            Self::Hz144 => 1000.0 / 144.0,
+            Self::Hz165 => 1000.0 / 165.0,
+            Self::Hz180 => 1000.0 / 180.0,
+        }
+    }
+
+    /// Classifies a measured `p95_ms` frame time into the highest satisfied refresh tier.
+    #[must_use]
+    pub fn classify(p95_ms: f64) -> Option<Self> {
+        if p95_ms <= Self::Hz180.budget_ms() {
+            Some(Self::Hz180)
+        } else if p95_ms <= Self::Hz165.budget_ms() {
+            Some(Self::Hz165)
+        } else if p95_ms <= Self::Hz144.budget_ms() {
+            Some(Self::Hz144)
+        } else if p95_ms <= Self::Hz120.budget_ms() {
+            Some(Self::Hz120)
+        } else {
+            None
+        }
+    }
+}
+
 /// Evaluation report produced by [`BenchGate::evaluate`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BenchGateReport {
@@ -160,6 +213,7 @@ pub struct BenchGateReport {
     p99_ms: f64,
     passed: bool,
     hit_target_tier: bool,
+    achieved_tier: Option<RefreshTier>,
 }
 
 impl BenchGateReport {
@@ -192,9 +246,15 @@ impl BenchGateReport {
     pub const fn hit_target_tier(self) -> bool {
         self.hit_target_tier
     }
+
+    /// Highest standard [`RefreshTier`] (120 / 144 / 165 / 180 Hz) sustained by `p95_ms`.
+    #[must_use]
+    pub const fn achieved_tier(self) -> Option<RefreshTier> {
+        self.achieved_tier
+    }
 }
 
-/// Automated performance regression gate verifying 120 Hz floor and 180 Hz target frame budgets.
+/// Automated performance regression gate verifying 120 Hz floor, 144–165 Hz steady, and 180 Hz peak budgets.
 #[derive(Debug, Clone, Copy)]
 pub struct BenchGate {
     hard_limit_ms: f64,
@@ -212,6 +272,15 @@ impl BenchGate {
         }
     }
 
+    /// Standard Apex high-refresh gate: 120 Hz mandatory floor (`8.33 ms`) and 180 Hz stretch target (`5.56 ms`).
+    #[must_use]
+    pub const fn high_refresh_default() -> Self {
+        Self::new(
+            RefreshTier::Hz120.budget_ms(),
+            RefreshTier::Hz180.budget_ms(),
+        )
+    }
+
     /// Evaluates sampled frame durations (ms) against the configured thresholds.
     #[must_use]
     pub fn evaluate(self, samples_ms: &[f64]) -> BenchGateReport {
@@ -222,6 +291,7 @@ impl BenchGate {
                 p99_ms: 0.0,
                 passed: true,
                 hit_target_tier: true,
+                achieved_tier: Some(RefreshTier::Hz180),
             };
         }
         let mut sorted = samples_ms.to_vec();
@@ -241,6 +311,7 @@ impl BenchGate {
             p99_ms,
             passed: p95_ms <= self.hard_limit_ms,
             hit_target_tier: p50_ms <= self.target_tier_ms,
+            achieved_tier: RefreshTier::classify(p95_ms),
         }
     }
 }

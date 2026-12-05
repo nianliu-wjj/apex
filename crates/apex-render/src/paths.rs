@@ -10,9 +10,11 @@ struct PathVertex {
     pos: [f32; 2],
     color: [f32; 4],
     clip: [f32; 4],
+    coverage: f32,
+    _pad: [f32; 3],
 }
 
-/// Renders arbitrary triangulated polygon paths directly on the GPU via `TriangleList`.
+/// Renders arbitrary triangulated vector fills AND strokes with analytic antialiasing on the GPU.
 pub(super) struct PathRenderer {
     pipeline: wgpu::RenderPipeline,
     viewport: wgpu::Buffer,
@@ -28,7 +30,12 @@ impl PathRenderer {
             label: Some("Apex GPU vector paths"),
             source: wgpu::ShaderSource::Wgsl(include_str!("path.wgsl").into()),
         });
-        let attributes = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4, 2 => Float32x4];
+        let attributes = wgpu::vertex_attr_array![
+            0 => Float32x2,
+            1 => Float32x4,
+            2 => Float32x4,
+            3 => Float32
+        ];
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Apex path triangles"),
             layout: None,
@@ -94,30 +101,43 @@ impl PathRenderer {
         items: &[PaintItem],
     ) -> u64 {
         self.vertices.clear();
+        let aa_logical = (1.0 / scale.max(0.25)).clamp(0.25, 2.0);
         for item in items {
             let Primitive::Path(path) = item.draw() else {
                 continue;
             };
-            let color = path.fill().linear_premultiplied();
             let clip = item
                 .clip()
                 .map_or([-f32::MAX, -f32::MAX, f32::MAX, f32::MAX], |c| c.edges());
-            for [a, b, c] in path.triangles() {
-                self.vertices.push(PathVertex {
-                    pos: a,
-                    color,
-                    clip,
-                });
-                self.vertices.push(PathVertex {
-                    pos: b,
-                    color,
-                    clip,
-                });
-                self.vertices.push(PathVertex {
-                    pos: c,
-                    color,
-                    clip,
-                });
+            if *path.fill().alpha() > 0 {
+                let color = path.fill().linear_premultiplied();
+                for tri in path.fill_aa_triangles(aa_logical) {
+                    for v in tri {
+                        self.vertices.push(PathVertex {
+                            pos: *v.pos(),
+                            color,
+                            clip,
+                            coverage: *v.coverage(),
+                            _pad: [0.0; 3],
+                        });
+                    }
+                }
+            }
+            if let Some(stroke) = path.stroke()
+                && *stroke.color().alpha() > 0
+            {
+                let color = stroke.color().linear_premultiplied();
+                for tri in path.stroke_aa_triangles(aa_logical) {
+                    for v in tri {
+                        self.vertices.push(PathVertex {
+                            pos: *v.pos(),
+                            color,
+                            clip,
+                            coverage: *v.coverage(),
+                            _pad: [0.0; 3],
+                        });
+                    }
+                }
             }
         }
         if self.vertices.is_empty() {

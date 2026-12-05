@@ -10,5 +10,5 @@ pub use apex_core::NodeId;
 pub use bitmap::{Bitmap, BitmapError, BitmapFormat, ImageQuad, Primitive};
 pub use damage::{DamageTracker, DirtyBoundary, DirtyFlags};
 pub use graph::{Node, PaintItem, Scene, SceneChange, SceneError};
-pub use path::{PathPrim, PathStroke};
+pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};
