@@ -9,7 +9,7 @@ use crate::desktop::run_with;
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameStats,
-    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, WindowOptions,
+    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, Window, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -174,6 +174,47 @@ impl ViewHost {
     }
 }
 
+/// Receives desktop lifecycle, scheduled frame, and presentation telemetry callbacks from
+/// [`run_view_with_observer`].
+///
+/// Implementations run on the UI thread alongside [`ViewHost`]. Avoid mutating reactive signals
+/// directly inside [`Self::on_presented`] to prevent self-sustaining redraw loops; prefer
+/// publishing throttled snapshots inside [`Self::on_frame`].
+pub trait ViewObserver {
+    /// Called once when the native window is ready, before the first frame is synchronized.
+    fn on_ready(&mut self, _window: &Window) {}
+
+    /// Called when a scheduled frame deadline arrives, before reactive view synchronization.
+    /// Return `true` when the view should synchronize even if no native input occurred.
+    fn on_frame(&mut self, _now: Instant) -> bool {
+        false
+    }
+
+    /// Called immediately after a frame is presented to the native surface.
+    fn on_presented(&mut self, _backend: Backend, _stats: FrameStats, _now: Instant) {}
+
+    /// Returns the observer's next desired frame deadline, if any.
+    /// Combined with input/reactive deadlines via earliest-deadline selection; returning `None`
+    /// allows the event loop to return to zero-idle wait.
+    fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
+        None
+    }
+}
+
+struct NoopObserver;
+
+impl ViewObserver for NoopObserver {}
+
+/// Merges two optional monotonic frame deadlines, selecting whichever fires earlier.
+pub(crate) fn combine_deadlines(a: Option<Instant>, b: Option<Instant>) -> Option<Instant> {
+    match (a, b) {
+        (Some(lhs), Some(rhs)) => Some(lhs.min(rhs)),
+        (Some(lhs), None) => Some(lhs),
+        (None, Some(rhs)) => Some(rhs),
+        (None, None) => None,
+    }
+}
+
 /// Opens a native window for a reactive view. Pointer activation, resize and DPI changes
 /// drive updates; a quiet view does not request frames.
 /// # Errors
@@ -182,7 +223,21 @@ pub fn run_view(
     options: WindowOptions,
     backend: Backend,
     background: Color,
+    host: ViewHost,
+) -> Result<FrameStats, DesktopError<RenderError>> {
+    run_view_with_observer(options, backend, background, host, NoopObserver)
+}
+
+/// Opens a native window for a reactive view while forwarding lifecycle, scheduled frame,
+/// and post-presentation metrics to `observer`.
+/// # Errors
+/// Returns an error if the native window, renderer or view update fails.
+pub fn run_view_with_observer<O: ViewObserver + 'static>(
+    options: WindowOptions,
+    backend: Backend,
+    background: Color,
     mut host: ViewHost,
+    mut observer: O,
 ) -> Result<FrameStats, DesktopError<RenderError>> {
     let mut input = NativeInput::new(std::mem::take(&mut host.keymap));
     let mut projection = Accessibility::default();
@@ -193,12 +248,31 @@ pub fn run_view(
         backend,
         background,
         move |window, event| {
+            let now = Instant::now();
             let sync = match event {
-                AppEvent::Ready
-                | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
-                AppEvent::Frame(now) => {
-                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, now));
-                    timed_out || host.has_pending_work()
+                AppEvent::Ready => {
+                    // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
+                    observer.on_ready(window.window());
+                    true
+                }
+                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
+                AppEvent::Frame(frame_now) => {
+                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
+                    let observer_dirty = observer.on_frame(frame_now);
+                    timed_out || observer_dirty || host.has_pending_work()
+                }
+                AppEvent::Presented(presented_backend, stats) => {
+                    // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
+                    observer.on_presented(presented_backend, stats, now);
+                    let reactive_deadline = if host.has_pending_work() {
+                        Some(now)
+                    } else {
+                        host.ui().and_then(|ui| input.deadline(ui))
+                    };
+                    let next =
+                        combine_deadlines(reactive_deadline, observer.next_frame_deadline(now));
+                    window.schedule_frame_at(next);
+                    return Ok(());
                 }
                 AppEvent::Window(Event::Accessibility(event)) => match event {
                     AccessibilityEvent::InitialTreeRequested => {
@@ -221,7 +295,6 @@ pub fn run_view(
                     };
                     input.handle(ui, event)?
                 }
-                _ => return Ok(()),
             };
             let scale = window.window().scale_factor();
             if sync {
@@ -232,13 +305,15 @@ pub fn run_view(
                 })?;
             }
             if let Some(ui) = host.ui() {
-                // 若时间片耗尽仍有剩余 Effect，立即预约下一帧续跑，同时兼容快捷键序列超时。
+                // 若时间片耗尽仍有剩余 Effect，立即预约下一帧续跑，同时合并观测器与快捷键超时截止时间。
                 let input_deadline = input.deadline(ui);
-                let next_deadline = if host.has_pending_work() {
+                let host_deadline = if host.has_pending_work() {
                     Some(Instant::now())
                 } else {
                     input_deadline
                 };
+                let next_deadline =
+                    combine_deadlines(host_deadline, observer.next_frame_deadline(Instant::now()));
                 window.schedule_frame_at(next_deadline);
                 if !sync {
                     return Ok(());
@@ -257,4 +332,32 @@ pub fn run_view(
             Ok(())
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::{NoopObserver, ViewObserver, combine_deadlines};
+
+    #[test]
+    fn combine_deadlines_picks_earliest_present_instant() {
+        let base = Instant::now();
+        let earlier = base + Duration::from_millis(5);
+        let later = base + Duration::from_millis(20);
+
+        assert_eq!(combine_deadlines(None, None), None);
+        assert_eq!(combine_deadlines(Some(earlier), None), Some(earlier));
+        assert_eq!(combine_deadlines(None, Some(later)), Some(later));
+        assert_eq!(combine_deadlines(Some(later), Some(earlier)), Some(earlier));
+        assert_eq!(combine_deadlines(Some(earlier), Some(later)), Some(earlier));
+    }
+
+    #[test]
+    fn noop_observer_stays_idle() {
+        let mut observer = NoopObserver;
+        let now = Instant::now();
+        assert!(!observer.on_frame(now));
+        assert_eq!(observer.next_frame_deadline(now), None);
+    }
 }

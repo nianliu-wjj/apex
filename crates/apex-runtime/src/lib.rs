@@ -71,4 +71,4 @@ pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_o
 pub use stats::FrameStats;
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use transition::{FlipAnimator, StyleTransition};
-pub use view::{ViewHost, run_view};
+pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer};
