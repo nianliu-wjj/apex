@@ -181,3 +181,46 @@ fn test_fonts() -> Result<TextSystem, apex_text::TextError> {
     fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
     Ok(fonts)
 }
+
+#[test]
+fn button_recipe_reacts_to_pointer_in_a_paint_only_update() -> anyhow::Result<()> {
+    use apex_components::widgets::{BaseState, Variant, WidgetSize, button_view};
+    use apex_components::{ColorToken, Theme, UiConfig};
+    use apex_scene::Fill;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    ui.set_view(
+        &mut scene,
+        button_view(
+            "Run",
+            Variant::Secondary,
+            WidgetSize::Md,
+            BaseState::new(),
+            &UiConfig::default(),
+            || {},
+        ),
+    )?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let root = ui.view().ok_or_else(|| anyhow::anyhow!("no view"))?;
+    let layout_count = *ui.stats().layouts();
+    let point = Point::new(9.0, 9.0);
+    for (position, capture, token) in [
+        (None, None, ColorToken::Surface),
+        (Some(point), None, ColorToken::SubtleHover),
+        (Some(point), Some(root), ColorToken::SubtlePressed),
+        (None, Some(root), ColorToken::Surface),
+    ] {
+        ui.pointer_style(position, capture);
+        ui.sync(&mut scene, VIEWPORT, 1.0)?;
+        let expected = Fill::Solid(Theme::LIGHT.color(token).into());
+        assert!(
+            scene.paint_items().iter().any(|item| {
+                matches!(item.draw(), Primitive::Quad(quad) if quad.fill() == expected)
+            }),
+            "missing {token:?} fill"
+        );
+        assert_eq!(*ui.stats().layouts(), layout_count);
+    }
+    Ok(())
+}

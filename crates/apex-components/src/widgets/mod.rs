@@ -195,58 +195,39 @@ impl ResolvedRecipe {
     #[must_use]
     pub fn resolve(config: &UiConfig, variant: Variant, state: BaseState) -> Self {
         let theme = config.theme();
-        let tokens = config.tokens();
-        if state.is_disabled() {
-            return Self {
-                background: theme.color(ColorToken::Disabled).into(),
-                foreground: theme.color(ColorToken::OnDisabled).into(),
-                radius: tokens.radius_md() as u16,
-            };
-        }
-        let (bg, fg) = match variant {
-            Variant::Primary => {
-                let bg_tok = if state.is_pressed() {
-                    ColorToken::Pressed
-                } else if state.is_hovered() {
-                    ColorToken::Hover
-                } else {
-                    ColorToken::Action
-                };
-                (
-                    theme.color(bg_tok).into(),
-                    theme.color(ColorToken::OnAction).into(),
-                )
-            }
-            Variant::Secondary => (
-                theme.color(ColorToken::Surface).into(),
-                theme.color(ColorToken::Text).into(),
-            ),
-            Variant::Ghost => (
-                theme.color(ColorToken::Canvas).into(),
-                theme.color(ColorToken::Text).into(),
-            ),
-            Variant::Success => (
-                tokens.success().into(),
-                theme.color(ColorToken::OnAction).into(),
-            ),
-            Variant::Warning => (
-                tokens.warning().into(),
-                theme.color(ColorToken::OnAction).into(),
-            ),
-            Variant::Danger => (
-                tokens.danger().into(),
-                theme.color(ColorToken::OnAction).into(),
-            ),
-        };
-        let background = if state.is_invalid() {
-            tokens.danger().into()
-        } else {
-            bg
-        };
+        let (bg, fg) = Self::palette(variant, state);
         Self {
-            background,
-            foreground: fg,
-            radius: tokens.radius_md() as u16,
+            background: theme.color(bg).into(),
+            foreground: theme.color(fg).into(),
+            radius: config.tokens().radius_md() as u16,
+        }
+    }
+
+    pub(crate) fn palette(variant: Variant, state: BaseState) -> (ColorToken, ColorToken) {
+        use ColorToken::*;
+        if state.is_disabled() || state.is_loading() {
+            return (Disabled, OnDisabled);
+        }
+        if state.is_invalid() {
+            return (Danger, OnAction);
+        }
+        let interaction = match variant {
+            Variant::Primary => (Action, Hover, Pressed, OnAction),
+            Variant::Secondary => (Surface, SubtleHover, SubtlePressed, Text),
+            Variant::Ghost => (Canvas, SubtleHover, SubtlePressed, Text),
+            Variant::Success => return (Success, OnAction),
+            Variant::Warning => return (Warning, OnAction),
+            Variant::Danger => return (Danger, OnAction),
+        };
+        let (rest, hover, pressed, ink) = interaction;
+        if state.is_pressed() {
+            (pressed, ink)
+        } else if state.is_hovered() {
+            (hover, ink)
+        } else if state.is_selected() {
+            (Selected, OnSelected)
+        } else {
+            (rest, ink)
         }
     }
 

@@ -2,7 +2,7 @@
 
 use apex_core::Color;
 
-use crate::widgets::{BaseState, ResolvedRecipe, Variant, WidgetSize};
+use crate::widgets::{BaseState, Variant, WidgetSize};
 use crate::{ColorToken, Element, UiConfig};
 
 /// Renders a themed `Button` respecting variant, size, disabled, and loading state.
@@ -19,14 +19,14 @@ pub fn button_view(
     } else {
         label.into()
     };
-    let recipe = ResolvedRecipe::resolve(config, variant, state);
-    Element::button(text, on_click)
+    let mut button = Element::button(text, on_click)
         .disabled(state.is_disabled() || state.is_loading())
         .padding(size.padding(config.density()))
         .font_size(size.font_size())
-        .radius(recipe.radius())
-        .background(recipe.background())
-        .foreground(recipe.foreground())
+        .radius(config.tokens().radius_md())
+        .theme(config.theme());
+    button.paint.button_recipe = Some((variant, state));
+    button
 }
 
 /// Base state for a two-state `Toggle` button.

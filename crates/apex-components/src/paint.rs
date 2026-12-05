@@ -282,12 +282,13 @@ struct Appearance {
 }
 
 impl Appearance {
-    fn background(self, node: &Mounted) -> Option<Fill> {
+    fn background(self, node: &Mounted, recipe: Option<ColorToken>) -> Option<Fill> {
         if let Some(material) = node.paint.material {
             return Some(material.resolve(self.reduced_transparency).fill(self.theme));
         }
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
+            Role::Button if recipe.is_some() => recipe,
             Role::Button if let Some(selected) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
                 () if self.hovered => ColorToken::SubtleHover,
@@ -307,9 +308,10 @@ impl Appearance {
         color.map(Fill::Solid)
     }
 
-    fn foreground(self, node: &Mounted) -> Rgba {
+    fn foreground(self, node: &Mounted, recipe: Option<ColorToken>) -> Rgba {
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => ColorToken::OnDisabled,
+            Role::Button if let Some(token) = recipe => token,
             Role::Button
                 if node.paint.quiet_button == Some(true) && !self.hovered && !self.pressed =>
             {
@@ -335,11 +337,19 @@ fn paint(
     appearance: Appearance,
 ) -> Result<(), UiError> {
     let geometry = node.geometry;
-    let foreground = appearance.foreground(node);
+    let palette = node.paint.button_recipe.map(|(variant, state)| {
+        crate::widgets::ResolvedRecipe::palette(
+            variant,
+            state
+                .with_hovered(state.is_hovered() || appearance.hovered)
+                .with_pressed(state.is_pressed() || appearance.pressed),
+        )
+    });
+    let foreground = appearance.foreground(node, palette.map(|(_, ink)| ink));
     let focused = appearance.focused;
     let draw = geometry
         .bounds
-        .zip(appearance.background(node))
+        .zip(appearance.background(node, palette.map(|(fill, _)| fill)))
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(node.paint.radius).into());
     let mut ink = Vec::new();
     if let Some(content) = geometry.content
