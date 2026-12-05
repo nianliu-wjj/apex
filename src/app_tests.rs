@@ -1,0 +1,109 @@
+use super::*;
+
+#[test]
+fn benchmark_waits_for_warmup_finishes_once_and_rejects_software_frames() {
+    let finished = Rc::new(Cell::new(None));
+    let mut sample = DesktopBenchmark::new(BenchmarkScenario::Stress, Rc::clone(&finished));
+    let diagnostics = FpsTracker::new(SamplingMode::Continuous, TargetRefreshRate::Hz120, false);
+    let now = Instant::now();
+    sample.scrolled = true;
+    sample.record(FrameStats::default(), now, &diagnostics);
+    assert_eq!(sample.frames, 0);
+    assert!(!sample.scrolled);
+    assert_eq!(finished.get(), None);
+    sample.scrolled = true;
+    sample.record(
+        FrameStats::default(),
+        now + Duration::from_secs(2),
+        &diagnostics,
+    );
+    assert_eq!(sample.frames, 1);
+    assert_eq!(sample.scrolled_frames, 1);
+    assert_eq!(sample.frame_cadence.sample_count(), 0);
+    sample.record(
+        FrameStats::default(),
+        now + Duration::from_secs(62),
+        &diagnostics,
+    );
+    assert_eq!(sample.frames, 2);
+    assert_eq!(sample.frame_cadence.sample_count(), 1);
+    assert_eq!(finished.get(), Some(false));
+    sample.record(
+        FrameStats::default(),
+        now + Duration::from_secs(63),
+        &diagnostics,
+    );
+    assert_eq!(sample.frames, 2);
+    assert_eq!(finished.get(), Some(false));
+}
+
+#[test]
+fn benchmark_disables_user_input_and_closes_only_after_sampling_finishes() {
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        SamplingMode::Continuous,
+        TargetRefreshRate::Hz60,
+        false,
+    );
+    let mut observer = WorkbenchObserver::new(state, false);
+    assert!(observer.accepts_input());
+    assert!(!observer.should_close());
+    let finished = Rc::new(Cell::new(None));
+    observer.benchmark = Some(DesktopBenchmark::new(
+        BenchmarkScenario::Table,
+        Rc::clone(&finished),
+    ));
+    assert!(!observer.accepts_input());
+    assert!(!observer.should_close());
+    let now = Instant::now();
+    observer.on_presented(Backend::Software, FrameStats::default(), now);
+    observer.on_presented(
+        Backend::Software,
+        FrameStats::default(),
+        now + Duration::from_secs(62),
+    );
+    assert_eq!(finished.get(), Some(false));
+    assert!(observer.should_close());
+}
+
+#[test]
+fn table_benchmark_budget_requires_ninety_five_percent_scrolling() {
+    let mut sample = DesktopBenchmark::new(BenchmarkScenario::Table, Rc::default());
+    sample.frames = 100;
+    sample.gpu_frames = 100;
+    sample.scrolled_frames = 95;
+    sample.sync.record(1.0);
+    sample.render.record(1.0);
+    assert!(sample.budget_met(59.94, 60));
+    assert!(!sample.budget_met(59.0, 60));
+    sample.scrolled_frames = 94;
+    assert!(!sample.budget_met(60.0, 60));
+}
+
+#[test]
+fn animation_pauses_outside_stress_tab_and_clamps_a_delayed_frame() {
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        SamplingMode::Continuous,
+        TargetRefreshRate::Hz120,
+        false,
+    );
+    let mut observer = WorkbenchObserver::new(state.clone(), false);
+    let now = Instant::now();
+    assert!(observer.on_frame(now));
+    let phase = state.animation_phase();
+    assert!(phase > 0.0);
+    observer.on_frame(now + Duration::from_secs(10));
+    let advanced = state.animation_phase() - phase;
+    assert!((advanced - 0.24).abs() < 1e-5);
+    state.toggle_animation_running();
+    let paused = state.animation_phase();
+    observer.on_frame(now + Duration::from_secs(20));
+    assert_eq!(state.animation_phase(), paused);
+    state.toggle_animation_running();
+    state.set_active_tab(WorkbenchTab::ComponentLab);
+    observer.on_frame(now + Duration::from_secs(30));
+    assert_eq!(state.animation_phase(), paused);
+}

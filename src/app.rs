@@ -756,6 +756,10 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
 }
 
 #[cfg(test)]
+#[path = "app_tests.rs"]
+mod coverage_tests;
+
+#[cfg(test)]
 mod tests {
     use apex_runtime::Backend;
 
