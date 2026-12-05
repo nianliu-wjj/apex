@@ -42,6 +42,7 @@ pub struct TerminalModel {
     active_hyperlink: Option<String>,
     clipboard_writes: Vec<String>,
     state: ParseState,
+    utf8_tail: Vec<u8>,
     ime: Option<TerminalImeOverlay>,
 }
 
@@ -64,15 +65,42 @@ impl TerminalModel {
             active_hyperlink: None,
             clipboard_writes: Vec::new(),
             state: ParseState::Ground,
+            utf8_tail: Vec::new(),
             ime: None,
         }
     }
 
     /// Feeds raw VT/UTF-8 bytes from a PTY or test stream into the parser state machine.
     pub fn feed(&mut self, bytes: &[u8]) {
-        let text = String::from_utf8_lossy(bytes);
-        for ch in text.chars() {
-            self.step(ch);
+        let mut tail = std::mem::take(&mut self.utf8_tail);
+        let mut remaining = if tail.is_empty() {
+            bytes
+        } else {
+            tail.extend_from_slice(bytes);
+            &tail[..]
+        };
+        loop {
+            match std::str::from_utf8(remaining) {
+                Ok(text) => {
+                    for ch in text.chars() {
+                        self.step(ch);
+                    }
+                    break;
+                }
+                Err(error) => {
+                    let (valid, invalid) = remaining.split_at(error.valid_up_to());
+                    for ch in std::str::from_utf8(valid).unwrap_or_default().chars() {
+                        self.step(ch);
+                    }
+                    let Some(len) = error.error_len() else {
+                        // A PTY read can split a codepoint; carry at most three bytes forward.
+                        self.utf8_tail.extend_from_slice(invalid);
+                        break;
+                    };
+                    self.step(char::REPLACEMENT_CHARACTER);
+                    remaining = &invalid[len..];
+                }
+            }
         }
         #[cfg(feature = "logging")]
         apex_log::trace!(
