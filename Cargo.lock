@@ -472,6 +472,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-workbench"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-components",
+ "apex-core",
+ "apex-inspector",
+ "apex-log",
+ "apex-reactive",
+ "apex-runtime",
+]
+
+[[package]]
 name = "arboard"
 version = "3.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

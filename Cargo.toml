@@ -2,6 +2,24 @@
 resolver = "2"
 members = ["crates/*"]
 
+[package]
+name = "apex-workbench"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apex-components.workspace = true
+apex-core.workspace = true
+apex-inspector.workspace = true
+apex-log.workspace = true
+apex-reactive.workspace = true
+apex-runtime = { workspace = true, features = ["logging"] }
+
 [workspace.package]
 edition = "2024"
 version = "0.1.0"

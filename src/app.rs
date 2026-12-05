@@ -1,0 +1,492 @@
+//! Application CLI configuration, desktop [`WorkbenchObserver`], and headless smoke orchestration.
+
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, bail};
+use apex_core::{Color, PhysicalSize};
+use apex_reactive::Reactive;
+use apex_runtime::{
+    Backend, FrameStats, HeadlessWindow, ViewHost, ViewObserver, Window, WindowOptions,
+    run_view_with_observer,
+};
+
+use crate::state::{WorkbenchState, WorkbenchTab};
+use crate::telemetry::{
+    FpsTracker, FrameScheduleState, SamplingMode, ScheduleAction, TargetRefreshRate,
+    TelemetrySnapshot,
+};
+use crate::ui::render_workbench;
+
+/// Default desktop window logical width in pixels.
+pub const WINDOW_WIDTH: u32 = 1080;
+
+/// Default desktop window logical height in pixels.
+pub const WINDOW_HEIGHT: u32 = 740;
+
+/// Minimum interval between consecutive over-budget warning log entries to prevent log flooding.
+const OVER_BUDGET_LOG_INTERVAL: Duration = Duration::from_secs(2);
+
+/// Maximum animation time step clamped per frame so window moves never jump wave phase abruptly.
+const MAX_ANIMATION_DT_SECS: f32 = 0.1;
+
+/// Parsed command-line launch options for the Apex Workbench application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AppConfig {
+    backend: Backend,
+    vsync: bool,
+    headless: bool,
+    target_rate: TargetRefreshRate,
+    initial_mode: SamplingMode,
+    show_help: bool,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            backend: Backend::Auto,
+            vsync: true,
+            headless: false,
+            target_rate: TargetRefreshRate::Hz120,
+            initial_mode: SamplingMode::Continuous,
+            show_help: false,
+        }
+    }
+}
+
+impl AppConfig {
+    /// Selected graphics presenter backend (`Auto`, `Gpu`, or `Software`).
+    #[must_use]
+    pub const fn backend(self) -> Backend {
+        self.backend
+    }
+
+    /// Whether vertical sync capping is enabled.
+    #[must_use]
+    pub const fn vsync(self) -> bool {
+        self.vsync
+    }
+
+    /// Whether to run non-interactive offscreen headless verification and exit.
+    #[must_use]
+    pub const fn headless(self) -> bool {
+        self.headless
+    }
+
+    /// Initial target refresh-rate tier.
+    #[must_use]
+    pub const fn target_rate(self) -> TargetRefreshRate {
+        self.target_rate
+    }
+
+    /// Initial frame sampling mode.
+    #[must_use]
+    pub const fn initial_mode(self) -> SamplingMode {
+        self.initial_mode
+    }
+
+    /// Whether the caller requested CLI usage help.
+    #[must_use]
+    pub const fn show_help(self) -> bool {
+        self.show_help
+    }
+}
+
+/// Returns concise CLI usage instructions logged when `--help` / `-h` is supplied.
+#[must_use]
+pub const fn usage_text() -> &'static str {
+    "Usage: apex-workbench [--headless] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180>] [--help]"
+}
+
+/// Parses CLI arguments (excluding argv[0]) into an [`AppConfig`].
+///
+/// # Errors
+/// Returns an error if an unrecognized flag is passed or `--target-fps` is missing/unsupported.
+pub fn parse_args<I, S>(args: I) -> anyhow::Result<AppConfig>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut config = AppConfig::default();
+    let mut iter = args.into_iter();
+    while let Some(raw) = iter.next() {
+        let arg = raw.as_ref();
+        match arg {
+            "--headless" => config.headless = true,
+            "--software" => config.backend = Backend::Software,
+            "--gpu" => config.backend = Backend::Gpu,
+            "--no-vsync" => config.vsync = false,
+            "--idle" => config.initial_mode = SamplingMode::OnDemandIdle,
+            "--help" | "-h" => config.show_help = true,
+            "--target-fps" => {
+                let value = iter.next().context(
+                    "Missing value after --target-fps (expected 60, 120, 144, 165, or 180)",
+                )?;
+                let hz: u32 = value.as_ref().parse().with_context(|| {
+                    format!("Invalid integer for --target-fps: {}", value.as_ref())
+                })?;
+                config.target_rate = TargetRefreshRate::from_hz(hz).with_context(|| {
+                    format!(
+                        "Unsupported --target-fps {hz}; supported tiers: 60, 120, 144, 165, 180"
+                    )
+                })?;
+            }
+            other => bail!("Unknown CLI argument: {other}. {}", usage_text()),
+        }
+    }
+    Ok(config)
+}
+
+/// Builds the reactive [`ViewHost`] mounting [`render_workbench`] onto `graph`.
+#[must_use]
+pub fn build_view_host(graph: Reactive, state: WorkbenchState) -> ViewHost {
+    ViewHost::new(graph, move || render_workbench(&state))
+}
+
+/// UI-thread [`ViewObserver`] bridging `apex-runtime` presentation events with [`FpsTracker`]
+/// and [`FrameScheduleState`].
+pub struct WorkbenchObserver {
+    state: WorkbenchState,
+    tracker: FpsTracker,
+    scheduler: FrameScheduleState,
+    vsync: bool,
+    monitor_hz: Option<u32>,
+    seen_config_rev: u64,
+    seen_reset_nonce: u64,
+    pending_force_hud: bool,
+    last_frame_at: Option<Instant>,
+    last_over_budget_log: Option<Instant>,
+    first_presented_logged: bool,
+}
+
+impl WorkbenchObserver {
+    /// Creates an observer synced to the initial configuration of `state`.
+    #[must_use]
+    pub fn new(state: WorkbenchState, vsync: bool) -> Self {
+        let mode = state.sampling_mode();
+        let rate = state.target_rate();
+        let seen_config_rev = state.config_revision();
+        let seen_reset_nonce = state.reset_nonce();
+        Self {
+            state,
+            tracker: FpsTracker::new(mode, rate, vsync),
+            scheduler: FrameScheduleState::new(mode, rate, vsync),
+            vsync,
+            monitor_hz: None,
+            seen_config_rev,
+            seen_reset_nonce,
+            pending_force_hud: true,
+            last_frame_at: None,
+            last_over_budget_log: None,
+            first_presented_logged: false,
+        }
+    }
+
+    /// Returns the latest aggregated telemetry snapshot from the observer's tracker.
+    #[must_use]
+    pub fn snapshot(&self) -> TelemetrySnapshot {
+        self.tracker.snapshot()
+    }
+
+    /// Synchronizes any pending UI configuration or reset changes into the tracker and scheduler.
+    fn sync_config_from_state(&mut self, now: Instant) -> bool {
+        let rev = self.state.config_revision();
+        let reset_nonce = self.state.reset_nonce();
+        if rev == self.seen_config_rev && reset_nonce == self.seen_reset_nonce {
+            return false;
+        }
+        self.seen_config_rev = rev;
+
+        if reset_nonce != self.seen_reset_nonce {
+            self.seen_reset_nonce = reset_nonce;
+            self.tracker.reset();
+        }
+
+        let mode = self.state.sampling_mode();
+        let rate = self.state.target_rate();
+        self.tracker.set_mode(mode);
+        self.tracker.set_target_rate(rate);
+        self.scheduler
+            .reconfigure(mode, rate, self.vsync, self.monitor_hz, now);
+        self.pending_force_hud = true;
+        true
+    }
+}
+
+impl ViewObserver for WorkbenchObserver {
+    fn on_ready(&mut self, window: &Window) {
+        let size = window.physical_size();
+        let scale = window.scale_factor();
+        let monitor_hz = window.refresh_rate_hz();
+        self.monitor_hz = monitor_hz;
+        self.tracker.set_monitor_hz(monitor_hz);
+        self.scheduler.reconfigure(
+            self.state.sampling_mode(),
+            self.state.target_rate(),
+            self.vsync,
+            monitor_hz,
+            Instant::now(),
+        );
+        self.state.set_telemetry(self.tracker.snapshot());
+        apex_log::info!(
+            target: "apex.workbench.lifecycle",
+            width = *size.width(),
+            height = *size.height(),
+            scale = scale,
+            monitor_hz = ?monitor_hz,
+            effective_hz = self.tracker.effective_target_hz(),
+            vsync = self.vsync,
+            "Workbench desktop window ready"
+        );
+    }
+
+    fn on_frame(&mut self, now: Instant) -> bool {
+        let _ = self.sync_config_from_state(now);
+        let force_hud = std::mem::take(&mut self.pending_force_hud);
+        let (action, advance_anim) = self.scheduler.on_frame(now, force_hud);
+        let mut needs_sync = false;
+
+        if advance_anim && self.state.is_animation_running() {
+            let dt = self.last_frame_at.map_or(0.016_f32, |prev| {
+                now.saturating_duration_since(prev)
+                    .as_secs_f32()
+                    .clamp(0.0, MAX_ANIMATION_DT_SECS)
+            });
+            self.state.advance_animation_phase(dt);
+            needs_sync = true;
+        }
+        self.last_frame_at = Some(now);
+
+        match action {
+            ScheduleAction::None => {}
+            ScheduleAction::PublishHud => {
+                self.state.set_telemetry(self.tracker.snapshot());
+                needs_sync = true;
+            }
+            ScheduleAction::EnterIdle => {
+                self.tracker.mark_idle();
+                self.state.set_telemetry(self.tracker.snapshot());
+                apex_log::info!(
+                    target: "apex.workbench.telemetry",
+                    total_frames = self.tracker.snapshot().total_frames(),
+                    "On-demand mode settled into zero-idle standby (0.0 FPS)"
+                );
+                needs_sync = true;
+            }
+        }
+
+        needs_sync
+    }
+
+    fn on_presented(&mut self, backend: Backend, stats: FrameStats, now: Instant) {
+        let was_hud_settle = self.scheduler.is_settling_hud();
+        self.scheduler.clear_settling_hud();
+
+        // 严格只在内存采样器中记录帧数据，绝不在此处写响应式 Signal，避免自激重绘循环。
+        self.tracker.record_stats(backend, stats, now);
+
+        if !self.first_presented_logged {
+            self.first_presented_logged = true;
+            apex_log::info!(
+                target: "apex.workbench.lifecycle",
+                backend = ?backend,
+                frames = stats.frames(),
+                render_ms = self.tracker.last_render_ms(),
+                "First workbench frame presented"
+            );
+        }
+
+        let render_ms = self.tracker.last_render_ms();
+        let budget_ms = self.tracker.budget_ms();
+        if render_ms > budget_ms {
+            let log_allowed = self
+                .last_over_budget_log
+                .is_none_or(|prev| now.saturating_duration_since(prev) >= OVER_BUDGET_LOG_INTERVAL);
+            if log_allowed {
+                self.last_over_budget_log = Some(now);
+                apex_log::warn!(
+                    target: "apex.workbench.telemetry",
+                    render_ms = render_ms,
+                    budget_ms = budget_ms,
+                    frames = stats.frames(),
+                    "Frame render duration exceeded target budget"
+                );
+            }
+        }
+
+        self.scheduler.on_presented(now, was_hud_settle);
+    }
+
+    fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {
+        let _ = self.sync_config_from_state(now);
+        self.scheduler.next_deadline(now)
+    }
+}
+
+/// Launches the interactive native desktop window for Apex Workbench.
+///
+/// # Errors
+/// Returns an error if native window creation, rendering, or reactive view sync fails.
+pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
+    apex_log::info!(
+        target: "apex.workbench.lifecycle",
+        backend = ?config.backend(),
+        vsync = config.vsync(),
+        mode = config.initial_mode().label(),
+        target_hz = config.target_rate().hz(),
+        "Starting Apex Workbench desktop session"
+    );
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        config.initial_mode(),
+        config.target_rate(),
+        config.vsync(),
+    );
+    let observer = WorkbenchObserver::new(state.clone(), config.vsync());
+    let host = build_view_host(graph, state);
+    let options = WindowOptions::new(
+        "Apex Workbench · 综合展示与实时帧率监控",
+        WINDOW_WIDTH,
+        WINDOW_HEIGHT,
+    )
+    .with_vsync(config.vsync());
+    let stats = run_view_with_observer(
+        options,
+        config.backend(),
+        Color::rgb(15, 20, 28),
+        host,
+        observer,
+    )
+    .map_err(|error| anyhow::anyhow!("{error:#}"))?;
+    apex_log::info!(
+        target: "apex.workbench.lifecycle",
+        frames = stats.frames(),
+        gpu_submissions = stats.gpu_submissions(),
+        last_render_ms = stats.last_render_time().as_secs_f64() * 1000.0,
+        "Apex Workbench desktop session closed cleanly"
+    );
+    Ok(stats)
+}
+
+/// Runs a deterministic offscreen verification pass across all tabs, themes, and FPS bar states.
+///
+/// # Errors
+/// Returns an error if scene synchronization, software rasterization, or invariant checks fail.
+pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapshot> {
+    apex_log::info!(
+        target: "apex.workbench.lifecycle",
+        mode = config.initial_mode().label(),
+        target_hz = config.target_rate().hz(),
+        "Starting headless smoke verification"
+    );
+
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        config.initial_mode(),
+        config.target_rate(),
+        config.vsync(),
+    );
+    let mut tracker = FpsTracker::new(config.initial_mode(), config.target_rate(), config.vsync());
+    let mut host = build_view_host(graph, state.clone());
+    let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
+    let mut window = HeadlessWindow::new(size, Color::rgb(15, 20, 28));
+
+    // 1. 连续驱动 12 帧压测动画并记录真实软件光栅耗时（与桌面端一致：在同步前发布节流快照）。
+    for step in 0..12_u32 {
+        state.advance_animation_phase(0.016);
+        if step > 0 && step % 3 == 0 {
+            state.set_telemetry(tracker.snapshot());
+        }
+        window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+        let rendered = window.render()?;
+        anyhow::ensure!(rendered, "expected headless frame {step} to render");
+        tracker.record_stats(Backend::Software, window.stats(), Instant::now());
+    }
+
+    // 2. 验证场景与状态均未变时 HeadlessWindow 返回 false（零空闲重绘不变式）。
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    let idle_rendered = window.render()?;
+    anyhow::ensure!(
+        !idle_rendered,
+        "unchanged scene must not trigger a redundant headless render"
+    );
+
+    // 3. 覆盖折叠底部监控栏、切组件实验室 + 邮箱校验、切浅色主题与十万行虚拟表。
+    state.toggle_fps_expanded();
+    state.set_active_tab(WorkbenchTab::ComponentLab);
+    state.set_email_input(String::from("smoke@apex.dev"));
+    state.submit_email();
+    state.toggle_theme();
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    anyhow::ensure!(window.render()?, "component lab frame failed to render");
+    tracker.record_stats(Backend::Software, window.stats(), Instant::now());
+
+    state.toggle_fps_expanded();
+    state.set_active_tab(WorkbenchTab::VirtualTable);
+    state.toggle_wide_id_column();
+    state.set_telemetry(tracker.snapshot());
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    anyhow::ensure!(window.render()?, "virtual table frame failed to render");
+    tracker.record_stats(Backend::Software, window.stats(), Instant::now());
+
+    let pixels = window.pixels();
+    let first_pixel = pixels.first().copied().unwrap_or(0);
+    anyhow::ensure!(
+        pixels.iter().any(|&px| px != first_pixel),
+        "headless framebuffer remained a flat solid background"
+    );
+
+    let final_snapshot = tracker.snapshot();
+    apex_log::info!(
+        target: "apex.workbench.lifecycle",
+        total_frames = final_snapshot.total_frames(),
+        live_fps = final_snapshot.live_fps(),
+        avg_ms = final_snapshot.avg_ms(),
+        p95_ms = final_snapshot.p95_ms(),
+        budget_ms = final_snapshot.budget_ms(),
+        history_bars = final_snapshot.history().len(),
+        "Headless smoke verification completed successfully"
+    );
+    Ok(final_snapshot)
+}
+
+#[cfg(test)]
+mod tests {
+    use apex_runtime::Backend;
+
+    use super::{AppConfig, parse_args};
+    use crate::telemetry::{SamplingMode, TargetRefreshRate};
+
+    #[test]
+    fn parse_args_handles_defaults_and_all_supported_flags() -> anyhow::Result<()> {
+        let defaults = parse_args(std::iter::empty::<&str>())?;
+        assert_eq!(defaults, AppConfig::default());
+
+        let parsed = parse_args([
+            "--headless",
+            "--software",
+            "--no-vsync",
+            "--idle",
+            "--target-fps",
+            "180",
+        ])?;
+        assert!(parsed.headless());
+        assert_eq!(parsed.backend(), Backend::Software);
+        assert!(!parsed.vsync());
+        assert_eq!(parsed.initial_mode(), SamplingMode::OnDemandIdle);
+        assert_eq!(parsed.target_rate(), TargetRefreshRate::Hz180);
+
+        let help = parse_args(["--help"])?;
+        assert!(help.show_help());
+        Ok(())
+    }
+
+    #[test]
+    fn parse_args_rejects_unknown_flags_and_invalid_fps() {
+        assert!(parse_args(["--unknown"]).is_err());
+        assert!(parse_args(["--target-fps"]).is_err());
+        assert!(parse_args(["--target-fps", "75"]).is_err());
+        assert!(parse_args(["--target-fps", "abc"]).is_err());
+    }
+}

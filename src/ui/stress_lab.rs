@@ -1,0 +1,155 @@
+//! Tab 1: Animated load stress grid allowing live FPS observation across 16..=256 dynamic cards.
+
+use apex_components::widgets::{
+    BaseState, Variant, WidgetSize, badge, button_view, flow, progress,
+};
+use apex_components::{ColorToken, Element, UiConfig};
+use apex_core::{Color, Rgba};
+
+use crate::state::{MAX_STRESS_NODES, MIN_STRESS_NODES, WorkbenchState};
+
+/// Preset active-node workloads for quick one-click benchmarking.
+const LOAD_PRESETS: [(&str, usize); 4] = [
+    ("轻载 16", 16),
+    ("中载 64", 64),
+    ("重载 192", 192),
+    ("极限 256", 256),
+];
+
+/// Renders the Stress Lab panel with load controls, live phase indicator, and pulsing card grid.
+pub fn render_stress_lab(
+    state: &WorkbenchState,
+    config: &UiConfig,
+    viewport_height: f32,
+) -> Element {
+    let node_count = state.stress_node_count();
+    let running = state.is_animation_running();
+    let phase = state.animation_phase();
+    let is_dark = state.is_dark_theme();
+
+    let state_dec = state.clone();
+    let state_inc = state.clone();
+    let state_anim = state.clone();
+
+    let preset_buttons = LOAD_PRESETS.into_iter().map(|(label, count)| {
+        let selected = node_count == count;
+        let state_preset = state.clone();
+        button_view(
+            label,
+            if selected {
+                Variant::Primary
+            } else {
+                Variant::Secondary
+            },
+            WidgetSize::Sm,
+            BaseState::new().with_selected(selected),
+            config,
+            move || state_preset.set_stress_node_count(count),
+        )
+        .key(format!("stress-preset-{count}"))
+    });
+
+    let mut controls = vec![
+        badge(format!("活跃节点: {node_count}"), Variant::Primary, config),
+        button_view(
+            "-16",
+            Variant::Secondary,
+            WidgetSize::Sm,
+            BaseState::new().with_disabled(node_count <= MIN_STRESS_NODES),
+            config,
+            move || state_dec.adjust_stress_node_count(-16),
+        )
+        .key("stress-dec"),
+        button_view(
+            "+16",
+            Variant::Secondary,
+            WidgetSize::Sm,
+            BaseState::new().with_disabled(node_count >= MAX_STRESS_NODES),
+            config,
+            move || state_inc.adjust_stress_node_count(16),
+        )
+        .key("stress-inc"),
+        button_view(
+            if running {
+                "暂停动画"
+            } else {
+                "恢复动画"
+            },
+            if running {
+                Variant::Warning
+            } else {
+                Variant::Success
+            },
+            WidgetSize::Sm,
+            BaseState::new(),
+            config,
+            move || state_anim.toggle_animation_running(),
+        )
+        .key("stress-anim-toggle"),
+    ];
+    controls.extend(preset_buttons);
+
+    let phase_ratio = ((phase.sin() + 1.0) * 0.5).clamp(0.0, 1.0);
+    let phase_bar = Element::row([
+        Element::text(format!("动画相位 {:.2} rad", phase))
+            .font_size(12.0)
+            .foreground_token(ColorToken::Text),
+        progress(phase_ratio, 220.0, 8.0, config),
+        Element::text("调节节点规模或切换顶栏刷新率档位，在底部监控栏实时观测 FPS 与帧耗时变化")
+            .font_size(12.0)
+            .foreground_token(ColorToken::OnDisabled),
+    ])
+    .gap(10.0);
+
+    // 生成 N 张随相位动态变色的压测卡片，用于真实拉动布局、文字与 GPU SDF 矩形绘制负载。
+    let cards = (0..node_count).map(|idx| {
+        let wave = ((phase + idx as f32 * 0.27).sin() + 1.0) * 0.5;
+        let accent = wave_color(wave, is_dark);
+        let pct = (wave * 100.0).round() as u32;
+        Element::column([
+            Element::text(format!("#{:03}", idx + 1))
+                .font_size(12.0)
+                .foreground(Color::rgb(248, 250, 252).into()),
+            Element::text(format!("{pct}%"))
+                .font_size(11.0)
+                .foreground(Color::rgb(226, 232, 240).into()),
+        ])
+        .key(format!("stress-card-{idx}"))
+        .width(68.0)
+        .height(44.0)
+        .padding(6.0)
+        .gap(2.0)
+        .radius(6.0)
+        .background(accent)
+    });
+
+    let scroll_height = (viewport_height - 86.0).max(120.0);
+    let grid_scroll = Element::scroll([flow(cards, 6.0).padding(6.0)])
+        .height(scroll_height)
+        .scrollbar(true)
+        .keyboard_scroll(true)
+        .radius(config.tokens().radius_md())
+        .background_token(ColorToken::Canvas);
+
+    Element::column([flow(controls, 6.0), phase_bar, grid_scroll])
+        .gap(8.0)
+        .padding(10.0)
+        .radius(config.tokens().radius_lg())
+        .background_token(ColorToken::Surface)
+}
+
+/// Maps normalized wave intensity (`0.0..=1.0`) onto a crisp high-contrast blue-teal-violet ramp.
+fn wave_color(wave: f32, dark_theme: bool) -> Rgba {
+    let t = wave.clamp(0.0, 1.0);
+    if dark_theme {
+        let r = (32.0 + t * 76.0) as u8;
+        let g = (82.0 + (1.0 - (t - 0.5).abs() * 2.0) * 86.0) as u8;
+        let b = (150.0 + (1.0 - t) * 75.0) as u8;
+        Color::rgb(r, g, b).into()
+    } else {
+        let r = (36.0 + t * 88.0) as u8;
+        let g = (96.0 + (1.0 - (t - 0.5).abs() * 2.0) * 72.0) as u8;
+        let b = (168.0 + (1.0 - t) * 62.0) as u8;
+        Color::rgb(r, g, b).into()
+    }
+}

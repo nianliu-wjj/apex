@@ -1,0 +1,342 @@
+//! Collapsible bottom real-time FPS & render-time monitoring bar with live 40-frame trend chart.
+
+use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow, grid};
+use apex_components::{ColorToken, Element, UiConfig};
+use apex_core::{Color, Rgba};
+
+use crate::state::WorkbenchState;
+use crate::telemetry::{
+    FrameBudgetHealth, HISTORY_CAPACITY, HistorySample, SamplingMode, TelemetrySnapshot,
+};
+
+/// Pixel height of the mini bar-chart plotting area.
+const CHART_HEIGHT: f32 = 40.0;
+
+/// Pixel width of each individual frame bar slot.
+const BAR_SLOT_WIDTH: f32 = 10.0;
+
+/// Renders the collapsible bottom real-time FPS and render-time telemetry bar.
+pub fn render_fps_bar(state: &WorkbenchState, config: &UiConfig) -> Element {
+    let snap = state.telemetry();
+    let expanded = state.is_fps_expanded();
+
+    if expanded {
+        render_expanded_bar(state, &snap, config)
+    } else {
+        render_collapsed_bar(state, &snap, config)
+    }
+}
+
+/// Renders the compact single-row collapsed telemetry strip (~42px).
+fn render_collapsed_bar(
+    state: &WorkbenchState,
+    snap: &TelemetrySnapshot,
+    config: &UiConfig,
+) -> Element {
+    let dot_color = status_color(snap.health(), snap.is_idle());
+    let fps_label = if snap.is_idle() {
+        String::from("0.0 FPS · 空闲")
+    } else {
+        format!("{:.1} FPS", snap.live_fps())
+    };
+
+    let state_expand = state.clone();
+    let expand_btn = button_view(
+        "展开监控 ▲",
+        Variant::Primary,
+        WidgetSize::Sm,
+        BaseState::new(),
+        config,
+        move || state_expand.toggle_fps_expanded(),
+    )
+    .key("fps-bar-expand");
+
+    let dot = Element::column([])
+        .width(10.0)
+        .height(10.0)
+        .radius(5.0)
+        .background(dot_color);
+
+    flow(
+        [
+            Element::row([
+                dot,
+                Element::text(fps_label)
+                    .font_size(14.0)
+                    .foreground(dot_color),
+            ])
+            .gap(6.0),
+            Element::text(format!(
+                "渲染 {:.2} ms (Avg {:.2} / P95 {:.2} ms)",
+                snap.last_render_ms(),
+                snap.avg_ms(),
+                snap.p95_ms()
+            ))
+            .font_size(13.0)
+            .foreground_token(ColorToken::Text),
+            badge(
+                format!("{} {}Hz", snap.mode().label(), snap.effective_target_hz()),
+                Variant::Secondary,
+                config,
+            ),
+            badge(snap.backend_label(), Variant::Secondary, config),
+            expand_btn,
+        ],
+        10.0,
+    )
+    .padding(8.0)
+    .radius(config.tokens().radius_lg())
+    .background_token(ColorToken::Surface)
+}
+
+/// Renders the expanded telemetry drawer with 4 metric cards and live 40-frame trend bar chart.
+fn render_expanded_bar(
+    state: &WorkbenchState,
+    snap: &TelemetrySnapshot,
+    config: &UiConfig,
+) -> Element {
+    let status_tint = status_color(snap.health(), snap.is_idle());
+    let health_badge_label = if snap.is_idle() {
+        "空闲零提交"
+    } else {
+        snap.health().label()
+    };
+    let health_badge_variant = if snap.is_idle() {
+        Variant::Secondary
+    } else {
+        match snap.health() {
+            FrameBudgetHealth::Healthy => Variant::Success,
+            FrameBudgetHealth::Warning => Variant::Warning,
+            FrameBudgetHealth::OverBudget => Variant::Danger,
+        }
+    };
+
+    let state_mode = state.clone();
+    let state_reset = state.clone();
+    let state_collapse = state.clone();
+
+    let top_row = flow(
+        [
+            Element::text("实时 FPS 与渲染耗时监控")
+                .font_size(14.0)
+                .foreground_token(ColorToken::Text),
+            badge(health_badge_label, health_badge_variant, config),
+            button_view(
+                match snap.mode() {
+                    SamplingMode::Continuous => "切到空闲",
+                    SamplingMode::OnDemandIdle => "切到持续",
+                },
+                Variant::Secondary,
+                WidgetSize::Sm,
+                BaseState::new(),
+                config,
+                move || state_mode.toggle_sampling_mode(),
+            )
+            .key("fps-bar-mode"),
+            button_view(
+                "重置采样",
+                Variant::Secondary,
+                WidgetSize::Sm,
+                BaseState::new(),
+                config,
+                move || state_reset.request_telemetry_reset(),
+            )
+            .key("fps-bar-reset"),
+            button_view(
+                "折叠监控 ▼",
+                Variant::Primary,
+                WidgetSize::Sm,
+                BaseState::new(),
+                config,
+                move || state_collapse.toggle_fps_expanded(),
+            )
+            .key("fps-bar-collapse"),
+        ],
+        8.0,
+    );
+
+    let monitor_text = match snap.monitor_hz() {
+        Some(hz) => format!("屏幕 {hz}Hz"),
+        None => String::from("屏幕 未知"),
+    };
+    let vsync_text = if snap.vsync_enabled() {
+        "VSync 开"
+    } else {
+        "VSync 关"
+    };
+    let draws_text = match snap.last_gpu_draw_calls() {
+        Some(calls) => format!("Draws: {calls}"),
+        None => String::from("Draws: CPU 光栅"),
+    };
+
+    let fps_card = metric_tile(
+        "实时帧率",
+        if snap.is_idle() {
+            String::from("0.0 FPS")
+        } else {
+            format!("{:.1} FPS", snap.live_fps())
+        },
+        status_tint,
+        format!(
+            "有效 {}Hz · {} · {}",
+            snap.effective_target_hz(),
+            monitor_text,
+            vsync_text
+        ),
+        config,
+    );
+
+    let latency_card = metric_tile(
+        "帧耗时分布 (ms)",
+        format!("Avg {:.2} / P95 {:.2}", snap.avg_ms(), snap.p95_ms()),
+        config.theme().color(ColorToken::Text).into(),
+        format!(
+            "P50 {:.2} · P99 {:.2} · Max {:.2} (预算 {:.2})",
+            snap.p50_ms(),
+            snap.p99_ms(),
+            snap.max_ms(),
+            snap.budget_ms()
+        ),
+        config,
+    );
+
+    let budget_card = metric_tile(
+        "预算健康度",
+        format!("达标率 {:.1}%", snap.budget_pass_rate()),
+        status_tint,
+        format!(
+            "超预算 {} 帧 · 样本 {}/120",
+            snap.over_budget_frames(),
+            snap.sample_count()
+        ),
+        config,
+    );
+
+    let pipeline_card = metric_tile(
+        "渲染管线",
+        format!("后端: {}", snap.backend_label()),
+        config.theme().color(ColorToken::Action).into(),
+        format!(
+            "总帧 {} · GPU 提交 {} · {}",
+            snap.total_frames(),
+            snap.gpu_submissions(),
+            draws_text
+        ),
+        config,
+    );
+
+    let metrics_grid = grid(4, [fps_card, latency_card, budget_card, pipeline_card], 8.0);
+    let trend_strip = render_trend_chart(snap, config);
+
+    Element::column([top_row, metrics_grid, trend_strip])
+        .gap(8.0)
+        .padding(10.0)
+        .radius(config.tokens().radius_lg())
+        .background_token(ColorToken::Surface)
+}
+
+/// Renders one compact telemetry metric card.
+fn metric_tile(
+    title: &str,
+    primary_value: String,
+    primary_color: Rgba,
+    subtitle: String,
+    config: &UiConfig,
+) -> Element {
+    Element::column([
+        Element::text(title.to_owned())
+            .font_size(11.0)
+            .foreground_token(ColorToken::OnDisabled),
+        Element::text(primary_value)
+            .font_size(15.0)
+            .foreground(primary_color),
+        Element::text(subtitle)
+            .font_size(11.0)
+            .foreground_token(ColorToken::Text),
+    ])
+    .padding(8.0)
+    .gap(3.0)
+    .radius(config.tokens().radius_md())
+    .background_token(ColorToken::Canvas)
+}
+
+/// Renders the live 40-frame color-coded mini bar-chart trend strip aligned to the bottom baseline.
+fn render_trend_chart(snap: &TelemetrySnapshot, config: &UiConfig) -> Element {
+    let history = snap.history();
+    let missing_leading = HISTORY_CAPACITY.saturating_sub(history.len());
+    let mut bars = Vec::with_capacity(HISTORY_CAPACITY);
+
+    // 左侧未填满槽位使用低对比度基线刻度占位，保持柱状图总宽度稳定不抖动。
+    for idx in 0..missing_leading {
+        bars.push(render_empty_bar_slot(idx));
+    }
+    for (offset, sample) in history.iter().enumerate() {
+        bars.push(render_sample_bar(missing_leading + offset, *sample));
+    }
+
+    let bars_row = Element::row(bars)
+        .gap(2.0)
+        .padding(4.0)
+        .radius(config.tokens().radius_sm())
+        .background_token(ColorToken::Canvas);
+
+    let legend = Element::column([
+        Element::text(format!("最近 {} 帧耗时趋势", HISTORY_CAPACITY))
+            .font_size(12.0)
+            .foreground_token(ColorToken::Text),
+        Element::text(format!(
+            "中线=预算 {:.2}ms · 绿<=预算 / 琥珀<=1.5x / 红>1.5x",
+            snap.budget_ms()
+        ))
+        .font_size(11.0)
+        .foreground_token(ColorToken::OnDisabled),
+    ])
+    .gap(3.0);
+
+    flow([bars_row, legend], 12.0)
+}
+
+fn render_empty_bar_slot(slot_idx: usize) -> Element {
+    let tick_h = 3.0;
+    let top_gap = (CHART_HEIGHT - tick_h).max(0.0);
+    Element::column([
+        Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
+        Element::column([])
+            .width(BAR_SLOT_WIDTH)
+            .height(tick_h)
+            .radius(1.0)
+            .background(Color::rgb(71, 85, 105).into()),
+    ])
+    .key(format!("fps-bar-slot-{slot_idx}"))
+    .width(BAR_SLOT_WIDTH)
+    .height(CHART_HEIGHT)
+}
+
+fn render_sample_bar(slot_idx: usize, sample: HistorySample) -> Element {
+    let bar_h = (sample.height_ratio() * CHART_HEIGHT).clamp(3.0, CHART_HEIGHT);
+    let top_gap = (CHART_HEIGHT - bar_h).max(0.0);
+    let color = status_color(sample.health(), false);
+    Element::column([
+        Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
+        Element::column([])
+            .width(BAR_SLOT_WIDTH)
+            .height(bar_h)
+            .radius(2.0)
+            .background(color),
+    ])
+    .key(format!("fps-bar-slot-{slot_idx}"))
+    .width(BAR_SLOT_WIDTH)
+    .height(CHART_HEIGHT)
+}
+
+/// Resolves semantic indicator color for budget health or zero-idle standby.
+fn status_color(health: FrameBudgetHealth, is_idle: bool) -> Rgba {
+    if is_idle {
+        return Color::rgb(148, 163, 184).into();
+    }
+    match health {
+        FrameBudgetHealth::Healthy => Color::rgb(34, 197, 94).into(),
+        FrameBudgetHealth::Warning => Color::rgb(245, 158, 11).into(),
+        FrameBudgetHealth::OverBudget => Color::rgb(239, 68, 68).into(),
+    }
+}
