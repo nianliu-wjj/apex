@@ -298,14 +298,23 @@ fn paint(
         }
     }
     if focused && let Some(bounds) = geometry.bounds {
-        let [left, _, right, bottom] = bounds.edges();
-        if let Some(bar) = Rect::from_edges(left, bottom - 2.0, right, bottom) {
-            let color = if node.role == Role::Button {
-                foreground
-            } else {
-                appearance.theme.color(ColorToken::Focus).into()
-            };
-            ink.push(visual(Quad::new(bar, Fill::Solid(color)), None));
+        let [l, t, r, b] = bounds.edges();
+        for (inset, width, token) in [
+            (0.0, 2.0, ColorToken::Focus),
+            (2.0, 1.0, ColorToken::FocusInner),
+        ] {
+            let [l, t, r, b] = [l + inset, t + inset, r - inset, b - inset];
+            let fill = Fill::Solid(appearance.theme.color(token).into());
+            for [x0, y0, x1, y1] in [
+                [l, t, r, (t + width).min(b)],
+                [l, (b - width).max(t + width), r, b],
+                [l, t + width, (l + width).min(r), b - width],
+                [(r - width).max(l + width), t + width, r, b - width],
+            ] {
+                if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
+                    ink.push(visual(Quad::new(rect, fill), None));
+                }
+            }
         }
     }
     // 普通滚动视口启用 `.scrollbar(true)` 时在右侧叠加绘制轨道与比例滑块。

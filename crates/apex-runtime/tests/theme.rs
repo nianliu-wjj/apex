@@ -82,7 +82,11 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
     );
     assert_eq!(
         sample(&window, 50, 28),
-        Some(Theme::DARK.color(ColorToken::OnAction).rgb32())
+        Some(Theme::DARK.color(ColorToken::Focus).rgb32())
+    );
+    assert_eq!(
+        sample(&window, 50, 27),
+        Some(Theme::DARK.color(ColorToken::FocusInner).rgb32())
     );
     disabled.set(true);
     sync(&mut host, &mut window)?;
@@ -107,4 +111,47 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
     assert_eq!(*ui.stats().layouts(), layouts + 1);
     assert_eq!(builds.get(), 3);
     Ok(())
+}
+
+#[test]
+fn palette_text_pairs_meet_aa_in_both_modes() {
+    use apex_components::meets_wcag_aa;
+
+    assert_eq!(ColorToken::ALL.len(), 49);
+    for theme in [Theme::LIGHT, Theme::DARK] {
+        for background in [
+            ColorToken::Canvas,
+            ColorToken::Surface,
+            ColorToken::Layer,
+            ColorToken::Overlay,
+        ] {
+            for text in [
+                ColorToken::Text,
+                ColorToken::TextSecondary,
+                ColorToken::TextTertiary,
+                ColorToken::Danger,
+                ColorToken::Warning,
+                ColorToken::Success,
+                ColorToken::Info,
+            ] {
+                assert!(
+                    meets_wcag_aa(theme.color(text), theme.color(background), false),
+                    "{text:?} on {background:?} for {theme:?}"
+                );
+            }
+        }
+        for (text, background) in [
+            (ColorToken::OnAction, ColorToken::Action),
+            (ColorToken::OnAction, ColorToken::Hover),
+            (ColorToken::OnAction, ColorToken::Pressed),
+            (ColorToken::OnSelected, ColorToken::Selected),
+            (ColorToken::OnDisabled, ColorToken::Disabled),
+        ] {
+            assert!(meets_wcag_aa(
+                theme.color(text),
+                theme.color(background),
+                false
+            ));
+        }
+    }
 }

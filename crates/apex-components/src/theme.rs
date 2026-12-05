@@ -28,6 +28,137 @@ pub enum ColorToken {
     Focus,
     /// Text selection background.
     Selection,
+    /// Raised layer or card fill.
+    Layer,
+    /// Floating menu or dialog fill.
+    Overlay,
+    /// Subtle unselected control fill.
+    Subtle,
+    /// Hovered subtle control fill.
+    SubtleHover,
+    /// Pressed subtle control fill.
+    SubtlePressed,
+    /// Selected quiet control fill.
+    Selected,
+    /// Control and card border.
+    Stroke,
+    /// Separator between groups.
+    Divider,
+    /// Inner focus ring contrasting with the accent.
+    FocusInner,
+    /// Supporting text.
+    TextSecondary,
+    /// Low-emphasis readable text.
+    TextTertiary,
+    /// Error foreground.
+    Danger,
+    /// Warning foreground.
+    Warning,
+    /// Success foreground.
+    Success,
+    /// Informational foreground.
+    Info,
+    /// Foreground on quiet selected surfaces.
+    OnSelected,
+    /// Opaque backdrop tint.
+    Mica,
+    /// Popup backdrop tint.
+    Acrylic,
+    /// Neutral grey level 10.
+    Grey10,
+    /// Neutral grey level 20.
+    Grey20,
+    /// Neutral grey level 30.
+    Grey30,
+    /// Neutral grey level 40.
+    Grey40,
+    /// Neutral grey level 50.
+    Grey50,
+    /// Neutral grey level 60.
+    Grey60,
+    /// Neutral grey level 70.
+    Grey70,
+    /// Neutral grey level 80.
+    Grey80,
+    /// Neutral grey level 90.
+    Grey90,
+    /// Neutral grey level 100.
+    Grey100,
+    /// Neutral grey level 110.
+    Grey110,
+    /// Neutral grey level 120.
+    Grey120,
+    /// Neutral grey level 130.
+    Grey130,
+    /// Neutral grey level 140.
+    Grey140,
+    /// Neutral grey level 150.
+    Grey150,
+    /// Neutral grey level 160.
+    Grey160,
+    /// Neutral grey level 170.
+    Grey170,
+    /// Neutral grey level 180.
+    Grey180,
+    /// Neutral grey level 190.
+    Grey190,
+    /// Neutral grey level 200.
+    Grey200,
+}
+
+impl ColorToken {
+    /// All semantic tokens, in palette order, for inspection and snapshots.
+    pub const ALL: [Self; Self::Grey200 as usize + 1] = [
+        Self::Canvas,
+        Self::Surface,
+        Self::Text,
+        Self::Action,
+        Self::Hover,
+        Self::Pressed,
+        Self::OnAction,
+        Self::Disabled,
+        Self::OnDisabled,
+        Self::Focus,
+        Self::Selection,
+        Self::Layer,
+        Self::Overlay,
+        Self::Subtle,
+        Self::SubtleHover,
+        Self::SubtlePressed,
+        Self::Selected,
+        Self::Stroke,
+        Self::Divider,
+        Self::FocusInner,
+        Self::TextSecondary,
+        Self::TextTertiary,
+        Self::Danger,
+        Self::Warning,
+        Self::Success,
+        Self::Info,
+        Self::OnSelected,
+        Self::Mica,
+        Self::Acrylic,
+        Self::Grey10,
+        Self::Grey20,
+        Self::Grey30,
+        Self::Grey40,
+        Self::Grey50,
+        Self::Grey60,
+        Self::Grey70,
+        Self::Grey80,
+        Self::Grey90,
+        Self::Grey100,
+        Self::Grey110,
+        Self::Grey120,
+        Self::Grey130,
+        Self::Grey140,
+        Self::Grey150,
+        Self::Grey160,
+        Self::Grey170,
+        Self::Grey180,
+        Self::Grey190,
+        Self::Grey200,
+    ];
 }
 
 /// Typography, spacing, and corner-radius metrics carried alongside a [`Theme`] palette.
@@ -198,7 +329,7 @@ impl Default for SystemPreferences {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[must_use]
 pub struct Theme {
-    colors: [Color; ColorToken::Selection as usize + 1],
+    colors: [Color; ColorToken::ALL.len()],
     metrics: ThemeMetrics,
 }
 
@@ -217,6 +348,44 @@ impl Theme {
             Color::rgb(75, 85, 100),
             Color::rgb(38, 104, 207),
             Color::rgb(176, 210, 247),
+            Color::rgb(247, 248, 251),
+            Color::rgb(255, 255, 255),
+            Color::rgb(240, 243, 248),
+            Color::rgb(226, 233, 243),
+            Color::rgb(208, 218, 233),
+            Color::rgb(214, 230, 254),
+            Color::rgb(119, 134, 155),
+            Color::rgb(204, 213, 225),
+            Color::rgb(255, 255, 255),
+            Color::rgb(71, 85, 105),
+            Color::rgb(82, 97, 118),
+            Color::rgb(170, 37, 26),
+            Color::rgb(119, 84, 0),
+            Color::rgb(23, 97, 60),
+            Color::rgb(29, 80, 152),
+            Color::rgb(28, 35, 47),
+            Color::rgb(243, 242, 241),
+            Color::rgb(252, 252, 252),
+            Color::rgb(243, 243, 243),
+            Color::rgb(231, 231, 231),
+            Color::rgb(219, 219, 219),
+            Color::rgb(207, 207, 207),
+            Color::rgb(195, 195, 195),
+            Color::rgb(183, 183, 183),
+            Color::rgb(171, 171, 171),
+            Color::rgb(159, 159, 159),
+            Color::rgb(147, 147, 147),
+            Color::rgb(135, 135, 135),
+            Color::rgb(123, 123, 123),
+            Color::rgb(111, 111, 111),
+            Color::rgb(99, 99, 99),
+            Color::rgb(87, 87, 87),
+            Color::rgb(75, 75, 75),
+            Color::rgb(63, 63, 63),
+            Color::rgb(51, 51, 51),
+            Color::rgb(39, 39, 39),
+            Color::rgb(27, 27, 27),
+            Color::rgb(15, 15, 15),
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -235,6 +404,44 @@ impl Theme {
             Color::rgb(168, 179, 194),
             Color::rgb(177, 212, 255),
             Color::rgb(53, 86, 140),
+            Color::rgb(47, 55, 69),
+            Color::rgb(41, 50, 65),
+            Color::rgb(37, 44, 56),
+            Color::rgb(55, 66, 81),
+            Color::rgb(67, 81, 101),
+            Color::rgb(50, 76, 113),
+            Color::rgb(117, 130, 154),
+            Color::rgb(69, 83, 103),
+            Color::rgb(16, 25, 43),
+            Color::rgb(185, 198, 216),
+            Color::rgb(164, 178, 198),
+            Color::rgb(255, 170, 162),
+            Color::rgb(255, 211, 114),
+            Color::rgb(139, 227, 174),
+            Color::rgb(147, 197, 253),
+            Color::rgb(237, 243, 252),
+            Color::rgb(32, 32, 32),
+            Color::rgb(44, 44, 44),
+            Color::rgb(243, 243, 243),
+            Color::rgb(231, 231, 231),
+            Color::rgb(219, 219, 219),
+            Color::rgb(207, 207, 207),
+            Color::rgb(195, 195, 195),
+            Color::rgb(183, 183, 183),
+            Color::rgb(171, 171, 171),
+            Color::rgb(159, 159, 159),
+            Color::rgb(147, 147, 147),
+            Color::rgb(135, 135, 135),
+            Color::rgb(123, 123, 123),
+            Color::rgb(111, 111, 111),
+            Color::rgb(99, 99, 99),
+            Color::rgb(87, 87, 87),
+            Color::rgb(75, 75, 75),
+            Color::rgb(63, 63, 63),
+            Color::rgb(51, 51, 51),
+            Color::rgb(39, 39, 39),
+            Color::rgb(27, 27, 27),
+            Color::rgb(15, 15, 15),
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
