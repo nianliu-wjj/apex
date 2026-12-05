@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
 use apex_core::{Color, PhysicalSize};
-use apex_inspector::Inspector;
+use apex_inspector::{FrameProfiler, Inspector};
 use apex_reactive::Reactive;
 use apex_runtime::{
     Backend, FrameStats, HeadlessWindow, Scene, Ui, UiError, ViewHost, ViewObserver, Window,
@@ -36,6 +36,7 @@ pub struct AppConfig {
     backend: Backend,
     vsync: bool,
     headless: bool,
+    benchmark: bool,
     target_rate: TargetRefreshRate,
     initial_mode: SamplingMode,
     show_help: bool,
@@ -47,6 +48,7 @@ impl Default for AppConfig {
             backend: Backend::Auto,
             vsync: true,
             headless: false,
+            benchmark: false,
             target_rate: TargetRefreshRate::Hz120,
             initial_mode: SamplingMode::Continuous,
             show_help: false,
@@ -95,7 +97,7 @@ impl AppConfig {
 /// Returns concise CLI usage instructions logged when `--help` / `-h` is supplied.
 #[must_use]
 pub const fn usage_text() -> &'static str {
-    "Usage: apex-workbench [--headless] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180>] [--help]"
+    "Usage: apex-workbench [--headless | --benchmark] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180>] [--help]"
 }
 
 /// Parses CLI arguments (excluding argv[0]) into an [`AppConfig`].
@@ -113,6 +115,7 @@ where
         let arg = raw.as_ref();
         match arg {
             "--headless" => config.headless = true,
+            "--benchmark" => config.benchmark = true,
             "--software" => config.backend = Backend::Software,
             "--gpu" => config.backend = Backend::Gpu,
             "--no-vsync" => config.vsync = false,
@@ -134,6 +137,10 @@ where
             other => bail!("Unknown CLI argument: {other}. {}", usage_text()),
         }
     }
+    anyhow::ensure!(
+        !config.benchmark || (!config.headless && config.initial_mode == SamplingMode::Continuous),
+        "--benchmark requires a native window and continuous sampling"
+    );
     Ok(config)
 }
 
@@ -141,6 +148,85 @@ where
 #[must_use]
 pub fn build_view_host(graph: Reactive, state: WorkbenchState) -> ViewHost {
     ViewHost::new(graph, move || render_workbench(&state))
+}
+
+// Sixty seconds of presentation metrics, excluding startup and shader warmup.
+struct DesktopBenchmark {
+    warmup_started: Option<Instant>,
+    last_frame: Option<Instant>,
+    frame_cadence: FrameProfiler,
+    sync: FrameProfiler,
+    render: FrameProfiler,
+    max_draws: u32,
+    max_instances: usize,
+    instance_upload_bytes: u64,
+    texture_upload_bytes: u64,
+    finished: bool,
+}
+
+impl DesktopBenchmark {
+    fn new() -> Self {
+        const CAPACITY: usize = 24_000;
+        Self {
+            warmup_started: None,
+            last_frame: None,
+            frame_cadence: FrameProfiler::new(CAPACITY, 1000.0 / 180.0),
+            sync: FrameProfiler::new(CAPACITY, 1.5),
+            render: FrameProfiler::new(CAPACITY, 4.0),
+            max_draws: 0,
+            max_instances: 0,
+            instance_upload_bytes: 0,
+            texture_upload_bytes: 0,
+            finished: false,
+        }
+    }
+
+    fn record(&mut self, stats: FrameStats, now: Instant, diagnostics: &FpsTracker) {
+        if self.finished {
+            return;
+        }
+        let start = *self.warmup_started.get_or_insert(now) + Duration::from_secs(2);
+        if now < start {
+            return;
+        }
+        let ms = |time: Duration| time.as_secs_f64() * 1000.0;
+        if let Some(last) = self.last_frame.replace(now) {
+            self.frame_cadence
+                .record(ms(now.saturating_duration_since(last)));
+        }
+        self.sync.record(ms(stats.view_sync().total()));
+        self.render.record(ms(stats.last_render_time()));
+        if let Some(gpu) = stats.last_gpu_frame() {
+            self.max_draws = self.max_draws.max(*gpu.draw_calls());
+            self.max_instances = self.max_instances.max(*gpu.instances());
+            self.instance_upload_bytes += gpu.instance_upload_bytes();
+            self.texture_upload_bytes += gpu.texture_upload_bytes();
+        }
+        let elapsed = now - start;
+        if elapsed >= Duration::from_secs(60) {
+            let frames = self.render.sample_count();
+            let budget_pass_rate =
+                100.0 * (1.0 - self.render.over_budget_count() as f64 / frames as f64);
+            apex_log::info!(
+                target: "apex.workbench.benchmark",
+                debug = cfg!(debug_assertions),
+                effective_hz = diagnostics.effective_target_hz(),
+                seconds = elapsed.as_secs_f64(),
+                fps = frames as f64 / elapsed.as_secs_f64(),
+                cadence_p95_ms = self.frame_cadence.p95_ms(),
+                sync_p95_ms = self.sync.p95_ms(),
+                render_avg_ms = self.render.mean_ms(),
+                render_p95_ms = self.render.p95_ms(),
+                render_under_4ms_pct = budget_pass_rate,
+                max_draws = self.max_draws,
+                max_instances = self.max_instances,
+                instance_upload_bytes = self.instance_upload_bytes,
+                texture_upload_bytes = self.texture_upload_bytes,
+                "Completed 60s native benchmark"
+            );
+            self.finished = true;
+        }
+    }
 }
 
 /// UI-thread [`ViewObserver`] bridging `apex-runtime` presentation events with [`FpsTracker`]
@@ -158,6 +244,7 @@ pub struct WorkbenchObserver {
     last_over_budget_log: Option<Instant>,
     last_inspection: Option<Instant>,
     animation_changed: bool,
+    benchmark: Option<DesktopBenchmark>,
     first_presented_logged: bool,
 }
 
@@ -182,6 +269,7 @@ impl WorkbenchObserver {
             last_over_budget_log: None,
             last_inspection: None,
             animation_changed: false,
+            benchmark: None,
             first_presented_logged: false,
         }
     }
@@ -299,6 +387,9 @@ impl ViewObserver for WorkbenchObserver {
 
         // 严格只在内存采样器中记录帧数据，绝不在此处写响应式 Signal，避免自激重绘循环。
         self.tracker.record_stats(backend, stats, now);
+        if let Some(benchmark) = &mut self.benchmark {
+            benchmark.record(stats, now, &self.tracker);
+        }
 
         if !self.first_presented_logged {
             self.first_presented_logged = true;
@@ -348,6 +439,12 @@ impl ViewObserver for WorkbenchObserver {
         }
     }
 
+    fn should_close(&self) -> bool {
+        self.benchmark
+            .as_ref()
+            .is_some_and(|benchmark| benchmark.finished)
+    }
+
     fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {
         let _ = self.sync_config_from_state(now);
         self.scheduler.next_deadline(now)
@@ -374,7 +471,11 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
         config.target_rate(),
         config.vsync(),
     );
-    let observer = WorkbenchObserver::new(state.clone(), config.vsync());
+    let mut observer = WorkbenchObserver::new(state.clone(), config.vsync());
+    if config.benchmark {
+        state.set_stress_node_count(crate::state::MAX_STRESS_NODES);
+        observer.benchmark = Some(DesktopBenchmark::new());
+    }
     let host = build_view_host(graph, state);
     let options = WindowOptions::new(
         "Apex Workbench · 综合展示与实时帧率监控",

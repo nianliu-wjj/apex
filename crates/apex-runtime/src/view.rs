@@ -235,6 +235,11 @@ pub trait ViewObserver {
     ) {
     }
 
+    /// Requests that the native window close after a successful presentation.
+    fn should_close(&self) -> bool {
+        false
+    }
+
     /// Returns the observer's next desired frame deadline, if any. Called once after
     /// each successful presentation, including the initial draw.
     /// Combined with input/reactive deadlines via earliest-deadline selection; returning `None`
@@ -321,6 +326,10 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     observer.on_presented(presented_backend, stats, now);
                     if let Some(ui) = host.ui() {
                         observer.inspect_presented_view(ui, window.scene(), stats, now);
+                    }
+                    if observer.should_close() {
+                        let _ = window.dispatcher().request_close();
+                        return Ok(());
                     }
                     let reactive_deadline = if host.has_pending_work() {
                         Some(now)

@@ -43,6 +43,9 @@ fn cli_argument_parsing_supports_all_modes_and_rejects_invalid_flags() -> anyhow
     assert!(parse_args(["--help"])?.show_help());
     assert!(parse_args(["-h"])?.show_help());
 
+    assert!(parse_args(["--benchmark", "--gpu", "--no-vsync"]).is_ok());
+    assert!(parse_args(["--benchmark", "--headless"]).is_err());
+    assert!(parse_args(["--benchmark", "--idle"]).is_err());
     assert!(parse_args(["--invalid-flag"]).is_err());
     assert!(parse_args(["--target-fps"]).is_err());
     assert!(parse_args(["--target-fps", "fast"]).is_err());
