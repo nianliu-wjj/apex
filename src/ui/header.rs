@@ -1,7 +1,8 @@
 //! Top global toolbar for sampling mode, refresh-rate tiers, theme, and density switching.
 
+use apex_components::widgets::navigation::{CommandItem, command_bar};
 use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
-use apex_components::{ColorToken, Density, Element, UiConfig};
+use apex_components::{ColorToken, Density, Element, Material, UiConfig};
 
 use crate::state::WorkbenchState;
 use crate::telemetry::{SamplingMode, TargetRefreshRate};
@@ -50,35 +51,30 @@ pub fn render_header(state: &WorkbenchState, config: &UiConfig) -> Element {
         .key(format!("rate-{}", rate.hz()))
     });
 
-    let state_theme = state.clone();
-    let theme_btn = button_view(
-        if is_dark {
-            "浅色主题"
-        } else {
-            "深色主题"
-        },
-        Variant::Secondary,
-        WidgetSize::Sm,
-        BaseState::new(),
-        config,
-        move || state_theme.toggle_theme(),
-    )
-    .key("header-theme-toggle");
-
-    let state_density = state.clone();
-    let density_btn = button_view(
-        if is_compact {
-            "舒适密度"
-        } else {
-            "紧凑密度"
-        },
-        Variant::Secondary,
-        WidgetSize::Sm,
-        BaseState::new(),
-        config,
-        move || state_density.toggle_density(),
-    )
-    .key("header-density-toggle");
+    let commands = [
+        CommandItem::new(
+            "header-theme-toggle",
+            if is_dark {
+                "浅色主题"
+            } else {
+                "深色主题"
+            },
+        ),
+        CommandItem::new(
+            "header-density-toggle",
+            if is_compact {
+                "舒适密度"
+            } else {
+                "紧凑密度"
+            },
+        ),
+    ];
+    let state_style = state.clone();
+    let style_group = command_bar(&commands, move |index| match index {
+        0 => state_style.toggle_theme(),
+        1 => state_style.toggle_density(),
+        _ => unreachable!("unknown style command"),
+    });
 
     let left_group = flow(
         [
@@ -92,10 +88,9 @@ pub fn render_header(state: &WorkbenchState, config: &UiConfig) -> Element {
     );
 
     let rate_group = flow(rate_buttons, 4.0);
-    let style_group = flow([theme_btn, density_btn], 6.0);
 
     flow([left_group, rate_group, style_group], 12.0)
         .padding(10.0)
         .radius(config.tokens().radius_lg())
-        .background_token(ColorToken::Surface)
+        .material(Material::Mica)
 }

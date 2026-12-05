@@ -1,10 +1,13 @@
 //! Tab 1: Animated load stress grid allowing live FPS observation across 16..=256 dynamic cards.
 
+use std::time::Duration;
+
 use apex_components::widgets::{
     BaseState, Variant, WidgetSize, badge, button_view, flow, progress,
 };
 use apex_components::{ColorToken, Element, UiConfig};
 use apex_core::{Color, Rgba};
+use apex_runtime::stagger;
 
 use crate::state::{MAX_STRESS_NODES, MIN_STRESS_NODES, WorkbenchState};
 
@@ -91,26 +94,27 @@ pub fn render_stress_lab(
 
     let phase_ratio = ((phase.sin() + 1.0) * 0.5).clamp(0.0, 1.0);
     let phase_bar = Element::row([
-        Element::text(format!("动画相位 {:.2} rad", phase))
+        Element::fixed_text(format!("动画相位 {:.2} rad", phase), 120.0, 16.0)
             .font_size(12.0)
             .foreground_token(ColorToken::Text),
         progress(phase_ratio, 220.0, 8.0, config),
         Element::text("调节节点规模或切换顶栏刷新率档位，在底部监控栏实时观测 FPS 与帧耗时变化")
             .font_size(12.0)
-            .foreground_token(ColorToken::OnDisabled),
+            .foreground_token(ColorToken::TextSecondary),
     ])
     .gap(10.0);
 
-    // 生成 N 张随相位动态变色的压测卡片，用于真实拉动布局、文字与 GPU SDF 矩形绘制负载。
+    // 固定数字标签尺寸，不因每帧更新的百分比触发布局。
     let cards = (0..node_count).map(|idx| {
-        let wave = ((phase + idx as f32 * 0.27).sin() + 1.0) * 0.5;
+        let delay = stagger(idx as u32, Duration::from_millis(112)).as_secs_f32();
+        let wave = ((phase - delay * 2.4).sin() + 1.0) * 0.5;
         let accent = wave_color(wave, is_dark);
         let pct = (wave * 100.0).round() as u32;
         Element::column([
             Element::text(format!("#{:03}", idx + 1))
                 .font_size(12.0)
                 .foreground(Color::rgb(248, 250, 252).into()),
-            Element::text(format!("{pct}%"))
+            Element::fixed_text(format!("{pct}%"), 56.0, 15.0)
                 .font_size(11.0)
                 .foreground(Color::rgb(226, 232, 240).into()),
         ])

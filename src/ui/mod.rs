@@ -6,7 +6,9 @@ pub mod header;
 pub mod stress_lab;
 pub mod virtual_table;
 
-use apex_components::widgets::{BaseState, Variant, WidgetSize, alert, button_view};
+use apex_components::widgets::inputs::{TabItem, TabsModel};
+use apex_components::widgets::navigation::selector_bar;
+use apex_components::widgets::{Variant, alert};
 use apex_components::{ColorToken, Element};
 
 use crate::state::{WorkbenchState, WorkbenchTab};
@@ -22,32 +24,21 @@ pub fn render_workbench(state: &WorkbenchState) -> Element {
     let config = state.ui_config();
     let active_tab = state.active_tab();
 
-    let tab_bar = Element::row(
-        [
-            WorkbenchTab::StressLab,
-            WorkbenchTab::ComponentLab,
-            WorkbenchTab::VirtualTable,
-        ]
-        .into_iter()
-        .map(|tab| {
-            let selected = tab == active_tab;
-            let state_tab = state.clone();
-            button_view(
-                tab.label(),
-                if selected {
-                    Variant::Primary
-                } else {
-                    Variant::Ghost
-                },
-                WidgetSize::Md,
-                BaseState::new().with_selected(selected),
-                &config,
-                move || state_tab.set_active_tab(tab),
-            )
-            .key(format!("workbench-tab-{}", tab.index()))
-        }),
-    )
-    .gap(6.0);
+    let tabs = TabsModel::new(
+        (0..3)
+            .map(|index| {
+                TabItem::new(
+                    format!("workbench-tab-{index}"),
+                    WorkbenchTab::from_index(index).label(),
+                )
+            })
+            .collect(),
+        active_tab.index(),
+    );
+    let state_tab = state.clone();
+    let tab_bar = selector_bar(&tabs, &config, move |index| {
+        state_tab.set_active_tab(WorkbenchTab::from_index(index));
+    });
 
     // 使用 Element::error_boundary 包裹活动标签页，并在内部直接读取响应式状态，
     // 确保复用同一 key 的组件作用域在主题/密度/底栏折叠切换时始终收到最新配置。
