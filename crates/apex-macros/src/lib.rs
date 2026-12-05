@@ -13,6 +13,9 @@ mod validate;
 #[cfg(feature = "ui")]
 mod view;
 
+#[cfg(test)]
+mod tests;
+
 use proc_macro::TokenStream;
 use syn::DeriveInput;
 

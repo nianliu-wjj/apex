@@ -442,3 +442,7 @@ pub(crate) fn expand_builder(input: &DeriveInput) -> syn::Result<TokenStream> {
         }
     })
 }
+
+#[cfg(test)]
+#[path = "bean_tests.rs"]
+mod tests;
