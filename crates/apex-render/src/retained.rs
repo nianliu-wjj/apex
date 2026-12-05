@@ -148,31 +148,31 @@ mod tests {
                 Quad::new(bounds, Fill::Solid(rgba)).rounded(3.0).into(),
             ))
         };
-        let rect = |x, y, w, h| Rect::from_xywh(x, y, w, h).expect("fixture bounds");
-        let shadow = |x| {
+        let rect = |x, y, w, h| Rect::from_xywh(x, y, w, h).ok_or("invalid fixture bounds");
+        let shadow = |x| -> Result<Node, &str> {
             let q = Quad::new(
-                rect(x, 5.0, 7.0, 7.0),
+                rect(x, 5.0, 7.0, 7.0)?,
                 Fill::Solid(Rgba::new(Color::default(), 128)),
             )
             .rounded(3.0)
             .feathered(3.0);
-            Node::default().with_draw(Some(q.into()))
+            Ok(Node::default().with_draw(Some(q.into())))
         };
-        let moved = scene.insert(None, shadow(4.25))?;
+        let moved = scene.insert(None, shadow(4.25)?)?;
         let group = scene.insert(
             None,
-            Node::default().with_clip(Some(rect(10.5, 4.5, 15.0, 32.0))),
+            Node::default().with_clip(Some(rect(10.5, 4.5, 15.0, 32.0)?)),
         )?;
         scene.insert(
             Some(group),
             quad(
-                rect(8.0, 1.0, 33.0, 38.0),
+                rect(8.0, 1.0, 33.0, 38.0)?,
                 Rgba::new(Color::rgb(200, 27, 47), 155),
             ),
         )?;
         scene.insert(
             None,
-            quad(rect(80.0, 54.0, 9.0, 7.0), Color::rgb(20, 90, 255).into()),
+            quad(rect(80.0, 54.0, 9.0, 7.0)?, Color::rgb(20, 90, 255).into()),
         )?;
         let output = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
@@ -240,9 +240,9 @@ mod tests {
         };
         let old = draw(&scene.paint_items(), clear)?;
         scene.clear_damage();
-        scene.update(moved, shadow(17.5))?;
+        scene.update(moved, shadow(17.5)?)?;
         let items = scene.paint_items();
-        let region = damage_region(size, scale, scene.damage()).expect("sparse damage");
+        let region = damage_region(size, scale, scene.damage()).ok_or("expected sparse damage")?;
         let mut clipped = Vec::new();
         assert!(paint_region(&mut clipped, &items, region, color, scale));
         assert_eq!(clipped.len(), 3, "background and two intersecting quads");
