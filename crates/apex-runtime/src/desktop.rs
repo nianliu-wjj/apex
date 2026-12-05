@@ -226,8 +226,15 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
                     context.scene.collect_paint_items(&mut self.items);
                 }
-                match presenter.draw(window, *context.background, self.backend, &self.items)? {
+                match presenter.draw(
+                    window,
+                    *context.background,
+                    self.backend,
+                    &self.items,
+                    context.scene.damage(),
+                )? {
                     Draw::Presented(backend, gpu) => {
+                        context.scene.clear_damage();
                         let finished = Instant::now();
                         self.stats.record(gpu, finished - now, finished - started);
                         (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;

@@ -1,7 +1,7 @@
 use std::collections::TryReserveError;
 
 use apex_core::{Color, PhysicalSize};
-use apex_scene::PaintItem;
+use apex_scene::{DamageTracker, PaintItem};
 use thiserror::Error;
 
 use crate::raster;
@@ -25,6 +25,7 @@ pub enum FramebufferError {
 pub struct Framebuffer {
     size: PhysicalSize,
     pixels: Vec<u32>,
+    raster_state: Option<(Color, f32)>,
 }
 
 impl Framebuffer {
@@ -45,6 +46,7 @@ impl Framebuffer {
         self.pixels.resize(count, 0);
         self.pixels.fill(color.rgb32());
         self.size = size;
+        self.raster_state = None;
         Ok(())
     }
 
@@ -64,7 +66,57 @@ impl Framebuffer {
         }
         self.clear(size, background)?;
         if size.is_drawable() {
-            raster::draw(&mut self.pixels, size, scale, items);
+            raster::draw(
+                &mut self.pixels,
+                size,
+                scale,
+                items,
+                [0, 0, *size.width() as usize, *size.height() as usize],
+            );
+        }
+        self.raster_state = Some((background, scale));
+        Ok(())
+    }
+
+    /// Rasters damaged tiles when the previous opaque frame has the same size, scale and clear color.
+    /// The tracker must describe all scene changes since the prior draw of this framebuffer.
+    ///
+    /// # Errors
+    /// Returns an error if a full redraw is needed but the scale or framebuffer size is invalid.
+    pub fn draw_damage(
+        &mut self,
+        size: PhysicalSize,
+        background: Color,
+        scale: f32,
+        items: &[PaintItem],
+        damage: &DamageTracker,
+    ) -> Result<(), FramebufferError> {
+        if self.size != size
+            || self.raster_state != Some((background, scale))
+            || damage.is_full_redraw()
+        {
+            return self.draw(size, background, scale, items);
+        }
+        if !size.is_drawable() {
+            return Ok(());
+        }
+        let stride = *size.width() as usize;
+        let pixel = |edge: f32, round: fn(f32) -> f32, pad: f32, limit: u32| {
+            (round(edge * scale) + pad).clamp(0.0, limit as f32) as usize
+        };
+        for rect in damage.rects() {
+            let [l, t, r, b] = rect.edges();
+            // A quad can cover pixels outside its logical bounds due to analytic antialiasing.
+            let x0 = pixel(l, f32::floor, -1.0, *size.width());
+            let y0 = pixel(t, f32::floor, -1.0, *size.height());
+            let x1 = pixel(r, f32::ceil, 1.0, *size.width());
+            let y1 = pixel(b, f32::ceil, 1.0, *size.height());
+            if x0 < x1 && y0 < y1 {
+                for y in y0..y1 {
+                    self.pixels[y * stride + x0..y * stride + x1].fill(background.rgb32());
+                }
+                raster::draw(&mut self.pixels, size, scale, items, [x0, y0, x1, y1]);
+            }
         }
         Ok(())
     }

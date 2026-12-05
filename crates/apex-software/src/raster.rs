@@ -7,17 +7,23 @@ static DECODE: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|byte| Color::rgb(byte as u8, 0, 0).linear_rgb()[0] as f32)
 });
 
-pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[PaintItem]) {
+pub(super) fn draw(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    scale: f32,
+    items: &[PaintItem],
+    region: [usize; 4],
+) {
     let extent = [*size.width() as f32, *size.height() as f32];
     let stride = *size.width() as usize;
     for item in items {
         let quad = match item.draw() {
             Primitive::Image(image) => {
-                draw_image(pixels, size, scale, item, image);
+                draw_image(pixels, size, scale, item, image, region);
                 continue;
             }
             Primitive::Path(path) => {
-                draw_path(pixels, size, scale, item, path);
+                draw_path(pixels, size, scale, item, path, region);
                 continue;
             }
             Primitive::Quad(quad) => *quad,
@@ -53,7 +59,7 @@ pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[
         };
         let [w, h] = quad.bounds().size();
         let radius = quad.radius();
-        for y in y0..y1 {
+        for y in y0.max(region[1])..y1.min(region[3]) {
             let py = (y as f32 + 0.5) / scale;
             if !(ct..cb).contains(&py) {
                 continue;
@@ -62,7 +68,7 @@ pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[
             let color = bottom.map_or(top, |bottom| {
                 std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
             });
-            for x in x0..x1 {
+            for x in x0.max(region[0])..x1.min(region[2]) {
                 let px = (x as f32 + 0.5) / scale;
                 if !(cl..cr).contains(&px) {
                     continue;
@@ -89,6 +95,7 @@ fn draw_image(
     scale: f32,
     item: &PaintItem,
     image: &ImageQuad,
+    region: [usize; 4],
 ) {
     let bounds = image.bounds();
     let visible = match *item.clip() {
@@ -99,11 +106,12 @@ fn draw_image(
     let [l, t, r, b] = visible.edges();
     let [left, top, _, _] = bounds.edges();
     let [width, height] = bounds.size();
-    let span = |low: f32, high: f32, limit: u32| {
+    let span = |low: f32, high: f32, axis: usize| {
+        let limit = region[axis + 2];
         let pixel = |edge: f32| (edge * scale - 0.5).ceil().clamp(0.0, limit as f32) as usize;
-        pixel(low)..pixel(high)
+        pixel(low).max(region[axis])..pixel(high)
     };
-    let columns = span(l, r, *size.width());
+    let columns = span(l, r, 0);
     let [sl, st, sr, sb] = image.source();
     let texel = |index: usize, origin: f32, span: f32, first: u32, end: u32| {
         let fraction = ((index as f32 + 0.5) / scale - origin) / span;
@@ -113,7 +121,7 @@ fn draw_image(
     let bitmap = image.bitmap();
     let texture_stride = *bitmap.size().width() as usize;
     let tint = image.tint().linear_premultiplied();
-    for y in span(t, b, *size.height()) {
+    for y in span(t, b, 1) {
         let sy = texel(y, top, height, st, sb);
         for x in columns.clone() {
             let sx = texel(x, left, width, sl, sr);
@@ -160,6 +168,7 @@ fn draw_path(
     scale: f32,
     item: &PaintItem,
     path: &PathPrim,
+    region: [usize; 4],
 ) {
     let extent = [*size.width() as f32, *size.height() as f32];
     let stride = *size.width() as usize;
@@ -179,12 +188,12 @@ fn draw_path(
     let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
     let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
     let fill = path.fill().linear_premultiplied();
-    for y in y0..y1 {
+    for y in y0.max(region[1])..y1.min(region[3]) {
         let py = (y as f32 + 0.5) / scale;
         if !(ct..cb).contains(&py) {
             continue;
         }
-        for x in x0..x1 {
+        for x in x0.max(region[0])..x1.min(region[2]) {
             let px = (x as f32 + 0.5) / scale;
             if !(cl..cr).contains(&px) {
                 continue;

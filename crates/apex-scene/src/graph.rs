@@ -4,7 +4,7 @@ use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::Primitive;
+use crate::{DamageTracker, Primitive};
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
 #[derive(
@@ -130,6 +130,7 @@ pub struct Scene {
     roots: Vec<NodeId>,
     changes: Vec<SceneChange>,
     revision: u64,
+    damage: DamageTracker,
 }
 
 impl Scene {
@@ -138,6 +139,7 @@ impl Scene {
     /// Returns [`SceneError::Missing`] if the parent is stale.
     pub fn insert(&mut self, parent: Option<NodeId>, node: Node) -> Result<NodeId, SceneError> {
         self.siblings(parent)?;
+        record_damage(&mut self.damage, node.draw());
         let id = self.entries.insert(Entry {
             node,
             parent,
@@ -160,6 +162,12 @@ impl Scene {
     pub fn update(&mut self, id: NodeId, node: Node) -> Result<(), SceneError> {
         let entry = self.entries.get_mut(id).ok_or(SceneError::Missing(id))?;
         if entry.node != node {
+            if entry.node.clip != node.clip {
+                self.damage.mark_full();
+            } else {
+                record_damage(&mut self.damage, entry.node.draw());
+                record_damage(&mut self.damage, node.draw());
+            }
             entry.node = node;
             self.record(SceneChange::Update(id));
         }
@@ -245,7 +253,9 @@ impl Scene {
             index += 1;
         }
         for current in preorder.into_iter().rev() {
-            self.entries.remove(current);
+            if let Some(entry) = self.entries.remove(current) {
+                record_damage(&mut self.damage, entry.node.draw());
+            }
             self.record(SceneChange::Remove(current));
         }
         Ok(())
@@ -300,7 +310,21 @@ impl Scene {
         items.sort_by_key(|item| item.layer);
     }
 
+    /// Damage accumulated since the last successfully rendered frame.
+    #[must_use]
+    pub const fn damage(&self) -> &DamageTracker {
+        &self.damage
+    }
+
+    /// Clears accumulated damage after rendering; independent of the change log.
+    pub fn clear_damage(&mut self) {
+        self.damage.clear();
+    }
+
     fn record(&mut self, change: SceneChange) {
+        if matches!(change, SceneChange::Move { .. }) {
+            self.damage.mark_full();
+        }
         self.changes.push(change);
         self.revision = self.revision.wrapping_add(1);
     }
@@ -335,5 +359,23 @@ impl Scene {
             .ok_or(SceneError::Missing(id))?;
         siblings.remove(index);
         Ok(index)
+    }
+}
+
+fn record_damage(damage: &mut DamageTracker, draw: &Option<Primitive>) {
+    match draw {
+        Some(Primitive::Quad(quad)) => {
+            let [l, t, r, b] = quad.bounds().edges();
+            let pad = quad.feather();
+            if let Some(bounds) = Rect::from_edges(l - pad, t - pad, r + pad, b + pad) {
+                damage.record_change(Some(bounds), None, 0.0);
+            } else {
+                damage.mark_full();
+            }
+        }
+        Some(Primitive::Image(image)) => damage.record_change(Some(image.bounds()), None, 0.0),
+        // shortcut: changing paths redraws the whole scene, until stroke extents are shared.
+        Some(Primitive::Path(_)) => damage.mark_full(),
+        None => {}
     }
 }

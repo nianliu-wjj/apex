@@ -2,7 +2,7 @@ use std::num::NonZeroU32;
 
 use apex_platform::Window;
 use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
-use apex_scene::PaintItem;
+use apex_scene::{DamageTracker, PaintItem};
 use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
 use thiserror::Error;
@@ -101,6 +101,7 @@ impl Presenter {
         color: Color,
         backend: Backend,
         items: &[PaintItem],
+        damage: &DamageTracker,
     ) -> Result<Draw, RenderError> {
         #[cfg(feature = "logging")]
         let _submit_span = apex_log::span!(apex_log::Level::Debug, "apex.render.submit").enter();
@@ -140,7 +141,7 @@ impl Presenter {
             }
         }
         if let Self::Software(presenter) = self
-            && presenter.draw(window, color, items)?
+            && presenter.draw(window, color, items, damage)?
         {
             return Ok(Draw::Presented(Backend::Software, None));
         }
@@ -159,6 +160,7 @@ impl SoftwarePresenter {
         window: &Window,
         color: Color,
         items: &[PaintItem],
+        damage: &DamageTracker,
     ) -> Result<bool, RenderError> {
         let size = window.physical_size();
         let (Some(width), Some(height)) = (
@@ -168,7 +170,7 @@ impl SoftwarePresenter {
             return Ok(false);
         };
         self.framebuffer
-            .draw(size, color, window.scale_factor() as f32, items)?;
+            .draw_damage(size, color, window.scale_factor() as f32, items, damage)?;
         self.surface.resize(width, height)?;
         let mut buffer = self.surface.buffer_mut()?;
         let pixels = self.framebuffer.pixels();

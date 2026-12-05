@@ -87,8 +87,14 @@ impl HeadlessWindow {
         }
         let started = Instant::now();
         self.scene.collect_paint_items(&mut self.items);
-        self.framebuffer
-            .draw(self.size, self.color, self.scale, &self.items)?;
+        self.framebuffer.draw_damage(
+            self.size,
+            self.color,
+            self.scale,
+            &self.items,
+            self.scene.damage(),
+        )?;
+        self.scene.clear_damage();
         self.scene.take_changes();
         self.pending = false;
         let rendered = self.size.is_drawable();

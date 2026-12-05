@@ -53,3 +53,52 @@ fn retained_scene_changes_are_visible_headlessly_and_idle_is_free()
     assert_eq!(window.stats().frames(), 2);
     Ok(())
 }
+
+#[test]
+fn tiled_redraw_matches_a_full_composite_at_fractional_scale()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_core::{Rect, Rgba};
+    use apex_scene::{Fill, Node, Quad};
+    use apex_software::Framebuffer;
+
+    let size = PhysicalSize::new(160, 96);
+    let background = Color::rgb(42, 48, 54);
+    let scale = 1.25;
+    let mut window = HeadlessWindow::new(size, background);
+    window.set_scale_factor(scale)?;
+    let make_node = |x, width, layer, feather, color| {
+        let rect = Rect::from_xywh(x, 16.0, width, 16.0).ok_or("test bounds")?;
+        Ok::<_, Box<dyn std::error::Error>>(
+            Node::default().with_layer(layer).with_draw(Some(
+                Quad::new(rect, Fill::Solid(color))
+                    .rounded(3.0)
+                    .feathered(feather)
+                    .into(),
+            )),
+        )
+    };
+    let moving = window.scene_mut().insert(
+        None,
+        make_node(12.0, 24.0, 0, 2.0, Rgba::new(Color::rgb(246, 62, 44), 200))?,
+    )?;
+    window.scene_mut().insert(
+        None,
+        make_node(0.0, 100.0, 1, 0.0, Rgba::new(Color::rgb(52, 120, 211), 152))?,
+    )?;
+    assert!(window.render()?);
+    for x in [28.0, 64.0, 96.0] {
+        let scene = window.scene_mut();
+        scene.update(
+            moving,
+            make_node(x, 24.0, 0, 2.0, Rgba::new(Color::rgb(246, 62, 44), 200))?,
+        )?;
+        assert!(!scene.damage().is_full_redraw());
+        assert!(!scene.damage().rects().is_empty());
+        let mut reference = Framebuffer::default();
+        reference.draw(size, background, scale, &scene.paint_items())?;
+        assert!(window.render()?);
+        assert_eq!(window.pixels(), reference.pixels());
+        assert!(!window.render()?);
+    }
+    Ok(())
+}
