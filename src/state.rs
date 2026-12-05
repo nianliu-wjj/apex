@@ -4,10 +4,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use apex_components::{
-    ConfigOverrides, Density, FieldRule, FieldState, FormModel, Theme, UiConfig, ValidationIssue,
-    ValidationTrigger,
+    ConfigOverrides, Density, FieldRule, FieldState, FormModel, SortOrder, TableQuery, Theme,
+    UiConfig, ValidationIssue, ValidationTrigger,
 };
-use apex_reactive::{Reactive, Signal};
+use apex_reactive::{Computed, Reactive, Signal};
 
 use crate::telemetry::{SamplingMode, TargetRefreshRate, TelemetrySnapshot};
 
@@ -19,6 +19,9 @@ pub const MAX_STRESS_NODES: usize = 256;
 
 /// Default number of animated stress cards rendered on startup.
 pub const DEFAULT_STRESS_NODES: usize = 48;
+
+/// Number of source rows in the workbench virtual table.
+pub const VIRTUAL_ROW_COUNT: usize = 100_000;
 
 /// Primary workspace tabs exposed by the Apex Workbench application.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -127,8 +130,10 @@ pub struct WorkbenchState {
     email_input: Signal<String>,
     email_feedback: Signal<(bool, String)>,
     accordion_open: Signal<usize>,
-    // Virtual Table signal
     wide_id_column: Signal<bool>,
+    table_descending: Signal<bool>,
+    table_running_only: Signal<bool>,
+    table_rows: Computed<Rc<Vec<usize>>>,
     // Non-reactive monotonic counters polled by WorkbenchObserver without triggering UI rebuilds
     config_revision: Rc<Cell<u64>>,
     reset_nonce: Rc<Cell<u64>>,
@@ -144,6 +149,22 @@ impl WorkbenchState {
         vsync_enabled: bool,
     ) -> Self {
         let initial_snap = TelemetrySnapshot::initial(initial_mode, initial_rate, vsync_enabled);
+        let table_descending = graph.signal(false);
+        let table_running_only = graph.signal(false);
+        let table_rows = graph.computed({
+            let descending = table_descending.clone();
+            let running_only = table_running_only.clone();
+            move || {
+                let mut query = TableQuery::new(VIRTUAL_ROW_COUNT);
+                if running_only.get() {
+                    query = query.filter(|row| row.is_multiple_of(3));
+                }
+                if descending.get() {
+                    query = query.sort_by(usize::cmp, SortOrder::Desc);
+                }
+                Rc::new(query.collect_indices())
+            }
+        });
         Self {
             active_tab: graph.signal(WorkbenchTab::StressLab),
             sampling_mode: graph.signal(initial_mode),
@@ -165,6 +186,9 @@ impl WorkbenchState {
             )),
             accordion_open: graph.signal(0usize),
             wide_id_column: graph.signal(false),
+            table_descending,
+            table_running_only,
+            table_rows,
             config_revision: Rc::new(Cell::new(0)),
             reset_nonce: Rc::new(Cell::new(0)),
         }
@@ -500,6 +524,26 @@ impl WorkbenchState {
         );
     }
 
+    pub(crate) fn table_descending(&self) -> bool {
+        self.table_descending.get()
+    }
+
+    pub(crate) fn toggle_table_sort(&self) {
+        self.table_descending.set(!self.table_descending());
+    }
+
+    pub(crate) fn table_running_only(&self) -> bool {
+        self.table_running_only.get()
+    }
+
+    pub(crate) fn toggle_table_filter(&self) {
+        self.table_running_only.set(!self.table_running_only());
+    }
+
+    pub(crate) fn table_rows(&self) -> Result<Rc<Vec<usize>>, apex_reactive::ReactiveError> {
+        self.table_rows.get()
+    }
+
     fn bump_config_revision(&self) {
         self.config_revision
             .set(self.config_revision.get().wrapping_add(1));
@@ -508,12 +552,41 @@ impl WorkbenchState {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use apex_reactive::Reactive;
 
     use super::{
-        MAX_STRESS_NODES, MIN_STRESS_NODES, WorkbenchState, WorkbenchTab, validate_contact_email,
+        MAX_STRESS_NODES, MIN_STRESS_NODES, VIRTUAL_ROW_COUNT, WorkbenchState, WorkbenchTab,
+        validate_contact_email,
     };
     use crate::telemetry::{SamplingMode, TargetRefreshRate};
+
+    #[test]
+    fn table_query_only_changes_when_sort_or_filter_changes()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let graph = Reactive::default();
+        let state = WorkbenchState::new(
+            &graph,
+            SamplingMode::Continuous,
+            TargetRefreshRate::Hz60,
+            true,
+        );
+        let all = state.table_rows()?;
+        assert_eq!(all.len(), VIRTUAL_ROW_COUNT);
+        assert_eq!(all.first(), Some(&0));
+        state.toggle_wide_id_column();
+        assert!(Rc::ptr_eq(&all, &state.table_rows()?));
+        state.toggle_table_filter();
+        state.toggle_table_sort();
+        let running = state.table_rows()?;
+        assert_eq!(running.len(), VIRTUAL_ROW_COUNT.div_ceil(3));
+        assert_eq!(running.first(), Some(&99_999));
+        assert_eq!(running.last(), Some(&0));
+        assert!(running.iter().all(|row| row.is_multiple_of(3)));
+        assert!(Rc::ptr_eq(&running, &state.table_rows()?));
+        Ok(())
+    }
 
     #[test]
     fn validate_contact_email_rejects_empty_and_malformed_addresses() {

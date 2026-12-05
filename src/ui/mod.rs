@@ -164,6 +164,20 @@ mod tests {
         window.update_scene(|scene| host.sync(scene, size, 1.0))?;
         assert!(window.render()?);
 
+        let ui = host.ui().ok_or("mounted virtual table")?;
+        for key in ["vtable-sort", "vtable-filter"] {
+            assert!(ui.activate(ui.find_by_key(key).ok_or("table action")?));
+        }
+        window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+        assert!(window.render()?);
+        let ui = host.ui().ok_or("updated virtual table")?;
+        let table = ui.find_by_key("vtable-data").ok_or("table")?;
+        assert_eq!(ui.table_dimensions(table), Some((33_335, 6)));
+        let body = ui.children(table).ok_or("header and body")?[1];
+        let row = ui.children(body).ok_or("visible rows")?[0];
+        let cell = ui.children(row).ok_or("visible cells")?[0];
+        let text = ui.children(cell).ok_or("cell contents")?[0];
+        assert_eq!(ui.label(text), Some("JOB-100000"));
         Ok(())
     }
 }

@@ -5,8 +5,7 @@ use apex_components::{ColorToken, Element, TableColumn, UiConfig, UiError};
 
 use crate::state::WorkbenchState;
 
-/// Number of virtualized rows exposed in the table tab.
-pub const VIRTUAL_ROW_COUNT: usize = 100_000;
+pub use crate::state::VIRTUAL_ROW_COUNT;
 
 /// Fixed logical height of each row in pixels.
 const ROW_HEIGHT: f32 = 26.0;
@@ -23,11 +22,16 @@ pub fn render_virtual_table_tab(
     let wide_id = state.is_wide_id_column();
     let id_width = if wide_id { 150.0 } else { 90.0 };
     let state_col = state.clone();
+    let state_sort = state.clone();
+    let state_filter = state.clone();
+    let rows = state.table_rows()?;
+    let descending = state.table_descending();
+    let running_only = state.table_running_only();
 
     let toolbar = flow(
         [
             badge(
-                format!("{VIRTUAL_ROW_COUNT} 行虚拟滚动"),
+                format!("{} / {VIRTUAL_ROW_COUNT} 行", rows.len()),
                 Variant::Primary,
                 config,
             ),
@@ -44,7 +48,33 @@ pub fn render_virtual_table_tab(
                 move || state_col.toggle_wide_id_column(),
             )
             .key("vtable-col-width"),
-            Element::text("在表格内快速上下滚轮滚动，可同步观察底部监控栏的实时 FPS 与单帧耗时")
+            button_view(
+                if descending {
+                    "ID：降序"
+                } else {
+                    "ID：升序"
+                },
+                Variant::Secondary,
+                WidgetSize::Sm,
+                BaseState::new(),
+                config,
+                move || state_sort.toggle_table_sort(),
+            )
+            .key("vtable-sort"),
+            button_view(
+                if running_only {
+                    "状态：运行中"
+                } else {
+                    "状态：全部"
+                },
+                Variant::Secondary,
+                WidgetSize::Sm,
+                BaseState::new(),
+                config,
+                move || state_filter.toggle_table_filter(),
+            )
+            .key("vtable-filter"),
+            Element::text("滚动表格并查看底部实时帧率")
                 .font_size(12.0)
                 .foreground_token(ColorToken::TextSecondary),
         ],
@@ -61,7 +91,8 @@ pub fn render_virtual_table_tab(
     ];
 
     let table_height = (viewport_height - 56.0).max(140.0);
-    let table = Element::virtual_table(VIRTUAL_ROW_COUNT, ROW_HEIGHT, &columns, |row, col| {
+    let table = Element::virtual_table(rows.len(), ROW_HEIGHT, &columns, move |index, col| {
+        let row = rows[index];
         let label = match col {
             0 => format!("JOB-{:06}", row + 1),
             1 => format!("Pipeline Render Job #{:06}", row + 1),
@@ -74,12 +105,13 @@ pub fn render_virtual_table_tab(
             .font_size(13.0)
             .padding(4.0)
             .foreground_token(ColorToken::Text)
-            .background_token(if row % 2 == 0 {
+            .background_token(if index.is_multiple_of(2) {
                 ColorToken::Surface
             } else {
                 ColorToken::Canvas
             })
     })?
+    .key("vtable-data")
     .height(table_height);
 
     Ok(Element::column([toolbar, table])
