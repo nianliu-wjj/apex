@@ -1,0 +1,136 @@
+//! CSS value parsing, fallback variables, cascade source order and syntax failures.
+
+use apex_components::css::{CssValue, MediaEnv, StyleNode, StyleSheet};
+use apex_core::{Color, Rgba};
+
+#[test]
+fn colors_lengths_keywords_and_custom_variable_fallbacks_are_resolved()
+-> Result<(), Box<dyn std::error::Error>> {
+    let sheet = StyleSheet::parse(
+        "/* comment */ root { --size: 2rem; --ink: #123; color: red; font-family: 'serif'; direction: rtl; } button { width: var(--size); height: var(--missing, 10px); padding: 2; color: var(--ink); background: #11223344; gap: 3px; border-radius: 4px; font-size: 15px; unknown: keyword; invalid-entry; : empty; }",
+    )?;
+    let env = MediaEnv::default();
+    let root = StyleNode::new("root");
+    let parent = sheet.compute_style(&root, &[], None, &env, None, 0.0);
+    let style = sheet.compute_style(
+        &StyleNode::new("button"),
+        &[&root],
+        None,
+        &env,
+        Some(&parent),
+        0.0,
+    );
+    assert_eq!(style.width(), Some(32.0));
+    assert_eq!(style.height(), Some(10.0));
+    assert_eq!(style.padding(), Some(2.0));
+    assert_eq!(style.color(), Some(Color::rgb(0x11, 0x22, 0x33).into()));
+    assert_eq!(
+        style.background_color(),
+        Some(Rgba::new(Color::rgb(0x11, 0x22, 0x33), 0x44))
+    );
+    assert_eq!(style.gap(), Some(3.0));
+    assert_eq!(style.border_radius(), Some(4.0));
+    assert_eq!(style.font_size(), Some(15.0));
+    assert_eq!(
+        style.property("unknown"),
+        Some(&CssValue::Keyword("keyword".into()))
+    );
+    let _view = style.apply_to(apex_components::Element::text("styled"));
+    Ok(())
+}
+
+#[test]
+fn all_color_formats_and_invalid_utf8_hex_are_handled_without_panicking()
+-> Result<(), Box<dyn std::error::Error>> {
+    for (raw, expected) in [
+        ("#abc", Rgba::new(Color::rgb(0xaa, 0xbb, 0xcc), 255)),
+        ("#010203", Rgba::new(Color::rgb(1, 2, 3), 255)),
+        ("rgb(1, 2, 3)", Rgba::new(Color::rgb(1, 2, 3), 255)),
+        ("rgba(1,2,3,0.5)", Rgba::new(Color::rgb(1, 2, 3), 128)),
+        ("transparent", Rgba::new(Color::rgb(0, 0, 0), 0)),
+        ("white", Color::rgb(255, 255, 255).into()),
+        ("black", Color::rgb(0, 0, 0).into()),
+        ("red", Color::rgb(255, 0, 0).into()),
+        ("green", Color::rgb(0, 128, 0).into()),
+        ("blue", Color::rgb(0, 0, 255).into()),
+    ] {
+        let sheet = StyleSheet::parse(&format!("button {{ color: {raw}; }}"))?;
+        let style = sheet.compute_style(
+            &StyleNode::new("button"),
+            &[],
+            None,
+            &MediaEnv::default(),
+            None,
+            0.0,
+        );
+        assert_eq!(style.color(), Some(expected), "{raw}");
+    }
+    for raw in [
+        "#中abc",
+        "#a中bc",
+        "#ab中c",
+        "#abc中",
+        "#中abcde",
+        "#gggggg",
+        "#ggg",
+        "#1234",
+        "rgb(999,0,0)",
+        "rgba(0,0,0,bad)",
+        "rgb(1,2)",
+    ] {
+        let sheet = StyleSheet::parse(&format!("button {{ color: {raw}; }}"))?;
+        assert_eq!(
+            sheet
+                .compute_style(
+                    &StyleNode::new("button"),
+                    &[],
+                    None,
+                    &MediaEnv::default(),
+                    None,
+                    0.0
+                )
+                .color(),
+            None,
+            "{raw}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn source_order_and_important_win_and_unresolved_variables_remain_raw()
+-> Result<(), Box<dyn std::error::Error>> {
+    let sheet = StyleSheet::parse(
+        "button { width: 1px; height: 2px !important; } button { width: 3px; height: 4px; color: var(--missing); }",
+    )?;
+    let style = sheet.compute_style(
+        &StyleNode::new("button"),
+        &[],
+        None,
+        &MediaEnv::default(),
+        None,
+        0.0,
+    );
+    assert_eq!(style.width(), Some(3.0));
+    assert_eq!(style.height(), Some(2.0));
+    assert_eq!(
+        style.property("color"),
+        Some(&CssValue::Keyword("var(--missing)".into()))
+    );
+    assert!(StyleSheet::parse("")?.rules().is_empty());
+    Ok(())
+}
+
+#[test]
+fn malformed_blocks_keyframe_offsets_and_media_queries_are_rejected() {
+    for css in [
+        "button",
+        "button { color: red;",
+        "@keyframes { from { width: 1px; } }",
+        "@keyframes pulse { bad { width: 1px; } }",
+        "@keyframes pulse { bad% { width: 1px; } }",
+        "@media (unknown: yes) { button {} }",
+    ] {
+        assert!(StyleSheet::parse(css).is_err(), "{css}");
+    }
+}

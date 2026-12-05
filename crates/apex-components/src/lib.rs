@@ -24,6 +24,9 @@ mod virtual_list;
 mod virtual_tree;
 pub mod widgets;
 
+#[cfg(test)]
+mod tests;
+
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};

@@ -288,11 +288,13 @@ impl FieldState {
                 .collect();
 
             for handle in handles {
-                if let Ok(Err(issue)) = handle.join() {
-                    match issue.severity {
+                match handle.join() {
+                    Ok(Err(issue)) => match issue.severity {
                         ValidationSeverity::Error => errs.push(issue.message),
                         ValidationSeverity::Warning => warns.push(issue.message),
-                    }
+                    },
+                    Ok(Ok(())) => {}
+                    Err(_) => errs.push(String::from("异步验证未能完成")),
                 }
             }
             self.validating.set(false);
@@ -416,3 +418,7 @@ pub fn form_item(label: &str, field: &Rc<FieldState>, control: Element) -> Eleme
         .key(format!("form-item-{}", field.name()))
         .gap(4.0)
 }
+
+#[cfg(test)]
+#[path = "form_tests.rs"]
+mod tests;

@@ -585,7 +585,7 @@ impl ColorPickerModel {
     /// Parses `#RRGGBB` hex notation and updates the selected color.
     pub fn set_hex(&mut self, hex: &str) -> bool {
         let trimmed = hex.trim().strip_prefix('#').unwrap_or(hex.trim());
-        if trimmed.len() != 6 {
+        if trimmed.len() != 6 || !trimmed.is_ascii() {
             return false;
         }
         let Ok(r) = u8::from_str_radix(&trimmed[0..2], 16) else {

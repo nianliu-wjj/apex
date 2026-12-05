@@ -479,6 +479,9 @@ fn parse_value(raw: &str) -> CssValue {
 
 fn parse_color(raw: &str) -> Option<Rgba> {
     if let Some(hex) = raw.strip_prefix('#') {
+        if !hex.is_ascii() {
+            return None;
+        }
         let bytes: Vec<u8> = match hex.len() {
             3 => hex
                 .chars()

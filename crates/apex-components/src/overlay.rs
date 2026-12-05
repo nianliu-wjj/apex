@@ -71,6 +71,8 @@ pub struct OverlayEntry {
     z: u32,
     anchor: Option<Rect>,
     placement: Placement,
+    size: (f32, f32),
+    margin: f32,
     rect: Rect,
     focus_trap: bool,
     dismiss_on_outside: bool,
@@ -306,6 +308,8 @@ impl OverlayRoot {
             z,
             anchor: request.anchor,
             placement: request.placement,
+            size: request.size,
+            margin: request.margin,
             rect,
             focus_trap: request.focus_trap,
             dismiss_on_outside: request.dismiss_on_outside,
@@ -392,15 +396,13 @@ impl OverlayRoot {
     /// Recomputes all overlay positions after a viewport resize.
     pub fn relayout(&mut self, viewport: Rect) {
         for entry in &mut self.entries {
-            let [l, t, r, b] = entry.rect.edges();
-            let size = ((r - l).max(1.0), (b - t).max(1.0));
             entry.rect = compute_overlay_rect(
                 entry.kind,
                 entry.anchor,
-                size,
+                entry.size,
                 viewport,
                 entry.placement,
-                6.0,
+                entry.margin,
             );
         }
     }
