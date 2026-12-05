@@ -399,8 +399,11 @@ impl ShortcutSpec {
 }
 
 /// Desktop user notification payload.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, apex_macros::Builder, apex_macros::Validate, apex_macros::ToString,
+)]
 pub struct NotificationSpec {
+    #[validate(not_empty)]
     title: String,
     body: String,
 }

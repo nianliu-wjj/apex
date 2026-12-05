@@ -5,7 +5,7 @@ use apex_core::NodeId;
 use crate::snapshot::SceneSnapshot;
 
 /// Diagnosis of a frame exceeding the target CPU time budget.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, apex_macros::AllArgsConstructor, apex_macros::ToString)]
 pub struct FrameDropFinding {
     frame_index: usize,
     duration_ms: f64,
@@ -61,7 +61,7 @@ impl LayoutOverflowFinding {
 }
 
 /// Tile-level overdraw hotspot where overlapping draws exceed the acceptable threshold.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, apex_macros::AllArgsConstructor, apex_macros::ToString)]
 pub struct OverdrawHotspot {
     tile_x: usize,
     tile_y: usize,

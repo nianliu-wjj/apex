@@ -67,6 +67,30 @@ const CATALOG_ENTRIES: &[(&str, &str, &str)] = &[
         "Layout",
         "Horizontal/vertical hairline divider",
     ),
+    ("Divider", "Layout", "Horizontal content rule"),
+    ("Chip", "Display", "Selectable interactive tag pill"),
+    ("ListItem", "Data", "Structured title and subtitle list row"),
+    ("KeyValue", "Data", "Compact horizontal key-value pair"),
+    ("Toolbar", "Navigation", "Horizontal grouped action strip"),
+    ("Breadcrumb", "Navigation", "Hierarchical clickable trail"),
+    ("Pagination", "Navigation", "Page switcher with prev/next"),
+    ("Backdrop", "Overlay", "Translucent modal scrim surface"),
+    ("ToastHost", "Feedback", "Bounded queue toast stack host"),
+    (
+        "InspectorOverlay",
+        "Debug",
+        "Compact floating frame telemetry HUD",
+    ),
+    (
+        "InspectorTree",
+        "Debug",
+        "Semantic/scene hierarchy inspector",
+    ),
+    (
+        "InspectorPanels",
+        "Debug",
+        "Combined telemetry, diagnostics, and tree panel",
+    ),
 ];
 
 /// Renders the catalog Markdown (`components.md`) and HTML (`index.html`) into `out_dir`.

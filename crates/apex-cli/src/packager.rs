@@ -34,14 +34,18 @@ impl TargetPlatform {
 }
 
 /// Packaging input descriptor.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, apex_macros::Builder, apex_macros::Validate)]
 pub struct PackageConfig {
+    #[validate(not_empty)]
     app_name: String,
+    #[validate(not_empty)]
     bundle_id: String,
+    #[validate(not_empty)]
     version: String,
     target: TargetPlatform,
     binary_path: PathBuf,
     output_dir: PathBuf,
+    #[apex(default)]
     lsui_element: bool,
 }
 

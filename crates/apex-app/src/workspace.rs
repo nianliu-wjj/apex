@@ -31,12 +31,19 @@ impl WindowRecord {
 }
 
 /// Document tab kept resident when inactive (matching LiveMD / motty multi-tab architecture).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, apex_macros::Builder, apex_macros::Validate, apex_macros::ToString,
+)]
 pub struct WorkspaceTab {
+    #[validate(not_empty)]
     id: String,
+    #[validate(not_empty)]
     title: String,
+    #[validate(not_empty)]
     route: String,
+    #[apex(default)]
     dirty: bool,
+    #[validate(not_empty)]
     window_id: String,
 }
 
