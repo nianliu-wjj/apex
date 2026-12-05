@@ -80,6 +80,11 @@ fn filesystem_modules_preserve_inputs_and_report_failures() -> Result<(), Box<dy
     let paths = vec![source.join("a.rs"), root.join("missing")];
     assert!(watcher.poll_changed(&paths).is_empty());
     assert!(watcher.poll_changed(&paths).is_empty());
+    let changed_file = fs::OpenOptions::new().write(true).open(&paths[0])?;
+    let modified = changed_file.metadata()?.modified()? + std::time::Duration::from_secs(1);
+    changed_file.set_times(fs::FileTimes::new().set_modified(modified))?;
+    assert_eq!(watcher.poll_changed(&paths), vec![paths[0].clone()]);
+    drop(changed_file);
     let session = SnapshotSession::new(root.join("nested/app.snapshot"));
     assert!(session.load()?.is_none());
     session.save(&AppSnapshot::default())?;

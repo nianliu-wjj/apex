@@ -18,7 +18,7 @@ fn empty_and_utf8_ranges_are_validated() -> Result<(), EditorError> {
     assert_eq!(doc.byte_to_line(6)?, 1);
     assert!(doc.byte_to_line(7).is_err());
     assert!(doc.line_to_byte(2).is_err());
-    for range in [3..2, 0..7, 2..4, 1..3] {
+    for range in [std::ops::Range { start: 3, end: 2 }, 0..7, 2..4, 1..3] {
         assert!(doc.slice_to_string(range.clone()).is_err());
         assert!(doc.replace(range, "x").is_err());
     }
