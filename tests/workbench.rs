@@ -6,12 +6,12 @@ use std::time::{Duration, Instant};
 
 use apex_core::{Color, PhysicalSize};
 use apex_reactive::Reactive;
-use apex_runtime::{Backend, FrameStats, HeadlessWindow, ViewObserver};
+use apex_runtime::{Backend, FrameStats, HeadlessWindow, ViewHost, ViewObserver};
 use apex_workbench::app::{
     AppConfig, WINDOW_HEIGHT, WINDOW_WIDTH, WorkbenchObserver, build_view_host, parse_args,
     run_headless_smoke,
 };
-use apex_workbench::state::{WorkbenchState, WorkbenchTab};
+use apex_workbench::state::{MAX_STRESS_NODES, WorkbenchState, WorkbenchTab};
 use apex_workbench::telemetry::{
     FpsTracker, FrameBudgetHealth, HISTORY_CAPACITY, IDLE_DECAY_DELAY, ON_DEMAND_HUD_DEBOUNCE,
     SamplingMode, TargetRefreshRate,
@@ -39,10 +39,13 @@ fn cli_argument_parsing_supports_all_modes_and_rejects_invalid_flags() -> anyhow
     assert_eq!(custom.initial_mode(), SamplingMode::OnDemandIdle);
     assert_eq!(custom.target_rate(), TargetRefreshRate::Hz180);
 
-    let help = parse_args(["-h"])?;
-    assert!(help.show_help());
+    assert_eq!(parse_args(["--gpu"])?.backend(), Backend::Gpu);
+    assert!(parse_args(["--help"])?.show_help());
+    assert!(parse_args(["-h"])?.show_help());
 
     assert!(parse_args(["--invalid-flag"]).is_err());
+    assert!(parse_args(["--target-fps"]).is_err());
+    assert!(parse_args(["--target-fps", "fast"]).is_err());
     assert!(parse_args(["--target-fps", "90"]).is_err());
     Ok(())
 }
@@ -85,37 +88,65 @@ fn headless_workbench_renders_all_tabs_themes_and_collapsible_fps_bar() -> anyho
     let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
     let mut window = HeadlessWindow::new(size, Color::rgb(15, 20, 28));
 
-    // Tab 1（性能压测场）+ 展开底部监控栏。
-    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
-    assert!(window.render()?);
-    let bg_pixel = window.pixels().first().copied().unwrap_or(0);
-    assert!(window.pixels().iter().any(|&px| px != bg_pixel));
+    assert_eq!(state.active_tab(), WorkbenchTab::StressLab);
+    assert!(state.is_dark_theme());
+    assert!(state.is_fps_expanded());
+    assert_workbench_frame(&mut window, &mut host, size, "初次挂载性能压测场")?;
 
-    // 场景未变化时绝不触发冗余绘制（验证空闲零提交不变式）。
+    // 场景未变化时不应增加实际绘制帧数。
     window.update_scene(|scene| host.sync(scene, size, 1.0))?;
     assert!(!window.render()?);
+    assert_eq!(window.stats().frames(), 1);
 
-    // 折叠底部监控栏 + 切到组件实验室 + 测试失败与通过邮箱校验 + 切换浅色主题。
+    state.set_stress_node_count(MAX_STRESS_NODES);
+    assert_eq!(state.stress_node_count(), MAX_STRESS_NODES);
+    assert_workbench_frame(&mut window, &mut host, size, "增加压测节点")?;
+
     state.toggle_fps_expanded();
+    assert!(!state.is_fps_expanded());
+    assert_workbench_frame(&mut window, &mut host, size, "折叠帧率监控栏")?;
+
     state.set_active_tab(WorkbenchTab::ComponentLab);
-    state.set_email_input(String::from("invalid-address"));
-    state.submit_email();
-    assert!(!state.email_feedback().0);
+    for invalid in ["", "dev.apex.dev", "dev@apex"] {
+        state.set_email_input(String::from(invalid));
+        state.submit_email();
+        assert!(!state.email_feedback().0, "误接受无效邮箱：{invalid:?}");
+    }
+    assert_workbench_frame(&mut window, &mut host, size, "显示邮箱校验失败")?;
     state.set_email_input(String::from("workbench@apex.dev"));
     state.submit_email();
     assert!(state.email_feedback().0);
+    assert_workbench_frame(&mut window, &mut host, size, "显示邮箱校验通过")?;
+
     state.toggle_theme();
+    assert!(!state.is_dark_theme());
+    assert_workbench_frame(&mut window, &mut host, size, "切换浅色主题")?;
+
     state.toggle_density();
-    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
-    assert!(window.render()?);
-
-    // 展开底部监控栏 + 切到十万行虚拟表 + 切换列宽。
-    state.toggle_fps_expanded();
     state.set_active_tab(WorkbenchTab::VirtualTable);
-    state.toggle_wide_id_column();
-    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
-    assert!(window.render()?);
+    assert_workbench_frame(&mut window, &mut host, size, "切换到十万行虚拟表")?;
 
+    state.toggle_fps_expanded();
+    assert!(state.is_fps_expanded());
+    assert_workbench_frame(&mut window, &mut host, size, "恢复展开帧率监控栏")?;
+
+    state.toggle_wide_id_column();
+    assert!(state.is_wide_id_column());
+    assert_workbench_frame(&mut window, &mut host, size, "切换虚拟表列宽")
+}
+
+fn assert_workbench_frame(
+    window: &mut HeadlessWindow,
+    host: &mut ViewHost,
+    size: PhysicalSize,
+    step: &str,
+) -> anyhow::Result<()> {
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?, "{step}：未产生新帧");
+    assert!(
+        window.pixels().windows(2).any(|pair| pair[0] != pair[1]),
+        "{step}：帧缓冲为空或纯色"
+    );
     Ok(())
 }
 
