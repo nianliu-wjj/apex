@@ -1,0 +1,79 @@
+//! Transparent image, mask and gradient rendering with independent expected pixels.
+
+use apex_core::{Color, PhysicalSize, Rect, Rgba};
+use apex_scene::{Bitmap, BitmapFormat, Fill, ImageQuad, Node, Quad, Scene};
+use apex_software::Framebuffer;
+
+#[test]
+fn transparent_image_and_mask_preserve_alpha_and_clip() -> Result<(), Box<dyn std::error::Error>> {
+    let size = PhysicalSize::new(2, 1);
+    let bounds = Rect::from_xywh(0.0, 0.0, 2.0, 1.0).ok_or("bounds")?;
+    for (format, bytes, tint, expected) in [
+        (
+            BitmapFormat::Rgba8Srgb,
+            vec![255, 0, 0, 255, 0, 0, 255, 0],
+            Rgba::from(Color::rgb(255, 255, 255)),
+            vec![255, 0, 0, 255, 0, 0, 0, 0],
+        ),
+        (
+            BitmapFormat::Mask8,
+            vec![255, 0],
+            Rgba::from(Color::rgb(0, 255, 0)),
+            vec![0, 255, 0, 255, 0, 0, 0, 0],
+        ),
+    ] {
+        let image = ImageQuad::new(Bitmap::new(size, format, bytes)?, bounds).tinted(tint);
+        let mut scene = Scene::default();
+        let id = scene.insert(None, Node::default().with_draw(Some(image.clone().into())))?;
+        let mut framebuffer = Framebuffer::default();
+        assert_eq!(
+            framebuffer.draw_transparent(size, 1.0, &scene.paint_items())?,
+            expected
+        );
+        let clip = Rect::from_xywh(3.0, 0.0, 1.0, 1.0).ok_or("clip")?;
+        scene.update(
+            id,
+            Node::default()
+                .with_draw(Some(image.into()))
+                .with_clip(Some(clip)),
+        )?;
+        assert_eq!(
+            framebuffer.draw_transparent(size, 1.0, &scene.paint_items())?,
+            vec![0; 8]
+        );
+        framebuffer.draw(size, Color::default(), 1.0, &scene.paint_items())?;
+        assert_eq!(framebuffer.pixels(), &[0, 0]);
+    }
+    Ok(())
+}
+
+#[test]
+fn transparent_gradient_interpolates_in_linear_light() -> Result<(), Box<dyn std::error::Error>> {
+    let mut scene = Scene::default();
+    let bounds = Rect::from_xywh(0.0, 0.0, 1.0, 2.0).ok_or("bounds")?;
+    scene.insert(
+        None,
+        Node::default().with_draw(Some(
+            Quad::new(
+                bounds,
+                Fill::Vertical {
+                    top: Color::rgb(255, 0, 0).into(),
+                    bottom: Color::rgb(0, 0, 255).into(),
+                },
+            )
+            .into(),
+        )),
+    )?;
+    let rgba = Framebuffer::default().draw_transparent(
+        PhysicalSize::new(1, 2),
+        1.0,
+        &scene.paint_items(),
+    )?;
+    assert_eq!(rgba[3], 255);
+    assert_eq!(rgba[7], 255);
+    assert!(rgba[0] > rgba[2]);
+    assert!(rgba[4] < rgba[6]);
+    assert!(rgba[0].abs_diff(rgba[6]) <= 1);
+    assert!(rgba[2].abs_diff(rgba[4]) <= 1);
+    Ok(())
+}

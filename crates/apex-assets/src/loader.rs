@@ -162,3 +162,7 @@ impl Drop for AsyncImageDecoder {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "loader_tests.rs"]
+mod tests;

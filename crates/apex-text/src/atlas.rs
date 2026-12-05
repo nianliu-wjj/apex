@@ -317,3 +317,7 @@ fn pack(pages: &mut Vec<Page>, image: Option<Image>) -> Result<Option<Staged>, T
     pages.push(page);
     Ok(Some((idx, region)))
 }
+
+#[cfg(test)]
+#[path = "atlas_tests.rs"]
+mod tests;

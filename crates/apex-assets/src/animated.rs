@@ -227,3 +227,7 @@ fn collect_frames(frames: image::Frames<'_>) -> Result<AnimatedBitmap, DecodeErr
     let loop_count = if decoded.len() > 1 { None } else { Some(1) };
     Ok(AnimatedBitmap::from_frames(decoded, loop_count))
 }
+
+#[cfg(test)]
+#[path = "animated_tests.rs"]
+mod tests;
