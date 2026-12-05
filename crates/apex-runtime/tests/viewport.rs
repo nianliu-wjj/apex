@@ -108,14 +108,24 @@ fn wheel_at_nested_viewport_edge_falls_back_to_parent() -> anyhow::Result<()> {
         .and_then(|ids| ids.first())
         .copied()
         .context("no inner viewport")?;
+    let full_geometry = *ui.stats().last_geometry_nodes();
     assert!(ui.scroll_by(point, 30.0));
     sync(&mut host, &mut window)?;
     let ui = host.ui_mut().context("no UI after inner scroll")?;
+    assert!(0 < *ui.stats().last_geometry_nodes());
+    assert!(*ui.stats().last_geometry_nodes() < full_geometry);
     assert_eq!(ui.bounds(inner).map(|rect| rect.edges()[1]), Some(0.0));
     assert!(ui.scroll_by(point, 30.0));
     sync(&mut host, &mut window)?;
     let ui = host.ui_mut().context("no UI after outer scroll")?;
+    let outer_geometry = *ui.stats().last_geometry_nodes();
     assert_eq!(ui.bounds(inner).map(|rect| rect.edges()[1]), Some(-12.0));
     assert!(!ui.scroll_by(point, 30.0));
+    assert!(ui.scroll_by(Point::new(5.0, 20.0), -30.0));
+    assert!(ui.scroll_by(point, -30.0));
+    sync(&mut host, &mut window)?;
+    let ui = host.ui_mut().context("no UI after coalesced scroll")?;
+    assert_eq!(*ui.stats().last_geometry_nodes(), outer_geometry);
+    assert_eq!(ui.bounds(inner).map(|rect| rect.edges()[1]), Some(0.0));
     Ok(())
 }

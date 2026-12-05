@@ -120,6 +120,8 @@ pub struct UiStats {
     last_layout_time: std::time::Duration,
     /// Visual projection CPU time for the most recent UI synchronization.
     last_paint_time: std::time::Duration,
+    /// Number of nodes reprojected by the most recent UI synchronization.
+    last_geometry_nodes: usize,
     layouts: u64,
     painted: u64,
 }
@@ -134,6 +136,7 @@ pub struct Ui {
     pub(crate) text: TextSystem,
     pub(crate) layout_dirty: bool,
     pub(crate) geometry_dirty: bool,
+    pub(crate) scroll_dirty: BTreeSet<NodeId>,
     pub(crate) paint_dirty: BTreeSet<NodeId>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
@@ -258,6 +261,7 @@ impl Ui {
             text,
             layout_dirty: true,
             geometry_dirty: false,
+            scroll_dirty: BTreeSet::new(),
             paint_dirty: BTreeSet::new(),
             viewport: None,
             stats: UiStats::default(),
@@ -557,7 +561,11 @@ impl Ui {
             return false;
         }
         *current = offset;
-        self.geometry_dirty = true;
+        if node.role == Role::Scroll {
+            self.scroll_dirty.insert(id);
+        } else {
+            self.geometry_dirty = true;
+        }
         if node.show_scrollbar {
             self.paint_dirty.insert(id);
         }

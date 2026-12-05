@@ -33,6 +33,7 @@ impl Ui {
         }
         self.stats.set_last_layout_time(Duration::ZERO);
         self.stats.set_last_paint_time(Duration::ZERO);
+        self.stats.set_last_geometry_nodes(0);
         if !size.is_drawable() {
             self.viewport = None;
             return Ok(());
@@ -42,16 +43,22 @@ impl Ui {
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
         let reflow = resized || self.layout_dirty;
-        let layout_started = Instant::now();
-        if reflow {
-            self.layout(scene, extent)?;
-        }
-        if reflow || scaled || self.geometry_dirty {
-            self.layout_virtual_lists(scene, extent, reflow)?;
-            self.refresh_geometry(scale as f32, scaled)?;
-            self.layout_dirty = false;
-            self.geometry_dirty = false;
-            self.stats.set_last_layout_time(layout_started.elapsed());
+        let full_geometry = reflow || scaled || self.geometry_dirty;
+        if full_geometry || !self.scroll_dirty.is_empty() {
+            let started = Instant::now();
+            if reflow {
+                self.layout(scene, extent)?;
+            }
+            if full_geometry {
+                self.layout_virtual_lists(scene, extent, reflow)?;
+                self.refresh_geometry(self.root, false, [0.0; 2], scale as f32, scaled)?;
+                self.layout_dirty = false;
+                self.geometry_dirty = false;
+                self.scroll_dirty.clear();
+            } else {
+                self.refresh_scrolled_geometry(scale as f32)?;
+            }
+            self.stats.set_last_layout_time(started.elapsed());
         }
         self.viewport = Some((size, scale));
         self.refresh_focus();
@@ -78,9 +85,46 @@ impl Ui {
         Ok(())
     }
 
-    fn refresh_geometry(&mut self, scale: f32, scaled: bool) -> Result<(), UiError> {
-        let mut stack = vec![(self.root, false, [0.0; 2])];
+    fn refresh_scrolled_geometry(&mut self, scale: f32) -> Result<(), UiError> {
+        let mut ancestors = Vec::new();
+        let dirty = std::mem::take(&mut self.scroll_dirty);
+        for &id in &dirty {
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
+            ancestors.clear();
+            let mut parent = node.parent;
+            while let Some(id) = parent {
+                ancestors.push(id);
+                parent = self.nodes.get(&id).and_then(|node| node.parent);
+            }
+            if ancestors.iter().any(|parent| dirty.contains(parent)) {
+                continue;
+            }
+            let mut hidden = false;
+            let mut offset = [0.0; 2];
+            for &id in ancestors.iter().rev() {
+                let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
+                hidden |= node.clips_children() && node.geometry.bounds.is_none();
+                offset = child_offset(node, offset);
+            }
+            self.refresh_geometry(id, hidden, offset, scale, false)?;
+        }
+        Ok(())
+    }
+
+    fn refresh_geometry(
+        &mut self,
+        root: NodeId,
+        hidden: bool,
+        offset: [f32; 2],
+        scale: f32,
+        scaled: bool,
+    ) -> Result<(), UiError> {
+        let mut stack = vec![(root, hidden, offset)];
+        let mut count = 0;
         while let Some((id, hidden, offset)) = stack.pop() {
+            count += 1;
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             let bounds = (!hidden)
                 .then(|| self.layout.rect(id))
@@ -119,14 +163,7 @@ impl Ui {
                 node.scroll.offset = node.scroll.offset.min(node.scroll.max);
             }
             let hide_children = hidden || node.clips_children() && bounds.is_none();
-            let [x, y] = node
-                .rows
-                .as_ref()
-                .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
-            let offset = [
-                offset[0] + (node.scroll.x - x) as f32,
-                offset[1] + (node.scroll.offset - y) as f32,
-            ];
+            let offset = child_offset(node, offset);
             stack.extend(
                 node.children
                     .iter()
@@ -134,6 +171,8 @@ impl Ui {
                     .map(|id| (*id, hide_children, offset)),
             );
         }
+        self.stats
+            .set_last_geometry_nodes(*self.stats.last_geometry_nodes() + count);
         Ok(())
     }
 
@@ -163,6 +202,17 @@ impl Ui {
         self.stats.set_layouts(*self.stats.layouts() + 1);
         Ok(())
     }
+}
+
+fn child_offset(node: &Mounted, offset: [f32; 2]) -> [f32; 2] {
+    let [x, y] = node
+        .rows
+        .as_ref()
+        .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
+    [
+        offset[0] + (node.scroll.x - x) as f32,
+        offset[1] + (node.scroll.offset - y) as f32,
+    ]
 }
 
 fn project(rect: Rect, [x, y]: [f32; 2], scale: Option<f32>) -> Option<Rect> {
