@@ -26,3 +26,6 @@ apex-text.workspace = true
 apex-software.workspace = true
 pollster.workspace = true
 font-test-data.workspace = true
+
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+winit.workspace = true

@@ -648,3 +648,7 @@ mod tests {
         assert_eq!(present_mode(false, &[Fifo]), Fifo);
     }
 }
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "surface_tests.rs"]
+mod native_tests;
