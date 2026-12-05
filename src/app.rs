@@ -1,5 +1,7 @@
 //! Application CLI configuration, desktop [`WorkbenchObserver`], and headless smoke orchestration.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
@@ -161,11 +163,11 @@ struct DesktopBenchmark {
     max_instances: usize,
     instance_upload_bytes: u64,
     texture_upload_bytes: u64,
-    finished: bool,
+    finished: Rc<Cell<bool>>,
 }
 
 impl DesktopBenchmark {
-    fn new() -> Self {
+    fn new(finished: Rc<Cell<bool>>) -> Self {
         const CAPACITY: usize = 24_000;
         Self {
             warmup_started: None,
@@ -177,12 +179,12 @@ impl DesktopBenchmark {
             max_instances: 0,
             instance_upload_bytes: 0,
             texture_upload_bytes: 0,
-            finished: false,
+            finished,
         }
     }
 
     fn record(&mut self, stats: FrameStats, now: Instant, diagnostics: &FpsTracker) {
-        if self.finished {
+        if self.finished.get() {
             return;
         }
         let start = *self.warmup_started.get_or_insert(now) + Duration::from_secs(2);
@@ -224,7 +226,7 @@ impl DesktopBenchmark {
                 texture_upload_bytes = self.texture_upload_bytes,
                 "Completed 60s native benchmark"
             );
-            self.finished = true;
+            self.finished.set(true);
         }
     }
 }
@@ -244,6 +246,8 @@ pub struct WorkbenchObserver {
     last_over_budget_log: Option<Instant>,
     last_inspection: Option<Instant>,
     animation_changed: bool,
+    refresh_animation_labels: bool,
+    last_animation_label: Option<Instant>,
     benchmark: Option<DesktopBenchmark>,
     first_presented_logged: bool,
 }
@@ -269,6 +273,8 @@ impl WorkbenchObserver {
             last_over_budget_log: None,
             last_inspection: None,
             animation_changed: false,
+            refresh_animation_labels: false,
+            last_animation_label: None,
             benchmark: None,
             first_presented_logged: false,
         }
@@ -342,6 +348,13 @@ impl ViewObserver for WorkbenchObserver {
             && self.state.is_animation_running()
             && self.state.active_tab() == WorkbenchTab::StressLab
             && !self.state.ui_config().reduced_motion();
+        self.refresh_animation_labels = self.animation_changed
+            && self.last_animation_label.is_none_or(|last| {
+                now.saturating_duration_since(last) >= Duration::from_millis(50)
+            });
+        if self.refresh_animation_labels {
+            self.last_animation_label = Some(now);
+        }
         if self.animation_changed {
             let dt = self.last_frame_at.map_or(0.016_f32, |prev| {
                 now.saturating_duration_since(prev)
@@ -376,7 +389,7 @@ impl ViewObserver for WorkbenchObserver {
 
     fn animate_view(&mut self, ui: &mut Ui) -> Result<(), UiError> {
         if self.animation_changed {
-            crate::ui::stress_lab::update_wave(ui, &self.state)?;
+            crate::ui::stress_lab::update_wave(ui, &self.state, self.refresh_animation_labels)?;
         }
         Ok(())
     }
@@ -439,10 +452,14 @@ impl ViewObserver for WorkbenchObserver {
         }
     }
 
+    fn accepts_input(&self) -> bool {
+        self.benchmark.is_none()
+    }
+
     fn should_close(&self) -> bool {
         self.benchmark
             .as_ref()
-            .is_some_and(|benchmark| benchmark.finished)
+            .is_some_and(|benchmark| benchmark.finished.get())
     }
 
     fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {
@@ -472,9 +489,10 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
         config.vsync(),
     );
     let mut observer = WorkbenchObserver::new(state.clone(), config.vsync());
+    let benchmark_completed = Rc::new(Cell::new(false));
     if config.benchmark {
         state.set_stress_node_count(crate::state::MAX_STRESS_NODES);
-        observer.benchmark = Some(DesktopBenchmark::new());
+        observer.benchmark = Some(DesktopBenchmark::new(Rc::clone(&benchmark_completed)));
     }
     let host = build_view_host(graph, state);
     let options = WindowOptions::new(
@@ -491,6 +509,10 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
         observer,
     )
     .map_err(|error| anyhow::anyhow!("{error:#}"))?;
+    anyhow::ensure!(
+        !config.benchmark || benchmark_completed.get(),
+        "The native benchmark window closed before sampling completed"
+    );
     apex_log::info!(
         target: "apex.workbench.lifecycle",
         frames = stats.frames(),
@@ -529,7 +551,7 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
     for step in 0..12_u32 {
         state.advance_animation_phase(0.016);
         if let Some(ui) = host.ui_mut() {
-            crate::ui::stress_lab::update_wave(ui, &state)?;
+            crate::ui::stress_lab::update_wave(ui, &state, step % 4 == 0)?;
         }
         if step > 0 && step % 3 == 0 {
             state.set_telemetry(tracker.snapshot());

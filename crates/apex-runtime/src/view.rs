@@ -235,6 +235,11 @@ pub trait ViewObserver {
     ) {
     }
 
+    /// Whether interactive input may modify this view; window lifecycle events still run.
+    fn accepts_input(&self) -> bool {
+        true
+    }
+
     /// Requests that the native window close after a successful presentation.
     fn should_close(&self) -> bool {
         false
@@ -352,10 +357,14 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                         accessible = false;
                         false
                     }
-                    AccessibilityEvent::ActionRequested(request) => host
-                        .ui_mut()
-                        .is_some_and(|ui| projection.perform(ui, request)),
+                    AccessibilityEvent::ActionRequested(request) => {
+                        observer.accepts_input()
+                            && host
+                                .ui_mut()
+                                .is_some_and(|ui| projection.perform(ui, request))
+                    }
                 },
+                AppEvent::Window(_) if !observer.accepts_input() => false,
                 AppEvent::Window(event) => {
                     let Some(ui) = host.ui_mut() else {
                         return Ok(());

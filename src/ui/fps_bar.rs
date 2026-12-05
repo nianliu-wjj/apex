@@ -283,9 +283,10 @@ fn metric_tile(
     Element::column([
         Element::text(title.to_owned())
             .font_size(11.0)
-            .foreground_token(ColorToken::OnDisabled),
+            .foreground_token(ColorToken::TextSecondary),
         Element::text(primary_value)
-            .font_size(15.0)
+            .font_size(18.0)
+            .tabular_numbers(true)
             .foreground(primary_color),
         Element::text(subtitle)
             .font_size(11.0)
@@ -326,7 +327,7 @@ fn render_trend_chart(snap: &TelemetrySnapshot, config: &UiConfig) -> Element {
             snap.budget_ms()
         ))
         .font_size(11.0)
-        .foreground_token(ColorToken::OnDisabled),
+        .foreground_token(ColorToken::TextSecondary),
     ])
     .gap(3.0);
 

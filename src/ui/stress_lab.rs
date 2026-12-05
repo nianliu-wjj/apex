@@ -105,21 +105,30 @@ pub fn render_stress_lab(
     let cards = (0..node_count).map(|idx| {
         let wave = card_wave(phase, idx);
         let accent = wave_color(wave, is_dark);
-        Element::column([
-            Element::text(format!("#{:03}", idx + 1))
-                .font_size(12.0)
-                .foreground(Color::rgb(248, 250, 252).into()),
-            Element::fixed_text(wave_label(wave), 56.0, 15.0)
-                .font_size(11.0)
-                .foreground(Color::rgb(226, 232, 240).into()),
+        Element::row([
+            Element::column([])
+                .width(3.0)
+                .height(26.0)
+                .radius(1.5)
+                .background(accent),
+            Element::column([
+                Element::text(format!("#{:03}", idx + 1))
+                    .font_size(12.0)
+                    .foreground_token(ColorToken::Text),
+                Element::fixed_text(wave_label(wave), 49.0, 15.0)
+                    .font_size(11.0)
+                    .tabular_numbers(true)
+                    .foreground_token(ColorToken::TextSecondary),
+            ])
+            .gap(2.0),
         ])
         .key(format!("stress-card-{idx}"))
         .width(68.0)
         .height(44.0)
         .padding(6.0)
-        .gap(2.0)
-        .radius(6.0)
-        .background(accent)
+        .gap(4.0)
+        .radius(config.tokens().radius_md())
+        .background_token(ColorToken::Layer)
     });
 
     let scroll_height = (viewport_height - 86.0).max(120.0);
@@ -137,30 +146,37 @@ pub fn render_stress_lab(
         .background_token(ColorToken::Surface)
 }
 
-pub(crate) fn update_wave(ui: &mut Ui, state: &WorkbenchState) -> Result<(), UiError> {
+pub(crate) fn update_wave(
+    ui: &mut Ui,
+    state: &WorkbenchState,
+    refresh_labels: bool,
+) -> Result<(), UiError> {
     let Some(grid) = ui.find_by_key("stress-grid") else {
         return Ok(());
     };
     let phase = state.animation_phase();
-    if let Some(label) = ui.find_by_key("stress-phase") {
+    if refresh_labels && let Some(label) = ui.find_by_key("stress-phase") {
         ui.set_fixed_text(label, phase_label(phase))?;
     }
     let count = ui.children(grid).map_or(0, <[_]>::len);
     let dark = state.is_dark_theme();
     for index in 0..count {
-        let Some((card, label)) = ui
+        let Some((indicator, content)) = ui
             .children(grid)
-            .and_then(|ids| ids.get(index))
-            .copied()
-            .and_then(|id| Some((id, *ui.children(id)?.get(1)?)))
+            .and_then(|ids| ui.children(*ids.get(index)?))
+            .and_then(|ids| Some((*ids.first()?, *ids.get(1)?)))
         else {
             continue;
         };
         let wave = card_wave(phase, index);
-        ui.set_background(card, wave_color(wave, dark));
-        let value = wave_label(wave);
-        if ui.label(label) != Some(value) {
-            ui.set_fixed_text(label, value)?;
+        ui.set_background(indicator, wave_color(wave, dark));
+        if refresh_labels
+            && let Some(label) = ui.children(content).and_then(|ids| ids.get(1)).copied()
+        {
+            let value = wave_label(wave);
+            if ui.label(label) != Some(value) {
+                ui.set_fixed_text(label, value)?;
+            }
         }
     }
     Ok(())
@@ -183,7 +199,7 @@ fn wave_label(wave: f32) -> &'static str {
     LABELS[(wave * 20.0).round() as usize]
 }
 
-/// Maps normalized wave intensity (`0.0..=1.0`) onto a crisp high-contrast blue-teal-violet ramp.
+/// Maps normalized wave intensity (`0.0..=1.0`) onto a blue-teal-violet accent.
 fn wave_color(wave: f32, dark_theme: bool) -> Rgba {
     let t = wave.clamp(0.0, 1.0);
     if dark_theme {

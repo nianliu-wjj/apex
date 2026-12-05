@@ -46,7 +46,7 @@ pub fn render_virtual_table_tab(
             .key("vtable-col-width"),
             Element::text("在表格内快速上下滚轮滚动，可同步观察底部监控栏的实时 FPS 与单帧耗时")
                 .font_size(12.0)
-                .foreground_token(ColorToken::OnDisabled),
+                .foreground_token(ColorToken::TextSecondary),
         ],
         8.0,
     );
