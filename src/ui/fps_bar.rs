@@ -2,7 +2,6 @@
 
 use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow, grid};
 use apex_components::{ColorToken, Element, UiConfig};
-use apex_core::{Color, Rgba};
 
 use crate::state::WorkbenchState;
 use crate::telemetry::{
@@ -33,7 +32,7 @@ fn render_collapsed_bar(
     snap: &TelemetrySnapshot,
     config: &UiConfig,
 ) -> Element {
-    let dot_color = status_color(snap.health(), snap.is_idle());
+    let status = status_token(snap.health(), snap.is_idle());
     let fps_label = if snap.is_idle() {
         String::from("0.0 FPS · 空闲")
     } else {
@@ -55,7 +54,7 @@ fn render_collapsed_bar(
         .width(10.0)
         .height(10.0)
         .radius(5.0)
-        .background(dot_color);
+        .background_token(status);
 
     flow(
         [
@@ -63,7 +62,7 @@ fn render_collapsed_bar(
                 dot,
                 Element::text(fps_label)
                     .font_size(14.0)
-                    .foreground(dot_color),
+                    .foreground_token(status),
             ])
             .gap(6.0),
             Element::text(format!(
@@ -95,7 +94,7 @@ fn render_expanded_bar(
     snap: &TelemetrySnapshot,
     config: &UiConfig,
 ) -> Element {
-    let status_tint = status_color(snap.health(), snap.is_idle());
+    let status = status_token(snap.health(), snap.is_idle());
     let health_badge_label = if snap.is_idle() {
         "空闲零提交"
     } else {
@@ -176,7 +175,7 @@ fn render_expanded_bar(
         } else {
             format!("{:.1} FPS", snap.live_fps())
         },
-        status_tint,
+        status,
         format!(
             "有效 {}Hz · {} · {}",
             snap.effective_target_hz(),
@@ -189,7 +188,7 @@ fn render_expanded_bar(
     let latency_card = metric_tile(
         "渲染耗时分布 (ms)",
         format!("Avg {:.2} / P95 {:.2}", snap.avg_ms(), snap.p95_ms()),
-        config.theme().color(ColorToken::Text).into(),
+        ColorToken::Text,
         format!(
             "P50 {:.2} · P99 {:.2} · Max {:.2} (预算 {:.2})",
             snap.p50_ms(),
@@ -203,7 +202,7 @@ fn render_expanded_bar(
     let budget_card = metric_tile(
         "预算健康度",
         format!("达标率 {:.1}%", snap.budget_pass_rate()),
-        status_tint,
+        status,
         format!(
             "超预算 {} 帧 · 样本 {}/120",
             snap.over_budget_frames(),
@@ -215,7 +214,7 @@ fn render_expanded_bar(
     let pipeline_card = metric_tile(
         "渲染管线",
         format!("后端: {}", snap.backend_label()),
-        config.theme().color(ColorToken::Action).into(),
+        ColorToken::Action,
         format!(
             "总帧 {} · GPU 提交 {} · {}",
             snap.total_frames(),
@@ -276,7 +275,7 @@ fn render_expanded_bar(
 fn metric_tile(
     title: &str,
     primary_value: String,
-    primary_color: Rgba,
+    primary_color: ColorToken,
     subtitle: String,
     config: &UiConfig,
 ) -> Element {
@@ -287,7 +286,7 @@ fn metric_tile(
         Element::text(primary_value)
             .font_size(18.0)
             .tabular_numbers(true)
-            .foreground(primary_color),
+            .foreground_token(primary_color),
         Element::text(subtitle)
             .font_size(11.0)
             .foreground_token(ColorToken::Text),
@@ -343,7 +342,7 @@ fn render_empty_bar_slot(slot_idx: usize) -> Element {
             .width(BAR_SLOT_WIDTH)
             .height(tick_h)
             .radius(1.0)
-            .background(Color::rgb(71, 85, 105).into()),
+            .background_token(ColorToken::Divider),
     ])
     .key(format!("fps-bar-slot-{slot_idx}"))
     .width(BAR_SLOT_WIDTH)
@@ -353,14 +352,14 @@ fn render_empty_bar_slot(slot_idx: usize) -> Element {
 fn render_sample_bar(slot_idx: usize, sample: HistorySample) -> Element {
     let bar_h = (sample.height_ratio() * CHART_HEIGHT).clamp(3.0, CHART_HEIGHT);
     let top_gap = (CHART_HEIGHT - bar_h).max(0.0);
-    let color = status_color(sample.health(), false);
+    let token = status_token(sample.health(), false);
     Element::column([
         Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
         Element::column([])
             .width(BAR_SLOT_WIDTH)
             .height(bar_h)
             .radius(2.0)
-            .background(color),
+            .background_token(token),
     ])
     .key(format!("fps-bar-slot-{slot_idx}"))
     .width(BAR_SLOT_WIDTH)
@@ -368,13 +367,13 @@ fn render_sample_bar(slot_idx: usize, sample: HistorySample) -> Element {
 }
 
 /// Resolves semantic indicator color for budget health or zero-idle standby.
-fn status_color(health: FrameBudgetHealth, is_idle: bool) -> Rgba {
+fn status_token(health: FrameBudgetHealth, is_idle: bool) -> ColorToken {
     if is_idle {
-        return Color::rgb(148, 163, 184).into();
+        return ColorToken::TextTertiary;
     }
     match health {
-        FrameBudgetHealth::Healthy => Color::rgb(34, 197, 94).into(),
-        FrameBudgetHealth::Warning => Color::rgb(245, 158, 11).into(),
-        FrameBudgetHealth::OverBudget => Color::rgb(239, 68, 68).into(),
+        FrameBudgetHealth::Healthy => ColorToken::Success,
+        FrameBudgetHealth::Warning => ColorToken::Warning,
+        FrameBudgetHealth::OverBudget => ColorToken::Danger,
     }
 }
