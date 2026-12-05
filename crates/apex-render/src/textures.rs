@@ -1,22 +1,44 @@
 //! GPU texture upload and byte-budgeted LRU residency backing for `QuadRenderer`.
 
+use std::sync::{Arc, Weak};
+
 use apex_scene::{Bitmap, BitmapFormat};
 
 use crate::GpuError;
 use crate::residency::{DEFAULT_TEXTURE_BUDGET_BYTES, ResidencyCache, TextureResidencyStats};
 
+const MASK_WIDTH: u32 = 512;
+const MASK_HEIGHT: u32 = 64;
+const MASK_LAYERS: u32 = 128;
+
+enum ResidentTexture {
+    Shared { layer: u32, _lease: Arc<()> },
+    Dedicated(wgpu::BindGroup),
+}
+
 pub(super) struct Textures {
     layout: wgpu::BindGroupLayout,
-    empty: wgpu::BindGroup,
-    cache: ResidencyCache<wgpu::BindGroup>,
+    mask_array: wgpu::Texture,
+    shared: wgpu::BindGroup,
+    layers: Vec<Weak<()>>,
+    cache: ResidencyCache<ResidentTexture>,
     frame_seq: u64,
 }
 
 impl Textures {
     pub(super) fn new(device: &wgpu::Device, layout: wgpu::BindGroupLayout) -> Self {
-        let texture = texture(device, wgpu::TextureFormat::R8Unorm, 1, 1);
+        let count = MASK_LAYERS.min(device.limits().max_texture_array_layers);
+        let mask_array = texture(
+            device,
+            wgpu::TextureFormat::R8Unorm,
+            MASK_WIDTH,
+            MASK_HEIGHT,
+            count,
+        );
         Self {
-            empty: binding(device, &layout, &texture),
+            shared: binding(device, &layout, &mask_array),
+            mask_array,
+            layers: (0..count).map(|_| Weak::new()).collect(),
             layout,
             cache: ResidencyCache::new(DEFAULT_TEXTURE_BUDGET_BYTES),
             frame_seq: 0,
@@ -35,6 +57,8 @@ impl Textures {
         bitmap: &Bitmap,
     ) -> Result<u64, GpuError> {
         let layout = &self.layout;
+        let layers = &mut self.layers;
+        let mask_array = &self.mask_array;
         let (_hit, uploaded) = self.cache.ensure(bitmap, self.frame_seq, || {
             let size = bitmap.size();
             let limit = device.limits().max_texture_dimension_2d;
@@ -45,18 +69,27 @@ impl Textures {
                 BitmapFormat::Rgba8Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
                 BitmapFormat::Mask8 => wgpu::TextureFormat::R8Unorm,
             };
-            let tex = texture(device, format, *size.width(), *size.height());
-            queue.write_texture(
-                tex.as_image_copy(),
-                bitmap.bytes(),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(*size.width() * bitmap.format().bytes_per_pixel()),
-                    rows_per_image: None,
-                },
-                tex.size(),
-            );
-            Ok(binding(device, layout, &tex))
+            // shortcut: large images or a full mask array keep their own binding; grow only if profiling shows sustained misses.
+            if bitmap.format() == BitmapFormat::Mask8
+                && *size.width() <= MASK_WIDTH
+                && *size.height() <= MASK_HEIGHT
+                && let Some((index, slot)) = layers
+                    .iter_mut()
+                    .enumerate()
+                    .find(|(_, slot)| slot.strong_count() == 0)
+            {
+                let layer = index as u32;
+                let lease = Arc::new(());
+                *slot = Arc::downgrade(&lease);
+                upload(queue, mask_array, layer, bitmap);
+                return Ok(ResidentTexture::Shared {
+                    layer,
+                    _lease: lease,
+                });
+            }
+            let tex = texture(device, format, *size.width(), *size.height(), 1);
+            upload(queue, &tex, 0, bitmap);
+            Ok(ResidentTexture::Dedicated(binding(device, layout, &tex)))
         })?;
         Ok(uploaded)
     }
@@ -73,11 +106,39 @@ impl Textures {
         self.cache.stats()
     }
 
-    pub(super) fn binding(&self, bitmap: Option<&Bitmap>) -> &wgpu::BindGroup {
-        bitmap
-            .and_then(|asset| self.cache.get(asset))
-            .map_or(&self.empty, |group| group)
+    pub(super) fn layer(&self, bitmap: &Bitmap) -> Option<u32> {
+        match self.cache.get(bitmap) {
+            Some(ResidentTexture::Shared { layer, .. }) => Some(*layer),
+            _ => None,
+        }
     }
+
+    pub(super) fn binding(&self, bitmap: Option<&Bitmap>) -> &wgpu::BindGroup {
+        match bitmap.and_then(|asset| self.cache.get(asset)) {
+            Some(ResidentTexture::Dedicated(group)) => group,
+            _ => &self.shared,
+        }
+    }
+}
+
+fn upload(queue: &wgpu::Queue, texture: &wgpu::Texture, layer: u32, bitmap: &Bitmap) {
+    let size = bitmap.size();
+    let mut target = texture.as_image_copy();
+    target.origin.z = layer;
+    queue.write_texture(
+        target,
+        bitmap.bytes(),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(*size.width() * bitmap.format().bytes_per_pixel()),
+            rows_per_image: None,
+        },
+        wgpu::Extent3d {
+            width: *size.width(),
+            height: *size.height(),
+            depth_or_array_layers: 1,
+        },
+    );
 }
 
 fn texture(
@@ -85,13 +146,14 @@ fn texture(
     format: wgpu::TextureFormat,
     width: u32,
     height: u32,
+    layers: u32,
 ) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
         label: Some("Apex bitmap"),
         size: wgpu::Extent3d {
             width,
             height,
-            depth_or_array_layers: 1,
+            depth_or_array_layers: layers,
         },
         mip_level_count: 1,
         sample_count: 1,
@@ -107,7 +169,10 @@ fn binding(
     layout: &wgpu::BindGroupLayout,
     texture: &wgpu::Texture,
 ) -> wgpu::BindGroup {
-    let view = texture.create_view(&Default::default());
+    let view = texture.create_view(&wgpu::TextureViewDescriptor {
+        dimension: Some(wgpu::TextureViewDimension::D2Array),
+        ..Default::default()
+    });
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("Apex bitmap page"),
         layout,

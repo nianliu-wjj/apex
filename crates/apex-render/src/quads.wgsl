@@ -5,7 +5,7 @@ struct Viewport {
 };
 
 @group(0) @binding(0) var<uniform> viewport: Viewport;
-@group(1) @binding(0) var bitmap: texture_2d<f32>;
+@group(1) @binding(0) var bitmap: texture_2d_array<f32>;
 
 struct Vertex {
     @builtin(position) position: vec4f,
@@ -49,7 +49,7 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         }
         let offset = (point - v.bounds.xy) / size * (v.bottom.zw - v.bottom.xy);
         let texel = vec2i(clamp(v.bottom.xy + floor(offset), v.bottom.xy, v.bottom.zw - 1.0));
-        let sample = textureLoad(bitmap, texel, 0);
+        let sample = textureLoad(bitmap, texel, i32(v.shape.w), 0);
         if v.shape.z == 2.0 {
             return v.top * sample.r;
         }

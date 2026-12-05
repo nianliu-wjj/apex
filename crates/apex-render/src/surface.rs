@@ -60,21 +60,30 @@ pub enum GpuError {
 }
 
 /// Measurements for one successfully presented GPU frame.
-#[derive(
-    Debug,
-    Default,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    apex_macros::Getter,
-    apex_macros::Setter,
-    apex_macros::AllArgsConstructor,
-)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct GpuFrame {
     draw_calls: u32,
+    /// Number of quad and image instances submitted after CPU clipping.
+    instances: usize,
     instance_upload_bytes: u64,
     texture_upload_bytes: u64,
+}
+
+impl GpuFrame {
+    /// Creates a frame report from draw and upload counters. The instance count is unknown.
+    #[must_use]
+    pub const fn with_all(
+        draw_calls: u32,
+        instance_upload_bytes: u64,
+        texture_upload_bytes: u64,
+    ) -> Self {
+        Self {
+            draw_calls,
+            instances: 0,
+            instance_upload_bytes,
+            texture_upload_bytes,
+        }
+    }
 }
 
 /// Result of attempting to draw to a GPU surface.
@@ -411,10 +420,11 @@ impl GpuSurface {
             }
             SurfaceAlphaMode::Premultiplied => wgpu::Color::TRANSPARENT,
         };
-        let record_pass_ts = self
-            .pass_timestamp
-            .as_ref()
-            .is_some_and(|ts| !ts.pending.load(Ordering::Acquire));
+        let record_pass_ts = (frame_seq - 1).is_multiple_of(8)
+            && self
+                .pass_timestamp
+                .as_ref()
+                .is_some_and(|ts| !ts.pending.load(Ordering::Acquire));
         {
             let timestamp_writes = record_pass_ts
                 .then(|| {

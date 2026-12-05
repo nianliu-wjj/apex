@@ -224,7 +224,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     context.scene.take_changes();
                     *context.scene_dirty = false;
                     // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
-                    self.items = context.scene.paint_items();
+                    context.scene.collect_paint_items(&mut self.items);
                 }
                 match presenter.draw(window, *context.background, self.backend, &self.items)? {
                     Draw::Presented(backend, gpu) => {

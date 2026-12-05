@@ -265,8 +265,15 @@ impl Scene {
     /// Visits visible primitives in layer order, preserving tree order within each layer.
     #[must_use]
     pub fn paint_items(&self) -> Vec<PaintItem> {
-        let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (*id, None)).collect();
         let mut items = Vec::new();
+        self.collect_paint_items(&mut items);
+        items
+    }
+
+    /// Replaces `items` with the scene's painter-ordered primitives, reusing its allocation.
+    pub fn collect_paint_items(&self, items: &mut Vec<PaintItem>) {
+        items.clear();
+        let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (*id, None)).collect();
         while let Some((id, inherited)) = stack.pop() {
             let Some(entry) = self.entries.get(id) else {
                 continue;
@@ -291,7 +298,6 @@ impl Scene {
             stack.extend(entry.children.iter().rev().map(|id| (*id, clip)));
         }
         items.sort_by_key(|item| item.layer);
-        items
     }
 
     fn record(&mut self, change: SceneChange) {

@@ -65,7 +65,7 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
         (&color, 0.75, [0, 0, 2, 2]),
         (&color, 11.75, [1, 0, 2, 2]),
         (&mask, 17.75, [0, 0, 3, 2]),
-        (&color, 29.0, [0, 0, 2, 2]),
+        (&color, 31.0, [0, 0, 2, 2]),
     ] {
         let target = Rect::from_xywh(x, 15.25, 11.0, 10.0).ok_or("image bounds")?;
         let image = ImageQuad::new(bitmap.clone(), target)
@@ -98,7 +98,8 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(*bytes.instance_upload_bytes(), 800);
+    assert_eq!(*bytes.instances(), 9);
+    assert_eq!(*bytes.instance_upload_bytes(), 720);
     assert_eq!(*bytes.texture_upload_bytes(), 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
         width: *size.width(),
@@ -138,7 +139,7 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             })],
             ..Default::default()
         });
-        assert_eq!(renderer.encode(&mut pass), 5);
+        assert_eq!(renderer.encode(&mut pass), 3);
     }
     encoder.copy_texture_to_buffer(
         texture.as_image_copy(),

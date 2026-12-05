@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use apex_scene::Scene;
+use apex_scene::{PaintItem, Scene};
 use apex_software::{Framebuffer, FramebufferError};
 
 use crate::{Color, FrameStats, PhysicalSize};
@@ -13,6 +13,7 @@ pub struct HeadlessWindow {
     color: Color,
     framebuffer: Framebuffer,
     scene: Scene,
+    items: Vec<PaintItem>,
     pending: bool,
     stats: FrameStats,
 }
@@ -27,6 +28,7 @@ impl HeadlessWindow {
             color,
             framebuffer: Framebuffer::default(),
             scene: Scene::default(),
+            items: Vec::new(),
             pending: true,
             stats: FrameStats::default(),
         }
@@ -84,8 +86,9 @@ impl HeadlessWindow {
             return Ok(false);
         }
         let started = Instant::now();
+        self.scene.collect_paint_items(&mut self.items);
         self.framebuffer
-            .draw(self.size, self.color, self.scale, &self.scene.paint_items())?;
+            .draw(self.size, self.color, self.scale, &self.items)?;
         self.scene.take_changes();
         self.pending = false;
         let rendered = self.size.is_drawable();

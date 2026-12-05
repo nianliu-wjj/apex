@@ -66,6 +66,7 @@ pub(super) struct QuadRenderer {
     bindings: wgpu::BindGroup,
     buffer: Option<wgpu::Buffer>,
     cache: Vec<Instance>,
+    visible: Vec<usize>,
     batches: Vec<(Range<u32>, Option<Bitmap>)>,
     textures: Textures,
     last_viewport: Option<(PhysicalSize, f32)>,
@@ -131,6 +132,7 @@ impl QuadRenderer {
             bindings,
             buffer: None,
             cache: Vec::new(),
+            visible: Vec::new(),
             batches: Vec::new(),
             last_viewport: None,
             frame_seq: 0,
@@ -191,15 +193,21 @@ impl QuadRenderer {
             self.textures.end();
             return Ok(frame);
         }
-        let quad_items: Vec<&PaintItem> = items
-            .iter()
-            .filter(|item| !matches!(item.draw(), Primitive::Path(_)))
-            .collect();
-        if quad_items.is_empty() {
+        let extent = [*size.width() as f32 / scale, *size.height() as f32 / scale];
+        self.visible.clear();
+        self.visible.extend(
+            items
+                .iter()
+                .enumerate()
+                .filter_map(|(index, item)| visible(item, extent, scale).then_some(index)),
+        );
+        let count = self.visible.len();
+        frame.set_instances(count);
+        if count == 0 {
             self.textures.end();
             return Ok(frame);
         }
-        let required = quad_items.len() as u64 * stride;
+        let required = count as u64 * stride;
         let reallocate = self
             .buffer
             .as_ref()
@@ -207,7 +215,7 @@ impl QuadRenderer {
         if reallocate {
             self.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("Apex quad instances"),
-                size: (quad_items.len() as u64).next_power_of_two().min(limit) * stride,
+                size: (count as u64).next_power_of_two().min(limit) * stride,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -216,29 +224,33 @@ impl QuadRenderer {
             return Ok(frame);
         };
         let mut start = None;
-        let mut previous = None;
+        let mut previous_bitmap = None;
         let old_len = self.cache.len();
-        self.cache.resize(quad_items.len(), Instance::zeroed());
-        for (i, item) in quad_items.iter().enumerate() {
+        self.cache.resize(count, Instance::zeroed());
+        for (i, &index) in self.visible.iter().enumerate() {
+            let item = &items[index];
             let bitmap = match item.draw() {
                 Primitive::Quad(_) | Primitive::Path(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
-            // All draws here use premultiplied source-over. A page change ends a batch.
-            let key = (*item.layer(), *item.clip(), bitmap);
-            if previous == Some(key)
-                && let Some((last, _)) = self.batches.last_mut()
+            if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
+                let added = self.textures.ensure(device, queue, bitmap)?;
+                frame.set_texture_upload_bytes(*frame.texture_upload_bytes() + added);
+            }
+            previous_bitmap = bitmap;
+            let layer = bitmap.and_then(|bitmap| self.textures.layer(bitmap));
+            let binding = bitmap.filter(|_| layer.is_none());
+            // Clip and texture layer are per-instance, so neither changes painter order.
+            if let Some((last, previous)) = self.batches.last_mut()
+                && previous.as_ref() == binding
             {
                 last.end += 1;
             } else {
-                if let Some(bitmap) = bitmap {
-                    let added = self.textures.ensure(device, queue, bitmap)?;
-                    frame.set_texture_upload_bytes(*frame.texture_upload_bytes() + added);
-                }
-                self.batches.push((i as u32..i as u32 + 1, bitmap.cloned()));
-                previous = Some(key);
+                self.batches
+                    .push((i as u32..i as u32 + 1, binding.cloned()));
             }
-            let next = Instance::from(*item);
+            let mut next = Instance::from(item);
+            next.shape[3] = layer.unwrap_or(0) as f32;
             if reallocate || i >= old_len || self.cache[i] != next {
                 self.cache[i] = next;
                 start.get_or_insert(i);
@@ -248,7 +260,7 @@ impl QuadRenderer {
             }
         }
         if let Some(start) = start {
-            let uploaded = upload(queue, buffer, &self.cache, start..quad_items.len());
+            let uploaded = upload(queue, buffer, &self.cache, start..count);
             frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
         self.textures.end();
@@ -266,6 +278,28 @@ impl QuadRenderer {
         }
         self.batches.len() as u32
     }
+}
+
+fn visible(item: &PaintItem, [width, height]: [f32; 2], scale: f32) -> bool {
+    let (bounds, pad) = match item.draw() {
+        Primitive::Quad(quad) => (quad.bounds(), 0.5 / scale + quad.feather()),
+        Primitive::Image(image) => (image.bounds(), 0.0),
+        Primitive::Path(_) => return false,
+    };
+    let [l, t, r, b] = bounds.edges();
+    let [cl, ct, cr, cb] = item
+        .clip()
+        .map_or([0.0, 0.0, width, height], |clip| clip.edges());
+    let left = cl.max(0.0);
+    let top = ct.max(0.0);
+    let right = cr.min(width);
+    let bottom = cb.min(height);
+    left < right
+        && top < bottom
+        && l - pad < right
+        && t - pad < bottom
+        && r + pad > left
+        && b + pad > top
 }
 
 fn upload(
