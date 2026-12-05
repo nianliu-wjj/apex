@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 
 use apex_platform::Window;
-use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface};
+use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
 use apex_scene::PaintItem;
 use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
@@ -59,9 +59,10 @@ pub(crate) enum Draw {
 }
 
 impl Presenter {
-    pub(crate) fn new(window: &Window, backend: Backend) -> Result<Self, RenderError> {
+    pub(crate) fn new(window: &Window, backend: Backend, vsync: bool) -> Result<Self, RenderError> {
         if backend != Backend::Software {
-            match pollster::block_on(GpuSurface::new(window.clone())) {
+            let options = SurfaceOptions::default().with_vsync(vsync);
+            match pollster::block_on(GpuSurface::new_with_options(window.clone(), options)) {
                 Ok(surface) => {
                     #[cfg(feature = "logging")]
                     apex_log::info!(target: "apex.render", "GPU presenter initialized");

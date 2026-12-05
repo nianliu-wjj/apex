@@ -14,6 +14,10 @@ fn first_frame_resize_and_batching_do_not_create_idle_frames() -> Result<(), Fra
         assert!(!window.render()?);
     }
     assert_eq!(window.stats().frames(), 1);
+    assert_eq!(
+        window.stats().last_frame_time(),
+        window.stats().last_render_time()
+    );
     window.set_background(Color::default());
     window.set_background(blue);
     window.resize(PhysicalSize::new(1, 2));

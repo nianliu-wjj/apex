@@ -18,7 +18,9 @@ use crate::atlas::Atlas;
 pub const MAX_TEXT_BYTES: usize = 16 * 1024;
 const MAX_FAMILY_BYTES: usize = 512;
 const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
-const SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
+const SHORT_TEXT_BYTES: usize = 128;
+const SHORT_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(2047);
+const LONG_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
 
 /// Uniform paragraph styling. Paint color does not affect logical shaping.
 #[derive(
@@ -193,10 +195,10 @@ impl ShapedText {
     }
 }
 
-#[derive(Hash, PartialEq, Eq)]
+#[derive(Clone, Default, Hash, PartialEq, Eq)]
 struct ShapeKey {
-    text: Box<str>,
-    family: Box<str>,
+    text: String,
+    family: String,
     size: u32,
     weight: u16,
     wrap: Option<u32>,
@@ -206,7 +208,9 @@ struct ShapeKey {
 pub struct TextSystem {
     fonts: FontContext,
     context: LayoutContext<()>,
-    shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    short_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    long_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    lookup: ShapeKey,
     stats: TextCacheStats,
     atlas: Atlas,
     subpixel_x: bool,
@@ -241,7 +245,9 @@ impl TextSystem {
         Self {
             fonts,
             context: LayoutContext::new(),
-            shapes: LruCache::new(SHAPE_CAPACITY),
+            short_shapes: LruCache::new(SHORT_SHAPE_CAPACITY),
+            long_shapes: LruCache::new(LONG_SHAPE_CAPACITY),
+            lookup: ShapeKey::default(),
             stats: TextCacheStats::default(),
             atlas: Atlas::new(),
             subpixel_x: false,
@@ -273,7 +279,8 @@ impl TextSystem {
         {
             return Err(TextError::FontData(len));
         }
-        self.shapes.clear();
+        self.short_shapes.clear();
+        self.long_shapes.clear();
         Ok(())
     }
 
@@ -336,14 +343,19 @@ impl TextSystem {
         {
             return Err(TextError::WrapWidth(width));
         }
-        let key = ShapeKey {
-            text: text.into(),
-            family: family.into(),
-            size: style.size.to_bits(),
-            weight: style.weight,
-            wrap: wrap.map(|width| (width + 0.0).to_bits()),
+        let shapes = if text.len() <= SHORT_TEXT_BYTES {
+            &mut self.short_shapes
+        } else {
+            &mut self.long_shapes
         };
-        if let Some(shaped) = self.shapes.get(&key) {
+        self.lookup.text.clear();
+        self.lookup.text.push_str(text);
+        self.lookup.family.clear();
+        self.lookup.family.push_str(family);
+        self.lookup.size = style.size.to_bits();
+        self.lookup.weight = style.weight;
+        self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
+        if let Some(shaped) = shapes.get(&self.lookup) {
             self.stats.shape_hits += 1;
             return Ok(Arc::clone(shaped));
         }
@@ -358,7 +370,7 @@ impl TextSystem {
         let mut layout = builder.build(text);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
-        self.shapes.put(key, Arc::clone(&shaped));
+        shapes.put(self.lookup.clone(), Arc::clone(&shaped));
         self.stats.shape_misses += 1;
         Ok(shaped)
     }

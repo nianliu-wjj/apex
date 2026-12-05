@@ -193,7 +193,8 @@ pub trait ViewObserver {
     /// Called immediately after a frame is presented to the native surface.
     fn on_presented(&mut self, _backend: Backend, _stats: FrameStats, _now: Instant) {}
 
-    /// Returns the observer's next desired frame deadline, if any.
+    /// Returns the observer's next desired frame deadline, if any. Called once after
+    /// each successful presentation, including the initial draw.
     /// Combined with input/reactive deadlines via earliest-deadline selection; returning `None`
     /// allows the event loop to return to zero-idle wait.
     fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
@@ -243,6 +244,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
     let mut projection = Accessibility::default();
     let mut accessible = false;
     let title = options.title().to_owned();
+    let mut observer_deadline = None;
     run_with(
         options.with_accessibility(),
         backend,
@@ -257,6 +259,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                 }
                 AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => true,
                 AppEvent::Frame(frame_now) => {
+                    if observer_deadline.is_some_and(|at| at <= frame_now) {
+                        observer_deadline = None;
+                    }
                     let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
                     let observer_dirty = observer.on_frame(frame_now);
                     timed_out || observer_dirty || host.has_pending_work()
@@ -269,9 +274,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     } else {
                         host.ui().and_then(|ui| input.deadline(ui))
                     };
-                    let next =
-                        combine_deadlines(reactive_deadline, observer.next_frame_deadline(now));
-                    window.schedule_frame_at(next);
+                    observer_deadline = observer.next_frame_deadline(now);
+                    window
+                        .schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
                     return Ok(());
                 }
                 AppEvent::Window(Event::Accessibility(event)) => match event {
@@ -312,9 +317,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                 } else {
                     input_deadline
                 };
-                let next_deadline =
-                    combine_deadlines(host_deadline, observer.next_frame_deadline(Instant::now()));
-                window.schedule_frame_at(next_deadline);
+                window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
                 if !sync {
                     return Ok(());
                 }

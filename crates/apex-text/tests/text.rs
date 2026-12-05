@@ -6,6 +6,20 @@ use apex_core::{Color, Point};
 use apex_scene::BitmapFormat;
 use apex_text::{TextError, TextStyle, TextSystem};
 
+#[test]
+fn shaping_cache_keeps_a_full_frame_of_short_labels() -> Result<(), TextError> {
+    let mut system = TextSystem::without_system_fonts();
+    let style = cantarell();
+    for _ in 0..2 {
+        for index in 0..512 {
+            system.shape(&format!("card {index}"), style, None)?;
+        }
+    }
+    assert_eq!(*system.stats().shape_hits(), 512);
+    assert_eq!(*system.stats().shape_misses(), 512);
+    Ok(())
+}
+
 fn cantarell() -> TextStyle<'static> {
     TextStyle::with_all(Some("Cantarell"), 20.0, 400)
 }

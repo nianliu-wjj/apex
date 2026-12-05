@@ -90,7 +90,8 @@ impl HeadlessWindow {
         self.pending = false;
         let rendered = self.size.is_drawable();
         if rendered {
-            self.stats.record(None, started.elapsed());
+            let elapsed = started.elapsed();
+            self.stats.record(None, elapsed, elapsed);
         }
         Ok(rendered)
     }

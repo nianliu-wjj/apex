@@ -123,6 +123,7 @@ pub fn run_with(
 ) -> Result<FrameStats, DesktopError<RenderError>> {
     let mut app = App {
         backend,
+        vsync: options.vsync(),
         background,
         callback,
         graphics: None,
@@ -142,6 +143,7 @@ pub fn run_with(
 
 struct App<F> {
     backend: Backend,
+    vsync: bool,
     background: Color,
     callback: F,
     graphics: Option<(Dispatcher, Presenter)>,
@@ -160,7 +162,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
     type Error = RenderError;
 
     fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {
-        let presenter = Presenter::new(window, self.backend)?;
+        let presenter = Presenter::new(window, self.backend, self.vsync)?;
         let mut context = WindowContext {
             window,
             dispatcher,
@@ -226,7 +228,8 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 }
                 match presenter.draw(window, *context.background, self.backend, &self.items)? {
                     Draw::Presented(backend, gpu) => {
-                        self.stats.record(gpu, started.elapsed());
+                        let finished = Instant::now();
+                        self.stats.record(gpu, finished - now, finished - started);
                         (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
                     }
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),

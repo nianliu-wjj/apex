@@ -8,6 +8,7 @@ pub struct FrameStats {
     frames: u64,
     gpu_submissions: u64,
     last_gpu_frame: Option<GpuFrame>,
+    last_frame_time: Duration,
     last_render_time: Duration,
 }
 
@@ -30,6 +31,14 @@ impl FrameStats {
         self.last_gpu_frame
     }
 
+    /// Elapsed UI-thread time from redraw entry through presentation. Includes work in
+    /// the scheduled frame callback, but not earlier input handling or idle time.
+    /// For headless rendering this is the draw time.
+    #[must_use]
+    pub const fn last_frame_time(self) -> Duration {
+        self.last_frame_time
+    }
+
     /// UI-thread elapsed time of the last successful draw, including acquire and present.
     /// Does not include input dispatch or idle time between redraws.
     #[must_use]
@@ -37,7 +46,14 @@ impl FrameStats {
         self.last_render_time
     }
 
-    pub(crate) fn record(&mut self, gpu: Option<GpuFrame>, render_time: Duration) {
+    pub(crate) fn record(
+        &mut self,
+        gpu: Option<GpuFrame>,
+        frame_time: Duration,
+        render_time: Duration,
+    ) {
+        debug_assert!(render_time <= frame_time);
+        self.last_frame_time = frame_time;
         self.last_render_time = render_time;
         self.last_gpu_frame = gpu;
         self.frames = self.frames.saturating_add(1);
