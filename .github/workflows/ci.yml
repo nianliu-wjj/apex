@@ -57,6 +57,7 @@ jobs:
 
       - name: Headless examples, smoke checks & CLI benchmark gate
         run: |
+          cargo run -p apex-workbench -- --headless
           cargo run -p apex-runtime --example hello -- --headless
           cargo run -p apex-runtime --example static_cards -- --headless
           cargo run -p apex-runtime --example catalog -- --headless

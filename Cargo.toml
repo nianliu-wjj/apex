@@ -20,6 +20,10 @@ apex-log.workspace = true
 apex-reactive.workspace = true
 apex-runtime = { workspace = true, features = ["logging"] }
 
+[dev-dependencies]
+apex-test.workspace = true
+image.workspace = true
+
 [workspace.package]
 edition = "2024"
 version = "0.1.0"

@@ -482,6 +482,8 @@ dependencies = [
  "apex-log",
  "apex-reactive",
  "apex-runtime",
+ "apex-test",
+ "image",
 ]
 
 [[package]]
