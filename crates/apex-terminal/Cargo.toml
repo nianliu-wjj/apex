@@ -13,3 +13,4 @@ logging = ["dep:apex-log"]
 
 [dependencies]
 apex-log = { workspace = true, optional = true }
+apex-macros.workspace = true

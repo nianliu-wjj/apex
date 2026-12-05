@@ -121,10 +121,7 @@ impl Window {
     #[must_use]
     pub fn physical_size(&self) -> PhysicalSize {
         let size = self.0.inner_size();
-        PhysicalSize {
-            width: size.width,
-            height: size.height,
-        }
+        PhysicalSize::new(size.width, size.height)
     }
 
     /// Returns the current number of physical pixels per logical pixel.

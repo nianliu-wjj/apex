@@ -132,12 +132,12 @@ impl PathPrim {
     /// perimeter stroke distance (`width / 2`).
     #[must_use]
     pub fn contains(&self, point: Point) -> bool {
-        let px = point.x as f32;
-        let py = point.y as f32;
+        let px = *point.x() as f32;
+        let py = *point.y() as f32;
         if !px.is_finite() || !py.is_finite() {
             return false;
         }
-        if self.fill.alpha > 0 && point_in_polygon(&self.points, px, py) {
+        if *self.fill.alpha() > 0 && point_in_polygon(&self.points, px, py) {
             return true;
         }
         if let Some(stroke) = self.stroke {

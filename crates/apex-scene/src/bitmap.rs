@@ -67,10 +67,10 @@ impl Bitmap {
         format: BitmapFormat,
         bytes: Vec<u8>,
     ) -> Result<Self, BitmapError> {
-        if !size.is_drawable() || size.width > 4096 || size.height > 4096 {
+        if !size.is_drawable() || *size.width() > 4096 || *size.height() > 4096 {
             return Err(BitmapError::Extent(size));
         }
-        let expected = (size.width * size.height * format.bytes_per_pixel()) as usize;
+        let expected = (*size.width() * *size.height() * format.bytes_per_pixel()) as usize;
         if bytes.len() != expected {
             return Err(BitmapError::Length {
                 expected,
@@ -142,14 +142,9 @@ impl ImageQuad {
         let size = bitmap.size();
         Self {
             bitmap,
-            source: [0, 0, size.width, size.height],
+            source: [0, 0, *size.width(), *size.height()],
             bounds,
-            tint: Color {
-                red: 255,
-                green: 255,
-                blue: 255,
-            }
-            .into(),
+            tint: Color::rgb(255, 255, 255).into(),
         }
     }
 
@@ -161,7 +156,7 @@ impl ImageQuad {
         [left, top, right, bottom]: [u32; 4],
     ) -> Result<Self, BitmapError> {
         let size = self.bitmap.size();
-        if left >= right || top >= bottom || right > size.width || bottom > size.height {
+        if left >= right || top >= bottom || right > *size.width() || bottom > *size.height() {
             return Err(BitmapError::Source([left, top, right, bottom]));
         }
         self.source = [left, top, right, bottom];

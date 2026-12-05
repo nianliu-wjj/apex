@@ -617,7 +617,9 @@ impl ColorPickerModel {
     pub fn to_hex(&self) -> String {
         format!(
             "#{:02X}{:02X}{:02X}",
-            self.selected.red, self.selected.green, self.selected.blue
+            self.selected.red(),
+            self.selected.green(),
+            self.selected.blue()
         )
     }
 }

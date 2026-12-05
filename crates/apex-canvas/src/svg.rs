@@ -22,22 +22,22 @@ pub fn export_svg(scene: &CanvasScene, width: f32, height: f32) -> String {
         for &verb in node.path().verbs() {
             match verb {
                 PathVerb::MoveTo(p) => {
-                    let (x, y) = node.transform().apply(p.x, p.y);
+                    let (x, y) = node.transform().apply(*p.x(), *p.y());
                     let _ = write!(d, "M{x:.2} {y:.2} ");
                 }
                 PathVerb::LineTo(p) => {
-                    let (x, y) = node.transform().apply(p.x, p.y);
+                    let (x, y) = node.transform().apply(*p.x(), *p.y());
                     let _ = write!(d, "L{x:.2} {y:.2} ");
                 }
                 PathVerb::QuadTo(c, p) => {
-                    let (cx, cy) = node.transform().apply(c.x, c.y);
-                    let (x, y) = node.transform().apply(p.x, p.y);
+                    let (cx, cy) = node.transform().apply(*c.x(), *c.y());
+                    let (x, y) = node.transform().apply(*p.x(), *p.y());
                     let _ = write!(d, "Q{cx:.2} {cy:.2} {x:.2} {y:.2} ");
                 }
                 PathVerb::CubicTo(c1, c2, p) => {
-                    let (c1x, c1y) = node.transform().apply(c1.x, c1.y);
-                    let (c2x, c2y) = node.transform().apply(c2.x, c2.y);
-                    let (x, y) = node.transform().apply(p.x, p.y);
+                    let (c1x, c1y) = node.transform().apply(*c1.x(), *c1.y());
+                    let (c2x, c2y) = node.transform().apply(*c2.x(), *c2.y());
+                    let (x, y) = node.transform().apply(*p.x(), *p.y());
                     let _ = write!(d, "C{c1x:.2} {c1y:.2} {c2x:.2} {c2y:.2} {x:.2} {y:.2} ");
                 }
                 PathVerb::Close => d.push_str("Z "),
@@ -48,10 +48,10 @@ pub fn export_svg(scene: &CanvasScene, width: f32, height: f32) -> String {
             |c| {
                 format!(
                     "rgba({},{},{},{:.3})",
-                    c.color.red,
-                    c.color.green,
-                    c.color.blue,
-                    f32::from(c.alpha) / 255.0
+                    c.color().red(),
+                    c.color().green(),
+                    c.color().blue(),
+                    f32::from(*c.alpha()) / 255.0
                 )
             },
         );
@@ -60,10 +60,10 @@ pub fn export_svg(scene: &CanvasScene, width: f32, height: f32) -> String {
             |c| {
                 format!(
                     "rgba({},{},{},{:.3})",
-                    c.color.red,
-                    c.color.green,
-                    c.color.blue,
-                    f32::from(c.alpha) / 255.0
+                    c.color().red(),
+                    c.color().green(),
+                    c.color().blue(),
+                    f32::from(*c.alpha()) / 255.0
                 )
             },
         );

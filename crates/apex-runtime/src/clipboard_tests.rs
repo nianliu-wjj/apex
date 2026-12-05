@@ -93,14 +93,7 @@ fn editor() -> anyhow::Result<Ui> {
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, Element::text_input("Name", "你👍🏽", |_| {}))?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 150,
-            height: 45,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(150, 45), 1.0)?;
     assert!(ui.focus_next(false));
     assert!(ui.edit_text(TextCommand::SelectAll));
     Ok(ui)

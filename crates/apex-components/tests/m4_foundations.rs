@@ -71,10 +71,10 @@ fn overlay_root_flips_on_collision_enforces_z_order_and_handles_modals() -> anyh
     );
     assert!(root.is_scroll_locked());
     assert_eq!(root.active_focus_trap().map(|e| e.id()), Some(alert_id));
-    assert_eq!(root.top_at(Point { x: 200.0, y: 150.0 }), Some(alert_id));
+    assert_eq!(root.top_at(Point::new(200.0, 150.0)), Some(alert_id));
 
     // AlertDialog ignores outside click and Escape.
-    assert_eq!(root.handle_outside_click(Point { x: 5.0, y: 5.0 }), None);
+    assert_eq!(root.handle_outside_click(Point::new(5.0, 5.0)), None);
     assert_eq!(root.handle_escape(), None);
     assert!(root.dismiss(alert_id));
 

@@ -10,10 +10,7 @@ use apex_runtime::accesskit::{
 use apex_runtime::{Accessibility, Element, PhysicalSize, Scene, TextCommand, Ui};
 use apex_text::TextSystem;
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 300,
-    height: 240,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(300, 240);
 
 #[test]
 fn semantic_deltas_match_visible_geometry_focus_and_committed_values() -> anyhow::Result<()> {
@@ -241,9 +238,9 @@ fn accessibility_scrolls_the_shared_viewport_and_respects_modal_boundaries() -> 
         )
     ));
     assert_eq!(ui.scroll_position(viewport), Some((60.0, 180.0)));
-    let layouts = ui.stats().layouts;
+    let layouts = *ui.stats().layouts();
     ui.sync(&mut scene, SIZE, 1.5)?;
-    assert_eq!(ui.stats().layouts, layouts);
+    assert_eq!(*ui.stats().layouts(), layouts);
     let delta = bridge.update(&ui, "Apex", 1.5).context("scroll delta")?;
     assert_eq!(
         delta

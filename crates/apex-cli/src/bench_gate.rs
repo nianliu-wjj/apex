@@ -242,21 +242,16 @@ pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
             if let Some(bounds) = Rect::from_xywh(left, top, 108.0, 52.0) {
                 let _ = scene.insert(
                     None,
-                    Node {
-                        draw: Some(
+                    Node::default()
+                        .with_draw(Some(
                             Quad::new(
                                 bounds,
-                                Fill::Solid(Rgba {
-                                    color: Color::rgb(64, 110, 196),
-                                    alpha: 255,
-                                }),
+                                Fill::Solid(Rgba::new(Color::rgb(64, 110, 196), 255)),
                             )
                             .rounded(8.0)
                             .into(),
-                        ),
-                        layer: 1,
-                        ..Node::default()
-                    },
+                        ))
+                        .with_layer(1),
                 );
             }
         }
@@ -269,7 +264,7 @@ pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
         // 统计层/裁剪切换批次数，100 张同层无裁剪卡片应合并为 1 批。
         let mut count = u32::from(!items.is_empty());
         for pair in items.windows(2) {
-            if pair[0].layer != pair[1].layer || pair[0].clip != pair[1].clip {
+            if pair[0].layer() != pair[1].layer() || pair[0].clip() != pair[1].clip() {
                 count += 1;
             }
         }
@@ -281,22 +276,13 @@ pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
     let p99 = card_times[(card_times.len() * 99).div_ceil(100) - 1];
 
     // 验证空闲零帧（不修改场景时 HeadlessWindow::render 返回 false）。
-    let mut idle_win = HeadlessWindow::new(
-        PhysicalSize {
-            width: 320,
-            height: 200,
-        },
-        Color::rgb(245, 248, 252),
-    );
+    let mut idle_win = HeadlessWindow::new(PhysicalSize::new(320, 200), Color::rgb(245, 248, 252));
     let _ = idle_win.render();
     let idle_rendered_again = idle_win.render().unwrap_or(true);
     let idle_submits = u64::from(idle_rendered_again);
 
     // 2. 10 万行虚拟列表滚动实测（采样中位帧准备耗时）。
-    let size = PhysicalSize {
-        width: 480,
-        height: 240,
-    };
+    let size = PhysicalSize::new(480, 240);
     let mut list_host = ViewHost::new(Reactive::default(), || {
         Element::virtual_list(100_000, 24.0, |row| Element::text(format!("Row {row}")))
             .map_or_else(|_| Element::column([]), |el| el.height(240.0))

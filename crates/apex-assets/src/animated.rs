@@ -214,7 +214,11 @@ fn collect_frames(frames: image::Frames<'_>) -> Result<AnimatedBitmap, DecodeErr
         if total_bytes > MAX_ANIMATION_BYTES {
             return Err(DecodeError::AnimationBudget);
         }
-        let bitmap = Bitmap::new(PhysicalSize { width, height }, BitmapFormat::Rgba8Srgb, raw)?;
+        let bitmap = Bitmap::new(
+            PhysicalSize::new(width, height),
+            BitmapFormat::Rgba8Srgb,
+            raw,
+        )?;
         decoded.push(AnimationFrame::new(bitmap, delay));
     }
     if decoded.is_empty() {

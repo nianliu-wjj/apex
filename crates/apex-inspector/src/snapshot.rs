@@ -333,17 +333,17 @@ impl Inspector {
             .into_iter()
             .enumerate()
             .map(|(order, item)| {
-                let bounds = match item.draw {
+                let bounds = match item.draw() {
                     Primitive::Quad(q) => q.bounds(),
                     Primitive::Image(img) => img.bounds(),
                     Primitive::Path(p) => p.bounds(),
                 };
                 PaintOrderEntry {
                     order,
-                    node_id: item.id,
-                    layer: item.layer,
+                    node_id: *item.id(),
+                    layer: *item.layer(),
                     bounds,
-                    clipped: item.clip.is_some(),
+                    clipped: item.clip().is_some(),
                 }
             })
             .collect();

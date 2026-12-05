@@ -10,10 +10,7 @@ use apex_runtime::{
     UiError, ViewHost,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 384,
-    height: 240,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(384, 240);
 const COUNT: usize = 100_000;
 
 #[test]
@@ -52,8 +49,8 @@ fn header_stays_pinned_and_tracks_column_widths_while_rows_are_windowed() -> any
     assert_eq!(builds.get(), 18);
     let header_bounds = ui.bounds(header).context("header bounds")?;
     assert_eq!(header_bounds.edges()[1..4], [0.0, 256.0, 20.0]);
-    assert!(!ui.scroll_by(Point { x: 5.0, y: 5.0 }, 20.0));
-    assert!(ui.scroll_by(Point { x: 5.0, y: 50.0 }, 20.0));
+    assert!(!ui.scroll_by(Point::new(5.0, 5.0), 20.0));
+    assert!(ui.scroll_by(Point::new(5.0, 50.0), 20.0));
     assert_eq!(ui.scroll_position(body), Some((20.0, 1_999_900.0)));
     assert!(ui.scroll_to(body, f64::MAX));
     window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;

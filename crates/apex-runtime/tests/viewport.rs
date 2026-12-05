@@ -23,10 +23,7 @@ fn clipping_and_stack_order_agree_with_pixels_and_hit_testing() -> anyhow::Resul
             }
         }
     });
-    let size = PhysicalSize {
-        width: 48,
-        height: 48,
-    };
+    let size = PhysicalSize::new(48, 48);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     assert!(window.set_scale_factor(f32::NAN).is_err());
     window.set_scale_factor(1.5)?;
@@ -34,11 +31,11 @@ fn clipping_and_stack_order_agree_with_pixels_and_hit_testing() -> anyhow::Resul
         window.update_scene(|scene| host.sync(scene, size, 1.5))
     };
     let sample = |window: &HeadlessWindow, y: usize| {
-        let i = y * size.width as usize + 6;
+        let i = y * *size.width() as usize + 6;
         window.pixels().get(i).copied()
     };
-    let point = Point { x: 4.0, y: 4.0 };
-    let outside = Point { x: 4.0, y: 22.0 };
+    let point = Point::new(4.0, 4.0);
+    let outside = Point::new(4.0, 22.0);
     sync(&mut host, &mut window)?;
     assert!(window.render()?);
     let ui = host.ui_mut().context("no UI")?;
@@ -62,14 +59,14 @@ fn clipping_and_stack_order_agree_with_pixels_and_hit_testing() -> anyhow::Resul
     assert!(ui.hit_test(outside).is_none());
     assert_eq!(sample(&window, 6), Some(0x00c800));
     assert_eq!(sample(&window, 33), Some(0xffffff));
-    let layouts = ui.stats().layouts;
+    let layouts = *ui.stats().layouts();
     assert!(!ui.scroll_by(outside, 20.0));
     assert!(!ui.scroll_by(point, f32::NAN));
     assert!(ui.scroll_by(point, 30.0));
     sync(&mut host, &mut window)?;
     assert!(window.render()?);
     let ui = host.ui_mut().context("no UI after scroll")?;
-    assert_eq!(ui.stats().layouts, layouts);
+    assert_eq!(*ui.stats().layouts(), layouts);
     assert_eq!(ui.hit_test(point), Some(blue));
     assert_eq!(sample(&window, 6), Some(0x0000c8));
     assert_eq!(sample(&window, 33), Some(0xffffff));
@@ -87,10 +84,7 @@ fn clipping_and_stack_order_agree_with_pixels_and_hit_testing() -> anyhow::Resul
 
 #[test]
 fn wheel_at_nested_viewport_edge_falls_back_to_parent() -> anyhow::Result<()> {
-    let size = PhysicalSize {
-        width: 64,
-        height: 64,
-    };
+    let size = PhysicalSize::new(64, 64);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     let mut host = ViewHost::new(Reactive::default(), || {
         view! {
@@ -104,7 +98,7 @@ fn wheel_at_nested_viewport_edge_falls_back_to_parent() -> anyhow::Result<()> {
         window.update_scene(|scene| host.sync(scene, size, 1.0))
     };
     sync(&mut host, &mut window)?;
-    let point = Point { x: 5.0, y: 5.0 };
+    let point = Point::new(5.0, 5.0);
     let ui = host.ui_mut().context("no UI")?;
     let outer = ui.view().context("no outer viewport")?;
     let inner = ui

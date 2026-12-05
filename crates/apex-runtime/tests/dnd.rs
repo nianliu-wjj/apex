@@ -25,15 +25,15 @@ fn drag_activation_distance_prevents_click() -> Result<(), Box<dyn std::error::E
     dnd.registry_mut().register_source(src);
 
     let t0 = Instant::now();
-    assert!(dnd.pointer_down(1, Point { x: 20.0, y: 20.0 }, t0));
+    assert!(dnd.pointer_down(1, Point::new(20.0, 20.0), t0));
     assert_eq!(dnd.operation().status(), DragStatus::Pending);
 
     // 移动距离 < 6px -> 保持 Pending，不进入 Dragging（不误把点击识别成拖拽）。
-    dnd.pointer_move(Point { x: 23.0, y: 22.0 }, t0 + Duration::from_millis(20));
+    dnd.pointer_move(Point::new(23.0, 22.0), t0 + Duration::from_millis(20));
     assert_eq!(dnd.operation().status(), DragStatus::Pending);
 
     // 超过 6px -> 正式进入 Dragging。
-    dnd.pointer_move(Point { x: 30.0, y: 20.0 }, t0 + Duration::from_millis(40));
+    dnd.pointer_move(Point::new(30.0, 20.0), t0 + Duration::from_millis(40));
     assert_eq!(dnd.operation().status(), DragStatus::Dragging);
     Ok(())
 }
@@ -53,13 +53,13 @@ fn drag_activation_delay_tolerates_touch() -> Result<(), Box<dyn std::error::Err
     dnd.registry_mut().register_source(src);
 
     let t0 = Instant::now();
-    assert!(dnd.pointer_down(2, Point { x: 10.0, y: 10.0 }, t0));
+    assert!(dnd.pointer_down(2, Point::new(10.0, 10.0), t0));
     // 延迟期内轻微抖动（<= 5px）不激活。
-    dnd.pointer_move(Point { x: 12.0, y: 11.0 }, t0 + Duration::from_millis(120));
+    dnd.pointer_move(Point::new(12.0, 11.0), t0 + Duration::from_millis(120));
     assert_eq!(dnd.operation().status(), DragStatus::Pending);
 
     // 达到 250ms 延迟后激活。
-    dnd.pointer_move(Point { x: 12.0, y: 11.0 }, t0 + Duration::from_millis(260));
+    dnd.pointer_move(Point::new(12.0, 11.0), t0 + Duration::from_millis(260));
     assert_eq!(dnd.operation().status(), DragStatus::Dragging);
 
     // 若延迟期内大幅移动（如触控滚动 > 5px），则自动放弃拖拽回到 Idle。
@@ -75,8 +75,8 @@ fn drag_activation_delay_tolerates_touch() -> Result<(), Box<dyn std::error::Err
             tolerance: 5.0,
         }),
     );
-    dnd2.pointer_down(3, Point { x: 10.0, y: 10.0 }, t0);
-    dnd2.pointer_move(Point { x: 10.0, y: 30.0 }, t0 + Duration::from_millis(50));
+    dnd2.pointer_down(3, Point::new(10.0, 10.0), t0);
+    dnd2.pointer_move(Point::new(10.0, 30.0), t0 + Duration::from_millis(50));
     assert_eq!(dnd2.operation().status(), DragStatus::Idle);
     Ok(())
 }
@@ -102,9 +102,9 @@ fn drag_drop_dispatches_payload_once() -> Result<(), Box<dyn std::error::Error>>
     );
 
     let t0 = Instant::now();
-    dnd.pointer_down(10, Point { x: 10.0, y: 10.0 }, t0);
+    dnd.pointer_down(10, Point::new(10.0, 10.0), t0);
     assert_eq!(dnd.operation().status(), DragStatus::Dragging);
-    dnd.pointer_move(Point { x: 140.0, y: 30.0 }, t0 + Duration::from_millis(16));
+    dnd.pointer_move(Point::new(140.0, 30.0), t0 + Duration::from_millis(16));
     assert_eq!(dnd.operation().target(), Some(20));
 
     let first_drop = dnd.pointer_up(t0 + Duration::from_millis(32), false);
@@ -134,13 +134,13 @@ fn drag_cancel_restores_origin() -> Result<(), Box<dyn std::error::Error>> {
         .with_activation(Activation::Immediate),
     );
     let t0 = Instant::now();
-    dnd.pointer_down(1, Point { x: 20.0, y: 20.0 }, t0);
-    dnd.pointer_move(Point { x: 90.0, y: 70.0 }, t0 + Duration::from_millis(16));
-    assert_eq!(dnd.feedback().translate(), Point { x: 70.0, y: 50.0 });
+    dnd.pointer_down(1, Point::new(20.0, 20.0), t0);
+    dnd.pointer_move(Point::new(90.0, 70.0), t0 + Duration::from_millis(16));
+    assert_eq!(dnd.feedback().translate(), Point::new(70.0, 50.0));
 
     dnd.cancel(t0 + Duration::from_millis(32), true);
     assert_eq!(dnd.operation().status(), DragStatus::Idle);
-    assert_eq!(dnd.feedback().translate(), Point { x: 0.0, y: 0.0 });
+    assert_eq!(dnd.feedback().translate(), Point::new(0.0, 0.0));
     assert!(dnd.feedback().announcement().contains("cancel"));
     Ok(())
 }
@@ -148,7 +148,7 @@ fn drag_cancel_restores_origin() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn collision_prefers_pointer_over_intersection() -> Result<(), Box<dyn std::error::Error>> {
     let src_rect = rect(40.0, 0.0, 80.0, 40.0)?;
-    let pointer = Point { x: 110.0, y: 20.0 };
+    let pointer = Point::new(110.0, 20.0);
     // 目标 A 与拖拽矩形面积交集更大，但指针落在目标 B 内部 -> PointerHit 优先！
     let target_a = DropTarget::new(1, rect(20.0, 0.0, 75.0, 40.0)?)
         .with_collision(CollisionKind::RectIntersection);
@@ -165,7 +165,7 @@ fn collision_prefers_pointer_over_intersection() -> Result<(), Box<dyn std::erro
 #[test]
 fn collision_closest_center_orders_targets() -> Result<(), Box<dyn std::error::Error>> {
     let src_rect = rect(50.0, 50.0, 20.0, 20.0)?;
-    let pointer = Point { x: 60.0, y: 60.0 };
+    let pointer = Point::new(60.0, 60.0);
     let far = DropTarget::new(1, rect(200.0, 200.0, 40.0, 40.0)?)
         .with_collision(CollisionKind::ClosestCenter);
     let near = DropTarget::new(2, rect(70.0, 50.0, 20.0, 20.0)?)
@@ -224,7 +224,7 @@ fn keyboard_drag_moves_by_step() -> Result<(), Box<dyn std::error::Error>> {
         dnd.keyboard_event(5, KeyboardDragKey::Right, t0, false)
             .is_none()
     );
-    assert_eq!(dnd.feedback().translate(), Point { x: 20.0, y: 0.0 });
+    assert_eq!(dnd.feedback().translate(), Point::new(20.0, 0.0));
     let outcome = dnd.keyboard_event(5, KeyboardDragKey::StartOrDrop, t0, false);
     assert_eq!(outcome.map(|o| o.target_id()), Some(6));
     Ok(())
@@ -241,7 +241,7 @@ fn drag_disabled_source_ignored() -> Result<(), Box<dyn std::error::Error>> {
         )
         .with_disabled(true),
     );
-    assert!(!dnd.pointer_down(9, Point { x: 5.0, y: 5.0 }, Instant::now()));
+    assert!(!dnd.pointer_down(9, Point::new(5.0, 5.0), Instant::now()));
     assert_eq!(dnd.operation().status(), DragStatus::Idle);
     Ok(())
 }

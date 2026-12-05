@@ -14,10 +14,7 @@ fn harness_clicks_reactive_button_verifies_query_and_masked_golden_diff()
     let count = graph.signal(0_u32);
     let count_r = count.clone();
 
-    let size = PhysicalSize {
-        width: 320,
-        height: 160,
-    };
+    let size = PhysicalSize::new(320, 160);
     let mut harness = Harness::new(size, 1.0, Color::rgb(250, 250, 250), graph, move || {
         let c = count_r.clone();
         let label = format!("Clicks: {}", count_r.get());
@@ -41,10 +38,7 @@ fn harness_clicks_reactive_button_verifies_query_and_masked_golden_diff()
         .bounds(button_id)
         .ok_or("missing button bounds")?;
     let [l, t, r, b] = btn_rect.edges();
-    let center = Point {
-        x: f64::from((l + r) * 0.5),
-        y: f64::from((t + b) * 0.5),
-    };
+    let center = Point::new(f64::from((l + r) * 0.5), f64::from((t + b) * 0.5));
 
     // Idle frame produces no redraw.
     assert!(!harness.run_frame()?);
@@ -79,10 +73,7 @@ fn fuzz_driver_leak_guard_and_bench_gate_validate_stability()
     let graph = Reactive::default();
     let hits = graph.signal(0_u32);
     let hits_r = hits.clone();
-    let size = PhysicalSize {
-        width: 200,
-        height: 120,
-    };
+    let size = PhysicalSize::new(200, 120);
     let mut harness = Harness::new(size, 1.0, Color::rgb(245, 248, 252), graph, move || {
         let h = hits_r.clone();
         Element::scroll([Element::column([

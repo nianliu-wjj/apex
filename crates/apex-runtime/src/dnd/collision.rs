@@ -72,8 +72,8 @@ pub fn detect_collision(
 
     match target.collision() {
         CollisionKind::PointerHit => {
-            let px = pointer.x as f32;
-            let py = pointer.y as f32;
+            let px = *pointer.x() as f32;
+            let py = *pointer.y() as f32;
             if px >= tl && px <= tr && py >= tt && py <= tb {
                 let dist = (px - t_cx).hypot(py - t_cy).max(1.0);
                 Some(Collision {

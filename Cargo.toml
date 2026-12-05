@@ -19,7 +19,7 @@ apex-inspector = { path = "crates/apex-inspector" }
 apex-layout = { path = "crates/apex-layout" }
 apex-log = { path = "crates/apex-log" }
 apex-macos = { path = "crates/apex-macos" }
-apex-macros = { path = "crates/apex-macros" }
+apex-macros = { path = "crates/apex-macros", default-features = false }
 apex-markdown = { path = "crates/apex-markdown" }
 apex-platform = { path = "crates/apex-platform" }
 apex-reactive = { path = "crates/apex-reactive" }

@@ -11,22 +11,25 @@ use crate::GpuError;
 pub const DEFAULT_TEXTURE_BUDGET_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Telemetry counters describing GPU texture cache occupancy and frame-fenced retirement.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TextureResidencyStats {
-    /// Total texture payload bytes currently resident in active slots.
-    pub resident_bytes: u64,
-    /// Configured soft byte ceiling for inactive textures.
-    pub budget_bytes: u64,
-    /// Number of active cached texture pages.
-    pub resident_count: usize,
-    /// Cumulative cache hits across frames.
-    pub hits: u64,
-    /// Cumulative cache misses (requiring GPU texture uploads).
-    pub misses: u64,
-    /// Cumulative LRU evictions moved into the deferred-delete queue.
-    pub evictions: u64,
-    /// Number of evicted GPU resources currently awaiting frame-fence completion.
-    pub deferred_count: usize,
+    resident_bytes: u64,
+    budget_bytes: u64,
+    resident_count: usize,
+    hits: u64,
+    misses: u64,
+    evictions: u64,
+    deferred_count: usize,
 }
 
 struct ResidentSlot<V> {

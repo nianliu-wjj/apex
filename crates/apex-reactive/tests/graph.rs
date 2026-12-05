@@ -29,31 +29,19 @@ fn branch_switch_replaces_dependencies_and_nested_batches_coalesce() {
         }
     });
     assert!(values.borrow().is_empty());
-    assert_eq!(
-        graph.flush(32),
-        Flush {
-            ran: 1,
-            pending: false
-        }
-    );
+    assert_eq!(graph.flush(32), Flush::with_all(1, false));
     right.set(3);
     left.set(1);
-    assert_eq!(graph.flush(32).ran, 0);
+    assert_eq!(*graph.flush(32).ran(), 0);
     graph.batch(|| {
         use_left.set(false);
         graph.batch(|| right.set(4));
         right.set(5);
-        assert_eq!(
-            graph.flush(32),
-            Flush {
-                ran: 0,
-                pending: true
-            }
-        );
+        assert_eq!(graph.flush(32), Flush::with_all(0, true));
     });
-    assert_eq!(graph.flush(32).ran, 1);
+    assert_eq!(*graph.flush(32).ran(), 1);
     left.set(9);
-    assert_eq!(graph.flush(32).ran, 0);
+    assert_eq!(*graph.flush(32).ran(), 0);
     assert_eq!(&*values.borrow(), &[1, 5]);
 }
 
@@ -111,13 +99,7 @@ fn disposal_removes_pending_effect_releases_capture_and_orders_cleanups() {
         let log = Rc::clone(&log);
         move || log.borrow_mut().push(4)
     });
-    assert_eq!(
-        graph.flush(32),
-        Flush {
-            ran: 0,
-            pending: false
-        }
-    );
+    assert_eq!(graph.flush(32), Flush::with_all(0, false));
     assert_eq!(&*log.borrow(), &[2, 3, 1, 4]);
 }
 
@@ -141,39 +123,15 @@ fn priority_flush_is_bounded_reentrant_safe_and_fifo_within_priority() {
         move || {
             if counter.get() < 2 {
                 counter.update(|value| *value += 1);
-                assert_eq!(
-                    graph.flush(32),
-                    Flush {
-                        ran: 0,
-                        pending: true
-                    }
-                );
+                assert_eq!(graph.flush(32), Flush::with_all(0, true));
             }
         }
     });
-    assert_eq!(
-        graph.flush(3),
-        Flush {
-            ran: 3,
-            pending: true
-        }
-    );
+    assert_eq!(graph.flush(3), Flush::with_all(3, true));
     assert_eq!(&*log.borrow(), &[1, 2, 3]);
-    assert_eq!(
-        graph.flush(1),
-        Flush {
-            ran: 1,
-            pending: true
-        }
-    );
+    assert_eq!(graph.flush(1), Flush::with_all(1, true));
     assert_eq!(counter.get(), 1);
-    assert_eq!(
-        graph.flush(32),
-        Flush {
-            ran: 3,
-            pending: false
-        }
-    );
+    assert_eq!(graph.flush(32), Flush::with_all(3, false));
     assert_eq!(&*log.borrow(), &[1, 2, 3, 4]);
     assert_eq!(counter.get(), 2);
 }
@@ -223,29 +181,17 @@ fn time_budgeted_flush_defers_remaining_effects_across_turns() {
     assert!(graph.has_pending());
     // 模拟时间预算在执行 2 个高优回调后耗尽，剩余回调留待下一帧续跑。
     let first = graph.flush_until(64, |ran| ran < 2);
-    assert_eq!(
-        first,
-        Flush {
-            ran: 2,
-            pending: true,
-        }
-    );
+    assert_eq!(first, Flush::with_all(2, true));
     assert!(graph.has_pending());
     assert_eq!(&*executed.borrow(), &[0, 1]);
 
     // 零时间预算下仍允许至少检查并立即让出（不阻塞帧循环），后续给予充足预算完成续跑。
     let yielded = graph.flush_with_budget(64, Duration::ZERO);
-    assert_eq!(yielded.ran, 0);
-    assert!(yielded.pending);
+    assert_eq!(*yielded.ran(), 0);
+    assert!(yielded.is_pending());
 
     let finished = graph.flush_with_budget(64, Duration::from_secs(1));
-    assert_eq!(
-        finished,
-        Flush {
-            ran: 3,
-            pending: false,
-        }
-    );
+    assert_eq!(finished, Flush::with_all(3, false));
     assert!(!graph.has_pending());
     assert_eq!(&*executed.borrow(), &[0, 1, 2, 3, 4]);
 }

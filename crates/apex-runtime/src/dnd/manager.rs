@@ -119,7 +119,7 @@ impl DndManager {
         }
         if let Some(handle) = source.handle_bounds() {
             let [l, t, r, b] = handle.edges();
-            let (px, py) = (point.x as f32, point.y as f32);
+            let (px, py) = (*point.x() as f32, *point.y() as f32);
             if px < l || px > r || py < t || py > b {
                 return false;
             }
@@ -213,10 +213,7 @@ impl DndManager {
                     return None;
                 }
                 let [l, t, r, b] = source.bounds().edges();
-                let center = Point {
-                    x: f64::from((l + r) * 0.5),
-                    y: f64::from((t + b) * 0.5),
-                };
+                let center = Point::new(f64::from((l + r) * 0.5), f64::from((t + b) * 0.5));
                 self.operation.begin_pending(
                     focused_source_id,
                     source.bounds(),
@@ -243,10 +240,10 @@ impl DndManager {
                 let source = self.registry.source(source_id).cloned()?;
                 let mut pos = self.operation.position();
                 match key {
-                    KeyboardDragKey::Up => pos.y -= KEYBOARD_STEP_PX,
-                    KeyboardDragKey::Down => pos.y += KEYBOARD_STEP_PX,
-                    KeyboardDragKey::Left => pos.x -= KEYBOARD_STEP_PX,
-                    KeyboardDragKey::Right => pos.x += KEYBOARD_STEP_PX,
+                    KeyboardDragKey::Up => pos.set_y(*pos.y() - KEYBOARD_STEP_PX),
+                    KeyboardDragKey::Down => pos.set_y(*pos.y() + KEYBOARD_STEP_PX),
+                    KeyboardDragKey::Left => pos.set_x(*pos.x() - KEYBOARD_STEP_PX),
+                    KeyboardDragKey::Right => pos.set_x(*pos.x() + KEYBOARD_STEP_PX),
                     _ => {}
                 }
                 self.update_drag_position(&source, pos);
@@ -274,10 +271,10 @@ impl DndManager {
         let delta = apply_modifiers(raw_delta, source.bounds(), &self.modifiers);
         let [l, t, r, b] = source.bounds().edges();
         let moved_rect = Rect::from_edges(
-            l + delta.x as f32,
-            t + delta.y as f32,
-            r + delta.x as f32,
-            b + delta.y as f32,
+            l + *delta.x() as f32,
+            t + *delta.y() as f32,
+            r + *delta.x() as f32,
+            b + *delta.y() as f32,
         )
         .unwrap_or_else(|| source.bounds());
 

@@ -6,6 +6,7 @@ rust-version.workspace = true
 
 [dependencies]
 apex-core.workspace = true
+apex-macros.workspace = true
 slotmap.workspace = true
 thiserror.workspace = true
 

@@ -18,6 +18,7 @@ accesskit.workspace = true
 accesskit_winit.workspace = true
 apex-core.workspace = true
 apex-log = { workspace = true, optional = true }
+apex-macros.workspace = true
 arboard.workspace = true
 raw-window-handle.workspace = true
 rfd = { workspace = true, optional = true }

@@ -9,10 +9,7 @@ use apex_runtime::{
     Ui, UiError, ViewHost, component, view,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 260,
-    height: 110,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(260, 110);
 
 type LifecycleLog = Rc<RefCell<Vec<(&'static str, &'static str)>>>;
 
@@ -146,7 +143,7 @@ fn keyed_hooks_survive_reorder_and_rerender_only_their_component() -> anyhow::Re
     window.update_scene(|scene| host.unmount(scene))?;
     assert_eq!(log.borrow().last(), Some(&("unmount", "beta")));
     order.set(vec!["alpha"]);
-    assert_eq!(graph.flush(16).ran, 0);
+    assert_eq!(*graph.flush(16).ran(), 0);
     Ok(())
 }
 

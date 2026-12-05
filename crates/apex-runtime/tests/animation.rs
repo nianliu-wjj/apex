@@ -135,19 +135,10 @@ fn animation_moves_pixels_and_settled_scene_stays_idle() -> anyhow::Result<()> {
     )?]));
     let bg = Color::rgb(4, 8, 12);
     let fg = Color::rgb(12, 70, 180);
-    let mut window = HeadlessWindow::new(
-        PhysicalSize {
-            width: 32,
-            height: 12,
-        },
-        bg,
-    );
+    let mut window = HeadlessWindow::new(PhysicalSize::new(32, 12), bg);
     let card = |x| -> anyhow::Result<Node> {
         let bounds = Rect::from_xywh(x, 2.0, 6.0, 6.0).context("card rectangle")?;
-        Ok(Node {
-            draw: Some(Quad::new(bounds, Fill::Solid(fg.into())).into()),
-            ..Node::default()
-        })
+        Ok(Node::default().with_draw(Some(Quad::new(bounds, Fill::Solid(fg.into())).into())))
     };
     let initial = card(0.0)?;
     let node = window.update_scene(|scene| scene.insert(None, initial))?;

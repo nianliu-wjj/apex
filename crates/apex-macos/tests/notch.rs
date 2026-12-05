@@ -62,13 +62,13 @@ fn controller_keeps_single_topology_toggles_passthrough_and_respects_reduced_mot
     let geom = compute_notch_geometry(&screen, NotchMetrics::default()).ok_or("geom")?;
     let mut ctrl = NotchController::new(geom.clone());
 
-    let closed_frame = ctrl.tick(0.016, Some(Point { x: 10.0, y: 500.0 }));
+    let closed_frame = ctrl.tick(0.016, Some(Point::new(10.0, 500.0)));
     assert!(closed_frame.mouse_passthrough());
     assert_eq!(closed_frame.poll_cadence(), PollCadence::Idle);
 
     // Open with spring physics -> active 16ms polling.
     ctrl.set_state(NotchState::Open);
-    let mid_frame = ctrl.tick(0.016, Some(Point { x: 756.0, y: 40.0 }));
+    let mid_frame = ctrl.tick(0.016, Some(Point::new(756.0, 40.0)));
     assert_eq!(
         mid_frame.contour().verbs().len(),
         closed_frame.contour().verbs().len()
@@ -79,7 +79,7 @@ fn controller_keeps_single_topology_toggles_passthrough_and_respects_reduced_mot
 
     // Reduced motion snaps immediately with zero animation frames.
     ctrl.set_reduced_motion(true);
-    let snapped = ctrl.tick(0.016, Some(Point { x: 756.0, y: 150.0 }));
+    let snapped = ctrl.tick(0.016, Some(Point::new(756.0, 150.0)));
     assert!(!snapped.is_animating());
     assert_eq!(snapped.open_progress(), 1.0);
     assert_eq!(snapped.poll_cadence(), PollCadence::Warm);

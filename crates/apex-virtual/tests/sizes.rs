@@ -26,10 +26,7 @@ fn exact_boundaries_partial_intersections_and_overscan() -> Result<(), SizeError
 #[test]
 fn heights_above_anchor_shift_the_viewport_without_drift() -> Result<(), SizeError> {
     let mut sizes = SizeTable::new(100_000, 35.5)?;
-    let saved = Anchor {
-        index: 50_000,
-        within: 8.0,
-    };
+    let saved = Anchor::with_all(50_000, 8.0);
     let position = 50_000.0 * 35.5 + 8.0;
     assert_eq!(sizes.offset_for(saved), Some(position));
     assert_eq!(sizes.anchor_at(position), Some(saved));

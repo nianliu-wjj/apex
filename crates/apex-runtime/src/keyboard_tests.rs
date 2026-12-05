@@ -8,16 +8,11 @@ use crate::{ActionId, ActionInfo, Element, KeyContext, KeymapError, PhysicalSize
 
 use super::*;
 
-const EDIT: ActionId = ActionId("test.edit");
-const CONTENT: ActionId = ActionId("test.content");
+const EDIT: ActionId = ActionId::new("test.edit");
+const CONTENT: ActionId = ActionId::new("test.content");
 
 fn action(id: ActionId) -> ActionInfo {
-    ActionInfo {
-        id,
-        title: "Run",
-        description: "Tests resolution",
-        category: "Test",
-    }
+    ActionInfo::with_all(id, "Run", "Tests resolution", "Test")
 }
 
 fn char_stroke(text: &str) -> Stroke {
@@ -42,14 +37,7 @@ fn fields() -> anyhow::Result<(Ui, NodeId, NodeId)> {
             Element::text_input("Two", "", |_| {}),
         ]),
     )?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 200,
-            height: 100,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 100), 1.0)?;
     let &[a, b] = ui
         .view()
         .and_then(|root| ui.children(root))
@@ -78,7 +66,7 @@ fn conflicts_are_rejected_without_breaking_disjoint_contexts() -> anyhow::Result
         map.bind(KeyContext::Window, [], EDIT),
         Err(KeymapError::EmptySequence)
     );
-    let missing = ActionId("missing");
+    let missing = ActionId::new("missing");
     assert_eq!(
         map.bind(KeyContext::Window, sequence("x", "y"), missing),
         Err(KeymapError::UnknownAction(missing))
@@ -99,7 +87,7 @@ fn conflicts_are_rejected_without_breaking_disjoint_contexts() -> anyhow::Result
         conflict
     );
     assert_eq!(
-        map.actions().map(|a| a.id).collect::<Vec<_>>(),
+        map.actions().map(|a| *a.id()).collect::<Vec<_>>(),
         [CONTENT, EDIT]
     );
 
@@ -187,10 +175,7 @@ fn sequence_cannot_cross_focus_or_act_during_ime() -> anyhow::Result<()> {
 fn virtual_viewport_scrolls_from_keyboard_and_assistive_focus() -> anyhow::Result<()> {
     use crate::accesskit::{Action, ActionRequest, Role, TreeId};
 
-    let size = PhysicalSize {
-        width: 270,
-        height: 225,
-    };
+    let size = PhysicalSize::new(270, 225);
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(
@@ -240,7 +225,7 @@ fn virtual_viewport_scrolls_from_keyboard_and_assistive_focus() -> anyhow::Resul
     ));
     assert_eq!(ui.focused(), Some(list));
     assert!(ui.focus(None));
-    assert!(ui.focus_at(Some(crate::Point { x: 4.0, y: 22.0 }), false)?);
+    assert!(ui.focus_at(Some(crate::Point::new(4.0, 22.0)), false)?);
     assert_eq!(ui.focused(), Some(list));
     assert!(ui.focus(None));
     assert!(press(&mut ui, NamedKey::Tab, plain, false));
@@ -313,10 +298,7 @@ fn tree_arrows_take_precedence_over_scroll_fallback() -> anyhow::Result<()> {
         let model = model.clone();
         Element::component(move |_| Ok(model.view(24.0)?.height(60.0)))
     });
-    let size = PhysicalSize {
-        width: 200,
-        height: 100,
-    };
+    let size = PhysicalSize::new(200, 100);
     let mut scene = Scene::default();
     let mut keyboard = Keyboard::new(Keymap::default());
     for key in [

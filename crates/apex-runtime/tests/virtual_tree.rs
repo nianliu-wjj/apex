@@ -7,10 +7,7 @@ use apex_runtime::{
     TreeStep, Ui, UiError, ViewHost, VirtualTree,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 450,
-    height: 180,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(450, 180);
 const SCALE: f64 = 1.5;
 
 fn branch() -> impl Iterator<Item = TreeEntry> {
@@ -128,7 +125,7 @@ fn opens_a_large_tree_with_bounded_mounts_and_shared_actions() -> anyhow::Result
     let ui = sync(&mut host, &mut scene)?;
     assert_eq!(ui.list_size(tree), Some(1));
     focus(ui, "Folder");
-    let point = Some(Point { x: 16.0, y: 10.0 });
+    let point = Some(Point::new(16.0, 10.0));
     let _ = ui.pointer_input(PointerInput::Down { extend: false }, point)?;
     assert!(ui.pointer_input(PointerInput::Up, point)?);
     let ui = sync(&mut host, &mut scene)?;

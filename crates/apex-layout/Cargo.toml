@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 apex-core.workspace = true
+apex-macros.workspace = true
 taffy.workspace = true
 thiserror.workspace = true
 

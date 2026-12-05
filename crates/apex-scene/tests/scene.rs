@@ -47,60 +47,30 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
     let child_clip = Rect::from_xywh(4., 2., 10., 10.).ok_or("child clip")?;
     let outside_clip = Rect::from_xywh(40., 0., 10., 10.).ok_or("outside clip")?;
     let draw = Some(Quad::new(bounds, Fill::Solid(Rgba::default())).into());
-    let root = scene.insert(
-        None,
-        Node {
-            clip: Some(bounds),
-            ..Node::default()
-        },
-    )?;
+    let root = scene.insert(None, Node::default().with_clip(Some(bounds)))?;
     let high = scene.insert(
         Some(root),
-        Node {
-            draw: draw.clone(),
-            layer: 1,
-            ..Node::default()
-        },
+        Node::default().with_draw(draw.clone()).with_layer(1),
     )?;
     let first = scene.insert(
         Some(root),
-        Node {
-            draw: draw.clone(),
-            clip: Some(child_clip),
-            ..Node::default()
-        },
+        Node::default()
+            .with_draw(draw.clone())
+            .with_clip(Some(child_clip)),
     )?;
-    let second = scene.insert(
-        Some(root),
-        Node {
-            draw: draw.clone(),
-            ..Node::default()
-        },
-    )?;
-    let hidden = scene.insert(
-        Some(root),
-        Node {
-            clip: Some(outside_clip),
-            ..Node::default()
-        },
-    )?;
-    scene.insert(
-        Some(hidden),
-        Node {
-            draw: draw.clone(),
-            ..Node::default()
-        },
-    )?;
+    let second = scene.insert(Some(root), Node::default().with_draw(draw.clone()))?;
+    let hidden = scene.insert(Some(root), Node::default().with_clip(Some(outside_clip)))?;
+    scene.insert(Some(hidden), Node::default().with_draw(draw.clone()))?;
     assert_eq!(
         scene
             .paint_items()
             .iter()
-            .map(|item| item.id)
+            .map(|item| *item.id())
             .collect::<Vec<_>>(),
         [first, second, high]
     );
     assert_eq!(
-        scene.paint_items()[0].clip,
+        *scene.paint_items()[0].clip(),
         Rect::from_edges(4., 2., 10., 10.)
     );
     assert_eq!(
@@ -116,12 +86,12 @@ fn paint_order_keeps_siblings_stable_and_intersects_inherited_clips()
         scene
             .paint_items()
             .iter()
-            .map(|item| item.id)
+            .map(|item| *item.id())
             .collect::<Vec<_>>(),
         [second, first, high]
     );
     scene.move_after(second, None, Some(root))?;
-    assert_eq!(scene.paint_items()[1].clip, None);
+    assert_eq!(*scene.paint_items()[1].clip(), None);
     Ok(())
 }
 
@@ -179,18 +149,12 @@ fn damage_tracker_tile_alignment_and_concave_path_triangulation_work()
         .sum();
     // L 形真实面积 = 40*10 + 10*30 = 700.0
     assert!((total_area - 700.0).abs() < 0.01, "area={total_area}");
-    assert!(path.contains(Point { x: 5.0, y: 5.0 }));
-    assert!(path.contains(Point { x: 5.0, y: 30.0 }));
-    assert!(!path.contains(Point { x: 30.0, y: 30.0 }));
+    assert!(path.contains(Point::new(5.0, 5.0)));
+    assert!(path.contains(Point::new(5.0, 30.0)));
+    assert!(!path.contains(Point::new(30.0, 30.0)));
 
     let mut scene = Scene::default();
-    let id = scene.insert(
-        None,
-        Node {
-            draw: Some(Primitive::Path(path)),
-            ..Node::default()
-        },
-    )?;
-    assert_eq!(scene.paint_items()[0].id, id);
+    let id = scene.insert(None, Node::default().with_draw(Some(Primitive::Path(path))))?;
+    assert_eq!(*scene.paint_items()[0].id(), id);
     Ok(())
 }

@@ -31,10 +31,7 @@ fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result
             }
         }
     });
-    let size = PhysicalSize {
-        width: 180,
-        height: 130,
-    };
+    let size = PhysicalSize::new(180, 130);
     let mut window = HeadlessWindow::new(size, Color::rgb(230, 235, 241));
     window.set_scale_factor(1.5)?;
     let sync = |host: &mut ViewHost, window: &mut HeadlessWindow| {
@@ -56,7 +53,7 @@ fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result
         ui.edit_text(TextCommand::Previous(true)),
         "select one full emoji grapheme"
     );
-    let layouts = ui.stats().layouts;
+    let layouts = *ui.stats().layouts();
     sync(&mut host, &mut window)?;
     assert!(window.render()?);
     let selected = window.pixels().to_vec();
@@ -96,7 +93,7 @@ fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result
     assert_eq!(ui.input_value(field), Some("A你Z"));
     assert_eq!(value.get(), "A你Z");
     assert_eq!(changes.get(), 1);
-    assert_eq!(ui.stats().layouts, layouts, "text edits caused layout");
+    assert_eq!(*ui.stats().layouts(), layouts, "text edits caused layout");
     assert!(ui.edit_text(TextCommand::Undo));
     assert_eq!(value.get(), "A👍🏽Z");
     sync(&mut host, &mut window)?;
@@ -128,7 +125,7 @@ fn ime_overlay_is_visible_but_not_committed_until_one_change() -> anyhow::Result
     assert_eq!(ui.focused().and_then(|id| ui.role(id)), Some(Role::Button));
     assert!(ui.focus_next(true));
     assert_eq!(ui.focused(), Some(field));
-    assert!(ui.focus_at(Some(Point { x: 1.0, y: 12.0 }), false)?);
+    assert!(ui.focus_at(Some(Point::new(1.0, 12.0)), false)?);
     assert!(ui.edit_text(TextCommand::Delete));
     assert_eq!(value.get(), "你Z");
     Ok(())
@@ -169,10 +166,7 @@ fn overflow_caret_stays_visible_and_focus_removal_cancels_composition() -> anyho
             }
         }
     });
-    let size = PhysicalSize {
-        width: 140,
-        height: 80,
-    };
+    let size = PhysicalSize::new(140, 80);
     let mut window = HeadlessWindow::new(size, Color::rgb(240, 240, 240));
     let sync = |host: &mut ViewHost, window: &mut HeadlessWindow| {
         window.update_scene(|scene| host.sync(scene, size, 1.0))
@@ -214,10 +208,7 @@ fn undo_history_is_bounded_and_divergence_discards_redo() -> anyhow::Result<()> 
         }
     });
     let mut scene = apex_runtime::Scene::default();
-    let size = PhysicalSize {
-        width: 180,
-        height: 48,
-    };
+    let size = PhysicalSize::new(180, 48);
     host.sync(&mut scene, size, 1.0)?;
     let ui = host.ui_mut().context("mounted editor")?;
     assert!(ui.focus_next(false));

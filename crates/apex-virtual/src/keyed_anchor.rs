@@ -21,11 +21,11 @@ impl<K> KeyedAnchor<K> {
         K: Clone,
     {
         let anchor = sizes.anchor_at(scroll_offset)?;
-        let key = keys.get(anchor.index)?.clone();
+        let key = keys.get(*anchor.index())?.clone();
         Some(Self {
             key,
-            within: anchor.within,
-            fallback_index: anchor.index,
+            within: *anchor.within(),
+            fallback_index: *anchor.index(),
         })
     }
 
@@ -57,10 +57,7 @@ impl<K> KeyedAnchor<K> {
             .iter()
             .position(|candidate| candidate == &self.key)
             .unwrap_or_else(|| self.fallback_index.min(new_keys.len() - 1));
-        new_sizes.offset_for(Anchor {
-            index: target_index,
-            within: self.within,
-        })
+        new_sizes.offset_for(Anchor::with_all(target_index, self.within))
     }
 
     /// Rebuilds a [`SizeTable`] for `new_keys` by carrying over previously measured heights keyed by `K`.

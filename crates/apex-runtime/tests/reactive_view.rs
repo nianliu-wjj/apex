@@ -8,10 +8,7 @@ use apex_runtime::{Color, Element, HeadlessWindow, PhysicalSize, Point, Reactive
 
 #[test]
 fn pointer_action_updates_a_retained_view_without_idle_frames() -> anyhow::Result<()> {
-    let size = PhysicalSize {
-        width: 200,
-        height: 90,
-    };
+    let size = PhysicalSize::new(200, 90);
     let mut window = HeadlessWindow::new(size, Color::rgb(245, 248, 250));
     let graph = Reactive::default();
     let count = graph.signal(0);
@@ -39,7 +36,7 @@ fn pointer_action_updates_a_retained_view_without_idle_frames() -> anyhow::Resul
     sync(&mut host, &mut window)?;
     ensure!(window.render()?, "the first frame was not presented");
     let initial = window.pixels().to_vec();
-    let point = Point { x: 8.0, y: 8.0 };
+    let point = Point::new(8.0, 8.0);
     let ui = host.ui().context("no view")?;
     let button = ui.hit_test(point).context("button was not hit")?;
     assert_eq!(ui.label(button), Some("Count: 0"));
@@ -56,7 +53,7 @@ fn pointer_action_updates_a_retained_view_without_idle_frames() -> anyhow::Resul
     assert_eq!(builds.get(), 2);
     window.update_scene(|scene| host.unmount(scene))?;
     count.set(7);
-    assert_eq!(graph.flush(16).ran, 0);
+    assert_eq!(*graph.flush(16).ran(), 0);
     Ok(())
 }
 
@@ -64,10 +61,7 @@ fn pointer_action_updates_a_retained_view_without_idle_frames() -> anyhow::Resul
 fn budgeted_sync_continues_deferred_effects_on_subsequent_frame() -> anyhow::Result<()> {
     use std::time::Duration;
 
-    let size = PhysicalSize {
-        width: 200,
-        height: 90,
-    };
+    let size = PhysicalSize::new(200, 90);
     let mut window = HeadlessWindow::new(size, Color::rgb(245, 248, 250));
     let graph = Reactive::default();
     let owner = apex_reactive::Owner::default();

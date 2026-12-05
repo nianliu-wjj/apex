@@ -5,15 +5,8 @@ use apex_software::FramebufferError;
 
 #[test]
 fn first_frame_resize_and_batching_do_not_create_idle_frames() -> Result<(), FramebufferError> {
-    let size = PhysicalSize {
-        width: 2,
-        height: 3,
-    };
-    let blue = Color {
-        red: 0,
-        green: 0,
-        blue: 255,
-    };
+    let size = PhysicalSize::new(2, 3);
+    let blue = Color::rgb(0, 0, 255);
     let mut window = HeadlessWindow::new(size, blue);
     assert!(window.render()?);
     assert_eq!(window.pixels(), &[255; 6]);
@@ -23,10 +16,7 @@ fn first_frame_resize_and_batching_do_not_create_idle_frames() -> Result<(), Fra
     assert_eq!(window.stats().frames(), 1);
     window.set_background(Color::default());
     window.set_background(blue);
-    window.resize(PhysicalSize {
-        width: 1,
-        height: 2,
-    });
+    window.resize(PhysicalSize::new(1, 2));
     assert!(window.render()?);
     assert_eq!(window.pixels(), &[255; 2]);
     window.resize(PhysicalSize::default());
@@ -43,25 +33,12 @@ fn retained_scene_changes_are_visible_headlessly_and_idle_is_free()
     use apex_core::Rect;
     use apex_scene::{Fill, Node, Quad};
 
-    let mut window = HeadlessWindow::new(
-        PhysicalSize {
-            width: 3,
-            height: 1,
-        },
-        Color::default(),
-    );
+    let mut window = HeadlessWindow::new(PhysicalSize::new(3, 1), Color::default());
     let rect = Rect::from_xywh(1.0, 0.0, 1.0, 1.0).ok_or("test bounds")?;
-    let red = Color {
-        red: 255,
-        green: 0,
-        blue: 0,
-    };
+    let red = Color::rgb(255, 0, 0);
     let node = window.scene_mut().insert(
         None,
-        Node {
-            draw: Some(Quad::new(rect, Fill::Solid(red.into())).into()),
-            ..Node::default()
-        },
+        Node::default().with_draw(Some(Quad::new(rect, Fill::Solid(red.into())).into())),
     )?;
     assert!(window.render()?);
     assert_eq!(window.pixels(), [0, red.rgb32(), 0]);

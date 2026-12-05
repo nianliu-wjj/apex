@@ -27,23 +27,20 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
             }
         }
     });
-    let size = PhysicalSize {
-        width: 100,
-        height: 85,
-    };
+    let size = PhysicalSize::new(100, 85);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     let sync = |host: &mut ViewHost, window: &mut HeadlessWindow| {
         window.update_scene(|scene| host.sync(scene, size, 1.0))
     };
     let sample = |window: &HeadlessWindow, x: usize, y: usize| {
-        window.pixels().get(y * size.width as usize + x).copied()
+        window.pixels().get(y * *size.width() as usize + x).copied()
     };
     sync(&mut host, &mut window)?;
     assert!(window.render()?);
     let ui = host.ui_mut().context("mounted UI")?;
-    let point = Point { x: 62.0, y: 14.0 };
+    let point = Point::new(62.0, 14.0);
     let button = ui.hit_test(point).context("button hit")?;
-    let layouts = ui.stats().layouts;
+    let layouts = *ui.stats().layouts();
     assert_eq!(
         sample(&window, 62, 14),
         Some(Theme::LIGHT.color(ColorToken::Action).rgb32())
@@ -56,7 +53,7 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
     sync(&mut host, &mut window)?;
     assert!(window.render()?);
     let ui = host.ui_mut().context("dark UI")?;
-    assert_eq!(ui.stats().layouts, layouts);
+    assert_eq!(*ui.stats().layouts(), layouts);
     assert_eq!(builds.get(), 1);
     assert_eq!(ui.hit_test(point), Some(button));
     assert_eq!(
@@ -97,7 +94,7 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
     let ui = host.ui_mut().context("disabled UI")?;
     assert_eq!(ui.focused(), None);
     assert!(!ui.activate(button));
-    assert_eq!(ui.stats().layouts, layouts);
+    assert_eq!(*ui.stats().layouts(), layouts);
     assert!(!ui.pointer_style(Some(point), Some(button)));
     ui.set_theme(Theme::DARK);
     sync(&mut host, &mut window)?;
@@ -107,7 +104,7 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
     assert!(window.render()?);
     let ui = host.ui().context("resized button")?;
     assert_eq!(ui.bounds(button).map(|rect| rect.size()[0]), Some(92.0));
-    assert_eq!(ui.stats().layouts, layouts + 1);
+    assert_eq!(*ui.stats().layouts(), layouts + 1);
     assert_eq!(builds.get(), 3);
     Ok(())
 }

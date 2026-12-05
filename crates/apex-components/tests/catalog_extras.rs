@@ -44,14 +44,7 @@ fn catalog_extra_widgets_and_toast_host_build_and_interact()
             let picked = Rc::clone(&picked_page);
             move |page| picked.set(page)
         }),
-        backdrop(
-            Rgba {
-                color: Color::rgb(0, 0, 0),
-                alpha: 128,
-            },
-            320.0,
-            240.0,
-        ),
+        backdrop(Rgba::new(Color::rgb(0, 0, 0), 128), 320.0, 240.0),
         toast_host(&toasts, &config),
     ])
     .width(400.0)
@@ -60,14 +53,7 @@ fn catalog_extra_widgets_and_toast_host_build_and_interact()
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, root)?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 400,
-            height: 480,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(400, 480), 1.0)?;
     assert!(scene.revision() > 0);
 
     // Toast queue dismissal & TTL expiry.

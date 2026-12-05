@@ -35,14 +35,7 @@ fn inspector_locates_frame_drop_layout_overflow_and_overdraw_hotspot()
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, view)?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 240,
-            height: 180,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(240, 180), 1.0)?;
 
     let mut inspector = Inspector::new();
     inspector.record_frame_ms(2.1);
@@ -107,11 +100,11 @@ fn profiler_budgeted_json_chrome_trace_and_event_replay_work()
 
     // 3. 事件录制与回放。
     let mut recorder = EventRecorder::new();
-    recorder.record(10, RecordedEvent::Click(Point { x: 12.0, y: 18.0 }));
+    recorder.record(10, RecordedEvent::Click(Point::new(12.0, 18.0)));
     recorder.record(
         25,
         RecordedEvent::Scroll {
-            origin: Point { x: 12.0, y: 18.0 },
+            origin: Point::new(12.0, 18.0),
             dy: 40.0,
         },
     );
@@ -125,14 +118,7 @@ fn profiler_budgeted_json_chrome_trace_and_event_replay_work()
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, Element::button("Inspect", || {}))?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 200,
-            height: 80,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 80), 1.0)?;
     let inspector = Inspector::new();
     let vp = Rect::from_xywh(0.0, 0.0, 200.0, 80.0).ok_or("vp")?;
     let snap = inspector.capture(&ui, &scene, FrameStats::default(), vp);

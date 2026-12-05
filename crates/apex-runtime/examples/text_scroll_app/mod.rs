@@ -6,20 +6,9 @@ use apex_runtime::{
 };
 use apex_text::{TextStyle, TextSystem};
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 520,
-    height: 260,
-};
-const BG: Color = Color {
-    red: 23,
-    green: 30,
-    blue: 48,
-};
-const FG: Color = Color {
-    red: 232,
-    green: 239,
-    blue: 250,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(520, 260);
+const BG: Color = Color::rgb(23, 30, 48);
+const FG: Color = Color::rgb(232, 239, 250);
 const ROW_HEIGHT: f64 = 64.0;
 const COUNT: usize = 24;
 
@@ -36,15 +25,15 @@ pub(crate) fn run(arg: Option<&str>) -> Result<()> {
     apex_runtime::run(
         WindowOptions::new(
             "Apex - Scroll text with the mouse wheel",
-            SIZE.width,
-            SIZE.height,
+            *SIZE.width(),
+            *SIZE.height(),
         ),
         backend,
         BG,
         |ctx, event| {
             let size = ctx.window().physical_size();
             let scale = ctx.window().scale_factor();
-            let end = (COUNT as f64 * ROW_HEIGHT - f64::from(size.height) / scale).max(0.0);
+            let end = (COUNT as f64 * ROW_HEIGHT - f64::from(*size.height()) / scale).max(0.0);
             match event {
                 AppEvent::Ready
                 | AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
@@ -52,8 +41,8 @@ pub(crate) fn run(arg: Option<&str>) -> Result<()> {
                 }
                 AppEvent::Window(Event::Scroll(delta)) => {
                     let distance = match delta {
-                        ScrollDelta::Lines(point) => point.y * 24.0,
-                        ScrollDelta::Pixels(point) => point.y,
+                        ScrollDelta::Lines(point) => *point.y() * 24.0,
+                        ScrollDelta::Pixels(point) => *point.y(),
                     };
                     let before = demo.offset;
                     demo.offset = (before - distance).clamp(0.0, end);
@@ -105,8 +94,8 @@ impl Demo {
     }
 
     fn scene(&mut self, size: PhysicalSize, scale: f64) -> Result<Scene> {
-        let width = f64::from(size.width) / scale;
-        let height = f64::from(size.height) / scale;
+        let width = f64::from(*size.width()) / scale;
+        let height = f64::from(*size.height()) / scale;
         let mut scene = Scene::default();
         // shortcut: rebuild this small example's visible list until the reconciler is integrated.
         for (row, label) in self.labels.iter().enumerate() {
@@ -116,34 +105,17 @@ impl Demo {
             }
             let clip = Rect::from_xywh(0.0, top as f32, width as f32, ROW_HEIGHT as f32)
                 .context("Row clip")?;
-            let parent = scene.insert(
-                None,
-                Node {
-                    clip: Some(clip),
-                    ..Node::default()
-                },
-            )?;
+            let parent = scene.insert(None, Node::default().with_clip(Some(clip)))?;
             let paragraph = self.text.shape(
                 label,
                 TextStyle::default(),
                 Some((width as f32 - 32.0).max(0.0)),
             )?;
-            for glyph in self.text.paint(
-                &paragraph,
-                Point {
-                    x: 16.0,
-                    y: top + 9.0,
-                },
-                scale,
-                FG.into(),
-            )? {
-                scene.insert(
-                    Some(parent),
-                    Node {
-                        draw: Some(glyph.into()),
-                        ..Node::default()
-                    },
-                )?;
+            for glyph in
+                self.text
+                    .paint(&paragraph, Point::new(16.0, top + 9.0), scale, FG.into())?
+            {
+                scene.insert(Some(parent), Node::default().with_draw(Some(glyph.into())))?;
             }
         }
         Ok(scene)
@@ -179,11 +151,11 @@ fn check_scroll() -> Result<()> {
     }
     let stats = demo.text.stats();
     ensure!(
-        stats.shape_hits > 9 * stats.shape_misses,
+        *stats.shape_hits() > 9 * *stats.shape_misses(),
         "Shape hit rate did not exceed 90%: {stats:?}"
     );
     ensure!(
-        stats.glyph_hits > 9 * stats.glyph_misses,
+        *stats.glyph_hits() > 9 * *stats.glyph_misses(),
         "Glyph hit rate did not exceed 90%: {stats:?}"
     );
     apex_log::info!(

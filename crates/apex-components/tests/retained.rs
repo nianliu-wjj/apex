@@ -11,10 +11,7 @@ use apex_reactive::Reactive;
 use apex_scene::{Node, Primitive, Scene};
 use apex_text::TextSystem;
 
-const VIEWPORT: PhysicalSize = PhysicalSize {
-    width: 280,
-    height: 120,
-};
+const VIEWPORT: PhysicalSize = PhysicalSize::new(280, 120);
 
 #[test]
 fn keyed_reordering_preserves_nodes_actions_and_scoped_state() -> anyhow::Result<()> {
@@ -47,7 +44,7 @@ fn keyed_reordering_preserves_nodes_actions_and_scoped_state() -> anyhow::Result
         Some(&[left, right]) => (left, right),
         _ => anyhow::bail!("expected two mounted siblings"),
     };
-    let point = Point { x: 9.0, y: 9.0 };
+    let point = Point::new(9.0, 9.0);
     assert_eq!(ui.hit_test(point), Some(left));
     ui.set_view(
         &mut scene,
@@ -62,7 +59,7 @@ fn keyed_reordering_preserves_nodes_actions_and_scoped_state() -> anyhow::Result
     ui.set_view(&mut scene, Element::row([make_row("left").disabled(true)]))?;
     assert!(!ui.activate(left));
     assert!(!ui.activate(right));
-    assert_eq!(graph.flush(16).ran, 1);
+    assert_eq!(*graph.flush(16).ran(), 1);
     let bad = Element::row([make_row("left"), make_row("left")]);
     assert!(
         matches!(ui.set_view(&mut scene, bad), Err(UiError::DuplicateKey(key)) if key == "left")
@@ -109,14 +106,14 @@ fn paint_only_does_not_reflow_and_equal_description_is_idle() -> anyhow::Result<
         scene
             .paint_items()
             .iter()
-            .any(|item| matches!(item.draw, Primitive::Image(_)))
+            .any(|item| matches!(item.draw(), Primitive::Image(_)))
     );
     let initial = ui.stats();
     let first_revision = scene.revision();
     ui.set_view(&mut scene, view(160.0, green))?;
     ui.sync(&mut scene, VIEWPORT, 1.0)?;
-    assert_eq!(ui.stats().layouts, initial.layouts);
-    assert_eq!(ui.stats().painted, initial.painted + 1);
+    assert_eq!(ui.stats().layouts(), initial.layouts());
+    assert_eq!(*ui.stats().painted(), *initial.painted() + 1);
     assert_ne!(scene.revision(), first_revision);
     let recolored = ui.stats();
     let recolored_revision = scene.revision();
@@ -126,18 +123,11 @@ fn paint_only_does_not_reflow_and_equal_description_is_idle() -> anyhow::Result<
     assert_eq!(scene.revision(), recolored_revision);
     ui.set_view(&mut scene, view(90.0, green))?;
     ui.sync(&mut scene, VIEWPORT, 1.0)?;
-    assert_eq!(ui.stats().layouts, initial.layouts + 1);
-    assert_eq!(ui.stats().painted, recolored.painted + 1);
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 420,
-            height: 180,
-        },
-        1.5,
-    )?;
-    assert_eq!(ui.stats().layouts, initial.layouts + 1);
-    assert_eq!(ui.stats().painted, recolored.painted + 2);
+    assert_eq!(*ui.stats().layouts(), *initial.layouts() + 1);
+    assert_eq!(*ui.stats().painted(), *recolored.painted() + 1);
+    ui.sync(&mut scene, PhysicalSize::new(420, 180), 1.5)?;
+    assert_eq!(*ui.stats().layouts(), *initial.layouts() + 1);
+    assert_eq!(*ui.stats().painted(), *recolored.painted() + 2);
     Ok(())
 }
 

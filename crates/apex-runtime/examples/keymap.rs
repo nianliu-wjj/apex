@@ -9,15 +9,10 @@ fn main() -> anyhow::Result<()> {
     let graph = Reactive::default();
     let draft = graph.signal(String::new());
     let report = graph.signal(0_u32);
-    let id = ActionId("demo.count");
+    let id = ActionId::new("demo.count");
     let mut keymap = Keymap::default();
     keymap.register(
-        ActionInfo {
-            id,
-            title: "Count",
-            description: "Count completed shortcuts",
-            category: "Demo",
-        },
+        ActionInfo::with_all(id, "Count", "Count completed shortcuts", "Demo"),
         {
             let report = report.clone();
             move |_| report.set(report.get().saturating_add(1))

@@ -158,10 +158,7 @@ impl Demo {
             return Ok(());
         };
         let quad = Quad::new(bounds, Fill::Solid(Color::rgb(125, 209, 158).into())).rounded(12.0);
-        let node = Node {
-            draw: Some(quad.into()),
-            ..Node::default()
-        };
+        let node = Node::default().with_draw(Some(quad.into()));
         context
             .update_scene(|scene| {
                 if let Some(id) = self.card {

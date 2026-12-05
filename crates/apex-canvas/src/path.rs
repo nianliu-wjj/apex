@@ -1,12 +1,18 @@
 //! Vector path construction, adaptive de Casteljau Bezier flattening, point-in-path, and ear-clipping tessellation.
 
-/// 2D point in logical canvas coordinates (零不变量 POD 豁免: pure geometric value).
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// 2D point in logical canvas coordinates.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct PathPoint {
-    /// Horizontal coordinate.
-    pub x: f32,
-    /// Vertical coordinate.
-    pub y: f32,
+    x: f32,
+    y: f32,
 }
 
 impl PathPoint {
@@ -43,10 +49,18 @@ pub enum PathVerb {
 }
 
 /// Indexed triangle referencing flattened polygon vertices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Triangle {
-    /// Vertex indices `[i0, i1, i2]`.
-    pub indices: [usize; 3],
+    indices: [usize; 3],
 }
 
 /// Composable 2D vector path.

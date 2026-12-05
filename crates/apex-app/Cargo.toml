@@ -19,6 +19,7 @@ apex-editor.workspace = true
 apex-inspector.workspace = true
 apex-log = { workspace = true, optional = true }
 apex-macos.workspace = true
+apex-macros.workspace = true
 apex-markdown.workspace = true
 apex-reactive.workspace = true
 apex-runtime.workspace = true

@@ -196,12 +196,10 @@ impl NotchController {
             .contour_at(self.hover_spring.value, self.open_spring.value);
 
         let [cl, ct, ..] = self.geometry.canvas().edges();
-        let cursor_local = cursor_screen.map(|p| Point {
-            x: p.x - f64::from(cl),
-            y: p.y - f64::from(ct),
-        });
+        let cursor_local =
+            cursor_screen.map(|p| Point::new(*p.x() - f64::from(cl), *p.y() - f64::from(ct)));
         let inside_shell = cursor_local.is_some_and(|p| contour.contains(p));
-        let in_top_hotzone = cursor_screen.is_some_and(|p| p.y <= 120.0);
+        let in_top_hotzone = cursor_screen.is_some_and(|p| *p.y() <= 120.0);
 
         let poll_cadence = if self.locked {
             PollCadence::Idle

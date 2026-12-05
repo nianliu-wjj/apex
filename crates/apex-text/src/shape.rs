@@ -21,14 +21,42 @@ const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
 const SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
 
 /// Uniform paragraph styling. Paint color does not affect logical shaping.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TextStyle<'a> {
-    /// Font family list, in CSS notation. `None` selects sans serif.
-    pub family: Option<&'a str>,
-    /// Font size in logical pixels, in `0.5..=128.0`.
-    pub size: f32,
-    /// CSS font weight, in `1..=1000`.
-    pub weight: u16,
+    family: Option<&'a str>,
+    size: f32,
+    weight: u16,
+}
+
+impl<'a> TextStyle<'a> {
+    /// Sets the CSS font family list.
+    #[must_use]
+    pub const fn with_family(mut self, family: Option<&'a str>) -> Self {
+        self.family = family;
+        self
+    }
+
+    /// Sets the logical font size in pixels (`0.5..=128.0`).
+    #[must_use]
+    pub const fn with_size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Sets the CSS font weight (`1..=1000`).
+    #[must_use]
+    pub const fn with_weight(mut self, weight: u16) -> Self {
+        self.weight = weight;
+        self
+    }
 }
 
 impl Default for TextStyle<'_> {
@@ -75,18 +103,23 @@ pub enum TextError {
 }
 
 /// Cumulative paragraph cache counters for one text system.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TextCacheStats {
-    /// Shape requests that reused a logical paragraph.
-    pub shape_hits: u64,
-    /// Shape requests that performed shaping and line breaking.
-    pub shape_misses: u64,
-    /// Positioned glyphs already known, including an earlier glyph in the same paragraph.
-    pub glyph_hits: u64,
-    /// Positioned glyphs that needed a rasterization query.
-    pub glyph_misses: u64,
-    /// Atlas pages evicted from the text cache; live scenes keep their pixels.
-    pub atlas_evictions: u64,
+    shape_hits: u64,
+    shape_misses: u64,
+    glyph_hits: u64,
+    glyph_misses: u64,
+    atlas_evictions: u64,
 }
 
 /// An immutable logical paragraph, independent of paint origin and monitor DPI.
@@ -155,7 +188,7 @@ impl ShapedText {
     /// Coordinates are relative to the paragraph origin; non-finite input has no hit.
     #[must_use]
     pub fn byte_at(&self, point: Point) -> Option<usize> {
-        let (x, y) = (point.x as f32, point.y as f32);
+        let (x, y) = (*point.x() as f32, *point.y() as f32);
         (x.is_finite() && y.is_finite()).then(|| Cursor::from_point(&self.layout, x, y).index())
     }
 }

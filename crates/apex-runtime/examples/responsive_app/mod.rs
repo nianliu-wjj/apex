@@ -7,23 +7,8 @@ use apex_runtime::{
     WindowOptions,
 };
 
-const BACKGROUND: Color = Color {
-    red: 23,
-    green: 30,
-    blue: 48,
-};
-const COLORS: [Color; 2] = [
-    Color {
-        red: 88,
-        green: 164,
-        blue: 245,
-    },
-    Color {
-        red: 245,
-        green: 181,
-        blue: 79,
-    },
-];
+const BACKGROUND: Color = Color::rgb(23, 30, 48);
+const COLORS: [Color; 2] = [Color::rgb(88, 164, 245), Color::rgb(245, 181, 79)];
 
 pub(crate) fn run(argument: Option<&str>) -> Result<()> {
     let backend = match argument {
@@ -101,7 +86,7 @@ impl Grid {
     }
 
     fn resize(&mut self, scene: &mut Scene, size: PhysicalSize, scale: f32) -> Result<()> {
-        let (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
+        let (width, height) = (*size.width() as f32 / scale, *size.height() as f32 / scale);
         let columns = if width < 400.0 { 1 } else { 2 };
         self.layout.set_style(
             self.root,
@@ -130,27 +115,15 @@ impl Grid {
                 .layout
                 .snapped_rect(card, scale)
                 .map(|rect| Quad::new(rect, Fill::Solid(color.into())).rounded(8.0));
-            scene.update(
-                card,
-                Node {
-                    draw: quad.map(Into::into),
-                    ..Node::default()
-                },
-            )?;
+            scene.update(card, Node::default().with_draw(quad.map(Into::into)))?;
         }
         Ok(())
     }
 }
 
 fn headless() -> Result<()> {
-    let wide = PhysicalSize {
-        width: 480,
-        height: 200,
-    };
-    let narrow = PhysicalSize {
-        width: 320,
-        height: 200,
-    };
+    let wide = PhysicalSize::new(480, 200);
+    let narrow = PhysicalSize::new(320, 200);
     let mut window = HeadlessWindow::new(wide, BACKGROUND);
     let mut grid = Grid::new(window.scene_mut())?;
     grid.resize(window.scene_mut(), wide, 1.0)?;

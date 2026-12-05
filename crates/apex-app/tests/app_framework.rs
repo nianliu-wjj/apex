@@ -235,10 +235,7 @@ fn plugin_acl_and_host_driver_validate_m7_extensibility_and_portability()
     let taps_r = taps.clone();
     let mut driver = HostDriver::new(
         HostSurfaceKind::WebCanvas,
-        PhysicalSize {
-            width: 300,
-            height: 160,
-        },
+        PhysicalSize::new(300, 160),
         1.0,
         Color::rgb(245, 248, 252),
         graph,
@@ -255,7 +252,7 @@ fn plugin_acl_and_host_driver_validate_m7_extensibility_and_portability()
     assert!(!driver.tick()?.rendered()); // idle zero frame
 
     driver.push_event(HostEvent::Suspend)?;
-    driver.push_event(HostEvent::Tap(Point { x: 40.0, y: 20.0 }))?;
+    driver.push_event(HostEvent::Tap(Point::new(40.0, 20.0)))?;
     let suspended_tick = driver.tick()?;
     assert!(suspended_tick.is_suspended());
     assert!(!suspended_tick.rendered());

@@ -64,10 +64,10 @@ impl DragFeedback {
         }
         let t = (elapsed.as_secs_f64() / SETTLE_DURATION.as_secs_f64()).clamp(0.0, 1.0);
         let smooth = t * t * (3.0 - 2.0 * t);
-        self.translate = Point {
-            x: self.settle_from.x + (self.settle_to.x - self.settle_from.x) * smooth,
-            y: self.settle_from.y + (self.settle_to.y - self.settle_from.y) * smooth,
-        };
+        self.translate = Point::new(
+            *self.settle_from.x() + (*self.settle_to.x() - *self.settle_from.x()) * smooth,
+            *self.settle_from.y() + (*self.settle_to.y() - *self.settle_from.y()) * smooth,
+        );
         self.translate
     }
 

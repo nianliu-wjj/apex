@@ -233,7 +233,7 @@ impl CanvasScene {
             let flat: Vec<PathPoint> = flatten_path(node.path.verbs(), 0.5)
                 .into_iter()
                 .map(|p| {
-                    let (x, y) = node.transform.apply(p.x, p.y);
+                    let (x, y) = node.transform.apply(*p.x(), *p.y());
                     PathPoint::new(x, y)
                 })
                 .collect();

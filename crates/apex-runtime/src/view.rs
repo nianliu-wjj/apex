@@ -91,8 +91,8 @@ impl ViewHost {
         let _frame_span = apex_log::span!(
             apex_log::Level::Debug,
             "apex.frame",
-            width = size.width,
-            height = size.height,
+            width = *size.width(),
+            height = *size.height(),
         )
         .enter();
         let started = Instant::now();
@@ -103,14 +103,14 @@ impl ViewHost {
             let flush = self
                 .graph
                 .flush_with_budget(remaining_callbacks, remaining_time);
-            remaining_callbacks = remaining_callbacks.saturating_sub(flush.ran);
-            if flush.pending {
+            remaining_callbacks = remaining_callbacks.saturating_sub(*flush.ran());
+            if flush.is_pending() {
                 // 达到回调或时间片预算：先提交本帧已生成的视图变化，再将剩余回调留到下一帧续跑。
                 deferred = true;
                 #[cfg(feature = "logging")]
                 apex_log::debug!(
                     target: "apex.frame",
-                    ran = flush.ran,
+                    ran = *flush.ran(),
                     "reactive frame budget reached; deferring remaining effects to next frame"
                 );
             }

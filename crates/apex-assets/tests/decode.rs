@@ -7,10 +7,7 @@ use apex_software::Framebuffer;
 
 #[test]
 fn decodes_png_jpeg_webp_and_gif_into_paintable_pixels() -> Result<(), Box<dyn std::error::Error>> {
-    let size = PhysicalSize {
-        width: 2,
-        height: 1,
-    };
+    let size = PhysicalSize::new(2, 1);
     let png = decode_bitmap(include_bytes!("fixtures/swatch.png"))?;
     let webp = decode_bitmap(include_bytes!("fixtures/swatch.webp"))?;
     let gif = decode_bitmap(include_bytes!("fixtures/swatch.gif"))?;
@@ -32,10 +29,7 @@ fn decodes_png_jpeg_webp_and_gif_into_paintable_pixels() -> Result<(), Box<dyn s
     let mut scene = Scene::default();
     scene.insert(
         None,
-        Node {
-            draw: Some(ImageQuad::new(png, bounds).into()),
-            ..Node::default()
-        },
+        Node::default().with_draw(Some(ImageQuad::new(png, bounds).into())),
     )?;
     let mut framebuffer = Framebuffer::default();
     framebuffer.draw(size, Color::default(), 1.0, &scene.paint_items())?;

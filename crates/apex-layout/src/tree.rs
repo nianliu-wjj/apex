@@ -9,12 +9,18 @@ use thiserror::Error;
 use crate::{AvailableSpace, Size, Style};
 
 /// Intrinsic size and optional first vertical baseline of a leaf's content box.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Measurement {
-    /// Measured content extent in logical pixels.
-    pub size: Size<f32>,
-    /// Distance from the content box top, in logical pixels.
-    pub baseline: Option<f32>,
+    size: Size<f32>,
+    baseline: Option<f32>,
 }
 
 /// A layout operation could not be applied.

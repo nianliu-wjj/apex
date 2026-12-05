@@ -9,10 +9,7 @@ use apex_runtime::{
     Accessibility, Color, Element, HeadlessWindow, PhysicalSize, Point, Reactive, ViewHost,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 480,
-    height: 270,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(480, 270);
 const COUNT: usize = 100_000;
 const HEIGHT: f32 = 24.0;
 
@@ -71,7 +68,7 @@ fn fixed_list_mounts_a_bounded_window_and_projects_logical_accessibility_positio
             .count(),
         5
     );
-    assert!(ui.scroll_by(Point { x: 4.0, y: 4.0 }, 24.0));
+    assert!(ui.scroll_by(Point::new(4.0, 4.0), 24.0));
     window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
     let ui = host.ui_mut().context("scrolled UI")?;
     assert_eq!(
@@ -101,12 +98,12 @@ fn fixed_list_mounts_a_bounded_window_and_projects_logical_accessibility_positio
     assert!(ui.scroll_to(list, 25.0));
     window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
     let ui = host.ui_mut().context("fractional viewport")?;
-    let layouts = ui.stats().layouts;
+    let layouts = *ui.stats().layouts();
     let built = builds.get();
     assert!(ui.scroll_to(list, 26.0));
     window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;
     let ui = host.ui_mut().context("viewport with unchanged window")?;
-    assert_eq!(ui.stats().layouts, layouts);
+    assert_eq!(*ui.stats().layouts(), layouts);
     assert_eq!(builds.get(), built);
     assert!(ui.scroll_to(list, 1.0e9));
     window.update_scene(|scene| host.sync(scene, SIZE, 1.5))?;

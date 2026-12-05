@@ -101,7 +101,7 @@ pub fn compare_golden(
     expected: &[u32],
     config: &GoldenDiff,
 ) -> GoldenReport {
-    let total = (size.width as usize).saturating_mul(size.height as usize);
+    let total = (*size.width() as usize).saturating_mul(*size.height() as usize);
     if actual.len() != total || expected.len() != total {
         return GoldenReport {
             total_pixels: total,
@@ -117,13 +117,13 @@ pub fn compare_golden(
     let mut max_delta = 0u8;
     let mut first_mismatch = None;
 
-    for y in 0..size.height {
-        for x in 0..size.width {
+    for y in 0..*size.height() {
+        for x in 0..*size.width() {
             if is_masked(x as f32, y as f32, &config.masks) {
                 continue;
             }
             compared += 1;
-            let idx = (y as usize) * (size.width as usize) + (x as usize);
+            let idx = (y as usize) * (*size.width() as usize) + (x as usize);
             let delta = max_rgb_delta(actual[idx], expected[idx]);
             if delta > max_delta {
                 max_delta = delta;

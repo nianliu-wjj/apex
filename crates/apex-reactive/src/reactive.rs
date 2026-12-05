@@ -24,19 +24,26 @@ use crate::graph::{Id, Shared};
 ///     move || shown.set(count.get())
 /// });
 /// graph.batch(|| { count.set(1); count.set(2); });
-/// assert_eq!(graph.flush(16).ran, 1);
+/// assert_eq!(*graph.flush(16).ran(), 1);
 /// assert_eq!(shown.get(), 2);
 /// ```
 #[derive(Clone, Default)]
 pub struct Reactive(Rc<Shared>);
 
 /// Result of flushing a bounded number of scheduled effects.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Flush {
-    /// Number of callbacks invoked during this flush.
-    pub ran: usize,
-    /// Whether more effects await the next flush.
-    pub pending: bool,
+    ran: usize,
+    pending: bool,
 }
 
 /// Scheduling priority. Higher priorities run first; ties keep enqueue order.

@@ -55,14 +55,20 @@ impl CellFlags {
 /// - bit `23`: `1` when extended grapheme/hyperlink data lives in the sparse side table
 /// - bits `24..=31`: [`CellFlags`]
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Cell {
-    /// Packed codepoint, display width, combined-table marker, and style flags.
-    pub content: u32,
-    /// Packed RGBA foreground color (`0xRRGGBBAA`).
-    pub fg: u32,
-    /// Packed RGBA background color (`0xRRGGBBAA`).
-    pub bg: u32,
+    content: u32,
+    fg: u32,
+    bg: u32,
 }
 
 const _: () = assert!(std::mem::size_of::<Cell>() == 12);

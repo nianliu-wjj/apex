@@ -95,12 +95,12 @@ impl PathRenderer {
     ) -> u64 {
         self.vertices.clear();
         for item in items {
-            let Primitive::Path(path) = &item.draw else {
+            let Primitive::Path(path) = item.draw() else {
                 continue;
             };
             let color = path.fill().linear_premultiplied();
             let clip = item
-                .clip
+                .clip()
                 .map_or([-f32::MAX, -f32::MAX, f32::MAX, f32::MAX], |c| c.edges());
             for [a, b, c] in path.triangles() {
                 self.vertices.push(PathVertex {
@@ -127,7 +127,7 @@ impl PathRenderer {
             queue.write_buffer(
                 &self.viewport,
                 0,
-                bytemuck::bytes_of(&[size.width as f32, size.height as f32, scale, 0.0]),
+                bytemuck::bytes_of(&[*size.width() as f32, *size.height() as f32, scale, 0.0]),
             );
             self.last_viewport = Some((size, scale));
         }

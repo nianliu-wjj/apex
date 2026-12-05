@@ -4,20 +4,14 @@ use apex_core::{Color, PhysicalSize, Point};
 use apex_scene::{BitmapFormat, Fill, ImageQuad, PaintItem, PathPrim, Primitive};
 
 static DECODE: LazyLock<[f32; 256]> = LazyLock::new(|| {
-    std::array::from_fn(|byte| {
-        Color {
-            red: byte as u8,
-            ..Color::default()
-        }
-        .linear_rgb()[0] as f32
-    })
+    std::array::from_fn(|byte| Color::rgb(byte as u8, 0, 0).linear_rgb()[0] as f32)
 });
 
 pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[PaintItem]) {
-    let extent = [size.width as f32, size.height as f32];
-    let stride = size.width as usize;
+    let extent = [*size.width() as f32, *size.height() as f32];
+    let stride = *size.width() as usize;
     for item in items {
-        let quad = match &item.draw {
+        let quad = match item.draw() {
             Primitive::Image(image) => {
                 draw_image(pixels, size, scale, item, image);
                 continue;
@@ -32,7 +26,7 @@ pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[
         let aa = 0.5 / scale;
         let feather = quad.feather();
         let pad = aa + feather;
-        let [cl, ct, cr, cb] = item.clip.map_or(
+        let [cl, ct, cr, cb] = item.clip().map_or(
             [
                 f32::NEG_INFINITY,
                 f32::NEG_INFINITY,
@@ -49,7 +43,7 @@ pub(super) fn draw(pixels: &mut [u32], size: PhysicalSize, scale: f32, items: &[
             Fill::Solid(color) => (
                 color.linear_premultiplied(),
                 None,
-                (color.alpha == 255).then(|| color.color.rgb32()),
+                (*color.alpha() == 255).then(|| color.color().rgb32()),
             ),
             Fill::Vertical { top, bottom } => (
                 top.linear_premultiplied(),
@@ -97,7 +91,7 @@ fn draw_image(
     image: &ImageQuad,
 ) {
     let bounds = image.bounds();
-    let visible = match item.clip {
+    let visible = match *item.clip() {
         Some(clip) => bounds.intersect(clip),
         None => Some(bounds),
     };
@@ -109,7 +103,7 @@ fn draw_image(
         let pixel = |edge: f32| (edge * scale - 0.5).ceil().clamp(0.0, limit as f32) as usize;
         pixel(low)..pixel(high)
     };
-    let columns = span(l, r, size.width);
+    let columns = span(l, r, *size.width());
     let [sl, st, sr, sb] = image.source();
     let texel = |index: usize, origin: f32, span: f32, first: u32, end: u32| {
         let fraction = ((index as f32 + 0.5) / scale - origin) / span;
@@ -117,9 +111,9 @@ fn draw_image(
         (first + offset.min(end - first - 1)) as usize
     };
     let bitmap = image.bitmap();
-    let texture_stride = bitmap.size().width as usize;
+    let texture_stride = *bitmap.size().width() as usize;
     let tint = image.tint().linear_premultiplied();
-    for y in span(t, b, size.height) {
+    for y in span(t, b, *size.height()) {
         let sy = texel(y, top, height, st, sb);
         for x in columns.clone() {
             let sx = texel(x, left, width, sl, sr);
@@ -137,7 +131,7 @@ fn draw_image(
                 }
             };
             if coverage > 0.0 {
-                let dst = &mut pixels[y * size.width as usize + x];
+                let dst = &mut pixels[y * *size.width() as usize + x];
                 *dst = blend(*dst, src, coverage);
             }
         }
@@ -167,11 +161,11 @@ fn draw_path(
     item: &PaintItem,
     path: &PathPrim,
 ) {
-    let extent = [size.width as f32, size.height as f32];
-    let stride = size.width as usize;
+    let extent = [*size.width() as f32, *size.height() as f32];
+    let stride = *size.width() as usize;
     let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
     let [l, t, r, b] = path.bounds().edges();
-    let [cl, ct, cr, cb] = item.clip.map_or(
+    let [cl, ct, cr, cb] = item.clip().map_or(
         [
             f32::NEG_INFINITY,
             f32::NEG_INFINITY,
@@ -195,10 +189,7 @@ fn draw_path(
             if !(cl..cr).contains(&px) {
                 continue;
             }
-            if path.contains(Point {
-                x: f64::from(px),
-                y: f64::from(py),
-            }) {
+            if path.contains(Point::new(f64::from(px), f64::from(py))) {
                 let dst = &mut pixels[y * stride + x];
                 *dst = blend(*dst, fill, 1.0);
             }
@@ -208,10 +199,10 @@ fn draw_path(
 
 /// Premultiplied linear-light RGBA8 rasterizer for transparent surfaces (`alpha = 0` outside primitives).
 pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: &[PaintItem]) {
-    let extent = [size.width as f32, size.height as f32];
-    let stride = size.width as usize;
+    let extent = [*size.width() as f32, *size.height() as f32];
+    let stride = *size.width() as usize;
     for item in items {
-        let [cl, ct, cr, cb] = item.clip.map_or(
+        let [cl, ct, cr, cb] = item.clip().map_or(
             [
                 f32::NEG_INFINITY,
                 f32::NEG_INFINITY,
@@ -220,7 +211,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
             ],
             |clip| clip.edges(),
         );
-        match &item.draw {
+        match item.draw() {
             Primitive::Quad(quad) => {
                 let [l, t, r, b] = quad.bounds().edges();
                 let aa = 0.5 / scale;
@@ -283,10 +274,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
                         if !(cl..cr).contains(&px) {
                             continue;
                         }
-                        if path.contains(Point {
-                            x: f64::from(px),
-                            y: f64::from(py),
-                        }) {
+                        if path.contains(Point::new(f64::from(px), f64::from(py))) {
                             blend_rgba_premul(rgba, (y * stride + x) * 4, fill, 1.0);
                         }
                     }
@@ -294,7 +282,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
             }
             Primitive::Image(image) => {
                 let bounds = image.bounds();
-                let visible = match item.clip {
+                let visible = match *item.clip() {
                     Some(clip) => bounds.intersect(clip),
                     None => Some(bounds),
                 };
@@ -308,7 +296,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
                 let y1 = (b * scale - 0.5).ceil().clamp(0.0, extent[1]) as usize;
                 let [sl, st, sr, sb] = image.source();
                 let bitmap = image.bitmap();
-                let texture_stride = bitmap.size().width as usize;
+                let texture_stride = *bitmap.size().width() as usize;
                 let tint = image.tint().linear_premultiplied();
                 for y in y0..y1 {
                     let fy = ((y as f32 + 0.5) / scale - top) / height;

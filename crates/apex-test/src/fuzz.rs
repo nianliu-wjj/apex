@@ -69,14 +69,14 @@ impl FuzzDriver {
     /// Propagates any [`HarnessError`] surfaced by the UI or software renderer.
     pub fn run(&mut self, harness: &mut Harness, steps: usize) -> Result<FuzzReport, HarnessError> {
         let size = harness.size();
-        let max_x = f64::from(size.width.max(1));
-        let max_y = f64::from(size.height.max(1));
+        let max_x = f64::from((*size.width()).max(1));
+        let max_y = f64::from((*size.height()).max(1));
         let mut rendered = 0usize;
         for _ in 0..steps {
             let op = self.next_u64() % 3;
             let x = self.next_f64(max_x);
             let y = self.next_f64(max_y);
-            let p = Point { x, y };
+            let p = Point::new(x, y);
             let did_render = match op {
                 0 => harness.click(p)?,
                 1 => {

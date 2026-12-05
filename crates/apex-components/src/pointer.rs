@@ -53,8 +53,8 @@ impl ClickTracker {
             .last_time
             .is_some_and(|prev| now.saturating_duration_since(prev) <= self.max_interval);
         let within_distance = self.last_position.is_some_and(|prev| {
-            let dx = position.x - prev.x;
-            let dy = position.y - prev.y;
+            let dx = *position.x() - *prev.x();
+            let dy = *position.y() - *prev.y();
             (dx * dx + dy * dy).sqrt() <= self.max_distance
         });
         self.count = if within_window && within_distance {

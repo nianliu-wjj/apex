@@ -150,10 +150,10 @@ impl OverlayEntry {
     #[must_use]
     pub fn contains(&self, p: Point) -> bool {
         let [left, top, right, bottom] = self.rect.edges();
-        p.x >= f64::from(left)
-            && p.x <= f64::from(right)
-            && p.y >= f64::from(top)
-            && p.y <= f64::from(bottom)
+        *p.x() >= f64::from(left)
+            && *p.x() <= f64::from(right)
+            && *p.y() >= f64::from(top)
+            && *p.y() <= f64::from(bottom)
     }
 }
 

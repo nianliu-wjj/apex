@@ -8,16 +8,8 @@ use apex_runtime::{
     NamedKey, PhysicalSize, WindowContext, WindowOptions,
 };
 
-const BLUE: Color = Color {
-    red: 45,
-    green: 89,
-    blue: 168,
-};
-const GOLD: Color = Color {
-    red: 220,
-    green: 151,
-    blue: 60,
-};
+const BLUE: Color = Color::rgb(45, 89, 168);
+const GOLD: Color = Color::rgb(220, 151, 60);
 
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut backend = Backend::Auto;
@@ -153,13 +145,7 @@ impl Hello {
 
 fn headless() -> Result<()> {
     let start = Instant::now();
-    let mut window = HeadlessWindow::new(
-        PhysicalSize {
-            width: 3,
-            height: 2,
-        },
-        BLUE,
-    );
+    let mut window = HeadlessWindow::new(PhysicalSize::new(3, 2), BLUE);
     ensure!(
         window.render().context("Render the headless first frame")?,
         "Expected a first frame"

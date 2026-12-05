@@ -301,10 +301,7 @@ impl NotchContour {
     pub fn flatten(&self, tolerance: f32) -> Vec<Point> {
         flatten_path(&self.verbs, tolerance)
             .into_iter()
-            .map(|p| Point {
-                x: f64::from(p.x),
-                y: f64::from(p.y),
-            })
+            .map(|p| Point::new(f64::from(*p.x()), f64::from(*p.y())))
             .collect()
     }
 
@@ -314,7 +311,7 @@ impl NotchContour {
         let poly = flatten_path(&self.verbs, 0.5);
         contains_point(
             &poly,
-            PathPoint::new(point.x as f32, point.y as f32),
+            PathPoint::new(*point.x() as f32, *point.y() as f32),
             FillRule::NonZero,
         )
     }

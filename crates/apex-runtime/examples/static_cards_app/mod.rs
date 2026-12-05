@@ -8,22 +8,11 @@ use apex_runtime::{
 
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
-const BENCH_SIZE: PhysicalSize = PhysicalSize {
-    width: 1920,
-    height: 1080,
-};
+const BENCH_SIZE: PhysicalSize = PhysicalSize::new(1920, 1080);
 const WARMUP: u64 = 12;
 const SAMPLES: usize = 150;
-const BACKGROUND: Color = Color {
-    red: 245,
-    green: 246,
-    blue: 250,
-};
-const ACCENT: Color = Color {
-    red: 33,
-    green: 98,
-    blue: 185,
-};
+const BACKGROUND: Color = Color::rgb(245, 246, 250);
+const ACCENT: Color = Color::rgb(33, 98, 185);
 
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut backend = Backend::Auto;
@@ -92,7 +81,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                 }
             } else if check && !checked {
                 checked = stats.last_gpu_frame().is_some_and(|frame| {
-                    frame.draw_calls == 2 && frame.instance_upload_bytes == 80
+                    *frame.draw_calls() == 2 && *frame.instance_upload_bytes() == 80
                 });
                 if !checked {
                     failure = Some(anyhow::anyhow!(
@@ -134,14 +123,14 @@ fn sample(samples: &mut Vec<Duration>, size: PhysicalSize, stats: FrameStats) ->
         .last_gpu_frame()
         .context("Benchmark requires the GPU presenter")?;
     ensure!(
-        frame.draw_calls < 20,
+        *frame.draw_calls() < 20,
         "100 cards exceeded the draw budget: {frame:?}"
     );
     if stats.frames() <= WARMUP {
         return Ok(false);
     }
     ensure!(
-        frame.instance_upload_bytes == 0,
+        *frame.instance_upload_bytes() == 0,
         "Static scene reuploaded instances: {frame:?}"
     );
     samples.push(stats.last_render_time());
@@ -157,7 +146,7 @@ fn sample(samples: &mut Vec<Duration>, size: PhysicalSize, stats: FrameStats) ->
         frames = samples.len(),
         p50 = ?p50,
         p99 = ?p99,
-        draw_calls = frame.draw_calls,
+        draw_calls = *frame.draw_calls(),
         "Static cards render benchmark"
     );
     ensure!(
@@ -177,31 +166,18 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
             let shadow = Rect::from_xywh(left, top + 3.0, 112.0, 54.0).context("Shadow bounds")?;
             scene.insert(
                 None,
-                Node {
-                    draw: Some(
-                        Quad::new(
-                            shadow,
-                            Fill::Solid(Rgba {
-                                color: Color::default(),
-                                alpha: 46,
-                            }),
-                        )
+                Node::default().with_draw(Some(
+                    Quad::new(shadow, Fill::Solid(Rgba::new(Color::default(), 46)))
                         .rounded(10.0)
                         .feathered(6.0)
                         .into(),
-                    ),
-                    ..Node::default()
-                },
+                )),
             )?;
-            let color = Color {
-                red: 66 + x as u8 * 16,
-                green: 90 + y as u8 * 12,
-                blue: 191,
-            };
+            let color = Color::rgb(66 + x as u8 * 16, 90 + y as u8 * 12, 191);
             let id = scene.insert(
                 None,
-                Node {
-                    draw: Some(
+                Node::default()
+                    .with_draw(Some(
                         Quad::new(
                             bounds,
                             Fill::Vertical {
@@ -211,22 +187,18 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
                         )
                         .rounded(10.0)
                         .into(),
-                    ),
-                    layer: 1,
-                    ..Node::default()
-                },
+                    ))
+                    .with_layer(1),
             )?;
             first.get_or_insert((
                 id,
-                Node {
-                    draw: Some(
+                Node::default()
+                    .with_draw(Some(
                         Quad::new(bounds, Fill::Solid(ACCENT.into()))
                             .rounded(10.0)
                             .into(),
-                    ),
-                    layer: 1,
-                    ..Node::default()
-                },
+                    ))
+                    .with_layer(1),
             ));
         }
     }
@@ -235,13 +207,7 @@ fn cards() -> Result<(Scene, NodeId, Node)> {
 }
 
 fn headless(scene: Scene) -> Result<()> {
-    let mut window = HeadlessWindow::new(
-        PhysicalSize {
-            width: WIDTH,
-            height: HEIGHT,
-        },
-        BACKGROUND,
-    );
+    let mut window = HeadlessWindow::new(PhysicalSize::new(WIDTH, HEIGHT), BACKGROUND);
     *window.scene_mut() = scene;
     ensure!(
         window.render()? && !window.render()?,

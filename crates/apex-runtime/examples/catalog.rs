@@ -166,10 +166,7 @@ fn main() -> anyhow::Result<()> {
 
     let host = ViewHost::new(graph, build);
     if headless {
-        let size = PhysicalSize {
-            width: 800,
-            height: 600,
-        };
+        let size = PhysicalSize::new(800, 600);
         let mut host = host;
         let mut window = HeadlessWindow::new(size, Color::rgb(240, 244, 248));
         window.update_scene(|scene| host.sync(scene, size, 1.0))?;

@@ -55,10 +55,7 @@ impl Region {
         .ok_or(TextError::RasterScale(scale))?;
         // 彩色字形保持其真实调色板，仅继承文本透明度；灰度遮罩字形使用完整前景色着色。
         let tint = match bitmap.format() {
-            BitmapFormat::Rgba8Srgb => Rgba {
-                color: Color::rgb(255, 255, 255),
-                alpha: color.alpha,
-            },
+            BitmapFormat::Rgba8Srgb => Rgba::new(Color::rgb(255, 255, 255), *color.alpha()),
             BitmapFormat::Mask8 => color,
         };
         Ok(ImageQuad::new(bitmap, bounds)
@@ -117,10 +114,7 @@ impl Page {
 
     fn finish(self) -> Result<Bitmap, TextError> {
         Ok(Bitmap::new(
-            PhysicalSize {
-                width: EDGE,
-                height: self.bottom,
-            },
+            PhysicalSize::new(EDGE, self.bottom),
             self.format,
             self.bytes,
         )?)
@@ -156,7 +150,7 @@ impl Atlas {
         subpixel_x_enabled: bool,
         stats: &mut TextCacheStats,
     ) -> Result<Vec<ImageQuad>, TextError> {
-        if !(0.25..=16.0).contains(&scale) || !origin.x.is_finite() || !origin.y.is_finite() {
+        if !(0.25..=16.0).contains(&scale) || !origin.x().is_finite() || !origin.y().is_finite() {
             return Err(TextError::RasterScale(scale));
         }
         let mut pages = Vec::new();
@@ -188,8 +182,8 @@ impl Atlas {
                     let Ok(id) = u16::try_from(glyph.id) else {
                         continue;
                     };
-                    let phys_x = (origin.x + f64::from(glyph.x)) * scale;
-                    let phys_y = (origin.y + f64::from(glyph.y)) * scale;
+                    let phys_x = (*origin.x() + f64::from(glyph.x)) * scale;
+                    let phys_y = (*origin.y() + f64::from(glyph.y)) * scale;
                     let (aligned_x, subpixel_x) = if subpixel_x_enabled {
                         // 量化至最近的 1/4 物理像素相位，同时保证 base_x 与相位和等于量化坐标。
                         let quantized = (phys_x * 4.0).round() as i64;
@@ -211,18 +205,18 @@ impl Atlas {
                     };
                     if let Some((bitmap, region)) = self.glyphs.get(&key) {
                         self.pages.promote(bitmap);
-                        stats.glyph_hits += 1;
+                        stats.set_glyph_hits(*stats.glyph_hits() + 1);
                         draws.push((Ok((bitmap.clone(), *region)), position));
                     } else if self.blanks.get(&key).is_some() {
-                        stats.glyph_hits += 1;
+                        stats.set_glyph_hits(*stats.glyph_hits() + 1);
                     } else {
                         let pending = match staged.entry(key) {
                             Entry::Occupied(entry) => {
-                                stats.glyph_hits += 1;
+                                stats.set_glyph_hits(*stats.glyph_hits() + 1);
                                 *entry.get()
                             }
                             Entry::Vacant(entry) => {
-                                stats.glyph_misses += 1;
+                                stats.set_glyph_misses(*stats.glyph_misses() + 1);
                                 let mut scaler = self
                                     .scaler
                                     .builder_with_id(font, face_id)
@@ -287,7 +281,7 @@ impl Atlas {
                 for key in evicted {
                     self.glyphs.remove(&key);
                 }
-                stats.atlas_evictions += 1;
+                stats.set_atlas_evictions(*stats.atlas_evictions() + 1);
             }
         }
     }

@@ -98,13 +98,13 @@ fn intrinsic_content_reuses_cache_and_updates_baseline_in_rtl_row()
     layout.append(root, first, Style::default())?;
     layout.append(root, second, Style::default())?;
     let measure = |width, id| {
-        Some(Measurement {
-            size: Size {
+        Some(Measurement::with_all(
+            Size {
                 width: if id == first { width } else { 12.0 },
                 height: 16.0,
             },
-            baseline: Some(if id == first { 11.0 } else { 8.0 }),
-        })
+            Some(if id == first { 11.0 } else { 8.0 }),
+        ))
     };
     layout.compute(viewport(100.0, 48.0), |id, _, _| measure(15.0, id))?;
     assert_eq!(

@@ -20,7 +20,7 @@ impl Drop for TrackedResource {
 fn solid_bitmap(seed: u8, width: u32, height: u32) -> Result<Bitmap, apex_scene::BitmapError> {
     let len = (width * height * 4) as usize;
     Bitmap::new(
-        PhysicalSize { width, height },
+        PhysicalSize::new(width, height),
         BitmapFormat::Rgba8Srgb,
         vec![seed; len],
     )
@@ -52,8 +52,8 @@ fn residency_cache_enforces_byte_budget_and_defers_drop_until_frame_fence()
     assert!(!hit_a && up_a == 64);
     assert!(!hit_b && up_b == 64);
     cache.end_frame(1);
-    assert_eq!(cache.stats().resident_bytes, 128);
-    assert_eq!(cache.stats().evictions, 0);
+    assert_eq!(*cache.stats().resident_bytes(), 128);
+    assert_eq!(*cache.stats().evictions(), 0);
 
     // 第 2 帧命中 B 并引入 C（A 未在本帧使用，超出 128B 预算 -> LRU 驱逐 A 到延迟删除队列）。
     cache.begin_frame(2);
@@ -72,9 +72,9 @@ fn residency_cache_enforces_byte_budget_and_defers_drop_until_frame_fence()
     cache.end_frame(2);
 
     // A 已被驱逐出活跃表，但在第 1 帧围栏完成前不能立即释放 GPU 资源！
-    assert_eq!(cache.stats().resident_bytes, 128);
-    assert_eq!(cache.stats().evictions, 1);
-    assert_eq!(cache.stats().deferred_count, 1);
+    assert_eq!(*cache.stats().resident_bytes(), 128);
+    assert_eq!(*cache.stats().evictions(), 1);
+    assert_eq!(*cache.stats().deferred_count(), 1);
     assert_eq!(dropped.load(Ordering::Relaxed), 0);
 
     // 围栏尚未推进到第 1 帧 -> 仍然保持延迟。
@@ -84,7 +84,7 @@ fn residency_cache_enforces_byte_budget_and_defers_drop_until_frame_fence()
     // GPU 完成第 1 帧后安全释放 A。
     cache.retire_completed(1);
     assert_eq!(dropped.load(Ordering::Relaxed), 1);
-    assert_eq!(cache.stats().deferred_count, 0);
+    assert_eq!(*cache.stats().deferred_count(), 0);
     Ok(())
 }
 

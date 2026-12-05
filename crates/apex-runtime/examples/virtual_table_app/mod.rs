@@ -10,10 +10,7 @@ use apex_runtime::{
 const COUNT: usize = 100_000;
 const ROW_HEIGHT: f32 = 24.0;
 const SCALE: f64 = 1.5;
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 960,
-    height: 540,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(960, 540);
 
 pub fn run(backend: Backend) -> anyhow::Result<()> {
     let host = ViewHost::new(Reactive::default(), || {

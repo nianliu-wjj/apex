@@ -13,10 +13,7 @@ fn dpi_conversion_preserves_scroll_units_and_pointer_coordinates() {
     };
     assert_eq!(
         normalize(pixel, 2.0),
-        Some(Event::Scroll(ScrollDelta::Pixels(Point {
-            x: 10.0,
-            y: -5.0
-        })))
+        Some(Event::Scroll(ScrollDelta::Pixels(Point::new(10.0, -5.0))))
     );
     let pointer = WindowEvent::CursorMoved {
         device_id,
@@ -24,7 +21,7 @@ fn dpi_conversion_preserves_scroll_units_and_pointer_coordinates() {
     };
     assert_eq!(
         normalize(pointer, 2.0),
-        Some(Event::PointerMoved(Point { x: 10.0, y: -5.0 }))
+        Some(Event::PointerMoved(Point::new(10.0, -5.0)))
     );
     let wheel = WindowEvent::MouseWheel {
         device_id,
@@ -33,7 +30,7 @@ fn dpi_conversion_preserves_scroll_units_and_pointer_coordinates() {
     };
     assert_eq!(
         normalize(wheel, 2.0),
-        Some(Event::Scroll(ScrollDelta::Lines(Point { x: 3.0, y: -2.0 })))
+        Some(Event::Scroll(ScrollDelta::Lines(Point::new(3.0, -2.0))))
     );
 }
 

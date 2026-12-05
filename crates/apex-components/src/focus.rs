@@ -203,10 +203,10 @@ impl Ui {
             return Ok(changed);
         }
         let [left, top, ..] = content.edges();
-        let local = Point {
-            x: point.x - f64::from(left - edit.horizontal_offset),
-            y: point.y - f64::from(top),
-        };
+        let local = Point::new(
+            *point.x() - f64::from(left - edit.horizontal_offset),
+            *point.y() - f64::from(top),
+        );
         let shaped = self.text.shape(&edit.field.value, style(node), None)?;
         if let Some(byte) = shaped.byte_at(local)
             && let Some(edit) = &mut node.edit

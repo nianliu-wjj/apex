@@ -38,20 +38,20 @@ impl Textures {
         let (_hit, uploaded) = self.cache.ensure(bitmap, self.frame_seq, || {
             let size = bitmap.size();
             let limit = device.limits().max_texture_dimension_2d;
-            if size.width > limit || size.height > limit {
+            if *size.width() > limit || *size.height() > limit {
                 return Err(GpuError::BitmapExtent(size, limit));
             }
             let format = match bitmap.format() {
                 BitmapFormat::Rgba8Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
                 BitmapFormat::Mask8 => wgpu::TextureFormat::R8Unorm,
             };
-            let tex = texture(device, format, size.width, size.height);
+            let tex = texture(device, format, *size.width(), *size.height());
             queue.write_texture(
                 tex.as_image_copy(),
                 bitmap.bytes(),
                 wgpu::TexelCopyBufferLayout {
                     offset: 0,
-                    bytes_per_row: Some(size.width * bitmap.format().bytes_per_pixel()),
+                    bytes_per_row: Some(*size.width() * bitmap.format().bytes_per_pixel()),
                     rows_per_image: None,
                 },
                 tex.size(),

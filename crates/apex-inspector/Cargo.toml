@@ -15,6 +15,7 @@ logging = ["dep:apex-log"]
 apex-components.workspace = true
 apex-core.workspace = true
 apex-log = { workspace = true, optional = true }
+apex-macros.workspace = true
 apex-runtime.workspace = true
 apex-scene.workspace = true
 

@@ -1,14 +1,11 @@
+use apex_macros::{AllArgsConstructor, Getter, Setter};
+
 /// An opaque sRGB color.
-///
-/// Zero-invariant POD exemption: each channel accepts its entire byte range.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
 pub struct Color {
-    /// Encoded red channel.
-    pub red: u8,
-    /// Encoded green channel.
-    pub green: u8,
-    /// Encoded blue channel.
-    pub blue: u8,
+    red: u8,
+    green: u8,
+    blue: u8,
 }
 
 impl Color {
@@ -39,14 +36,10 @@ impl Color {
 }
 
 /// A straight-alpha sRGB color.
-///
-/// Zero-invariant POD exemption: both the color and alpha accept their entire range.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
 pub struct Rgba {
-    /// Encoded opaque color channels before alpha is applied.
-    pub color: Color,
-    /// Opacity, from zero (transparent) to 255 (opaque).
-    pub alpha: u8,
+    color: Color,
+    alpha: u8,
 }
 
 impl From<Color> for Rgba {
@@ -56,6 +49,12 @@ impl From<Color> for Rgba {
 }
 
 impl Rgba {
+    /// Creates a straight-alpha sRGB color from `color` and opacity `alpha`.
+    #[must_use]
+    pub const fn new(color: Color, alpha: u8) -> Self {
+        Self { color, alpha }
+    }
+
     /// Returns linear-light `[r, g, b, a]` with premultiplied alpha.
     #[must_use]
     pub fn linear_premultiplied(self) -> [f32; 4] {

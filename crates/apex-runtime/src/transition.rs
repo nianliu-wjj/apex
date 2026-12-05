@@ -104,14 +104,14 @@ impl StyleTransition {
             let v = f32::from(a) + (f32::from(b) - f32::from(a)) * t;
             v.round().clamp(0.0, 255.0) as u8
         };
-        Rgba {
-            color: Color::rgb(
-                lerp_u8(from.color.red, to.color.red),
-                lerp_u8(from.color.green, to.color.green),
-                lerp_u8(from.color.blue, to.color.blue),
+        Rgba::new(
+            Color::rgb(
+                lerp_u8(*from.color().red(), *to.color().red()),
+                lerp_u8(*from.color().green(), *to.color().green()),
+                lerp_u8(*from.color().blue(), *to.color().blue()),
             ),
-            alpha: lerp_u8(from.alpha, to.alpha),
-        }
+            lerp_u8(*from.alpha(), *to.alpha()),
+        )
     }
 }
 

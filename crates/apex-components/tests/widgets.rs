@@ -354,15 +354,8 @@ fn full_40_plus_widget_catalog_mounts_and_layouts_cleanly() -> anyhow::Result<()
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, catalog)?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 800,
-            height: 600,
-        },
-        1.0,
-    )?;
-    assert!(ui.stats().layouts >= 1);
-    assert!(ui.stats().painted > 0);
+    ui.sync(&mut scene, PhysicalSize::new(800, 600), 1.0)?;
+    assert!(*ui.stats().layouts() >= 1);
+    assert!(*ui.stats().painted() > 0);
     Ok(())
 }

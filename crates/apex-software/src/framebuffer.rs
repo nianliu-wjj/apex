@@ -34,7 +34,7 @@ impl Framebuffer {
     /// Returns an error if the resize exceeds the pixel budget or allocation fails.
     pub fn clear(&mut self, size: PhysicalSize, color: Color) -> Result<(), FramebufferError> {
         const MAX_PIXELS: u64 = 16_777_216;
-        let count = u64::from(size.width) * u64::from(size.height);
+        let count = u64::from(*size.width()) * u64::from(*size.height());
         if count > MAX_PIXELS {
             return Err(FramebufferError::Extent(size));
         }
@@ -84,7 +84,7 @@ impl Framebuffer {
             return Err(FramebufferError::Scale(scale));
         }
         const MAX_PIXELS: u64 = 16_777_216;
-        let count = u64::from(size.width) * u64::from(size.height);
+        let count = u64::from(*size.width()) * u64::from(*size.height());
         if count > MAX_PIXELS {
             return Err(FramebufferError::Extent(size));
         }

@@ -15,10 +15,7 @@ use apex_runtime::{
 
 #[test]
 fn error_boundary_isolates_component_error_and_panic_with_fallback() -> anyhow::Result<()> {
-    let size = PhysicalSize {
-        width: 240,
-        height: 120,
-    };
+    let size = PhysicalSize::new(240, 120);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     let graph = Reactive::default();
     let mode = graph.signal(0_u8);
@@ -86,10 +83,7 @@ fn error_boundary_isolates_component_error_and_panic_with_fallback() -> anyhow::
 
 #[test]
 fn direction_inheritance_propagates_rtl_down_to_descendant_rows() -> anyhow::Result<()> {
-    let size = PhysicalSize {
-        width: 240,
-        height: 80,
-    };
+    let size = PhysicalSize::new(240, 80);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     let mut host = ViewHost::new(Reactive::default(), || {
         Element::column([Element::row([
@@ -118,10 +112,7 @@ fn direction_inheritance_propagates_rtl_down_to_descendant_rows() -> anyhow::Res
 #[test]
 fn theme_metrics_and_system_preferences_update_without_rebuilding_components() -> anyhow::Result<()>
 {
-    let size = PhysicalSize {
-        width: 200,
-        height: 80,
-    };
+    let size = PhysicalSize::new(200, 80);
     let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
     let builds = Rc::new(Cell::new(0usize));
     let mut host = ViewHost::new(Reactive::default(), {
@@ -170,7 +161,7 @@ fn style_transition_flip_animator_and_presence_list_settle_to_idle() -> anyhow::
     let from_color: Rgba = Color::rgb(0, 0, 0).into();
     let to_color: Rgba = Color::rgb(200, 100, 50).into();
     let blended = StyleTransition::interpolate_rgba(from_color, to_color, 0.5);
-    assert_eq!(blended.color, Color::rgb(100, 50, 25));
+    assert_eq!(*blended.color(), Color::rgb(100, 50, 25));
 
     // 2. FLIP 布局动画：记录旧矩形与新矩形并插值，完成后自动静止。
     let mut flip = FlipAnimator::default();
@@ -212,10 +203,7 @@ fn style_transition_flip_animator_and_presence_list_settle_to_idle() -> anyhow::
 
 #[test]
 fn scroll_with_scrollbar_and_keyboard_scroll_renders_thumb_and_navigates() -> anyhow::Result<()> {
-    let size = PhysicalSize {
-        width: 120,
-        height: 60,
-    };
+    let size = PhysicalSize::new(120, 60);
     let mut window = HeadlessWindow::new(size, Color::rgb(245, 248, 252));
     let mut host = ViewHost::new(Reactive::default(), || {
         Element::scroll([Element::column([

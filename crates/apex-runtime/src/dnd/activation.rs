@@ -56,7 +56,7 @@ impl Activation {
         current: Point,
         now: Instant,
     ) -> ActivationDecision {
-        let dist = ((current.x - origin.x).hypot(current.y - origin.y)) as f32;
+        let dist = ((*current.x() - *origin.x()).hypot(*current.y() - *origin.y())) as f32;
         let elapsed = now.saturating_duration_since(started_at);
         match self {
             Self::Immediate => ActivationDecision::Activate,

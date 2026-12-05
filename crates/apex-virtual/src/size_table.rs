@@ -27,12 +27,18 @@ pub enum SizeError {
 
 /// The row and intra-row offset at the leading edge of a viewport.
 /// Remap `index` by stable item key if the data is reordered before restoring.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Anchor {
-    /// Zero-based source position before the data changes.
-    pub index: usize,
-    /// Distance from this row's leading edge, in logical pixels.
-    pub within: f64,
+    index: usize,
+    within: f64,
 }
 
 /// Height estimates replaced by measurements as rows enter a virtual window.
@@ -44,7 +50,7 @@ pub struct Anchor {
 /// let mut sizes = SizeTable::new(100_000, 24.0)?;
 /// let anchor = sizes.anchor_at(72_008.0).ok_or(SizeError::MissingRow(3000))?;
 /// sizes.measure(5, 64.0)?;
-/// let scroll = sizes.offset_for(anchor).ok_or(SizeError::MissingRow(anchor.index))?;
+/// let scroll = sizes.offset_for(anchor).ok_or(SizeError::MissingRow(*anchor.index()))?;
 /// assert_eq!(scroll, 72_048.0);
 /// assert_eq!(sizes.visible_range(scroll, 40.0, 1), 2999..3003);
 /// # Ok(())

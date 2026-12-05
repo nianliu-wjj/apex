@@ -99,10 +99,7 @@ fn main() -> anyhow::Result<()> {
     });
 
     if headless {
-        let size = PhysicalSize {
-            width: 720,
-            height: 480,
-        };
+        let size = PhysicalSize::new(720, 480);
         let mut host = host;
         let mut win = HeadlessWindow::new(size, Color::rgb(18, 22, 28));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;

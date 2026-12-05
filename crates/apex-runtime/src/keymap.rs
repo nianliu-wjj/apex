@@ -7,19 +7,38 @@ use crate::{Key, ModifiersState, NamedKey, Ui};
 
 /// Stable application command identity, separate from its localized label and bindings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ActionId(pub &'static str);
+pub struct ActionId(&'static str);
+
+impl ActionId {
+    /// Creates an [`ActionId`] from a static command identifier string.
+    #[must_use]
+    pub const fn new(id: &'static str) -> Self {
+        Self(id)
+    }
+
+    /// Returns the underlying static command identifier string.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        self.0
+    }
+}
 
 /// Presentation metadata shared by shortcuts, menus and command palettes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ActionInfo {
-    /// Stable action identity.
-    pub id: ActionId,
-    /// User-facing command title.
-    pub title: &'static str,
-    /// User-facing explanation of the command.
-    pub description: &'static str,
-    /// Group name for menus and command lists.
-    pub category: &'static str,
+    id: ActionId,
+    title: &'static str,
+    description: &'static str,
+    category: &'static str,
 }
 
 /// A logical key and its exact modifiers. ASCII letters are case-insensitive;
@@ -130,11 +149,11 @@ struct Binding {
 /// ```
 /// use apex_runtime::{ActionId, ActionInfo, Key, KeyChord, KeyContext, Keymap, ModifiersState};
 /// let mut keymap = Keymap::default();
-/// let id = ActionId("notes.clear");
-/// keymap.register(ActionInfo { id, title: "Clear", description: "Clear the draft", category: "Notes" }, |_| {})?;
+/// let id = ActionId::new("notes.clear");
+/// keymap.register(ActionInfo::with_all(id, "Clear", "Clear the draft", "Notes"), |_| {})?;
 /// let chord = KeyChord::new(Key::Character("k".into()), ModifiersState::CONTROL);
 /// keymap.bind(KeyContext::Window, [chord], id)?;
-/// assert_eq!(keymap.actions().next().map(|action| action.id), Some(id));
+/// assert_eq!(keymap.actions().next().map(|action| *action.id()), Some(id));
 /// # Ok::<(), apex_runtime::KeymapError>(())
 /// ```
 #[derive(Default)]

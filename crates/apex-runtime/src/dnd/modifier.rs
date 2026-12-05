@@ -21,12 +21,12 @@ pub fn apply_modifiers(mut delta: Point, source_rect: Rect, modifiers: &[DragMod
     let [sl, st, sr, sb] = source_rect.edges();
     for &modifier in modifiers {
         match modifier {
-            DragModifier::AxisLockX => delta.y = 0.0,
-            DragModifier::AxisLockY => delta.x = 0.0,
+            DragModifier::AxisLockX => delta.set_y(0.0),
+            DragModifier::AxisLockY => delta.set_x(0.0),
             DragModifier::SnapGrid(step) if step.is_finite() && step > 0.0 => {
                 let s = f64::from(step);
-                delta.x = (delta.x / s).round() * s;
-                delta.y = (delta.y / s).round() * s;
+                delta.set_x((*delta.x() / s).round() * s);
+                delta.set_y((*delta.y() / s).round() * s);
             }
             DragModifier::SnapGrid(_) => {}
             DragModifier::RestrictToBounds(bounds) => {
@@ -35,8 +35,8 @@ pub fn apply_modifiers(mut delta: Point, source_rect: Rect, modifiers: &[DragMod
                 let max_dx = f64::from(br - sr).max(min_dx);
                 let min_dy = f64::from(bt - st);
                 let max_dy = f64::from(bb - sb).max(min_dy);
-                delta.x = delta.x.clamp(min_dx, max_dx);
-                delta.y = delta.y.clamp(min_dy, max_dy);
+                delta.set_x(delta.x().clamp(min_dx, max_dx));
+                delta.set_y(delta.y().clamp(min_dy, max_dy));
             }
         }
     }

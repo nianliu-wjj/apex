@@ -10,10 +10,7 @@ use apex_runtime::{
     ScrollStep, UiError, ViewHost,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 384,
-    height: 240,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(384, 240);
 const ROWS: usize = 100_000;
 const COLUMNS: usize = 10_000_000;
 
@@ -47,8 +44,8 @@ fn both_axes_mount_only_nearby_cells_and_keep_exact_end_geometry() -> anyhow::Re
     assert!(ui.focus_next(false));
     assert_eq!(ui.focused(), Some(grid));
     assert!(ui.pointer_input(
-        PointerInput::ScrollXY(Point { x: 3.0, y: 1.0 }),
-        Some(Point { x: 10.0, y: 10.0 })
+        PointerInput::ScrollXY(Point::new(3.0, 1.0)),
+        Some(Point::new(10.0, 10.0))
     )?);
     assert_eq!(ui.scroll_x_position(grid), Some((3.0, 639_999_750.0)));
     assert_eq!(ui.scroll_position(grid), Some((1.0, 1_999_882.0)));
@@ -109,7 +106,7 @@ fn both_axes_mount_only_nearby_cells_and_keep_exact_end_geometry() -> anyhow::Re
     );
     let previous = ui.bounds(cells[cells.len() - 2]).context("previous cell")?;
     assert_eq!(previous.edges()[2], 186.0);
-    assert!(ui.hit_test(Point { x: 249.0, y: 117.0 }).is_some_and(|id| {
+    assert!(ui.hit_test(Point::new(249.0, 117.0)).is_some_and(|id| {
         id == cell
             || ui
                 .children(cell)

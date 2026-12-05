@@ -103,13 +103,21 @@ const fn to_taffy_direction(dir: Direction) -> apex_layout::style::Direction {
 const MAX_DEPTH: usize = 128;
 
 /// Cumulative component projection work, independent of the render backend.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 #[non_exhaustive]
 pub struct UiStats {
-    /// Completed Taffy layout passes.
-    pub layouts: u64,
-    /// Nodes whose paint was (re)prepared.
-    pub painted: u64,
+    layouts: u64,
+    painted: u64,
 }
 
 /// A retained UI rooted in one scene. Use the same scene for all operations and do
@@ -387,35 +395,29 @@ impl Ui {
     /// If an inner viewport cannot move in that direction, tries its enclosing viewport.
     /// Returns whether reprojection is needed; call [`Self::sync`] before the next frame.
     pub fn scroll_by(&mut self, point: Point, delta: f32) -> bool {
-        self.scroll_by_axes(
-            point,
-            Point {
-                x: 0.0,
-                y: f64::from(delta),
-            },
-        )
+        self.scroll_by_axes(point, Point::new(0.0, f64::from(delta)))
     }
 
     pub(crate) fn scroll_by_axes(&mut self, point: Point, mut delta: Point) -> bool {
-        if !delta.x.is_finite() || !delta.y.is_finite() {
+        if !delta.x().is_finite() || !delta.y().is_finite() {
             return false;
         }
         let trap = self.focus_trap();
         let mut next = self.hit_test(point);
         let mut changed = false;
-        while let Some(id) = next.filter(|_| delta.x != 0.0 || delta.y != 0.0) {
-            if delta.x != 0.0
+        while let Some(id) = next.filter(|_| *delta.x() != 0.0 || *delta.y() != 0.0) {
+            if *delta.x() != 0.0
                 && let Some((offset, _)) = self.scroll_x_position(id)
-                && self.scroll_to_x(id, offset + delta.x)
+                && self.scroll_to_x(id, offset + *delta.x())
             {
-                delta.x = 0.0;
+                delta.set_x(0.0);
                 changed = true;
             }
-            if delta.y != 0.0
+            if *delta.y() != 0.0
                 && let Some((offset, _)) = self.scroll_position(id)
-                && self.scroll_to(id, offset + delta.y)
+                && self.scroll_to(id, offset + *delta.y())
             {
-                delta.y = 0.0;
+                delta.set_y(0.0);
                 changed = true;
             }
             next = self

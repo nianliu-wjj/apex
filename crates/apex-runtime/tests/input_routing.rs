@@ -9,10 +9,7 @@ use apex_runtime::{
     Reactive, TextCommand, Ui, ViewHost, view,
 };
 
-const SIZE: PhysicalSize = PhysicalSize {
-    width: 360,
-    height: 300,
-};
+const SIZE: PhysicalSize = PhysicalSize::new(360, 300);
 const DOWN: PointerInput = PointerInput::Down { extend: false };
 
 type Log = Rc<RefCell<Vec<(&'static str, NodeId, NodeId, PointerInput, Option<Point>)>>>;
@@ -32,10 +29,10 @@ fn trace(log: &Log, phase: &'static str) -> impl Fn(&mut PointerEvent) + 'static
 
 fn center(ui: &Ui, id: NodeId) -> anyhow::Result<Point> {
     let [left, top, right, bottom] = ui.bounds(id).context("mounted geometry")?.edges();
-    Ok(Point {
-        x: f64::from((left + right) / 2.0),
-        y: f64::from((top + bottom) / 2.0),
-    })
+    Ok(Point::new(
+        f64::from((left + right) / 2.0),
+        f64::from((top + bottom) / 2.0),
+    ))
 }
 
 #[test]
@@ -274,7 +271,7 @@ fn file_drag_uses_clipped_topmost_path_and_explicit_window_targets() -> anyhow::
     };
     let path = Path::new("../Opaque path.txt");
     let over_top = Some(center(ui, disabled)?);
-    let outside = Some(Point { x: -1.0, y: 0.0 });
+    let outside = Some(Point::new(-1.0, 0.0));
     assert!(ui.file_drag(FileDrag::Hovered(path), over_top));
     assert!(ui.file_drag(FileDrag::Hovered(path), None));
     assert!(ui.file_drag(FileDrag::Dropped(path), None));

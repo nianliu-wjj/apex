@@ -208,6 +208,7 @@ dependencies = [
  "apex-inspector",
  "apex-log",
  "apex-macos",
+ "apex-macros",
  "apex-markdown",
  "apex-reactive",
  "apex-runtime",
@@ -234,6 +235,7 @@ version = "0.1.0"
 dependencies = [
  "apex-core",
  "apex-log",
+ "apex-macros",
  "apex-markdown",
 ]
 
@@ -243,6 +245,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "apex-log",
+ "apex-macros",
  "apex-runtime",
  "thiserror 2.0.21",
 ]
@@ -269,6 +272,7 @@ dependencies = [
 name = "apex-core"
 version = "0.1.0"
 dependencies = [
+ "apex-macros",
  "slotmap",
 ]
 
@@ -288,6 +292,7 @@ dependencies = [
  "apex-components",
  "apex-core",
  "apex-log",
+ "apex-macros",
  "apex-runtime",
  "apex-scene",
  "apex-text",
@@ -298,6 +303,7 @@ name = "apex-layout"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-macros",
  "apex-scene",
  "taffy",
  "thiserror 2.0.21",
@@ -344,6 +350,7 @@ dependencies = [
  "accesskit_winit",
  "apex-core",
  "apex-log",
+ "apex-macros",
  "arboard",
  "global-hotkey",
  "muda",
@@ -358,6 +365,7 @@ dependencies = [
 name = "apex-reactive"
 version = "0.1.0"
 dependencies = [
+ "apex-macros",
  "slotmap",
  "thiserror 2.0.21",
 ]
@@ -368,6 +376,7 @@ version = "0.1.0"
 dependencies = [
  "apex-core",
  "apex-log",
+ "apex-macros",
  "apex-scene",
  "apex-software",
  "apex-text",
@@ -387,6 +396,7 @@ dependencies = [
  "apex-core",
  "apex-layout",
  "apex-log",
+ "apex-macros",
  "apex-platform",
  "apex-reactive",
  "apex-render",
@@ -404,6 +414,7 @@ name = "apex-scene"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-macros",
  "slotmap",
  "thiserror 2.0.21",
 ]
@@ -422,6 +433,7 @@ name = "apex-terminal"
 version = "0.1.0"
 dependencies = [
  "apex-log",
+ "apex-macros",
 ]
 
 [[package]]
@@ -442,6 +454,7 @@ name = "apex-text"
 version = "0.1.0"
 dependencies = [
  "apex-core",
+ "apex-macros",
  "apex-scene",
  "font-test-data",
  "lru",
@@ -454,6 +467,7 @@ dependencies = [
 name = "apex-virtual"
 version = "0.1.0"
 dependencies = [
+ "apex-macros",
  "thiserror 2.0.21",
 ]
 

@@ -98,10 +98,7 @@ fn main() -> anyhow::Result<()> {
     if headless {
         assert!(validate_email("bad-email").is_some());
         assert!(validate_email("dev@apex.local").is_none());
-        let size = PhysicalSize {
-            width: 640,
-            height: 400,
-        };
+        let size = PhysicalSize::new(640, 400);
         let mut host = host;
         let mut win = HeadlessWindow::new(size, Color::rgb(18, 20, 26));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;

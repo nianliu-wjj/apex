@@ -7,14 +7,42 @@ use thiserror::Error;
 use crate::Primitive;
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct Node {
-    /// The node's draw command, or `None` for a group.
-    pub draw: Option<Primitive>,
-    /// An additional rectangular clip for the node and its descendants.
-    pub clip: Option<Rect>,
-    /// Paint layer; higher layers cover lower layers. This is not inherited.
-    pub layer: i32,
+    draw: Option<Primitive>,
+    clip: Option<Rect>,
+    layer: i32,
+}
+
+impl Node {
+    /// Attaches a draw primitive to this node descriptor.
+    #[must_use]
+    pub fn with_draw(mut self, draw: Option<Primitive>) -> Self {
+        self.draw = draw;
+        self
+    }
+
+    /// Attaches an additional rectangular clip to this node descriptor.
+    #[must_use]
+    pub const fn with_clip(mut self, clip: Option<Rect>) -> Self {
+        self.clip = clip;
+        self
+    }
+
+    /// Sets the non-inherited paint layer for this node descriptor.
+    #[must_use]
+    pub const fn with_layer(mut self, layer: i32) -> Self {
+        self.layer = layer;
+        self
+    }
 }
 
 /// An ordered scene mutation, delivered once by [`Scene::take_changes`].
@@ -62,16 +90,19 @@ pub enum SceneError {
 }
 
 /// A draw command with its effective clip, after scene traversal.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct PaintItem {
-    /// Source node identity.
-    pub id: NodeId,
-    /// Layer used for sorting.
-    pub layer: i32,
-    /// Effective clipping rectangle, or no clip.
-    pub clip: Option<Rect>,
-    /// Primitive to render.
-    pub draw: Primitive,
+    id: NodeId,
+    layer: i32,
+    clip: Option<Rect>,
+    draw: Primitive,
 }
 
 #[derive(Debug)]

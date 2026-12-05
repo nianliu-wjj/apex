@@ -60,14 +60,21 @@ pub enum GpuError {
 }
 
 /// Measurements for one successfully presented GPU frame.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct GpuFrame {
-    /// Instanced draw submissions, excluding the clear operation.
-    pub draw_calls: u32,
-    /// Bytes written to the instance buffer, excluding viewport uniforms.
-    pub instance_upload_bytes: u64,
-    /// Bytes written to textures for newly used bitmaps or atlas pages.
-    pub texture_upload_bytes: u64,
+    draw_calls: u32,
+    instance_upload_bytes: u64,
+    texture_upload_bytes: u64,
 }
 
 /// Result of attempting to draw to a GPU surface.
@@ -323,7 +330,7 @@ impl GpuSurface {
     ) -> Result<GpuDraw, GpuError> {
         if scale <= 0.0
             || !scale.is_finite()
-            || !(size.width.max(size.height) as f32 / scale).is_finite()
+            || !((*size.width()).max(*size.height()) as f32 / scale).is_finite()
         {
             return Err(GpuError::Scale(scale));
         }
@@ -336,7 +343,7 @@ impl GpuSurface {
             return Err(GpuError::DeviceLost);
         }
         let limit = self.device.limits().max_texture_dimension_2d;
-        if size.width > limit || size.height > limit {
+        if *size.width() > limit || *size.height() > limit {
             return Err(GpuError::Extent(size, limit));
         }
         let reconfigure = self.configured_size != Some(size);
@@ -377,7 +384,7 @@ impl GpuSurface {
             });
         let has_paths = items
             .iter()
-            .any(|item| matches!(item.draw, Primitive::Path(_)));
+            .any(|item| matches!(item.draw(), Primitive::Path(_)));
         if self.quads.is_none() && !items.is_empty() {
             self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
         }
@@ -394,8 +401,8 @@ impl GpuSurface {
             None => GpuFrame::default(),
         };
         if let Some(paths) = &mut self.paths {
-            frame.instance_upload_bytes +=
-                paths.prepare(&self.device, &self.queue, size, scale, items);
+            let uploaded = paths.prepare(&self.device, &self.queue, size, scale, items);
+            frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
         let clear_color = match self.options.alpha() {
             SurfaceAlphaMode::Opaque => {
@@ -503,17 +510,18 @@ impl GpuSurface {
     #[must_use]
     pub fn texture_residency_stats(&self) -> crate::TextureResidencyStats {
         self.quads.as_ref().map_or_else(
-            || crate::TextureResidencyStats {
-                budget_bytes: crate::DEFAULT_TEXTURE_BUDGET_BYTES,
-                ..Default::default()
+            || {
+                let mut stats = crate::TextureResidencyStats::default();
+                stats.set_budget_bytes(crate::DEFAULT_TEXTURE_BUDGET_BYTES);
+                stats
             },
             QuadRenderer::residency_stats,
         )
     }
 
     fn configure(&mut self, size: PhysicalSize) {
-        self.config.width = size.width;
-        self.config.height = size.height;
+        self.config.width = *size.width();
+        self.config.height = *size.height();
         self.surface.configure(&self.device, &self.config);
         self.configured_size = Some(size);
     }

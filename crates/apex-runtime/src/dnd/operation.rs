@@ -110,10 +110,10 @@ impl DragOperation {
     /// Raw displacement `position - origin` before modifiers.
     #[must_use]
     pub fn delta(&self) -> Point {
-        Point {
-            x: self.position.x - self.origin.x,
-            y: self.position.y - self.origin.y,
-        }
+        Point::new(
+            *self.position.x() - *self.origin.x(),
+            *self.position.y() - *self.origin.y(),
+        )
     }
 
     /// Returns true while in `Dragging` or `Dropping`.

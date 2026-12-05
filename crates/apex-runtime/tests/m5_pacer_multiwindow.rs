@@ -42,10 +42,7 @@ fn frame_pacer_caps_vsync_and_catches_up_without_drift() {
 #[test]
 fn layout_cache_skips_reflow_when_only_paint_changes() -> Result<(), Box<dyn std::error::Error>> {
     let mut cache = LayoutCache::default();
-    let vp = PhysicalSize {
-        width: 1280,
-        height: 720,
-    };
+    let vp = PhysicalSize::new(1280, 720);
     let entries = [
         LayoutSignatureEntry::new(Some(120.0), Some(40.0), 8.0, 4.0, 2),
         LayoutSignatureEntry::new(Some(60.0), Some(24.0), 0.0, 0.0, 0),
@@ -77,15 +74,12 @@ fn render_surface_reuses_bitmap_until_size_or_revision_changes()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut surface = RenderSurface::default();
     let draws = Cell::new(0usize);
-    let size = PhysicalSize {
-        width: 4,
-        height: 4,
-    };
+    let size = PhysicalSize::new(4, 4);
 
     let b1 = surface
         .sync(size, 1, |s| {
             draws.set(draws.get() + 1);
-            vec![255; (s.width * s.height * 4) as usize]
+            vec![255; (*s.width() * *s.height() * 4) as usize]
         })?
         .clone();
     assert_eq!(draws.get(), 1);
@@ -105,7 +99,7 @@ fn render_surface_reuses_bitmap_until_size_or_revision_changes()
     let b3 = surface
         .sync(size, 2, |s| {
             draws.set(draws.get() + 1);
-            vec![128; (s.width * s.height * 4) as usize]
+            vec![128; (*s.width() * *s.height() * 4) as usize]
         })?
         .clone();
     assert_eq!(draws.get(), 2);

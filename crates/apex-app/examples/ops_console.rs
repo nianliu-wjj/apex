@@ -53,7 +53,7 @@ fn main() -> anyhow::Result<()> {
         .ok_or_else(|| anyhow::anyhow!("notch geom"))?;
     let mut notch = NotchController::new(geom);
     notch.set_state(NotchState::Hovered);
-    let notch_frame = notch.tick(0.016, Some(Point { x: 756.0, y: 12.0 }));
+    let notch_frame = notch.tick(0.016, Some(Point::new(756.0, 12.0)));
     let notch_status = format!(
         "Notch {:?} | passthrough={}",
         notch_frame.state(),
@@ -86,10 +86,7 @@ fn main() -> anyhow::Result<()> {
     });
 
     if headless {
-        let size = PhysicalSize {
-            width: 720,
-            height: 360,
-        };
+        let size = PhysicalSize::new(720, 360);
         let mut host = host;
         let mut win = HeadlessWindow::new(size, Color::rgb(20, 24, 32));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;

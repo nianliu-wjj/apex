@@ -69,13 +69,10 @@ impl NativeInput {
                     ScrollDelta::Lines(delta) => (delta, -36.0),
                     ScrollDelta::Pixels(delta) => (delta, -1.0),
                 };
-                let input = if delta.x == 0.0 {
-                    PointerInput::Scroll((delta.y * factor) as f32)
+                let input = if *delta.x() == 0.0 {
+                    PointerInput::Scroll((*delta.y() * factor) as f32)
                 } else {
-                    PointerInput::ScrollXY(Point {
-                        x: delta.x * factor,
-                        y: delta.y * factor,
-                    })
+                    PointerInput::ScrollXY(Point::new(*delta.x() * factor, *delta.y() * factor))
                 };
                 return ui.pointer_input(input, self.pointer);
             }
@@ -109,8 +106,8 @@ impl NativeInput {
                 return ui.pointer_input(input, self.pointer);
             }
             Event::Touch(touch) => {
-                self.pointer = Some(touch.position);
-                let phase = match touch.phase {
+                self.pointer = Some(*touch.position());
+                let phase = match *touch.phase() {
                     PlatformTouchPhase::Started => TouchPhase::Started,
                     PlatformTouchPhase::Moved => TouchPhase::Moved,
                     PlatformTouchPhase::Ended => TouchPhase::Ended,
@@ -118,10 +115,10 @@ impl NativeInput {
                 };
                 return ui.pointer_input(
                     PointerInput::Touch {
-                        id: touch.id,
+                        id: *touch.id(),
                         phase,
                     },
-                    Some(touch.position),
+                    Some(*touch.position()),
                 );
             }
             Event::Keyboard(event) if event.state == ElementState::Pressed => {

@@ -63,7 +63,7 @@ impl Ui {
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             paint(scene, &mut self.text, id, node, scale, appearance)?;
             self.paint_dirty.remove(&id);
-            self.stats.painted += 1;
+            self.stats.set_painted(*self.stats.painted() + 1);
         }
         Ok(())
     }
@@ -148,7 +148,7 @@ impl Ui {
             self.layout_dirty = true;
             return Err(error);
         }
-        self.stats.layouts += 1;
+        self.stats.set_layouts(*self.stats.layouts() + 1);
         Ok(())
     }
 }
@@ -162,8 +162,8 @@ fn project(rect: Rect, [x, y]: [f32; 2], scale: Option<f32>) -> Option<Rect> {
 
 fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
     Size {
-        width: (f64::from(size.width) / scale) as f32,
-        height: (f64::from(size.height) / scale) as f32,
+        width: (f64::from(*size.width()) / scale) as f32,
+        height: (f64::from(*size.height()) / scale) as f32,
     }
 }
 
@@ -190,13 +190,13 @@ fn measure(
     };
     let shaped = text.shape(label, style(node), wrap)?;
     let [width, height] = shaped.size();
-    Ok(Some(Measurement {
-        size: Size {
+    Ok(Some(Measurement::with_all(
+        Size {
             width: known.width.unwrap_or(width),
             height: known.height.unwrap_or(height),
         },
-        baseline: shaped.first_baseline(),
-    }))
+        shaped.first_baseline(),
+    )))
 }
 
 #[derive(Clone, Copy)]
@@ -258,10 +258,7 @@ fn paint(
     {
         let [left, top, ..] = content.edges();
         let [width, _] = content.size();
-        let mut origin = Point {
-            x: left.into(),
-            y: top.into(),
-        };
+        let mut origin = Point::new(left.into(), top.into());
         let focused_caret = if let Some(edit) = &node.edit {
             edit.displayed_cursor()
         } else {
@@ -283,7 +280,7 @@ fn paint(
                         .flatten()
                 });
             let position = field_decoration(edit, &shaped, content, cursor, appearance, &mut ink);
-            origin.x = f64::from(left - edit.horizontal_offset);
+            origin.set_x(f64::from(left - edit.horizontal_offset));
             position
         } else {
             None
@@ -315,42 +312,34 @@ fn paint(
         && let Some(scrollbar) =
             compute_scrollbar_geometry(bounds, node.scroll.offset, node.scroll.max)
     {
-        let track_color = Rgba {
-            color: appearance.theme.color(ColorToken::Disabled),
-            alpha: 120,
-        };
-        let thumb_color = Rgba {
-            color: appearance.theme.color(ColorToken::Action),
-            alpha: 190,
-        };
-        ink.push(Node {
-            draw: Some(
-                Quad::new(scrollbar.track(), Fill::Solid(track_color))
-                    .rounded(3.0)
-                    .into(),
-            ),
-            layer: 1,
-            ..Node::default()
-        });
-        ink.push(Node {
-            draw: Some(
-                Quad::new(scrollbar.thumb(), Fill::Solid(thumb_color))
-                    .rounded(3.0)
-                    .into(),
-            ),
-            layer: 2,
-            ..Node::default()
-        });
+        let track_color = Rgba::new(appearance.theme.color(ColorToken::Disabled), 120);
+        let thumb_color = Rgba::new(appearance.theme.color(ColorToken::Action), 190);
+        ink.push(
+            Node::default()
+                .with_draw(Some(
+                    Quad::new(scrollbar.track(), Fill::Solid(track_color))
+                        .rounded(3.0)
+                        .into(),
+                ))
+                .with_layer(1),
+        );
+        ink.push(
+            Node::default()
+                .with_draw(Some(
+                    Quad::new(scrollbar.thumb(), Fill::Solid(thumb_color))
+                        .rounded(3.0)
+                        .into(),
+                ))
+                .with_layer(2),
+        );
     }
     scene.update(
         id,
-        Node {
-            draw,
-            clip: geometry
+        Node::default().with_draw(draw).with_clip(
+            geometry
                 .bounds
                 .filter(|_| node.clips_children() || node.label.is_some()),
-            ..Node::default()
-        },
+        ),
     )?;
     while node.ink.len() > ink.len() {
         if let Some(item) = node.ink.pop() {
@@ -423,17 +412,11 @@ fn field_decoration(
 }
 
 fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {
-    Node {
-        draw: Some(draw.into()),
-        clip,
-        ..Node::default()
-    }
+    Node::default().with_draw(Some(draw.into())).with_clip(clip)
 }
 
 pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
-    TextStyle {
-        size: node.font_size,
-        family: node.font_family.as_deref(),
-        ..TextStyle::default()
-    }
+    TextStyle::default()
+        .with_size(node.font_size)
+        .with_family(node.font_family.as_deref())
 }

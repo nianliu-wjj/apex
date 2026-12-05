@@ -1,15 +1,19 @@
+use apex_macros::{AllArgsConstructor, Getter, Setter};
+
 /// A window or framebuffer extent in physical pixels.
-///
-/// Zero-invariant POD exemption: zero dimensions represent a non-drawable surface.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
 pub struct PhysicalSize {
-    /// Horizontal extent in pixels.
-    pub width: u32,
-    /// Vertical extent in pixels.
-    pub height: u32,
+    width: u32,
+    height: u32,
 }
 
 impl PhysicalSize {
+    /// Creates a physical pixel extent from `width` and `height`.
+    #[must_use]
+    pub const fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
+
     /// Returns whether both axes have a nonzero extent.
     #[must_use]
     pub const fn is_drawable(self) -> bool {
@@ -18,14 +22,21 @@ impl PhysicalSize {
 }
 
 /// A point in logical window coordinates.
-///
-/// Zero-invariant POD exemption: components are independent geometry values.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Getter, Setter, AllArgsConstructor)]
 pub struct Point {
-    /// Horizontal coordinate, increasing to the right.
-    pub x: f64,
-    /// Vertical coordinate, increasing downwards.
-    pub y: f64,
+    x: f64,
+    y: f64,
+}
+
+impl Point {
+    /// Origin point `(0.0, 0.0)`.
+    pub const ZERO: Self = Self { x: 0.0, y: 0.0 };
+
+    /// Creates a logical coordinate point `(x, y)`.
+    #[must_use]
+    pub const fn new(x: f64, y: f64) -> Self {
+        Self { x, y }
+    }
 }
 /// A finite axis-aligned rectangle in logical pixels with strictly positive area.
 #[derive(Debug, Clone, Copy, PartialEq)]

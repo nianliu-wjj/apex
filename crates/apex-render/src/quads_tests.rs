@@ -17,87 +17,47 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut renderer = QuadRenderer::new(&device, format);
-    let size = PhysicalSize {
-        width: 64,
-        height: 48,
-    };
+    let size = PhysicalSize::new(64, 48);
     let scale = 1.5_f32;
-    let background = Color {
-        red: 40,
-        green: 50,
-        blue: 30,
-    };
+    let background = Color::rgb(40, 50, 30);
     let bounds = Rect::from_xywh(8.25, 5.5, 24.0, 18.0).ok_or("fixture bounds")?;
     let mut scene = Scene::default();
     let group = scene.insert(
         None,
-        Node {
-            clip: Rect::from_xywh(4.0, 4.5, 26.5, 22.0),
-            ..Node::default()
-        },
+        Node::default().with_clip(Rect::from_xywh(4.0, 4.5, 26.5, 22.0)),
     )?;
     scene.insert(
         Some(group),
-        Node {
-            draw: Some(
-                Quad::new(
-                    bounds,
-                    Fill::Solid(Rgba {
-                        color: Color::default(),
-                        alpha: 120,
-                    }),
-                )
+        Node::default().with_draw(Some(
+            Quad::new(bounds, Fill::Solid(Rgba::new(Color::default(), 120)))
                 .rounded(4.0)
                 .feathered(4.0)
                 .into(),
-            ),
-            ..Node::default()
-        },
+        )),
     )?;
     scene.insert(
         Some(group),
-        Node {
-            draw: Some(
-                Quad::new(
-                    bounds,
-                    Fill::Vertical {
-                        top: Color {
-                            red: 180,
-                            green: 0,
-                            blue: 20,
-                        }
-                        .into(),
-                        bottom: Rgba {
-                            color: Color {
-                                red: 20,
-                                green: 180,
-                                blue: 240,
-                            },
-                            alpha: 130,
-                        },
-                    },
-                )
-                .rounded(4.0)
-                .into(),
-            ),
-            ..Node::default()
-        },
+        Node::default().with_draw(Some(
+            Quad::new(
+                bounds,
+                Fill::Vertical {
+                    top: Color::rgb(180, 0, 20).into(),
+                    bottom: Rgba::new(Color::rgb(20, 180, 240), 130),
+                },
+            )
+            .rounded(4.0)
+            .into(),
+        )),
     )?;
     let color = Bitmap::new(
-        PhysicalSize {
-            width: 2,
-            height: 2,
-        },
+        PhysicalSize::new(2, 2),
         BitmapFormat::Rgba8Srgb,
         vec![
             255, 64, 64, 127, 32, 255, 128, 255, 32, 132, 255, 200, 0, 0, 0, 0,
         ],
     )?;
     let mask = Bitmap::new(
-        PhysicalSize {
-            width: 3,
-            height: 2,
-        },
+        PhysicalSize::new(3, 2),
         BitmapFormat::Mask8,
         vec![0, 190, 255, 255, 190, 0],
     )?;
@@ -110,63 +70,39 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
         let target = Rect::from_xywh(x, 15.25, 11.0, 10.0).ok_or("image bounds")?;
         let image = ImageQuad::new(bitmap.clone(), target)
             .with_source(source)?
-            .tinted(Rgba {
-                color: Color {
-                    red: 202,
-                    green: 211,
-                    blue: 148,
-                },
-                alpha: 172,
-            });
-        scene.insert(
-            Some(group),
-            Node {
-                draw: Some(image.into()),
-                ..Node::default()
-            },
-        )?;
+            .tinted(Rgba::new(Color::rgb(202, 211, 148), 172));
+        scene.insert(Some(group), Node::default().with_draw(Some(image.into())))?;
     }
     let mut text = TextSystem::without_system_fonts();
     text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
     let label = text.shape(
         "illi",
-        TextStyle {
-            size: 9.0,
-            family: Some("Cantarell"),
-            ..TextStyle::default()
-        },
+        TextStyle::default()
+            .with_size(9.0)
+            .with_family(Some("Cantarell")),
         None,
     )?;
     let glyphs = text.paint(
         &label,
-        Point { x: 4.0, y: 24.0 },
+        Point::new(4.0, 24.0),
         f64::from(scale),
-        Color {
-            red: 252,
-            green: 234,
-            blue: 114,
-        }
-        .into(),
+        Color::rgb(252, 234, 114).into(),
     )?;
     assert_eq!(glyphs.len(), 4);
     let atlas_bytes = glyphs[0].bitmap().bytes().len() as u64;
     for glyph in glyphs {
         scene.insert(
             None,
-            Node {
-                draw: Some(glyph.into()),
-                layer: 1,
-                ..Node::default()
-            },
+            Node::default().with_draw(Some(glyph.into())).with_layer(1),
         )?;
     }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(bytes.instance_upload_bytes, 800);
-    assert_eq!(bytes.texture_upload_bytes, 22 + atlas_bytes);
+    assert_eq!(*bytes.instance_upload_bytes(), 800);
+    assert_eq!(*bytes.texture_upload_bytes(), 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
-        width: size.width,
-        height: size.height,
+        width: *size.width(),
+        height: *size.height(),
         depth_or_array_layers: 1,
     };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -182,7 +118,7 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     let view = texture.create_view(&Default::default());
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("Apex parity readback"),
-        size: u64::from(size.width * size.height * 4),
+        size: u64::from(*size.width() * *size.height() * 4),
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
@@ -210,7 +146,7 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             buffer: &readback,
             layout: wgpu::TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some(size.width * 4),
+                bytes_per_row: Some(*size.width() * 4),
                 rows_per_image: None,
             },
         },
@@ -251,7 +187,7 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
         );
     }
     let reused = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(reused.instance_upload_bytes, 0);
-    assert_eq!(reused.texture_upload_bytes, 0);
+    assert_eq!(*reused.instance_upload_bytes(), 0);
+    assert_eq!(*reused.texture_upload_bytes(), 0);
     Ok(())
 }

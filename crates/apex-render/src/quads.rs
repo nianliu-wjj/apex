@@ -19,7 +19,7 @@ struct Instance {
 
 impl From<&PaintItem> for Instance {
     fn from(item: &PaintItem) -> Self {
-        let (bounds, top, bottom, shape) = match &item.draw {
+        let (bounds, top, bottom, shape) = match item.draw() {
             Primitive::Quad(quad) => {
                 let (top, bottom) = match quad.fill() {
                     Fill::Solid(color) => (color, color),
@@ -49,7 +49,7 @@ impl From<&PaintItem> for Instance {
         Self {
             bounds: bounds.edges(),
             clip: item
-                .clip
+                .clip()
                 .map_or([-f32::MAX, -f32::MAX, f32::MAX, f32::MAX], |clip| {
                     clip.edges()
                 }),
@@ -180,7 +180,7 @@ impl QuadRenderer {
             queue.write_buffer(
                 &self.viewport,
                 0,
-                bytemuck::bytes_of(&[size.width as f32, size.height as f32, scale, 0.0]),
+                bytemuck::bytes_of(&[*size.width() as f32, *size.height() as f32, scale, 0.0]),
             );
             self.last_viewport = Some((size, scale));
         }
@@ -193,7 +193,7 @@ impl QuadRenderer {
         }
         let quad_items: Vec<&PaintItem> = items
             .iter()
-            .filter(|item| !matches!(item.draw, Primitive::Path(_)))
+            .filter(|item| !matches!(item.draw(), Primitive::Path(_)))
             .collect();
         if quad_items.is_empty() {
             self.textures.end();
@@ -220,19 +220,20 @@ impl QuadRenderer {
         let old_len = self.cache.len();
         self.cache.resize(quad_items.len(), Instance::zeroed());
         for (i, item) in quad_items.iter().enumerate() {
-            let bitmap = match &item.draw {
+            let bitmap = match item.draw() {
                 Primitive::Quad(_) | Primitive::Path(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
             // All draws here use premultiplied source-over. A page change ends a batch.
-            let key = (item.layer, item.clip, bitmap);
+            let key = (*item.layer(), *item.clip(), bitmap);
             if previous == Some(key)
                 && let Some((last, _)) = self.batches.last_mut()
             {
                 last.end += 1;
             } else {
                 if let Some(bitmap) = bitmap {
-                    frame.texture_upload_bytes += self.textures.ensure(device, queue, bitmap)?;
+                    let added = self.textures.ensure(device, queue, bitmap)?;
+                    frame.set_texture_upload_bytes(*frame.texture_upload_bytes() + added);
                 }
                 self.batches.push((i as u32..i as u32 + 1, bitmap.cloned()));
                 previous = Some(key);
@@ -242,12 +243,13 @@ impl QuadRenderer {
                 self.cache[i] = next;
                 start.get_or_insert(i);
             } else if let Some(start) = start.take() {
-                frame.instance_upload_bytes += upload(queue, buffer, &self.cache, start..i);
+                let uploaded = upload(queue, buffer, &self.cache, start..i);
+                frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
             }
         }
         if let Some(start) = start {
-            frame.instance_upload_bytes +=
-                upload(queue, buffer, &self.cache, start..quad_items.len());
+            let uploaded = upload(queue, buffer, &self.cache, start..quad_items.len());
+            frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
         self.textures.end();
         Ok(frame)

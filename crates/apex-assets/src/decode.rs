@@ -67,7 +67,7 @@ pub fn decode_bitmap(bytes: &[u8]) -> Result<Bitmap, DecodeError> {
     let pixels = image.into_rgba8();
     let (width, height) = pixels.dimensions();
     Ok(Bitmap::new(
-        PhysicalSize { width, height },
+        PhysicalSize::new(width, height),
         BitmapFormat::Rgba8Srgb,
         pixels.into_raw(),
     )?)

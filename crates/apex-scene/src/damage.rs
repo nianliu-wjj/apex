@@ -46,12 +46,20 @@ impl DirtyFlags {
 }
 
 /// Dual-boundary descriptor controlling where layout and paint invalidation stop bubbling.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct DirtyBoundary {
-    /// When `true`, child layout changes stop here and ancestors only receive `CHILD_NEEDS_LAYOUT`.
-    pub is_relayout_boundary: bool,
-    /// When `true`, child paint changes isolate to this subtree's layer/damage region.
-    pub is_repaint_boundary: bool,
+    is_relayout_boundary: bool,
+    is_repaint_boundary: bool,
 }
 
 /// Partial redraw damage region aligning rects to 16x16 logical tiles with 3-sigma shadow

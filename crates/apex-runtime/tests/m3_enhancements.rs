@@ -18,24 +18,24 @@ fn click_tracker_and_multibutton_touch_routing() -> anyhow::Result<()> {
     // 1. 双击/三击时间-距离窗口识别（500ms / 4px）。
     let mut tracker = ClickTracker::default();
     let t0 = Instant::now();
-    let p = Point { x: 20.0, y: 20.0 };
+    let p = Point::new(20.0, 20.0);
     assert_eq!(tracker.register_down(p, t0), 1);
     assert_eq!(
-        tracker.register_down(Point { x: 22.0, y: 21.0 }, t0 + Duration::from_millis(180)),
+        tracker.register_down(Point::new(22.0, 21.0), t0 + Duration::from_millis(180)),
         2
     );
     assert_eq!(
-        tracker.register_down(Point { x: 21.0, y: 22.0 }, t0 + Duration::from_millis(320)),
+        tracker.register_down(Point::new(21.0, 22.0), t0 + Duration::from_millis(320)),
         3
     );
     // 超出 4px 距离容差 -> 重置为单击。
     assert_eq!(
-        tracker.register_down(Point { x: 35.0, y: 20.0 }, t0 + Duration::from_millis(350)),
+        tracker.register_down(Point::new(35.0, 20.0), t0 + Duration::from_millis(350)),
         1
     );
     // 超出 500ms 时间窗 -> 重置为单击。
     assert_eq!(
-        tracker.register_down(Point { x: 35.0, y: 20.0 }, t0 + Duration::from_millis(950)),
+        tracker.register_down(Point::new(35.0, 20.0), t0 + Duration::from_millis(950)),
         1
     );
 
@@ -55,16 +55,9 @@ fn click_tracker_and_multibutton_touch_routing() -> anyhow::Result<()> {
             move |ev| seen.borrow_mut().push(ev.input())
         }),
     )?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 160,
-            height: 60,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(160, 60), 1.0)?;
 
-    let hit = Point { x: 10.0, y: 10.0 };
+    let hit = Point::new(10.0, 10.0);
     ui.pointer_input(PointerInput::SecondaryDown, Some(hit))?;
     ui.pointer_input(PointerInput::SecondaryUp, Some(hit))?;
     ui.pointer_input(PointerInput::MiddleDown, Some(hit))?;
@@ -101,27 +94,20 @@ fn keymap_custom_context_predicates_and_config_roundtrip() -> anyhow::Result<()>
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, Element::text("Doc"))?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 120,
-            height: 40,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(120, 40), 1.0)?;
 
     let mut keymap = Keymap::default();
     let preview_mode = Rc::new(Cell::new(false));
     let fired = Rc::new(Cell::new(0usize));
-    let action_id = ActionId("markdown.toggle_preview");
+    let action_id = ActionId::new("markdown.toggle_preview");
 
     keymap.register(
-        ActionInfo {
-            id: action_id,
-            title: "Toggle Preview",
-            description: "Switch Markdown preview",
-            category: "Markdown",
-        },
+        ActionInfo::with_all(
+            action_id,
+            "Toggle Preview",
+            "Switch Markdown preview",
+            "Markdown",
+        ),
         {
             let fired = Rc::clone(&fired);
             move |_| fired.set(fired.get() + 1)
@@ -148,12 +134,12 @@ fn keymap_custom_context_predicates_and_config_roundtrip() -> anyhow::Result<()>
 
     let mut reloaded = Keymap::default();
     reloaded.register(
-        ActionInfo {
-            id: action_id,
-            title: "Toggle Preview",
-            description: "Switch Markdown preview",
-            category: "Markdown",
-        },
+        ActionInfo::with_all(
+            action_id,
+            "Toggle Preview",
+            "Switch Markdown preview",
+            "Markdown",
+        ),
         {
             let fired = Rc::clone(&fired);
             move |_| fired.set(fired.get() + 1)
@@ -184,10 +170,7 @@ fn accessibility_exposes_real_character_geometry_and_text_selection() -> anyhow:
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
     ui.set_view(&mut scene, Element::text_input("Query", "Apex", |_| {}))?;
-    let size = PhysicalSize {
-        width: 240,
-        height: 80,
-    };
+    let size = PhysicalSize::new(240, 80);
     ui.sync(&mut scene, size, 1.5)?;
     let input_id = ui.view().context("input node")?;
     assert!(ui.focus(Some(input_id)));

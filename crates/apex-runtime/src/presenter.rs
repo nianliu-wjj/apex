@@ -115,9 +115,9 @@ impl Presenter {
                     #[cfg(feature = "logging")]
                     apex_log::debug!(
                         target: "apex.render",
-                        draw_calls = frame.draw_calls,
-                        instance_upload_bytes = frame.instance_upload_bytes,
-                        texture_upload_bytes = frame.texture_upload_bytes,
+                        draw_calls = *frame.draw_calls(),
+                        instance_upload_bytes = *frame.instance_upload_bytes(),
+                        texture_upload_bytes = *frame.texture_upload_bytes(),
                         "GPU frame presented"
                     );
                     return Ok(Draw::Presented(Backend::Gpu, Some(frame)));
@@ -160,9 +160,10 @@ impl SoftwarePresenter {
         items: &[PaintItem],
     ) -> Result<bool, RenderError> {
         let size = window.physical_size();
-        let (Some(width), Some(height)) =
-            (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
-        else {
+        let (Some(width), Some(height)) = (
+            NonZeroU32::new(*size.width()),
+            NonZeroU32::new(*size.height()),
+        ) else {
             return Ok(false);
         };
         self.framebuffer

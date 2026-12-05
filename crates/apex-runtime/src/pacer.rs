@@ -139,8 +139,8 @@ impl LayoutCache {
     #[must_use]
     pub fn compute_signature(viewport: PhysicalSize, entries: &[LayoutSignatureEntry]) -> u64 {
         let mut hasher = DefaultHasher::new();
-        viewport.width.hash(&mut hasher);
-        viewport.height.hash(&mut hasher);
+        viewport.width().hash(&mut hasher);
+        viewport.height().hash(&mut hasher);
         entries.len().hash(&mut hasher);
         for entry in entries {
             entry.width.map(f32::to_bits).hash(&mut hasher);

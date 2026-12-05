@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 apex-core.workspace = true
+apex-macros.workspace = true
 apex-scene.workspace = true
 lru.workspace = true
 parley.workspace = true

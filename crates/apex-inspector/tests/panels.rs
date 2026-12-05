@@ -23,14 +23,7 @@ fn inspector_overlay_tree_and_panels_render_cleanly() -> Result<(), Box<dyn std:
         .width(320.0)
         .height(200.0),
     )?;
-    ui.sync(
-        &mut scene,
-        PhysicalSize {
-            width: 320,
-            height: 200,
-        },
-        1.0,
-    )?;
+    ui.sync(&mut scene, PhysicalSize::new(320, 200), 1.0)?;
 
     let mut profiler = FrameProfiler::new(240, 8.33);
     profiler.record(2.1);
@@ -49,14 +42,7 @@ fn inspector_overlay_tree_and_panels_render_cleanly() -> Result<(), Box<dyn std:
         let mut panel_scene = Scene::default();
         let mut panel_ui = Ui::new(&mut panel_scene, TextSystem::new())?;
         panel_ui.set_view(&mut panel_scene, panel.width(360.0).height(320.0))?;
-        panel_ui.sync(
-            &mut panel_scene,
-            PhysicalSize {
-                width: 360,
-                height: 320,
-            },
-            1.0,
-        )?;
+        panel_ui.sync(&mut panel_scene, PhysicalSize::new(360, 320), 1.0)?;
         assert!(panel_scene.revision() > 0);
     }
     Ok(())

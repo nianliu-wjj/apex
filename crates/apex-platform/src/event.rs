@@ -21,14 +21,19 @@ pub enum PlatformTouchPhase {
 }
 
 /// Normalized multi-touch contact event in logical window coordinates.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TouchInput {
-    /// Stable finger/contact identifier while the touch remains active.
-    pub id: u64,
-    /// Lifecycle phase of this contact.
-    pub phase: PlatformTouchPhase,
-    /// Contact coordinates in logical window pixels.
-    pub position: Point,
+    id: u64,
+    phase: PlatformTouchPhase,
+    position: Point,
 }
 
 /// Scroll displacement; notches remain symbolic until the widget chooses a line height.
@@ -86,10 +91,7 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
     let event = match event {
         WindowEvent::RedrawRequested => Event::Redraw,
         WindowEvent::CloseRequested | WindowEvent::Destroyed => Event::CloseRequested,
-        WindowEvent::Resized(size) => Event::Resized(PhysicalSize {
-            width: size.width,
-            height: size.height,
-        }),
+        WindowEvent::Resized(size) => Event::Resized(PhysicalSize::new(size.width, size.height)),
         WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
             Event::ScaleFactorChanged(scale_factor)
         }
@@ -110,10 +112,7 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
             position: logical_point(touch.location.x, touch.location.y, scale),
         }),
         WindowEvent::MouseWheel { delta, .. } => Event::Scroll(match delta {
-            MouseScrollDelta::LineDelta(x, y) => ScrollDelta::Lines(Point {
-                x: x.into(),
-                y: y.into(),
-            }),
+            MouseScrollDelta::LineDelta(x, y) => ScrollDelta::Lines(Point::new(x.into(), y.into())),
             MouseScrollDelta::PixelDelta(delta) => {
                 ScrollDelta::Pixels(logical_point(delta.x, delta.y, scale))
             }
@@ -136,10 +135,7 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
 }
 
 fn logical_point(x: f64, y: f64, scale: f64) -> Point {
-    Point {
-        x: x / scale,
-        y: y / scale,
-    }
+    Point::new(x / scale, y / scale)
 }
 
 #[cfg(test)]

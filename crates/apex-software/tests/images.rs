@@ -7,10 +7,7 @@ use apex_software::Framebuffer;
 #[test]
 fn image_crop_and_mask_sample_shared_bitmap_regions_in_painter_order()
 -> Result<(), Box<dyn std::error::Error>> {
-    let row = PhysicalSize {
-        width: 2,
-        height: 1,
-    };
+    let row = PhysicalSize::new(2, 1);
     assert!(matches!(
         Bitmap::new(row, BitmapFormat::Mask8, vec![255]),
         Err(BitmapError::Length { .. })
@@ -29,36 +26,21 @@ fn image_crop_and_mask_sample_shared_bitmap_regions_in_painter_order()
     let mut scene = Scene::default();
     scene.insert(
         None,
-        Node {
-            draw: Some(ImageQuad::new(color, bounds).into()),
-            ..Node::default()
-        },
+        Node::default().with_draw(Some(ImageQuad::new(color, bounds).into())),
     )?;
     scene.insert(
         None,
-        Node {
-            draw: Some(
+        Node::default()
+            .with_draw(Some(
                 ImageQuad::new(mask, bounds)
-                    .tinted(
-                        Color {
-                            red: 0,
-                            green: 0,
-                            blue: 255,
-                        }
-                        .into(),
-                    )
+                    .tinted(Color::rgb(0, 0, 255).into())
                     .into(),
-            ),
-            clip: Rect::from_xywh(0.0, 0.0, 3.0, 1.0),
-            ..Node::default()
-        },
+            ))
+            .with_clip(Rect::from_xywh(0.0, 0.0, 3.0, 1.0)),
     )?;
     let mut framebuffer = Framebuffer::default();
     framebuffer.draw(
-        PhysicalSize {
-            width: 4,
-            height: 1,
-        },
+        PhysicalSize::new(4, 1),
         Color::default(),
         1.0,
         &scene.paint_items(),
