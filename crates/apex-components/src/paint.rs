@@ -44,7 +44,7 @@ impl Ui {
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
-        if full_geometry || !self.scroll_dirty.is_empty() {
+        if full_geometry || !self.transform_dirty.is_empty() {
             let started = Instant::now();
             if reflow {
                 self.layout(scene, extent)?;
@@ -54,9 +54,9 @@ impl Ui {
                 self.refresh_geometry(self.root, false, [0.0; 2], scale as f32, scaled)?;
                 self.layout_dirty = false;
                 self.geometry_dirty = false;
-                self.scroll_dirty.clear();
+                self.transform_dirty.clear();
             } else {
-                self.refresh_scrolled_geometry(scale as f32)?;
+                self.refresh_transformed_geometry(scale as f32)?;
             }
             self.stats.set_last_layout_time(started.elapsed());
         }
@@ -85,9 +85,9 @@ impl Ui {
         Ok(())
     }
 
-    fn refresh_scrolled_geometry(&mut self, scale: f32) -> Result<(), UiError> {
+    fn refresh_transformed_geometry(&mut self, scale: f32) -> Result<(), UiError> {
         let mut ancestors = Vec::new();
-        let dirty = std::mem::take(&mut self.scroll_dirty);
+        let dirty = std::mem::take(&mut self.transform_dirty);
         for &id in &dirty {
             let Some(node) = self.nodes.get(&id) else {
                 continue;
@@ -106,7 +106,7 @@ impl Ui {
             for &id in ancestors.iter().rev() {
                 let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
                 hidden |= node.clips_children() && node.geometry.bounds.is_none();
-                offset = child_offset(node, offset);
+                offset = child_offset(node, visual_offset(node, offset));
             }
             self.refresh_geometry(id, hidden, offset, scale, false)?;
         }
@@ -126,6 +126,7 @@ impl Ui {
         while let Some((id, hidden, offset)) = stack.pop() {
             count += 1;
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+            let offset = visual_offset(node, offset);
             let bounds = (!hidden)
                 .then(|| self.layout.rect(id))
                 .flatten()
@@ -202,6 +203,13 @@ impl Ui {
         self.stats.set_layouts(*self.stats.layouts() + 1);
         Ok(())
     }
+}
+
+fn visual_offset(node: &Mounted, [x, y]: [f32; 2]) -> [f32; 2] {
+    [
+        x - node.visual_translation[0],
+        y - node.visual_translation[1],
+    ]
 }
 
 fn child_offset(node: &Mounted, offset: [f32; 2]) -> [f32; 2] {

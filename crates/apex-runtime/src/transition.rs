@@ -3,7 +3,9 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use apex_components::Ui;
 use apex_core::{Color, Rect, Rgba};
+use apex_scene::NodeId;
 
 use crate::Easing;
 
@@ -204,6 +206,17 @@ impl FlipAnimator {
             lerp(a[3], b[3]),
         )
         .or(Some(entry.last))
+    }
+
+    /// Applies the FLIP position to a mounted subtree without another layout pass.
+    /// Size stays at the final layout size so text and controls are not stretched.
+    pub fn apply_position(&mut self, id: u64, node: NodeId, ui: &mut Ui, now: Instant) -> bool {
+        let Some(rect) = self.sample(id, now) else {
+            return false;
+        };
+        let [x, y, ..] = rect.edges();
+        let [last_x, last_y, ..] = self.entries[&id].last.edges();
+        ui.set_visual_translation(node, [x - last_x, y - last_y])
     }
 
     /// Returns true while any tracked layout animation is still advancing.

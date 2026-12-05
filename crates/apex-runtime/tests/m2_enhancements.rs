@@ -243,3 +243,61 @@ fn scroll_with_scrollbar_and_keyboard_scroll_renders_thumb_and_navigates() -> an
     assert!(geom_after.thumb().edges()[1] > geom_before.thumb().edges()[1]);
     Ok(())
 }
+
+#[test]
+fn flip_projects_subtree_and_hits_without_relayout() -> anyhow::Result<()> {
+    let size = PhysicalSize::new(240, 120);
+    let graph = Reactive::default();
+    let padding = graph.signal(0.0_f32);
+    let mut host = ViewHost::new(graph, {
+        let padding = padding.clone();
+        move || {
+            Element::column([Element::row([Element::button("Move", || {})
+                .key("button")
+                .width(40.0)])
+            .key("group")])
+            .padding(padding.get())
+        }
+    });
+    let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    let ui = host.ui().context("mounted tree")?;
+    let group = ui.find_by_key("group").context("group")?;
+    let button = ui.find_by_key("button").context("button")?;
+    let mut flip = FlipAnimator::default();
+    flip.record_first(1, ui.bounds(group).context("first bounds")?);
+    padding.set(32.0);
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    let ui = host.ui().context("mounted tree")?;
+    let last = ui.bounds(group).context("last bounds")?;
+    let button_last = ui.bounds(button).context("last button bounds")?;
+    let layouts = *ui.stats().layouts();
+    let start = Instant::now();
+    let duration = Duration::from_millis(200);
+    flip.animate_to_last(1, last, start, duration, Easing::Linear, false);
+    for (time, remaining) in [(duration / 2, 16.0), (duration, 0.0)] {
+        assert!(flip.apply_position(
+            1,
+            group,
+            host.ui_mut().context("mounted tree")?,
+            start + time
+        ));
+        window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+        let ui = host.ui().context("mounted tree")?;
+        let [x, y, ..] = ui.bounds(button).context("moving button")?.edges();
+        assert_eq!(x, button_last.edges()[0] - remaining);
+        assert_eq!(
+            ui.hit_test(apex_runtime::Point::new(
+                f64::from(x) + 4.0,
+                f64::from(y) + 4.0
+            )),
+            Some(button)
+        );
+        assert_eq!(*ui.stats().layouts(), layouts);
+        assert_eq!(*ui.stats().last_geometry_nodes(), 2);
+    }
+    assert!(!flip.is_running());
+    flip.animate_to_last(1, last, start, duration, Easing::Linear, true);
+    assert!(!flip.apply_position(1, group, host.ui_mut().context("mounted tree")?, start));
+    Ok(())
+}

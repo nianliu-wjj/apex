@@ -136,7 +136,7 @@ pub struct Ui {
     pub(crate) text: TextSystem,
     pub(crate) layout_dirty: bool,
     pub(crate) geometry_dirty: bool,
-    pub(crate) scroll_dirty: BTreeSet<NodeId>,
+    pub(crate) transform_dirty: BTreeSet<NodeId>,
     pub(crate) paint_dirty: BTreeSet<NodeId>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
@@ -185,6 +185,7 @@ pub(crate) struct Mounted {
     pub(crate) tabular_numbers: bool,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
+    pub(crate) visual_translation: [f32; 2],
 }
 
 #[derive(Default)]
@@ -262,7 +263,7 @@ impl Ui {
             text,
             layout_dirty: true,
             geometry_dirty: false,
-            scroll_dirty: BTreeSet::new(),
+            transform_dirty: BTreeSet::new(),
             paint_dirty: BTreeSet::new(),
             viewport: None,
             stats: UiStats::default(),
@@ -347,6 +348,23 @@ impl Ui {
     pub fn bounds(&self, id: NodeId) -> Option<Rect> {
         self.viewport?;
         self.nodes.get(&id)?.geometry.bounds
+    }
+
+    /// Moves a mounted subtree visually, without changing layout. Pass `[0.0; 2]` to reset.
+    /// Returns whether the next sync will project new geometry.
+    pub fn set_visual_translation(&mut self, id: NodeId, translation: [f32; 2]) -> bool {
+        if id == self.root || !translation.into_iter().all(f32::is_finite) {
+            return false;
+        }
+        let Some(node) = self.nodes.get_mut(&id) else {
+            return false;
+        };
+        if node.visual_translation == translation {
+            return false;
+        }
+        node.visual_translation = translation;
+        self.transform_dirty.insert(id);
+        true
     }
 
     /// The semantic role for a mounted identity.
@@ -593,7 +611,7 @@ impl Ui {
         }
         *current = offset;
         if node.role == Role::Scroll {
-            self.scroll_dirty.insert(id);
+            self.transform_dirty.insert(id);
         } else {
             self.geometry_dirty = true;
         }
@@ -951,6 +969,7 @@ impl Mounted {
             tabular_numbers: element.tabular_numbers,
             ink: Vec::new(),
             geometry: Geometry::default(),
+            visual_translation: [0.0; 2],
         }
     }
 }
