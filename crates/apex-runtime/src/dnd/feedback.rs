@@ -128,3 +128,7 @@ fn truncate_badge(raw: &str, max_chars: usize) -> String {
         taken
     }
 }
+
+#[cfg(test)]
+#[path = "feedback_tests.rs"]
+mod tests;

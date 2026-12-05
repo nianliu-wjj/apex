@@ -280,7 +280,7 @@ pub fn parse_hot_theme_overrides(base: Theme, spec: &str) -> Result<Theme, Snaps
 
 fn parse_hex_color(raw: &str) -> Result<Color, SnapshotError> {
     let hex = raw.strip_prefix('#').unwrap_or(raw);
-    if hex.len() != 6 {
+    if hex.len() != 6 || !hex.is_ascii() {
         return Err(SnapshotError::Malformed(format!(
             "invalid hex color '{raw}'"
         )));

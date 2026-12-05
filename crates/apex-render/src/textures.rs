@@ -200,3 +200,7 @@ fn binding(
         }],
     })
 }
+
+#[cfg(test)]
+#[path = "textures_tests.rs"]
+mod tests;

@@ -99,5 +99,30 @@ fn hotswap_preserves_state_checks_abi_and_rolls_back_atomically_on_failure()
     assert_eq!(coord.active_id(), "counter-v1.1");
     assert_eq!(coord.active_state_snapshot(), 42u64.to_le_bytes().to_vec());
     let _view = coord.render_active();
+    assert_eq!(coord.history().len(), 3);
+    assert_eq!(coord.history()[2].module_id(), "counter-broken");
+    assert!(coord.history()[2].is_rolled_back());
+    assert_eq!(*coord.history()[2].abi(), abi_v1_1);
     Ok(())
+}
+
+#[test]
+fn initialization_rejects_major_schema_and_minor_incompatibility() {
+    let expected = HotSwapAbi::with_all(1, 2, 7);
+    for actual in [
+        HotSwapAbi::with_all(2, 2, 7),
+        HotSwapAbi::with_all(1, 2, 8),
+        HotSwapAbi::with_all(1, 1, 7),
+    ] {
+        let module = CounterModule {
+            id: String::from("bad"),
+            abi: actual,
+            count: 0,
+            fail_restore: false,
+        };
+        assert!(matches!(
+            HotSwapCoordinator::new(expected, Box::new(module)),
+            Err(HotSwapError::AbiMismatch { .. })
+        ));
+    }
 }

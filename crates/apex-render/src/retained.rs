@@ -131,6 +131,78 @@ mod tests {
     use apex_scene::{Node, Scene};
 
     #[test]
+    fn damage_region_handles_full_empty_outside_sparse_and_large_damage()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let size = PhysicalSize::new(200, 200);
+        let mut damage = DamageTracker::default();
+        assert!(damage_region(size, 1.0, &damage).is_none());
+        damage.mark_full();
+        assert!(damage_region(size, 1.0, &damage).is_none());
+        damage.clear();
+        damage.record_change(None, Rect::from_xywh(500.0, 500.0, 10.0, 10.0), 0.0);
+        assert!(damage_region(size, 1.0, &damage).is_none());
+        damage.clear();
+        damage.record_change(None, Rect::from_xywh(20.0, 20.0, 5.0, 5.0), 0.0);
+        assert_eq!(
+            damage_region(size, 1.0, &damage)
+                .ok_or("sparse region")?
+                .edges(),
+            [15.0, 15.0, 33.0, 33.0]
+        );
+        damage.clear();
+        damage.record_change(None, Rect::from_xywh(0.0, 0.0, 180.0, 180.0), 0.0);
+        assert!(damage_region(size, 1.0, &damage).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn paint_region_adds_background_intersects_clips_and_skips_outside_items()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let rect = |x, y, w, h| Rect::from_xywh(x, y, w, h).ok_or("rect");
+        let region = rect(0.0, 0.0, 20.0, 20.0)?;
+        let mut out = Vec::new();
+        assert!(!paint_region(&mut out, &[], region, Color::default(), 1.0));
+        let mut scene = Scene::default();
+        for bounds in [rect(1.0, 1.0, 5.0, 5.0)?, rect(50.0, 50.0, 5.0, 5.0)?] {
+            scene.insert(
+                None,
+                Node::default().with_draw(Some(
+                    Quad::new(bounds, Fill::Solid(Color::default().into())).into(),
+                )),
+            )?;
+        }
+        let mut items = scene.paint_items();
+        items[0].set_clip(Some(rect(2.0, 2.0, 5.0, 5.0)?));
+        assert!(paint_region(
+            &mut out,
+            &items,
+            region,
+            Color::rgb(1, 2, 3),
+            1.0
+        ));
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].clip(), &Some(region));
+        assert_eq!(out[1].clip(), &Some(rect(2.0, 2.0, 5.0, 5.0)?));
+        items[0].set_clip(Some(rect(50.0, 50.0, 5.0, 5.0)?));
+        assert!(paint_region(
+            &mut out,
+            &items,
+            region,
+            Color::default(),
+            1.0
+        ));
+        assert_eq!(out.len(), 1);
+        assert!(!paint_region(
+            &mut out,
+            &items,
+            region,
+            Color::default(),
+            f32::NAN
+        ));
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "requires a working native wgpu adapter"]
     fn retained_gpu_damage_matches_full_frame() -> Result<(), Box<dyn std::error::Error>> {
         let instance = wgpu::Instance::default();

@@ -213,3 +213,7 @@ impl<V> ResidencyCache<V> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "residency_tests.rs"]
+mod tests;

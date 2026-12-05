@@ -341,3 +341,7 @@ fn byte_offset_to_char_index(boundaries: &[usize], byte: usize) -> usize {
         .partition_point(|&boundary| boundary < byte)
         .min(boundaries.len().saturating_sub(1))
 }
+
+#[cfg(test)]
+#[path = "accessibility_tests.rs"]
+mod tests;

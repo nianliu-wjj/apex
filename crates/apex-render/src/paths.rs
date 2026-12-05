@@ -187,3 +187,7 @@ impl PathRenderer {
         1
     }
 }
+
+#[cfg(test)]
+#[path = "paths_tests.rs"]
+mod tests;

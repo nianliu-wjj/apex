@@ -204,3 +204,7 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         event_loop.set_control_flow(control);
     }
 }
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "desktop_tests.rs"]
+mod tests;

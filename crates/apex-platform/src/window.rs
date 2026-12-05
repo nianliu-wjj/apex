@@ -131,6 +131,10 @@ const fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {
     }
 }
 
+#[cfg(test)]
+#[path = "window_tests.rs"]
+mod tests;
+
 /// An owned native window handle. Keep rendering and state changes on the UI thread.
 #[derive(Debug, Clone)]
 pub struct Window(pub(crate) Arc<winit::window::Window>);

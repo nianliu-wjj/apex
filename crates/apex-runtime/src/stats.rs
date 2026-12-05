@@ -126,3 +126,7 @@ impl FrameStats {
             .saturating_add(u64::from(gpu.is_some()));
     }
 }
+
+#[cfg(test)]
+#[path = "stats_tests.rs"]
+mod tests;

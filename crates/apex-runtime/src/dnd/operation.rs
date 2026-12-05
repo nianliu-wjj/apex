@@ -172,3 +172,7 @@ impl DragOperation {
         *self = Self::default();
     }
 }
+
+#[cfg(test)]
+#[path = "operation_tests.rs"]
+mod tests;

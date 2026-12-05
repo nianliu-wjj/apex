@@ -64,3 +64,70 @@ fn native_file_drag_preserves_each_path_without_guessing_a_position() {
         assert_eq!(normalize(raw, 2.0), Some(expected));
     }
 }
+
+#[test]
+fn lifecycle_buttons_ime_and_ignored_native_events_are_normalized() {
+    for (native, expected) in [
+        (WindowEvent::RedrawRequested, Event::Redraw),
+        (WindowEvent::CloseRequested, Event::CloseRequested),
+        (WindowEvent::Destroyed, Event::CloseRequested),
+        (
+            WindowEvent::Resized(winit::dpi::PhysicalSize::new(30, 40)),
+            Event::Resized(PhysicalSize::new(30, 40)),
+        ),
+        (WindowEvent::Focused(false), Event::Focused(false)),
+        (WindowEvent::Focused(true), Event::Focused(true)),
+        (
+            WindowEvent::CursorLeft {
+                device_id: DeviceId::dummy(),
+            },
+            Event::PointerLeft,
+        ),
+        (
+            WindowEvent::MouseInput {
+                device_id: DeviceId::dummy(),
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+            },
+            Event::PointerButton(MouseButton::Left, ElementState::Pressed),
+        ),
+        (
+            WindowEvent::Ime(Ime::Commit("中文".into())),
+            Event::Ime(Ime::Commit("中文".into())),
+        ),
+        (WindowEvent::Occluded(true), Event::Occluded(true)),
+        (WindowEvent::Occluded(false), Event::Occluded(false)),
+    ] {
+        assert_eq!(normalize(native, 1.0), Some(expected));
+    }
+    assert_eq!(
+        normalize(WindowEvent::ThemeChanged(winit::window::Theme::Dark), 1.0),
+        None
+    );
+}
+
+#[test]
+fn every_native_touch_phase_preserves_id_and_converts_position_to_logical_units() {
+    for (native, phase) in [
+        (TouchPhase::Started, PlatformTouchPhase::Started),
+        (TouchPhase::Moved, PlatformTouchPhase::Moved),
+        (TouchPhase::Ended, PlatformTouchPhase::Ended),
+        (TouchPhase::Cancelled, PlatformTouchPhase::Cancelled),
+    ] {
+        let touch = winit::event::Touch {
+            device_id: DeviceId::dummy(),
+            phase: native,
+            location: PhysicalPosition::new(30.0, 60.0),
+            force: None,
+            id: 7,
+        };
+        assert_eq!(
+            normalize(WindowEvent::Touch(touch), 3.0),
+            Some(Event::Touch(TouchInput::with_all(
+                7,
+                phase,
+                Point::new(10.0, 20.0)
+            )))
+        );
+    }
+}

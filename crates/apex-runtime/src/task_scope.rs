@@ -256,3 +256,7 @@ impl<T: Send + 'static> Drop for TaskScope<T> {
         self.cancelled.store(true, Ordering::Release);
     }
 }
+
+#[cfg(test)]
+#[path = "task_scope_tests.rs"]
+mod tests;
