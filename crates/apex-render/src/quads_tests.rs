@@ -192,11 +192,10 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     assert_eq!(*reused.texture_upload_bytes(), 0);
     // Keep the 256-node gate deterministic: half are outside the viewport,
     // the remainder interleave solid and mask draws across different clip rectangles.
-    let stress_size = PhysicalSize::new(2160, 1480);
     let mut stress = Scene::default();
     for i in 0..256 {
         let x = (i % 16) as f32 * 20.0;
-        let y = (i / 16) as f32 * 20.0 + if i < 128 { 0.0 } else { 800.0 };
+        let y = (i / 16) as f32 * 20.0 + if i < 128 { 0.0 } else { 650.0 };
         let bounds = Rect::from_xywh(x, y, 12.0, 12.0).ok_or("stress fixture bounds")?;
         let draw = if i % 2 == 0 {
             Quad::new(bounds, Fill::Solid(background.into())).into()
@@ -212,45 +211,50 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     }
     let stress = stress.paint_items();
     assert_eq!(stress.len(), 256);
-    let report = renderer.prepare(&device, &queue, stress_size, 2.0, &stress)?;
-    assert_eq!(*report.instances(), 128);
-    assert_eq!(*report.texture_upload_bytes(), 0);
-    let stress_texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("Apex 1080x740 at 2x"),
-        size: wgpu::Extent3d {
-            width: *stress_size.width(),
-            height: *stress_size.height(),
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-        view_formats: &[],
-    });
-    let stress_view = stress_texture.create_view(&Default::default());
-    let mut encoder = device.create_command_encoder(&Default::default());
-    {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &stress_view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            ..Default::default()
+    for (stress_size, visible) in [
+        (PhysicalSize::new(2160, 1480), 128),
+        (PhysicalSize::new(3840, 2160), 256),
+    ] {
+        let report = renderer.prepare(&device, &queue, stress_size, 2.0, &stress)?;
+        assert_eq!(*report.instances(), visible);
+        assert_eq!(*report.texture_upload_bytes(), 0);
+        let stress_texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Apex 2x stress target"),
+            size: wgpu::Extent3d {
+                width: *stress_size.width(),
+                height: *stress_size.height(),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
         });
-        assert_eq!(renderer.encode(&mut pass), 1);
+        let stress_view = stress_texture.create_view(&Default::default());
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &stress_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            assert_eq!(renderer.encode(&mut pass), 1);
+        }
+        let submission = queue.submit([encoder.finish()]);
+        device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: Some(timeout),
+        })?;
     }
-    let submission = queue.submit([encoder.finish()]);
-    device.poll(wgpu::PollType::Wait {
-        submission_index: Some(submission),
-        timeout: Some(timeout),
-    })?;
     // Mask pages introduced over many frames must not spill into standalone draws
     // just because historical (now fence-complete) pages filled the array.
     for generation in 0..17_u32 {
