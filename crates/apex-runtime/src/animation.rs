@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 use std::time::{Duration, Instant};
 
 use thiserror::Error;
@@ -57,6 +59,9 @@ pub enum AnimationError {
     /// Track end time cannot be represented.
     #[error("Track offset and duration exceed the representable timeline.")]
     Duration,
+    /// A track refers to a timeline label that has not been set.
+    #[error("Unknown timeline label.")]
+    Label,
     /// Physical parameters cannot be used for a stable spring.
     #[error("Spring frequency, damping or initial velocity is outside the supported range.")]
     Spring,
@@ -124,8 +129,24 @@ pub enum Easing {
     Linear,
     /// Smoothstep acceleration and deceleration.
     Smooth,
+    /// Sine ease-in and ease-out.
+    InOutSine,
+    /// Cubic deceleration.
+    OutCubic,
     /// Physical response until the next keyframe, where the authored final value is reached.
     Spring(Spring),
+}
+
+impl Easing {
+    pub(crate) fn sample(self, t: f64, elapsed: Duration) -> f64 {
+        match self {
+            Easing::Linear => t,
+            Easing::Smooth => t * t * (3.0 - 2.0 * t),
+            Easing::InOutSine => (1.0 - (std::f64::consts::PI * t).cos()) * 0.5,
+            Easing::OutCubic => 1.0 - (1.0 - t).powi(3),
+            Easing::Spring(spring) => spring.sample(elapsed),
+        }
+    }
 }
 
 /// An offset scalar track. Samples hold the nearest endpoint outside the track.
@@ -174,11 +195,7 @@ impl Track {
         };
         let elapsed = time - start;
         let t = elapsed.as_secs_f64() / (end - start).as_secs_f64();
-        let fraction = match self.easing {
-            Easing::Linear => t,
-            Easing::Smooth => t * t * (3.0 - 2.0 * t),
-            Easing::Spring(spring) => spring.sample(elapsed),
-        };
+        let fraction = self.easing.sample(t, elapsed);
         let value = f64::from(from) + (f64::from(to) - f64::from(from)) * fraction;
         Some(value.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32)
     }
@@ -188,6 +205,7 @@ impl Track {
 #[derive(Debug, Default, Clone)]
 pub struct Timeline {
     tracks: Vec<Track>,
+    labels: BTreeMap<String, Duration>,
     duration: Duration,
 }
 
@@ -201,7 +219,35 @@ impl Timeline {
             .map(|track| track.end)
             .max()
             .unwrap_or_default();
-        Self { tracks, duration }
+        Self {
+            tracks,
+            labels: BTreeMap::new(),
+            duration,
+        }
+    }
+
+    /// Names a position on the timeline, replacing any previous position with that name.
+    pub fn set_label(&mut self, name: impl Into<String>, time: Duration) {
+        self.labels.insert(name.into(), time);
+    }
+
+    /// Adds a track starting `delay` after the named position and returns its track index.
+    ///
+    /// # Errors
+    /// Rejects an unknown label, overflowing time, or invalid keyframes.
+    pub fn push_after(
+        &mut self,
+        name: &str,
+        delay: Duration,
+        frames: impl IntoIterator<Item = (Duration, f32)>,
+        easing: Easing,
+    ) -> Result<usize, AnimationError> {
+        let label = self.labels.get(name).ok_or(AnimationError::Label)?;
+        let offset = label.checked_add(delay).ok_or(AnimationError::Duration)?;
+        let track = Track::new(offset, frames, easing)?;
+        self.duration = self.duration.max(track.end);
+        self.tracks.push(track);
+        Ok(self.tracks.len() - 1)
     }
 
     /// End time of the last track.
@@ -221,6 +267,8 @@ impl Timeline {
 #[derive(Debug)]
 pub struct Player {
     timeline: Timeline,
+    playback_duration: Duration,
+    yoyo: bool,
     position: Duration,
     anchor: Option<(Instant, Duration)>,
     sampled_at: Option<Instant>,
@@ -233,13 +281,35 @@ impl Player {
     #[must_use]
     pub const fn new(timeline: Timeline) -> Self {
         Self {
+            playback_duration: timeline.duration(),
             timeline,
+            yoyo: false,
             position: Duration::ZERO,
             anchor: None,
             sampled_at: None,
             rate: 1.0,
             reversed: false,
         }
+    }
+
+    /// Creates a player for `cycles` traversals, reversing every other traversal if `yoyo`.
+    ///
+    /// # Errors
+    /// Rejects a repeated timeline whose total duration would overflow.
+    pub fn repeating(
+        timeline: Timeline,
+        cycles: NonZeroU32,
+        yoyo: bool,
+    ) -> Result<Self, AnimationError> {
+        let playback_duration = timeline
+            .duration()
+            .checked_mul(cycles.get())
+            .ok_or(AnimationError::Duration)?;
+        Ok(Self {
+            playback_duration,
+            yoyo,
+            ..Self::new(timeline)
+        })
     }
 
     /// Starts or resumes playback unless already at the terminal position.
@@ -265,10 +335,10 @@ impl Player {
         self.anchor = (was_running && !self.at_end()).then_some((now, self.position));
     }
 
-    /// Seeks without replaying prior frames. Seeking to the terminal position stops playback.
+    /// Seeks in the full playback span, including repeats. Seeking to the terminal position stops playback.
     pub fn seek(&mut self, now: Instant, position: Duration) {
         let now = self.monotonic(now);
-        self.position = position.min(self.timeline.duration());
+        self.position = position.min(self.playback_duration);
         self.anchor = (self.is_running() && !self.at_end()).then_some((now, self.position));
     }
 
@@ -297,19 +367,19 @@ impl Player {
             self.position = if self.reversed {
                 start.saturating_sub(delta)
             } else {
-                start.saturating_add(delta).min(self.timeline.duration())
+                start.saturating_add(delta).min(self.playback_duration)
             };
             if self.at_end() {
                 self.anchor = None;
             }
         }
-        self.position
+        self.track_position()
     }
 
     /// Samples a track at the current playback position.
     #[must_use]
     pub fn sample(&self, track: usize) -> Option<f32> {
-        self.timeline.sample(track, self.position)
+        self.timeline.sample(track, self.track_position())
     }
 
     /// Whether another frame may change the current playback position.
@@ -324,11 +394,40 @@ impl Player {
         now
     }
 
+    fn track_position(&self) -> Duration {
+        let period = self.timeline.duration().as_nanos();
+        if period == 0 || self.playback_duration == self.timeline.duration() {
+            return self.position;
+        }
+        let elapsed = self.position.as_nanos();
+        let cycle = if self.position == self.playback_duration {
+            (elapsed - 1) / period
+        } else {
+            elapsed / period
+        };
+        let time = elapsed - cycle * period;
+        let local = if self.yoyo && cycle % 2 == 1 {
+            period - time
+        } else {
+            time
+        };
+        Duration::new(
+            (local / 1_000_000_000) as u64,
+            (local % 1_000_000_000) as u32,
+        )
+    }
+
     fn at_end(&self) -> bool {
         if self.reversed {
             self.position.is_zero()
         } else {
-            self.position == self.timeline.duration()
+            self.position == self.playback_duration
         }
     }
+}
+
+/// Returns the delay for an item in a staggered sequence, saturating on overflow.
+#[must_use]
+pub const fn stagger(index: u32, interval: Duration) -> Duration {
+    interval.saturating_mul(index)
 }

@@ -23,7 +23,7 @@ mod view;
 
 pub use accessibility::Accessibility;
 pub use animation::{
-    AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track,
+    AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track, stagger,
 };
 pub use apex_components::{
     AsyncFieldRule, ClickTracker, ColorToken, ColumnResizeState, ComponentFailure, ConfigOverrides,

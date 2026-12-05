@@ -12,11 +12,7 @@ fn eval_easing(easing: Easing, elapsed: Duration, duration: Duration) -> f64 {
         return 1.0;
     }
     let t = (elapsed.as_secs_f64() / duration.as_secs_f64()).clamp(0.0, 1.0);
-    match easing {
-        Easing::Linear => t,
-        Easing::Smooth => t * t * (3.0 - 2.0 * t),
-        Easing::Spring(spring) => spring.sample(elapsed),
-    }
+    easing.sample(t, elapsed)
 }
 
 /// Automatically interpolates a scalar style property whenever its target changes,

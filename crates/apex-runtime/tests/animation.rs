@@ -162,3 +162,35 @@ fn animation_moves_pixels_and_settled_scene_stays_idle() -> anyhow::Result<()> {
     assert_eq!(window.stats().frames(), 3);
     Ok(())
 }
+
+#[test]
+fn timeline_labels_and_stagger_drive_yoyo_across_missed_frames() -> anyhow::Result<()> {
+    use apex_runtime::stagger;
+    use std::num::NonZeroU32;
+
+    let mut timeline = Timeline::default();
+    let ms = Duration::from_millis;
+    timeline.set_label("enter", ms(25));
+    let track = timeline.push_after(
+        "enter",
+        stagger(3, ms(25)),
+        [(ms(0), 0.0), (ms(900), 1.0)],
+        Easing::Linear,
+    )?;
+    assert_eq!(timeline.duration(), ms(1000));
+    let start = Instant::now();
+    let mut player = Player::repeating(
+        timeline,
+        NonZeroU32::new(2).ok_or(AnimationError::Duration)?,
+        true,
+    )?;
+    player.play(start);
+    assert_eq!(player.tick(start + ms(1000)), ms(1000));
+    assert_eq!(player.sample(track), Some(1.0));
+    assert_eq!(player.tick(start + ms(1450)), ms(550));
+    assert_eq!(player.sample(track), Some(0.5));
+    assert_eq!(player.tick(start + ms(2300)), ms(0));
+    assert_eq!(player.sample(track), Some(0.0));
+    assert!(!player.is_running());
+    Ok(())
+}
