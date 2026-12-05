@@ -33,7 +33,7 @@ pub use apex_components::{
     ScrollbarGeometry, Slot, SortOrder, SystemPreferences, TableColumn, TableQuery, TextCommand,
     Theme, ThemeMetrics, TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats,
     ValidationIssue, ValidationSeverity, ValidationTrigger, VirtualTree, component,
-    compute_overlay_rect, contrast_ratio, form_item, meets_wcag_aa, meets_wcag_aaa,
+    compute_overlay_rect, contrast_ratio, css, form_item, meets_wcag_aa, meets_wcag_aaa,
     overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};

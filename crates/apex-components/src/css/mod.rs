@@ -1,0 +1,16 @@
+//! Complete pure-Rust CSS engine for Apex: selectors & combinators, W3C specificity/cascade,
+//! custom CSS properties (`--var` / `var()`), `@media` responsive/theme/reduced-motion queries,
+//! `@keyframes` CSS animations, and `ComputedStyle::apply_to(Element)`.
+
+mod animation;
+mod media;
+mod selector;
+mod stylesheet;
+
+pub use animation::{AnimationDirection, CssAnimationSpec, KeyframeStop, KeyframesRule};
+pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
+pub use selector::{
+    AttrMatcher, AttrOp, Combinator, CompoundSelector, PseudoClass, Selector, Specificity,
+    StyleNode,
+};
+pub use stylesheet::{ComputedStyle, CssError, CssValue, Declaration, StyleRule, StyleSheet};

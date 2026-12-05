@@ -4,6 +4,7 @@ extern crate self as apex_components;
 
 mod component;
 mod config;
+pub mod css;
 mod drag;
 mod edit;
 mod element;
