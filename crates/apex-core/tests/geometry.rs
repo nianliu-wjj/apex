@@ -1,0 +1,51 @@
+//! Logical geometry and physical drawable bounds.
+
+use apex_core::{PhysicalSize, Point, Rect};
+
+#[test]
+fn invalid_rectangles_and_nondrawable_extents_are_rejected() {
+    for [x, y, w, h] in [
+        [0.0, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 1.0, -1.0],
+        [0.0, f32::NAN, 1.0, 1.0],
+        [f32::MAX, 0.0, f32::MAX, 1.0],
+        [0.0, 0.0, 1.0, f32::INFINITY],
+    ] {
+        assert_eq!(Rect::from_xywh(x, y, w, h), None);
+    }
+    assert_eq!(Rect::from_edges(-f32::MAX, 0.0, f32::MAX, 1.0), None);
+    for (w, h, drawable) in [
+        (0, 0, false),
+        (1, 0, false),
+        (0, 1, false),
+        (u32::MAX, 1, true),
+    ] {
+        assert_eq!(PhysicalSize::new(w, h).is_drawable(), drawable);
+    }
+}
+
+#[test]
+fn intersection_and_containment_agree_on_half_open_edges() -> Result<(), &'static str> {
+    let rect = Rect::from_xywh(-2.0, -3.0, 5.0, 7.0).ok_or("rectangle")?;
+    let overlap = Rect::from_xywh(1.0, 2.0, 6.0, 7.0).ok_or("overlap")?;
+    let adjacent = Rect::from_xywh(3.0, -3.0, 5.0, 7.0).ok_or("neighbor")?;
+    assert_eq!(rect.size(), [5.0, 7.0]);
+    assert_eq!(
+        rect.intersect(overlap).map(Rect::edges),
+        Some([1.0, 2.0, 3.0, 4.0])
+    );
+    assert_eq!(rect.intersect(overlap), overlap.intersect(rect));
+    assert_eq!(rect.intersect(adjacent), None);
+    for (point, inside) in [
+        (Point::ZERO, true),
+        (Point::new(-2.0, -3.0), true),
+        (Point::new(-2.1, 0.0), false),
+        (Point::new(3.0, 0.0), false),
+        (Point::new(0.0, -3.1), false),
+        (Point::new(0.0, 4.0), false),
+        (Point::new(f64::NAN, 0.0), false),
+    ] {
+        assert_eq!(rect.contains(point), inside);
+    }
+    Ok(())
+}

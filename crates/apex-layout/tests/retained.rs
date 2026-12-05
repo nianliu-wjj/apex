@@ -155,3 +155,61 @@ fn retained_solution_changes_when_the_available_space_changes()
     }
     Ok(())
 }
+
+#[test]
+fn rejected_tree_mutations_leave_computed_geometry_intact() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut scene = Scene::default();
+    let root = scene.insert(None, Node::default())?;
+    let first = scene.insert(Some(root), Node::default())?;
+    let second = scene.insert(Some(root), Node::default())?;
+    let absent = scene.insert(Some(root), Node::default())?;
+    let style = Style {
+        size: Size {
+            width: length(10.0),
+            height: length(20.0),
+        },
+        ..Style::default()
+    };
+    let mut layout = LayoutTree::new(root, Style::default())?;
+    layout.append(root, first, style.clone())?;
+    layout.append(root, second, style.clone())?;
+    assert_eq!(layout.rect(first), None);
+    layout.compute(viewport(90.0, 60.0), |_, _, _| None)?;
+    let first_box = layout.rect(first).ok_or("first child not placed")?;
+    assert_eq!(layout.content_rect(first), Some(first_box));
+    assert!(matches!(layout.remove_leaf(root), Err(LayoutError::NotRemovable(id)) if id == root));
+    assert!(
+        matches!(layout.append(root, first, style.clone()), Err(LayoutError::Duplicate(id)) if id == first)
+    );
+    assert!(matches!(
+        layout.reorder_children(root, &[first, first]),
+        Err(LayoutError::InvalidOrder)
+    ));
+    assert!(matches!(
+        layout.reorder_children(root, &[first]),
+        Err(LayoutError::InvalidOrder)
+    ));
+    assert!(
+        matches!(layout.reorder_children(root, &[first, absent]), Err(LayoutError::Missing(id)) if id == absent)
+    );
+    for invalid in [-1.0, f32::INFINITY, f32::NAN] {
+        assert!(matches!(
+            layout.compute(viewport(90.0, invalid), |_, _, _| None),
+            Err(LayoutError::InvalidExtent(_))
+        ));
+        assert_eq!(layout.snapped_rect(first, invalid), None);
+    }
+    layout.set_style(first, style)?;
+    layout.reorder_children(root, &[first, second])?;
+    assert_eq!(layout.rect(first), Some(first_box));
+    layout.reorder_children(root, &[second, first])?;
+    assert_eq!(layout.rect(first), None);
+    layout.compute(viewport(90.0, 60.0), |_, _, _| None)?;
+    assert_ne!(layout.rect(first), Some(first_box));
+    layout.remove_leaf(first)?;
+    layout.compute(viewport(90.0, 60.0), |_, _, _| None)?;
+    assert_eq!(layout.size(first), None);
+    assert!(matches!(layout.invalidate(first), Err(LayoutError::Missing(id)) if id == first));
+    Ok(())
+}

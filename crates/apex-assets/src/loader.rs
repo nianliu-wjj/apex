@@ -72,7 +72,7 @@ struct Job {
 pub struct AsyncImageDecoder {
     next_id: AtomicU64,
     job_tx: Option<SyncSender<Job>>,
-    done_rx: Mutex<Receiver<DecodedAsset>>,
+    done_rx: Option<Mutex<Receiver<DecodedAsset>>>,
     worker: Option<thread::JoinHandle<()>>,
 }
 
@@ -108,7 +108,7 @@ impl AsyncImageDecoder {
         Ok(Self {
             next_id: AtomicU64::new(1),
             job_tx: Some(job_tx),
-            done_rx: Mutex::new(done_rx),
+            done_rx: Some(Mutex::new(done_rx)),
             worker: Some(worker),
         })
     }
@@ -140,7 +140,9 @@ impl AsyncImageDecoder {
     #[must_use]
     pub fn poll_ready(&self) -> Vec<DecodedAsset> {
         let mut ready = Vec::new();
-        if let Ok(rx) = self.done_rx.lock() {
+        if let Some(receiver) = &self.done_rx
+            && let Ok(rx) = receiver.lock()
+        {
             while let Ok(item) = rx.try_recv() {
                 ready.push(item);
             }
@@ -153,6 +155,8 @@ impl Drop for AsyncImageDecoder {
     fn drop(&mut self) {
         // 先关闭发送端通知后台线程退出，再等待其安全收尾。
         self.job_tx.take();
+        // Closing the receiver unblocks a worker waiting to publish into a full queue.
+        self.done_rx.take();
         if let Some(handle) = self.worker.take() {
             let _ = handle.join();
         }
