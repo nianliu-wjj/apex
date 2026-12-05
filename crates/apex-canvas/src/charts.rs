@@ -154,7 +154,7 @@ fn plot_series(
     scene
 }
 
-/// Generates a polygonal pie chart [`CanvasScene`] centered inside `(size, size)`.
+/// Generates a vector pie chart [`CanvasScene`] centered inside `(size, size)`.
 #[must_use]
 pub fn pie_chart(slices: &[(&str, f32, Rgba)], size: f32) -> CanvasScene {
     circular_chart(slices, size, 0.0)
@@ -195,31 +195,21 @@ fn circular_chart(slices: &[(&str, f32, Rgba)], size: f32, hole: f32) -> CanvasS
             continue;
         }
         let sweep = (f64::from(positive) / total) as f32 * std::f32::consts::TAU;
-        let steps = ((sweep / 0.15).ceil() as usize).max(1);
-        let point = |radius, step| {
-            let theta = angle + sweep * (step as f32 / steps as f32);
-            (cx + radius * theta.cos(), cy + radius * theta.sin())
-        };
-        // Split a complete ring so every path remains a simple polygon for tessellation.
-        let segment = if steps > 21 && hole > 0.0 {
-            steps.div_ceil(2)
+        let segments = if sweep > std::f32::consts::PI && hole > 0.0 {
+            2
         } else {
-            steps
+            1
         };
-        for start in (0..steps).step_by(segment) {
-            let end = (start + segment).min(steps);
+        for segment in 0..segments {
+            let start = angle + sweep * (segment as f32 / segments as f32);
+            let end = angle + sweep * ((segment + 1) as f32 / segments as f32);
             let mut path = Path::new();
-            let (x, y) = point(r, start);
-            path.move_to(x, y);
-            for step in start + 1..=end {
-                let (x, y) = point(r, step);
-                path.line_to(x, y);
-            }
+            path.move_to(cx + r * start.cos(), cy + r * start.sin());
+            arc(&mut path, [cx, cy], r, start, end);
             if hole > 0.0 {
-                for step in (start..=end).rev() {
-                    let (x, y) = point(r * hole, step);
-                    path.line_to(x, y);
-                }
+                let inner = r * hole;
+                path.line_to(cx + inner * end.cos(), cy + inner * end.sin());
+                arc(&mut path, [cx, cy], inner, end, start);
             } else {
                 path.line_to(cx, cy);
             }
@@ -229,6 +219,26 @@ fn circular_chart(slices: &[(&str, f32, Rgba)], size: f32, hole: f32) -> CanvasS
         angle += sweep;
     }
     scene
+}
+
+fn arc(path: &mut Path, [x, y]: [f32; 2], radius: f32, start: f32, end: f32) {
+    let steps = ((end - start).abs() / std::f32::consts::FRAC_PI_2)
+        .ceil()
+        .max(1.0) as u32;
+    let theta = |i| start + (end - start) * (i as f32 / steps as f32);
+    let k = (4.0 / 3.0) * ((end - start) / (4.0 * steps as f32)).tan();
+    for i in 0..steps {
+        let (s0, c0) = theta(i).sin_cos();
+        let (s1, c1) = theta(i + 1).sin_cos();
+        path.cubic_to(
+            x + radius * (c0 - k * s0),
+            y + radius * (s0 + k * c0),
+            x + radius * (c1 + k * s1),
+            y + radius * (s1 - k * c1),
+            x + radius * c1,
+            y + radius * s1,
+        );
+    }
 }
 
 /// Plots normalized `[x, y]` samples (zero at the lower-left); skips invalid or out-of-range samples.
@@ -247,10 +257,7 @@ pub fn scatter_chart(points: &[[f32; 2]], width: f32, height: f32, color: Rgba) 
         let y = (1.0 - y).mul_add(height - 2.0 * radius, radius);
         let mut path = Path::new();
         path.move_to(x + radius, y);
-        for step in 1..12 {
-            let angle = step as f32 * (std::f32::consts::TAU / 12.0);
-            path.line_to(x + radius * angle.cos(), y + radius * angle.sin());
-        }
+        arc(&mut path, [x, y], radius, 0.0, std::f32::consts::TAU);
         path.close();
         scene.add_node(
             format!("point-{index}"),

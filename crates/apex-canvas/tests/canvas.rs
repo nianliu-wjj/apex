@@ -108,4 +108,23 @@ fn chart_variants_preserve_holes_strokes_and_valid_samples() {
     );
     assert_eq!(scatter.nodes().len(), 1);
     assert!(scatter.hit_test(PathPoint::new(100.0, 50.0)).is_some());
+    assert!(export_svg(&scatter, 200.0, 100.0).contains(" C"));
+
+    // At 2x, test that the curved outline stays inside a half-pixel radial error budget.
+    let large_ring = donut_chart(&[("all", 1.0, accent)], 800.0);
+    for node in large_ring.nodes() {
+        let points = flatten_path(node.path().verbs(), 0.05);
+        for pt in points {
+            let radius = (*pt.x() - 400.0).hypot(*pt.y() - 400.0);
+            assert!((radius - 360.0).abs().min((radius - 216.0).abs()) * 2.0 < 0.5);
+        }
+    }
+    let mut cutout = CanvasScene::new();
+    cutout.add_node(
+        "hole",
+        Path::rect(0.0, 0.0, 12.0, 12.0),
+        PaintStyle::fill(accent).with_fill_rule(FillRule::EvenOdd),
+        Transform2D::IDENTITY,
+    );
+    assert!(export_svg(&cutout, 12.0, 12.0).contains("fill-rule=\"evenodd\""));
 }

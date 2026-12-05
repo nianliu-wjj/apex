@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use apex_core::Rgba;
 use apex_markdown::sanitize_svg;
 
-use crate::path::{Path, PathVerb};
+use crate::path::{FillRule, Path, PathVerb};
 use crate::scene::{CanvasScene, PaintStyle};
 use crate::transform::Transform2D;
 
@@ -67,9 +67,13 @@ pub fn export_svg(scene: &CanvasScene, width: f32, height: f32) -> String {
                 )
             },
         );
+        let fill_rule = match node.style().fill_rule() {
+            FillRule::NonZero => "nonzero",
+            FillRule::EvenOdd => "evenodd",
+        };
         let _ = writeln!(
             out,
-            "  <path d=\"{}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{:.2}\" />",
+            "  <path d=\"{}\" fill=\"{fill}\" fill-rule=\"{fill_rule}\" stroke=\"{stroke}\" stroke-width=\"{:.2}\" />",
             d.trim_end(),
             node.style().stroke_width()
         );
