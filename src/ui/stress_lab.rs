@@ -2,10 +2,8 @@
 
 use std::time::Duration;
 
-use apex_components::widgets::{
-    BaseState, Variant, WidgetSize, badge, button_view, flow, progress,
-};
-use apex_components::{ColorToken, Element, UiConfig};
+use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
+use apex_components::{ColorToken, Element, Ui, UiConfig, UiError};
 use apex_core::{Color, Rgba};
 use apex_runtime::stagger;
 
@@ -92,12 +90,11 @@ pub fn render_stress_lab(
     ];
     controls.extend(preset_buttons);
 
-    let phase_ratio = ((phase.sin() + 1.0) * 0.5).clamp(0.0, 1.0);
     let phase_bar = Element::row([
-        Element::fixed_text(format!("动画相位 {:.2} rad", phase), 120.0, 16.0)
+        Element::fixed_text(phase_label(phase), 145.0, 16.0)
+            .key("stress-phase")
             .font_size(12.0)
             .foreground_token(ColorToken::Text),
-        progress(phase_ratio, 220.0, 8.0, config),
         Element::text("调节节点规模或切换顶栏刷新率档位，在底部监控栏实时观测 FPS 与帧耗时变化")
             .font_size(12.0)
             .foreground_token(ColorToken::TextSecondary),
@@ -106,15 +103,13 @@ pub fn render_stress_lab(
 
     // 固定数字标签尺寸，不因每帧更新的百分比触发布局。
     let cards = (0..node_count).map(|idx| {
-        let delay = stagger(idx as u32, Duration::from_millis(112)).as_secs_f32();
-        let wave = ((phase - delay * 2.4).sin() + 1.0) * 0.5;
+        let wave = card_wave(phase, idx);
         let accent = wave_color(wave, is_dark);
-        let pct = (wave * 100.0).round() as u32;
         Element::column([
             Element::text(format!("#{:03}", idx + 1))
                 .font_size(12.0)
                 .foreground(Color::rgb(248, 250, 252).into()),
-            Element::fixed_text(format!("{pct}%"), 56.0, 15.0)
+            Element::fixed_text(wave_label(wave), 56.0, 15.0)
                 .font_size(11.0)
                 .foreground(Color::rgb(226, 232, 240).into()),
         ])
@@ -128,7 +123,7 @@ pub fn render_stress_lab(
     });
 
     let scroll_height = (viewport_height - 86.0).max(120.0);
-    let grid_scroll = Element::scroll([flow(cards, 6.0).padding(6.0)])
+    let grid_scroll = Element::scroll([flow(cards, 6.0).padding(6.0).key("stress-grid")])
         .height(scroll_height)
         .scrollbar(true)
         .keyboard_scroll(true)
@@ -140,6 +135,52 @@ pub fn render_stress_lab(
         .padding(10.0)
         .radius(config.tokens().radius_lg())
         .background_token(ColorToken::Surface)
+}
+
+pub(crate) fn update_wave(ui: &mut Ui, state: &WorkbenchState) -> Result<(), UiError> {
+    let Some(grid) = ui.find_by_key("stress-grid") else {
+        return Ok(());
+    };
+    let phase = state.animation_phase();
+    if let Some(label) = ui.find_by_key("stress-phase") {
+        ui.set_fixed_text(label, phase_label(phase))?;
+    }
+    let count = ui.children(grid).map_or(0, <[_]>::len);
+    let dark = state.is_dark_theme();
+    for index in 0..count {
+        let Some((card, label)) = ui
+            .children(grid)
+            .and_then(|ids| ids.get(index))
+            .copied()
+            .and_then(|id| Some((id, *ui.children(id)?.get(1)?)))
+        else {
+            continue;
+        };
+        let wave = card_wave(phase, index);
+        ui.set_background(card, wave_color(wave, dark));
+        let value = wave_label(wave);
+        if ui.label(label) != Some(value) {
+            ui.set_fixed_text(label, value)?;
+        }
+    }
+    Ok(())
+}
+
+fn phase_label(phase: f32) -> String {
+    format!("动画相位 {phase:.2} rad")
+}
+
+fn card_wave(phase: f32, index: usize) -> f32 {
+    let delay = stagger(index as u32, Duration::from_millis(112)).as_secs_f32();
+    ((phase - delay * 2.4).sin() + 1.0) * 0.5
+}
+
+fn wave_label(wave: f32) -> &'static str {
+    const LABELS: [&str; 21] = [
+        "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%",
+        "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%",
+    ];
+    LABELS[(wave * 20.0).round() as usize]
 }
 
 /// Maps normalized wave intensity (`0.0..=1.0`) onto a crisp high-contrast blue-teal-violet ramp.

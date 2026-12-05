@@ -212,6 +212,15 @@ pub trait ViewObserver {
         false
     }
 
+    /// Updates mounted properties after a scheduled [`Self::on_frame`] requests synchronization.
+    /// Use paint-only setters to avoid rebuilding layout for animation.
+    ///
+    /// # Errors
+    /// Can return a property update error and abort the window loop.
+    fn animate_view(&mut self, _ui: &mut Ui) -> Result<(), UiError> {
+        Ok(())
+    }
+
     /// Called immediately after a frame is presented to the native surface.
     fn on_presented(&mut self, _backend: Backend, _stats: FrameStats, _now: Instant) {}
 
@@ -298,6 +307,11 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     }
                     let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
                     let observer_dirty = observer.on_frame(frame_now);
+                    if observer_dirty && let Some(ui) = host.ui_mut() {
+                        let started = Instant::now();
+                        observer.animate_view(ui)?;
+                        host.pending_sync.reconcile += started.elapsed();
+                    }
                     timed_out || observer_dirty || host.has_pending_work()
                 }
                 AppEvent::Presented(presented_backend, mut stats) => {

@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
-use apex_core::{NodeId, PhysicalSize, Point, Rect};
+use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::style::FlexDirection;
 use apex_layout::style_helpers::percent;
 use apex_layout::{LayoutTree, Size, Style};
@@ -16,7 +16,7 @@ use crate::element::PaintStyle;
 use crate::focus::Trap;
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
-use crate::theme::{PointerStyle, SystemPreferences};
+use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
 use crate::{Element, Role, Theme, UiError};
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
@@ -368,6 +368,36 @@ impl Ui {
             .as_ref()
             .map(|item| item.label.as_ref())
             .or(node.label.as_deref())
+    }
+
+    /// Finds the first mounted element with this authored key, in tree order.
+    #[must_use]
+    pub fn find_by_key(&self, key: &str) -> Option<NodeId> {
+        let mut stack = vec![self.view()?];
+        while let Some(id) = stack.pop() {
+            let node = self.nodes.get(&id)?;
+            if node.key.as_deref() == Some(key) {
+                return Some(id);
+            }
+            stack.extend(node.children.iter().rev().copied());
+        }
+        None
+    }
+
+    /// Updates a mounted element's background without rebuilding or laying out the view.
+    /// A subsequent declarative update may replace the value.
+    pub fn set_background(&mut self, id: NodeId, color: Rgba) -> bool {
+        let Some(node) = self.nodes.get_mut(&id) else {
+            return false;
+        };
+        let color = Some(ColorSource::Literal(color));
+        if node.paint.background == color && node.paint.material.is_none() {
+            return false;
+        }
+        node.paint.background = color;
+        node.paint.material = None;
+        self.paint_dirty.insert(id);
+        true
     }
 
     /// Updates a mounted [`Element::fixed_text`] leaf without rebuilding or laying out the view.

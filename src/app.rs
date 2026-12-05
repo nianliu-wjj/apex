@@ -7,8 +7,8 @@ use apex_core::{Color, PhysicalSize};
 use apex_inspector::Inspector;
 use apex_reactive::Reactive;
 use apex_runtime::{
-    Backend, FrameStats, HeadlessWindow, Scene, Ui, ViewHost, ViewObserver, Window, WindowOptions,
-    run_view_with_observer,
+    Backend, FrameStats, HeadlessWindow, Scene, Ui, UiError, ViewHost, ViewObserver, Window,
+    WindowOptions, run_view_with_observer,
 };
 
 use crate::state::{WorkbenchState, WorkbenchTab};
@@ -157,6 +157,7 @@ pub struct WorkbenchObserver {
     last_frame_at: Option<Instant>,
     last_over_budget_log: Option<Instant>,
     last_inspection: Option<Instant>,
+    animation_changed: bool,
     first_presented_logged: bool,
 }
 
@@ -180,6 +181,7 @@ impl WorkbenchObserver {
             last_frame_at: None,
             last_over_budget_log: None,
             last_inspection: None,
+            animation_changed: false,
             first_presented_logged: false,
         }
     }
@@ -248,7 +250,11 @@ impl ViewObserver for WorkbenchObserver {
         let (action, advance_anim) = self.scheduler.on_frame(now, force_hud);
         let mut needs_sync = false;
 
-        if advance_anim && self.state.is_animation_running() {
+        self.animation_changed = advance_anim
+            && self.state.is_animation_running()
+            && self.state.active_tab() == WorkbenchTab::StressLab
+            && !self.state.ui_config().reduced_motion();
+        if self.animation_changed {
             let dt = self.last_frame_at.map_or(0.016_f32, |prev| {
                 now.saturating_duration_since(prev)
                     .as_secs_f32()
@@ -278,6 +284,13 @@ impl ViewObserver for WorkbenchObserver {
         }
 
         needs_sync
+    }
+
+    fn animate_view(&mut self, ui: &mut Ui) -> Result<(), UiError> {
+        if self.animation_changed {
+            crate::ui::stress_lab::update_wave(ui, &self.state)?;
+        }
+        Ok(())
     }
 
     fn on_presented(&mut self, backend: Backend, stats: FrameStats, now: Instant) {
@@ -414,6 +427,9 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
     // 1. 连续驱动 12 帧压测动画并记录真实软件光栅耗时（与桌面端一致：在同步前发布节流快照）。
     for step in 0..12_u32 {
         state.advance_animation_phase(0.016);
+        if let Some(ui) = host.ui_mut() {
+            crate::ui::stress_lab::update_wave(ui, &state)?;
+        }
         if step > 0 && step % 3 == 0 {
             state.set_telemetry(tracker.snapshot());
         }

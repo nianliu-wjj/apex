@@ -119,7 +119,7 @@ pub struct WorkbenchState {
     telemetry: Signal<TelemetrySnapshot>,
     stress_node_count: Signal<usize>,
     animation_running: Signal<bool>,
-    animation_phase: Signal<f32>,
+    animation_phase: Rc<Cell<f32>>,
     // Component Lab signals
     auto_sync: Signal<bool>,
     verbose_hints: Signal<bool>,
@@ -154,7 +154,7 @@ impl WorkbenchState {
             telemetry: graph.signal(initial_snap),
             stress_node_count: graph.signal(DEFAULT_STRESS_NODES),
             animation_running: graph.signal(true),
-            animation_phase: graph.signal(0.0_f32),
+            animation_phase: Rc::new(Cell::new(0.0_f32)),
             auto_sync: graph.signal(true),
             verbose_hints: graph.signal(true),
             slider_value: graph.signal(64.0_f64),
@@ -390,7 +390,7 @@ impl WorkbenchState {
         let tau = std::f32::consts::TAU;
         let speed_rad_per_sec = 2.4;
         self.animation_phase
-            .update(|phase| *phase = (*phase + delta_seconds * speed_rad_per_sec) % tau);
+            .set((self.animation_phase.get() + delta_seconds * speed_rad_per_sec) % tau);
     }
 
     /// Component Lab: returns the auto-sync switch state.

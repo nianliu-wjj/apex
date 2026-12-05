@@ -162,6 +162,60 @@ fn headless_smoke_entrypoint_completes_with_populated_telemetry() -> anyhow::Res
 }
 
 #[test]
+fn animating_256_cards_reuses_the_mounted_view_and_layout() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        SamplingMode::Continuous,
+        TargetRefreshRate::Hz180,
+        false,
+    );
+    state.set_stress_node_count(MAX_STRESS_NODES);
+    state.toggle_fps_expanded();
+    let mut observer = WorkbenchObserver::new(state.clone(), false);
+    let mut host = build_view_host(graph, state);
+    let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
+    let mut window = HeadlessWindow::new(size, Color::rgb(15, 20, 28));
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?);
+    let ui = host
+        .ui()
+        .ok_or_else(|| anyhow::anyhow!("missing mounted UI"))?;
+    let grid = ui
+        .find_by_key("stress-grid")
+        .ok_or_else(|| anyhow::anyhow!("missing grid"))?;
+    assert_eq!(ui.children(grid).map(<[_]>::len), Some(MAX_STRESS_NODES));
+    let now = Instant::now();
+    observer.on_presented(Backend::Software, window.stats(), now);
+    if observer.on_frame(now) {
+        window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    }
+    let layouts = *host
+        .ui()
+        .ok_or_else(|| anyhow::anyhow!("missing mounted UI"))?
+        .stats()
+        .layouts();
+    let deadline = observer
+        .next_frame_deadline(now)
+        .ok_or_else(|| anyhow::anyhow!("missing animation deadline"))?;
+    assert!(observer.on_frame(deadline));
+    assert!(!host.has_pending_work());
+    observer.animate_view(
+        host.ui_mut()
+            .ok_or_else(|| anyhow::anyhow!("missing mounted UI"))?,
+    )?;
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?);
+    let ui = host
+        .ui()
+        .ok_or_else(|| anyhow::anyhow!("missing mounted UI"))?;
+    assert_eq!(ui.find_by_key("stress-grid"), Some(grid));
+    assert_eq!(*ui.stats().layouts(), layouts);
+    assert_eq!(*ui.stats().last_geometry_nodes(), 0);
+    Ok(())
+}
+
+#[test]
 fn inspector_publishes_only_on_the_scheduled_hud_turn() -> anyhow::Result<()> {
     let graph = Reactive::default();
     let state = WorkbenchState::new(
