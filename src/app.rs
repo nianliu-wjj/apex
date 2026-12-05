@@ -32,13 +32,19 @@ const OVER_BUDGET_LOG_INTERVAL: Duration = Duration::from_secs(2);
 /// Maximum animation time step clamped per frame so window moves never jump wave phase abruptly.
 const MAX_ANIMATION_DT_SECS: f32 = 0.1;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BenchmarkScenario {
+    Stress,
+    Table,
+}
+
 /// Parsed command-line launch options for the Apex Workbench application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AppConfig {
     backend: Backend,
     vsync: bool,
     headless: bool,
-    benchmark: bool,
+    benchmark: Option<BenchmarkScenario>,
     target_rate: TargetRefreshRate,
     initial_mode: SamplingMode,
     show_help: bool,
@@ -50,7 +56,7 @@ impl Default for AppConfig {
             backend: Backend::Auto,
             vsync: true,
             headless: false,
-            benchmark: false,
+            benchmark: None,
             target_rate: TargetRefreshRate::Hz120,
             initial_mode: SamplingMode::Continuous,
             show_help: false,
@@ -99,10 +105,10 @@ impl AppConfig {
 /// Returns concise CLI usage instructions logged when `--help` / `-h` is supplied.
 #[must_use]
 pub const fn usage_text() -> &'static str {
-    "Usage: apex-workbench [--headless | --benchmark] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180|240>] [--help]"
+    "Usage: apex-workbench [--headless | --benchmark | --benchmark-table] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180|240>] [--help]"
 }
 
-/// Parses CLI arguments (excluding argv[0]) into an [`AppConfig`].
+/// Parses CLI arguments (excluding `argv[0]`) into an [`AppConfig`].
 ///
 /// # Errors
 /// Returns an error if an unrecognized flag is passed or `--target-fps` is missing/unsupported.
@@ -112,12 +118,20 @@ where
     S: AsRef<str>,
 {
     let mut config = AppConfig::default();
+    let mut target_rate = None;
     let mut iter = args.into_iter();
     while let Some(raw) = iter.next() {
         let arg = raw.as_ref();
         match arg {
             "--headless" => config.headless = true,
-            "--benchmark" => config.benchmark = true,
+            "--benchmark" | "--benchmark-table" => {
+                anyhow::ensure!(config.benchmark.is_none(), "Choose one benchmark scenario");
+                config.benchmark = Some(if arg == "--benchmark-table" {
+                    BenchmarkScenario::Table
+                } else {
+                    BenchmarkScenario::Stress
+                });
+            }
             "--software" => config.backend = Backend::Software,
             "--gpu" => config.backend = Backend::Gpu,
             "--no-vsync" => config.vsync = false,
@@ -130,19 +144,25 @@ where
                 let hz: u32 = value.as_ref().parse().with_context(|| {
                     format!("Invalid integer for --target-fps: {}", value.as_ref())
                 })?;
-                config.target_rate = TargetRefreshRate::from_hz(hz).with_context(|| {
+                target_rate = Some(TargetRefreshRate::from_hz(hz).with_context(|| {
                     format!(
-                        "Unsupported --target-fps {hz}; supported tiers: 60, 120, 144, 165, 180"
+                        "Unsupported --target-fps {hz}; supported tiers: 60, 120, 144, 165, 180, 240"
                     )
-                })?;
+                })?);
             }
             other => bail!("Unknown CLI argument: {other}. {}", usage_text()),
         }
     }
     anyhow::ensure!(
-        !config.benchmark || (!config.headless && config.initial_mode == SamplingMode::Continuous),
-        "--benchmark requires a native window and continuous sampling"
+        config.benchmark.is_none()
+            || (!config.headless && config.initial_mode == SamplingMode::Continuous),
+        "Benchmarks require a native window and continuous sampling"
     );
+    if let Some(rate) = target_rate {
+        config.target_rate = rate;
+    } else if config.benchmark == Some(BenchmarkScenario::Table) {
+        config.target_rate = TargetRefreshRate::Hz60;
+    }
     Ok(config)
 }
 
@@ -154,6 +174,10 @@ pub fn build_view_host(graph: Reactive, state: WorkbenchState) -> ViewHost {
 
 // Sixty seconds of presentation metrics, excluding startup and shader warmup.
 struct DesktopBenchmark {
+    scenario: BenchmarkScenario,
+    last_scroll_at: Option<Instant>,
+    scrolled: bool,
+    scrolled_frames: usize,
     warmup_started: Option<Instant>,
     last_frame: Option<Instant>,
     frame_cadence: FrameProfiler,
@@ -170,9 +194,13 @@ struct DesktopBenchmark {
 }
 
 impl DesktopBenchmark {
-    fn new(finished: Rc<Cell<Option<bool>>>) -> Self {
+    fn new(scenario: BenchmarkScenario, finished: Rc<Cell<Option<bool>>>) -> Self {
         const CAPACITY: usize = 24_000;
         Self {
+            scenario,
+            last_scroll_at: None,
+            scrolled: false,
+            scrolled_frames: 0,
             warmup_started: None,
             last_frame: None,
             frame_cadence: FrameProfiler::new(CAPACITY, 1000.0 / 180.0),
@@ -189,7 +217,21 @@ impl DesktopBenchmark {
         }
     }
 
+    fn scroll_table(&mut self, ui: &mut Ui, now: Instant) {
+        let dt = self.last_scroll_at.replace(now).map_or(1.0 / 60.0, |last| {
+            now.saturating_duration_since(last).as_secs_f64()
+        });
+        if let Some(table) = ui.find_by_key("vtable-data")
+            && let Some(&body) = ui.children(table).and_then(|children| children.get(1))
+            && let Some((offset, _)) = ui.scroll_position(body)
+        {
+            // Move one row per 60 Hz frame at normal cadence, independent of pacing.
+            self.scrolled |= ui.scroll_to(body, offset + dt * 1560.0);
+        }
+    }
+
     fn record(&mut self, stats: FrameStats, now: Instant, diagnostics: &FpsTracker) {
+        let scrolled = std::mem::take(&mut self.scrolled);
         if self.finished.get().is_some() {
             return;
         }
@@ -203,6 +245,7 @@ impl DesktopBenchmark {
                 .record(ms(now.saturating_duration_since(last)));
         }
         self.frames += 1;
+        self.scrolled_frames += usize::from(scrolled);
         let sync = stats.view_sync();
         self.sync.record(ms(sync.total()));
         let stages = [
@@ -232,11 +275,13 @@ impl DesktopBenchmark {
             let [build, reconcile, layout, paint, prepare, present] = &self.stages;
             apex_log::info!(
                 target: "apex.workbench.benchmark",
+                scenario = ?self.scenario,
                 debug = cfg!(debug_assertions),
                 effective_hz = rate,
                 seconds = elapsed.as_secs_f64(),
                 fps = fps,
                 gpu_frames = self.gpu_frames,
+                scrolled_frames = self.scrolled_frames,
                 passed = passed,
                 cadence_p95_ms = self.frame_cadence.p95_ms(),
                 sync_p95_ms = self.sync.p95_ms(),
@@ -272,6 +317,8 @@ impl DesktopBenchmark {
         };
         self.frames > 0
             && self.gpu_frames == self.frames
+            && (self.scenario != BenchmarkScenario::Table
+                || self.scrolled_frames * 100 >= self.frames * 95)
             && self.max_draws < 20
             && self.sync.p95_ms() < 1.5
             && self.render.mean_ms() < 3.0
@@ -392,7 +439,11 @@ impl ViewObserver for WorkbenchObserver {
         let _ = self.sync_config_from_state(now);
         let force_hud = std::mem::take(&mut self.pending_force_hud);
         let (action, advance_anim) = self.scheduler.on_frame(now, force_hud);
-        let mut needs_sync = false;
+        let mut needs_sync = advance_anim
+            && self
+                .benchmark
+                .as_ref()
+                .is_some_and(|sample| sample.scenario == BenchmarkScenario::Table);
 
         self.animation_changed = advance_anim
             && self.state.is_animation_running()
@@ -440,6 +491,12 @@ impl ViewObserver for WorkbenchObserver {
     fn animate_view(&mut self, ui: &mut Ui) -> Result<(), UiError> {
         if self.animation_changed {
             crate::ui::stress_lab::update_wave(ui, &self.state, self.refresh_animation_labels)?;
+        }
+        if let Some(sample) = &mut self.benchmark
+            && sample.scenario == BenchmarkScenario::Table
+            && let Some(now) = self.last_frame_at
+        {
+            sample.scroll_table(ui, now);
         }
         Ok(())
     }
@@ -540,9 +597,17 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
     );
     let mut observer = WorkbenchObserver::new(state.clone(), config.vsync());
     let benchmark_completed = Rc::new(Cell::new(None));
-    if config.benchmark {
-        state.set_stress_node_count(crate::state::MAX_STRESS_NODES);
-        observer.benchmark = Some(DesktopBenchmark::new(Rc::clone(&benchmark_completed)));
+    if let Some(scenario) = config.benchmark {
+        match scenario {
+            BenchmarkScenario::Stress => {
+                state.set_stress_node_count(crate::state::MAX_STRESS_NODES)
+            }
+            BenchmarkScenario::Table => state.set_active_tab(WorkbenchTab::VirtualTable),
+        }
+        observer.benchmark = Some(DesktopBenchmark::new(
+            scenario,
+            Rc::clone(&benchmark_completed),
+        ));
     }
     let host = build_view_host(graph, state);
     let options = WindowOptions::new(
@@ -560,11 +625,11 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
     )
     .map_err(|error| anyhow::anyhow!("{error:#}"))?;
     anyhow::ensure!(
-        !config.benchmark || benchmark_completed.get().is_some(),
+        config.benchmark.is_none() || benchmark_completed.get().is_some(),
         "The native benchmark window closed before sampling completed"
     );
     anyhow::ensure!(
-        !config.benchmark
+        config.benchmark.is_none()
             || config.backend() != Backend::Gpu
             || cfg!(debug_assertions)
             || benchmark_completed.get() == Some(true),
@@ -670,7 +735,7 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
 mod tests {
     use apex_runtime::Backend;
 
-    use super::{AppConfig, parse_args};
+    use super::{AppConfig, BenchmarkScenario, parse_args};
     use crate::telemetry::{SamplingMode, TargetRefreshRate};
 
     #[test]
@@ -702,8 +767,44 @@ mod tests {
     }
 
     #[test]
+    fn table_benchmark_actually_scrolls_the_mounted_table() -> anyhow::Result<()> {
+        let config = parse_args(["--benchmark-table", "--gpu"])?;
+        assert_eq!(config.target_rate(), TargetRefreshRate::Hz60);
+        assert!(parse_args(["--benchmark-table", "--benchmark"]).is_err());
+        assert!(parse_args(["--headless", "--benchmark-table"]).is_err());
+        let graph = super::Reactive::default();
+        let state =
+            super::WorkbenchState::new(&graph, config.initial_mode(), config.target_rate(), false);
+        state.set_active_tab(super::WorkbenchTab::VirtualTable);
+        let mut host = super::build_view_host(graph, state);
+        let size = super::PhysicalSize::new(super::WINDOW_WIDTH, super::WINDOW_HEIGHT);
+        host.sync(&mut super::Scene::default(), size, 1.0)?;
+        let ui = host
+            .ui_mut()
+            .ok_or_else(|| anyhow::anyhow!("missing mounted view"))?;
+        let table = ui
+            .find_by_key("vtable-data")
+            .ok_or_else(|| anyhow::anyhow!("missing table"))?;
+        let body = ui
+            .children(table)
+            .and_then(|children| children.get(1))
+            .copied()
+            .ok_or_else(|| anyhow::anyhow!("missing table body"))?;
+        let mut sample =
+            super::DesktopBenchmark::new(BenchmarkScenario::Table, std::rc::Rc::default());
+        sample.scroll_table(ui, super::Instant::now());
+        assert!(sample.scrolled);
+        assert_eq!(
+            ui.scroll_position(body).map(|(offset, _)| offset),
+            Some(26.0)
+        );
+        Ok(())
+    }
+
+    #[test]
     fn native_budget_rejects_unbatched_frames_and_slow_rendering() {
-        let mut sample = super::DesktopBenchmark::new(std::rc::Rc::default());
+        let mut sample =
+            super::DesktopBenchmark::new(BenchmarkScenario::Stress, std::rc::Rc::default());
         sample.frames = 1;
         sample.gpu_frames = 1;
         sample.sync.record(1.0);
