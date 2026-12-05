@@ -92,6 +92,7 @@ pub(crate) struct PaintStyle {
     pub(crate) background: Option<ColorSource>,
     pub(crate) foreground: Option<ColorSource>,
     pub(crate) material: Option<Material>,
+    pub(crate) quiet_button: Option<bool>,
     pub(crate) radius: f32,
     pub(crate) clip: bool,
     pub(crate) fixed_text: bool,
@@ -235,6 +236,7 @@ impl Element {
             paint: PaintStyle {
                 background: None,
                 material: None,
+                quiet_button: None,
                 foreground: None,
                 radius: 0.0,
                 clip: false,
@@ -278,6 +280,12 @@ impl Element {
     /// Register teardown using the supplied owner; reordering does not run this again.
     pub fn on_mount(mut self, mount: impl FnOnce(&Owner) + 'static) -> Self {
         self.on_mount = Some(Box::new(mount));
+        self
+    }
+
+    /// Uses a low-emphasis button surface with an optional selected state.
+    pub const fn quiet_button(mut self, selected: bool) -> Self {
+        self.paint.quiet_button = Some(selected);
         self
     }
 

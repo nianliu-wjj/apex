@@ -70,3 +70,36 @@ fn catalog_extra_widgets_and_toast_host_build_and_interact()
     assert_eq!(toasts.items()[0].message(), "msg-2");
     Ok(())
 }
+
+#[test]
+fn command_palette_preserves_command_identity_and_keyboard_order()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_components::widgets::navigation::{CommandItem, command_palette};
+    let commands = [
+        CommandItem::new("open", "Open"),
+        CommandItem::new("save", "Save"),
+    ];
+    let picked = Rc::new(Cell::new(None));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let choose = Rc::clone(&picked);
+    ui.set_view(
+        &mut scene,
+        command_palette(
+            "Search",
+            " sAv ",
+            &commands,
+            |_| {},
+            move |i| choose.set(Some(i)),
+        ),
+    )?;
+    ui.sync(&mut scene, PhysicalSize::new(400, 400), 1.0)?;
+    assert!(ui.focus_next(false));
+    assert!(ui.accepts_text());
+    assert!(ui.focus_next(false));
+    assert!(ui.activate(ui.focused().ok_or("command focus")?));
+    assert_eq!(picked.get(), Some(1));
+    assert!(ui.focus_next(false));
+    assert!(ui.accepts_text());
+    Ok(())
+}

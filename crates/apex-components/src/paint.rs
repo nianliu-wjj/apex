@@ -221,6 +221,12 @@ impl Appearance {
         }
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
+            Role::Button if let Some(selected) = node.paint.quiet_button => Some(match () {
+                () if self.pressed => ColorToken::SubtlePressed,
+                () if self.hovered => ColorToken::SubtleHover,
+                () if selected => ColorToken::Selected,
+                () => ColorToken::Subtle,
+            }),
             Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
             Role::Button | Role::TreeItem if self.hovered => Some(ColorToken::Hover),
             Role::Button => Some(ColorToken::Action),
@@ -237,6 +243,12 @@ impl Appearance {
     fn foreground(self, node: &Mounted) -> Rgba {
         let token = match node.role {
             Role::Button | Role::TextInput if node.disabled => ColorToken::OnDisabled,
+            Role::Button
+                if node.paint.quiet_button == Some(true) && !self.hovered && !self.pressed =>
+            {
+                ColorToken::OnSelected
+            }
+            Role::Button if node.paint.quiet_button.is_some() => ColorToken::Text,
             Role::Button => ColorToken::OnAction,
             _ => ColorToken::Text,
         };

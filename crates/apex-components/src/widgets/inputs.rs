@@ -1309,28 +1309,22 @@ pub fn tabs_view(
     config: &UiConfig,
     on_activate: impl Fn(usize) + 'static,
 ) -> Element {
-    let cb = std::rc::Rc::new(on_activate);
-    let bar = Element::row(model.tabs.iter().enumerate().map(|(idx, tab)| {
-        let cb = std::rc::Rc::clone(&cb);
-        let selected = idx == model.active;
-        button_view(
-            tab.label(),
-            if selected {
-                Variant::Primary
-            } else {
-                Variant::Ghost
-            },
-            WidgetSize::Sm,
-            BaseState::new()
-                .with_selected(selected)
-                .with_disabled(tab.disabled),
-            config,
-            move || cb(idx),
-        )
-        .key(format!("tab-{}", tab.id()))
-    }))
-    .gap(4.0);
-    Element::column([bar, panel]).gap(8.0)
+    crate::widgets::navigation::pivot(model, panel, config, on_activate)
+}
+
+impl TabsModel {
+    pub(super) fn entries(&self) -> impl Iterator<Item = (usize, &TabItem, bool)> {
+        self.tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| (index, tab, index == self.active))
+    }
+}
+
+impl TabItem {
+    pub(super) const fn is_disabled(&self) -> bool {
+        self.disabled
+    }
 }
 
 /// Renders a single `Collapsible` disclosure section.
