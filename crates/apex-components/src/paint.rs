@@ -9,7 +9,7 @@ use apex_text::{ShapedText, TextStyle, TextSystem};
 use crate::edit::Edit;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
-use crate::{ColorToken, Role, Theme, Ui, UiError};
+use crate::{ColorToken, Role, TextDecoration, Theme, Ui, UiError};
 
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
@@ -379,6 +379,13 @@ fn paint(
                 .into_iter()
                 .map(|glyph| visual(glyph, clip)),
         );
+        if node.paint.text_decoration != TextDecoration::None {
+            for rect in shaped.decoration_rects(node.paint.text_decoration) {
+                if let Some(rect) = project(rect, [-(*origin.x() as f32), -top], None) {
+                    ink.push(visual(Quad::new(rect, Fill::Solid(foreground)), clip));
+                }
+            }
+        }
         if let Some(caret) = caret {
             ink.push(visual(Quad::new(caret, Fill::Solid(foreground)), clip));
         }

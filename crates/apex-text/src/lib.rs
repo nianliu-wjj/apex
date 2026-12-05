@@ -3,4 +3,6 @@
 mod atlas;
 mod shape;
 
-pub use shape::{MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextError, TextStyle, TextSystem};
+pub use shape::{
+    MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError, TextStyle, TextSystem,
+};

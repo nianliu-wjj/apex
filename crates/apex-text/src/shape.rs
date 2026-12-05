@@ -136,6 +136,18 @@ pub struct TextCacheStats {
     atlas_evictions: u64,
 }
 
+/// A decoration painted relative to the shaped paragraph's baseline.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum TextDecoration {
+    /// No line decoration.
+    #[default]
+    None,
+    /// A line below the baseline.
+    Underline,
+    /// A line through the glyphs.
+    LineThrough,
+}
+
 /// An immutable logical paragraph, independent of paint origin and monitor DPI.
 pub struct ShapedText {
     pub(super) layout: Layout<()>,
@@ -155,6 +167,32 @@ impl ShapedText {
             .lines()
             .next()
             .map(|line| line.metrics().baseline)
+    }
+
+    /// Returns one logical decoration rectangle per non-empty line, using its leading font's
+    /// metrics and excluding trailing whitespace. Coordinates are relative to the paragraph.
+    pub fn decoration_rects(&self, decoration: TextDecoration) -> impl Iterator<Item = Rect> + '_ {
+        self.layout.lines().filter_map(move |line| {
+            let metrics = line.metrics();
+            let run = line.runs().next()?;
+            let font = run.font_metrics();
+            let (offset, thickness) = match decoration {
+                TextDecoration::None => return None,
+                TextDecoration::Underline => (font.underline_offset, font.underline_size),
+                TextDecoration::LineThrough => (font.strikethrough_offset, font.strikethrough_size),
+            };
+            let hanging_left = if self.is_rtl() {
+                metrics.hanging_advance
+            } else {
+                0.0
+            };
+            Rect::from_xywh(
+                metrics.inline_min_coord + metrics.offset + hanging_left,
+                metrics.baseline - offset,
+                metrics.advance - metrics.hanging_advance,
+                thickness.max(1.0),
+            )
+        })
     }
 
     /// Returns the original UTF-8 byte range for each displayed line, in vertical order.

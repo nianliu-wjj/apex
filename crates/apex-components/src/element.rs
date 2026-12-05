@@ -97,6 +97,7 @@ pub(crate) struct PaintStyle {
     pub(crate) radius: f32,
     pub(crate) clip: bool,
     pub(crate) fixed_text: bool,
+    pub(crate) text_decoration: crate::TextDecoration,
 }
 
 impl Element {
@@ -242,6 +243,7 @@ impl Element {
                 radius: 0.0,
                 clip: false,
                 fixed_text: false,
+                text_decoration: crate::TextDecoration::None,
             },
             font_size: 16.0,
             font_family: None,
@@ -394,6 +396,12 @@ impl Element {
     /// Selects a CSS-style comma-separated list of font families for this node.
     pub fn font_family(mut self, family: impl Into<Rc<str>>) -> Self {
         self.font_family = Some(family.into());
+        self
+    }
+
+    /// Sets an underline or strike-through without affecting text measurement.
+    pub const fn text_decoration(mut self, decoration: crate::TextDecoration) -> Self {
+        self.paint.text_decoration = decoration;
         self
     }
 

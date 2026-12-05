@@ -27,6 +27,7 @@ pub mod widgets;
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
+pub use apex_text::TextDecoration;
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use drag::FileDrag;

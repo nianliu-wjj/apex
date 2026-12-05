@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use apex_components::{Element, Role, Ui, UiError};
+use apex_components::{Element, Role, TextDecoration, Ui, UiError};
 use apex_core::{Color, PhysicalSize, Point};
 use apex_layout::style_helpers::length;
 use apex_layout::{Size, Style};
@@ -130,6 +130,49 @@ fn paint_only_does_not_reflow_and_equal_description_is_idle() -> anyhow::Result<
     ui.sync(&mut scene, PhysicalSize::new(420, 180), 1.5)?;
     assert_eq!(*ui.stats().layouts(), *initial.layouts() + 1);
     assert_eq!(*ui.stats().painted(), *recolored.painted() + 2);
+    Ok(())
+}
+
+#[test]
+fn text_decoration_repaints_each_line_without_layout() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    let text = |decoration| {
+        Element::text("Top\nBottom")
+            .font_family("Cantarell")
+            .text_decoration(decoration)
+            .padding(8.0)
+    };
+    ui.set_view(&mut scene, text(TextDecoration::None))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let layout_count = *ui.stats().layouts();
+    let quad_positions = |scene: &Scene| {
+        scene
+            .paint_items()
+            .iter()
+            .filter_map(|item| match item.draw() {
+                Primitive::Quad(quad) => Some(quad.bounds().edges()[1]),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(quad_positions(&scene).is_empty());
+    ui.set_view(&mut scene, text(TextDecoration::Underline))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let underlines = quad_positions(&scene);
+    assert_eq!(underlines.len(), 2);
+    assert!(underlines[0] > 8.0);
+    ui.set_view(&mut scene, text(TextDecoration::LineThrough))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let strikethroughs = quad_positions(&scene);
+    assert_eq!(strikethroughs.len(), 2);
+    assert!(
+        strikethroughs
+            .iter()
+            .zip(underlines)
+            .all(|(strike, underline)| *strike < underline)
+    );
+    assert_eq!(*ui.stats().layouts(), layout_count);
     Ok(())
 }
 
