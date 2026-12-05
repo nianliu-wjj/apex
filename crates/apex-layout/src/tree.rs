@@ -199,9 +199,7 @@ impl LayoutTree {
     /// Returns `None` for hidden, stale or not yet laid out nodes.
     #[must_use]
     pub fn rect(&self, id: NodeId) -> Option<Rect> {
-        if self.computed_space.is_none() {
-            return None;
-        }
+        self.computed_space?;
         let node = self.raw(id).ok()?;
         let layout = self.tree.layout(node).ok()?;
         let (mut x, mut y) = (layout.location.x, layout.location.y);
@@ -219,9 +217,7 @@ impl LayoutTree {
     /// Returns `None` if the node is missing or layout is stale.
     #[must_use]
     pub fn size(&self, id: NodeId) -> Option<Size<f32>> {
-        if self.computed_space.is_none() {
-            return None;
-        }
+        self.computed_space?;
         Some(self.tree.layout(self.raw(id).ok()?).ok()?.size)
     }
 
