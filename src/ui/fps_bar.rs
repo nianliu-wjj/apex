@@ -187,7 +187,7 @@ fn render_expanded_bar(
     );
 
     let latency_card = metric_tile(
-        "帧耗时分布 (ms)",
+        "渲染耗时分布 (ms)",
         format!("Avg {:.2} / P95 {:.2}", snap.avg_ms(), snap.p95_ms()),
         config.theme().color(ColorToken::Text).into(),
         format!(
@@ -228,7 +228,44 @@ fn render_expanded_bar(
     let metrics_grid = grid(4, [fps_card, latency_card, budget_card, pipeline_card], 8.0);
     let trend_strip = render_trend_chart(snap, config);
 
-    Element::column([top_row, metrics_grid, trend_strip])
+    let stages = snap.last_frame_stats().map_or_else(|| "等待阶段采样".to_owned(), |stats| {
+        let sync = stats.view_sync();
+        let ms = |duration: std::time::Duration| duration.as_secs_f64() * 1000.0;
+        format!("整帧 {:.2} · 构建 {:.2} · 协调 {:.2} · 布局 {:.2} · 绘制 {:.2} · 准备 {:.2} · 呈现 {:.2} ms",
+            ms(stats.last_frame_time()), ms(*sync.build()), ms(*sync.reconcile()), ms(*sync.layout()),
+            ms(*sync.paint() + stats.paint_list()), ms(stats.prepare()), ms(stats.present()))
+    });
+    let mut counters = snap
+        .inspected_counts()
+        .map_or_else(String::new, |(nodes, items)| {
+            format!("检查器：{nodes} 节点 · {items} 图元")
+        });
+    if let Some(gpu) = snap
+        .last_frame_stats()
+        .and_then(|stats| stats.last_gpu_frame())
+    {
+        use std::fmt::Write as _;
+        let _ = write!(
+            counters,
+            "   GPU：{} 实例 · 上传 {} / {} B",
+            gpu.instances(),
+            gpu.instance_upload_bytes(),
+            gpu.texture_upload_bytes()
+        );
+        if let Some(duration) = gpu.sampled_pass_time() {
+            let _ = write!(
+                counters,
+                " · 通道采样 {:.2} ms",
+                duration.as_secs_f64() * 1000.0
+            );
+        }
+    }
+    let diagnostics = Element::column([stages, counters].map(|line| {
+        Element::text(line)
+            .font_size(11.0)
+            .foreground_token(ColorToken::TextSecondary)
+    }));
+    Element::column([top_row, metrics_grid, trend_strip, diagnostics])
         .gap(8.0)
         .padding(10.0)
         .radius(config.tokens().radius_lg())

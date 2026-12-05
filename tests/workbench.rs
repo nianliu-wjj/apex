@@ -162,6 +162,45 @@ fn headless_smoke_entrypoint_completes_with_populated_telemetry() -> anyhow::Res
 }
 
 #[test]
+fn inspector_publishes_only_on_the_scheduled_hud_turn() -> anyhow::Result<()> {
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        SamplingMode::Continuous,
+        TargetRefreshRate::Hz120,
+        true,
+    );
+    let mut observer = WorkbenchObserver::new(state.clone(), true);
+    let mut host = build_view_host(graph, state.clone());
+    let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
+    let mut window = HeadlessWindow::new(size, Color::rgb(15, 20, 28));
+    window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+    assert!(window.render()?);
+    let now = Instant::now();
+    observer.on_presented(Backend::Software, window.stats(), now);
+    observer.inspect_presented_view(
+        host.ui()
+            .ok_or_else(|| anyhow::anyhow!("missing mounted UI"))?,
+        window.scene(),
+        window.stats(),
+        now,
+    );
+    assert!(!host.has_pending_work());
+    assert!(state.telemetry().inspected_counts().is_none());
+    let deadline = observer
+        .next_frame_deadline(now)
+        .ok_or_else(|| anyhow::anyhow!("missing animation deadline"))?;
+    assert!(observer.on_frame(deadline + Duration::from_millis(100)));
+    let (nodes, paint) = state
+        .telemetry()
+        .inspected_counts()
+        .ok_or_else(|| anyhow::anyhow!("missing inspector sample"))?;
+    assert!(nodes > 0 && paint > 0);
+    assert_eq!(state.telemetry().last_frame_stats(), Some(window.stats()));
+    Ok(())
+}
+
+#[test]
 fn observer_hot_switches_modes_and_settles_to_zero_idle_without_self_loop() {
     let graph = Reactive::default();
     let state = WorkbenchState::new(

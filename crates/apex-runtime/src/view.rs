@@ -215,6 +215,17 @@ pub trait ViewObserver {
     /// Called immediately after a frame is presented to the native surface.
     fn on_presented(&mut self, _backend: Backend, _stats: FrameStats, _now: Instant) {}
 
+    /// Inspects the retained view after presentation. Like `on_presented`, this must not
+    /// write reactive signals or request a redraw.
+    fn inspect_presented_view(
+        &mut self,
+        _ui: &Ui,
+        _scene: &Scene,
+        _stats: FrameStats,
+        _now: Instant,
+    ) {
+    }
+
     /// Returns the observer's next desired frame deadline, if any. Called once after
     /// each successful presentation, including the initial draw.
     /// Combined with input/reactive deadlines via earliest-deadline selection; returning `None`
@@ -294,6 +305,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     stats.set_view_sync(last_sync);
                     // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
                     observer.on_presented(presented_backend, stats, now);
+                    if let Some(ui) = host.ui() {
+                        observer.inspect_presented_view(ui, window.scene(), stats, now);
+                    }
                     let reactive_deadline = if host.has_pending_work() {
                         Some(now)
                     } else {

@@ -4,9 +4,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
 use apex_core::{Color, PhysicalSize};
+use apex_inspector::Inspector;
 use apex_reactive::Reactive;
 use apex_runtime::{
-    Backend, FrameStats, HeadlessWindow, ViewHost, ViewObserver, Window, WindowOptions,
+    Backend, FrameStats, HeadlessWindow, Scene, Ui, ViewHost, ViewObserver, Window, WindowOptions,
     run_view_with_observer,
 };
 
@@ -155,6 +156,7 @@ pub struct WorkbenchObserver {
     pending_force_hud: bool,
     last_frame_at: Option<Instant>,
     last_over_budget_log: Option<Instant>,
+    last_inspection: Option<Instant>,
     first_presented_logged: bool,
 }
 
@@ -177,6 +179,7 @@ impl WorkbenchObserver {
             pending_force_hud: true,
             last_frame_at: None,
             last_over_budget_log: None,
+            last_inspection: None,
             first_presented_logged: false,
         }
     }
@@ -314,6 +317,22 @@ impl ViewObserver for WorkbenchObserver {
         }
 
         self.scheduler.on_presented(now, was_hud_settle);
+    }
+
+    fn inspect_presented_view(&mut self, ui: &Ui, scene: &Scene, stats: FrameStats, now: Instant) {
+        if !self.state.is_fps_expanded()
+            || self.last_inspection.is_some_and(|last| {
+                now.saturating_duration_since(last) < Duration::from_millis(500)
+            })
+        {
+            return;
+        }
+        if let Some(bounds) = ui.viewport_bounds() {
+            let snapshot = Inspector::new().capture(ui, scene, stats, bounds);
+            self.tracker
+                .record_inspected_counts(snapshot.nodes().len(), snapshot.paint_order().len());
+            self.last_inspection = Some(now);
+        }
     }
 
     fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {

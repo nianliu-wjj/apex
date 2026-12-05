@@ -254,6 +254,8 @@ pub struct TelemetrySnapshot {
     total_frames: u64,
     gpu_submissions: u64,
     last_gpu_draw_calls: Option<u32>,
+    last_frame_stats: Option<FrameStats>,
+    inspected_counts: Option<(usize, usize)>,
     backend_label: &'static str,
     is_idle: bool,
     health: FrameBudgetHealth,
@@ -289,11 +291,25 @@ impl TelemetrySnapshot {
             total_frames: 0,
             gpu_submissions: 0,
             last_gpu_draw_calls: None,
+            last_frame_stats: None,
+            inspected_counts: None,
             backend_label: "Pending",
             is_idle: mode == SamplingMode::OnDemandIdle,
             health: FrameBudgetHealth::Healthy,
             history: Vec::new(),
         }
+    }
+
+    /// Latest measured frame stages, independent of the rolling render latency.
+    #[must_use]
+    pub const fn last_frame_stats(&self) -> Option<FrameStats> {
+        self.last_frame_stats
+    }
+
+    /// Most recently inspected numbers of mounted UI nodes and paint items.
+    #[must_use]
+    pub const fn inspected_counts(&self) -> Option<(usize, usize)> {
+        self.inspected_counts
     }
 
     /// Active sampling mode.
@@ -470,6 +486,8 @@ pub struct FpsTracker {
     total_frames: u64,
     gpu_submissions: u64,
     last_gpu_draw_calls: Option<u32>,
+    last_frame_stats: Option<FrameStats>,
+    inspected_counts: Option<(usize, usize)>,
     backend_label: &'static str,
     is_idle: bool,
 }
@@ -495,6 +513,8 @@ impl FpsTracker {
             total_frames: 0,
             gpu_submissions: 0,
             last_gpu_draw_calls: None,
+            last_frame_stats: None,
+            inspected_counts: None,
             backend_label: "Pending",
             is_idle: mode == SamplingMode::OnDemandIdle,
         }
@@ -547,6 +567,8 @@ impl FpsTracker {
         self.history.clear();
         self.recorded_since_reset = 0;
         self.last_render_ms = 0.0;
+        self.last_frame_stats = None;
+        self.inspected_counts = None;
         self.live_fps = 0.0;
         apex_log::info!(
             target: "apex.workbench.telemetry",
@@ -557,6 +579,7 @@ impl FpsTracker {
 
     /// Records presentation counters directly from [`FrameStats`] at monotonic timestamp `now`.
     pub fn record_stats(&mut self, backend: Backend, stats: FrameStats, now: Instant) {
+        self.last_frame_stats = Some(stats);
         let render_ms = stats.last_render_time().as_secs_f64() * 1000.0;
         let gpu_draw_calls = stats.last_gpu_frame().map(|frame| *frame.draw_calls());
         self.record_frame(
@@ -567,6 +590,10 @@ impl FpsTracker {
             gpu_draw_calls,
             now,
         );
+    }
+
+    pub(crate) fn record_inspected_counts(&mut self, nodes: usize, paint_items: usize) {
+        self.inspected_counts = Some((nodes, paint_items));
     }
 
     /// Records one presented frame sample with explicit timing inputs (deterministically unit-testable).
@@ -695,6 +722,8 @@ impl FpsTracker {
             total_frames: self.total_frames,
             gpu_submissions: self.gpu_submissions,
             last_gpu_draw_calls: self.last_gpu_draw_calls,
+            last_frame_stats: self.last_frame_stats,
+            inspected_counts: self.inspected_counts,
             backend_label: self.backend_label,
             is_idle: self.is_idle,
             health: FrameBudgetHealth::classify(health_probe, budget_ms),

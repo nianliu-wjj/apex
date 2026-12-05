@@ -61,6 +61,12 @@ impl WindowContext<'_> {
         result
     }
 
+    /// Reads the retained scene without invalidating the frame.
+    #[must_use]
+    pub const fn scene(&self) -> &Scene {
+        self.scene
+    }
+
     /// Borrows the retained scene to edit it and requests a redraw.
     pub fn scene_mut(&mut self) -> &mut Scene {
         *self.scene_dirty = true;
