@@ -3,6 +3,7 @@ name = "apex-macos"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
+publish.workspace = true
 
 [lints.rust]
 # Independent platform-bridge whitelist per Rust编码规范 §13 and docs/notch.md.

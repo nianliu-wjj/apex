@@ -3,6 +3,7 @@ name = "apex-macros"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
+publish.workspace = true
 
 [lib]
 proc-macro = true

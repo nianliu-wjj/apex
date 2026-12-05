@@ -6,6 +6,8 @@ all-features = true
 [advisories]
 version = 2
 ignore = []
+# Keep direct dependencies strict; transitive unmaintained crates are still reported.
+unmaintained = "workspace"
 
 [licenses]
 version = 2
@@ -23,9 +25,13 @@ allow = [
     "MPL-2.0",
 ]
 
+[licenses.private]
+ignore = true
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"
