@@ -190,5 +190,51 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     let reused = renderer.prepare(&device, &queue, size, scale, &items)?;
     assert_eq!(*reused.instance_upload_bytes(), 0);
     assert_eq!(*reused.texture_upload_bytes(), 0);
+    // Keep the 256-node gate deterministic: half are outside the viewport,
+    // the remainder interleave solid and mask draws across different clip rectangles.
+    let stress_size = PhysicalSize::new(1080, 740);
+    let mut stress = Scene::default();
+    for i in 0..256 {
+        let x = (i % 16) as f32 * 20.0;
+        let y = (i / 16) as f32 * 20.0 + if i < 128 { 0.0 } else { 400.0 };
+        let bounds = Rect::from_xywh(x, y, 12.0, 12.0).ok_or("stress fixture bounds")?;
+        let draw = if i % 2 == 0 {
+            Quad::new(bounds, Fill::Solid(background.into())).into()
+        } else {
+            ImageQuad::new(mask.clone(), bounds).into()
+        };
+        stress.insert(
+            None,
+            Node::default()
+                .with_clip(Some(bounds))
+                .with_draw(Some(draw)),
+        )?;
+    }
+    let stress = stress.paint_items();
+    assert_eq!(stress.len(), 256);
+    let report = renderer.prepare(&device, &queue, stress_size, 2.0, &stress)?;
+    assert_eq!(*report.instances(), 128);
+    assert_eq!(*report.texture_upload_bytes(), 0);
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        assert_eq!(renderer.encode(&mut pass), 1);
+    }
+    let submission = queue.submit([encoder.finish()]);
+    device.poll(wgpu::PollType::Wait {
+        submission_index: Some(submission),
+        timeout: Some(timeout),
+    })?;
     Ok(())
 }
