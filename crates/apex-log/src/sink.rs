@@ -507,3 +507,7 @@ fn push_json_escaped(input: &str, out: &mut String) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "sink_tests.rs"]
+mod tests;

@@ -37,3 +37,30 @@ fn queue_budget_and_backpressure_are_bounded() {
     assert!(!minimum.push_bytes(b"b"));
     assert!(PipeSession::spawn("apex-nonexistent-command-for-tests", &[], 1).is_err());
 }
+
+#[test]
+fn pipe_session_reads_process_output_and_reaps_exit() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(windows)]
+    let mut session = PipeSession::spawn("cmd.exe", &["/D", "/C", "echo PIPE_OUTPUT"], 4096)?;
+    #[cfg(not(windows))]
+    let mut session = PipeSession::spawn("sh", &["-c", "printf PIPE_OUTPUT"], 4096)?;
+    let _ = session.write_input(b"");
+    let mut model = TerminalModel::new(5, 80, 0);
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        session.drain_into(&mut model, Duration::from_millis(10));
+        if model.active_grid().search("PIPE_OUTPUT", true).len() == 1 {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "child output timed out"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    while session.try_wait()?.is_none() {
+        assert!(std::time::Instant::now() < deadline, "child exit timed out");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Ok(())
+}
