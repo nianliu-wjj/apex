@@ -1,8 +1,14 @@
 //! Single-threaded reactive values, lazy computed values and owned effects.
 
+mod cascade;
 mod graph;
 mod owner;
 mod reactive;
 
+pub use cascade::{
+    CrossThreadDestroyHandle, QueuedChannel, QueuedSender, QueuedSubscription, TwoWayHandle,
+    ValidityError, ValidityGraph, ValidityId, ValueEntryId, ValuePriority, ValueStore,
+    link_two_way,
+};
 pub use owner::Owner;
 pub use reactive::{Computed, Effect, EffectPriority, Flush, Reactive, ReactiveError, Signal};

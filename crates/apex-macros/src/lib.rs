@@ -5,6 +5,9 @@ mod bean;
 #[cfg(feature = "ui")]
 mod component;
 #[cfg(feature = "ui")]
+mod optimize;
+mod reflect;
+#[cfg(feature = "ui")]
 mod style;
 #[cfg(feature = "ui")]
 mod syntax;
@@ -196,6 +199,16 @@ pub fn derive_validate(input: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn business_template(attribute: TokenStream, item: TokenStream) -> TokenStream {
     template::expand_business_template(attribute.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Generates runtime-reflectable field metadata (`reflect_meta`) along with TypeScript and Python
+/// `.pyi` stub generators for named structs.
+#[proc_macro_derive(ReflectMeta)]
+pub fn derive_reflect_meta(input: TokenStream) -> TokenStream {
+    let parsed = syn::parse_macro_input!(input as DeriveInput);
+    reflect::expand_reflect_meta(&parsed)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

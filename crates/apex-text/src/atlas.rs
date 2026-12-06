@@ -14,6 +14,7 @@ use swash::scale::image::{Content, Image};
 use swash::scale::{Render, ScaleContext, Source, StrikeWith};
 use swash::zeno::Vector;
 
+use crate::kinsoku::AtlasDirtyRect;
 use crate::{ShapedText, TextCacheStats, TextError};
 
 const EDGE: u32 = 512;
@@ -129,6 +130,7 @@ pub(super) struct Atlas {
     pages: LruCache<Bitmap, Vec<GlyphKey>>,
     glyphs: HashMap<GlyphKey, Cached>,
     blanks: LruCache<GlyphKey, ()>,
+    dirty_rects: Vec<AtlasDirtyRect>,
 }
 
 impl Atlas {
@@ -138,7 +140,12 @@ impl Atlas {
             pages: LruCache::new(PAGE_LIMIT),
             glyphs: HashMap::new(),
             blanks: LruCache::new(BLANK_LIMIT),
+            dirty_rects: Vec::new(),
         }
+    }
+
+    pub(super) fn take_dirty_rects(&mut self) -> Vec<AtlasDirtyRect> {
+        std::mem::take(&mut self.dirty_rects)
     }
 
     pub(super) fn paint(
@@ -269,6 +276,12 @@ impl Atlas {
         let mut keys = vec![Vec::new(); pages.len()];
         for (key, region) in staged {
             if let Some((page, region)) = region {
+                let [l, t, r, b] = region.source;
+                self.dirty_rects.push(AtlasDirtyRect::new(
+                    page,
+                    [l, t],
+                    [r.saturating_sub(l), b.saturating_sub(t)],
+                ));
                 self.glyphs
                     .insert(key.clone(), (pages[page].clone(), region));
                 keys[page].push(key);

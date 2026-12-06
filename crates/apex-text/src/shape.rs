@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::ops::Range;
 use std::sync::Arc;
@@ -13,6 +14,7 @@ use parley::{
 use thiserror::Error;
 
 use crate::atlas::Atlas;
+use crate::kinsoku::AtlasDirtyRect;
 
 /// Maximum UTF-8 length accepted in one shaped paragraph.
 pub const MAX_TEXT_BYTES: usize = 16 * 1024;
@@ -261,6 +263,8 @@ pub struct TextSystem {
     context: LayoutContext<()>,
     short_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
     long_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    viewport_shapes: HashMap<u64, LruCache<ShapeKey, Arc<ShapedText>>>,
+    font_aliases: HashMap<String, String>,
     lookup: ShapeKey,
     stats: TextCacheStats,
     atlas: Atlas,
@@ -298,6 +302,8 @@ impl TextSystem {
             context: LayoutContext::new(),
             short_shapes: LruCache::new(SHORT_SHAPE_CAPACITY),
             long_shapes: LruCache::new(LONG_SHAPE_CAPACITY),
+            viewport_shapes: HashMap::new(),
+            font_aliases: HashMap::new(),
             lookup: ShapeKey::default(),
             stats: TextCacheStats::default(),
             atlas: Atlas::new(),
@@ -332,7 +338,127 @@ impl TextSystem {
         }
         self.short_shapes.clear();
         self.long_shapes.clear();
+        self.viewport_shapes.clear();
         Ok(())
+    }
+
+    /// Registers in-memory OpenType/TrueType font bytes and binds a lookup `alias` to the
+    /// registered family name so callers can reference fonts by portable logical aliases.
+    /// # Errors
+    /// Returns an error if the font payload is invalid or `alias` is empty.
+    pub fn register_font_with_alias(
+        &mut self,
+        bytes: Vec<u8>,
+        alias: impl Into<String>,
+    ) -> Result<String, TextError> {
+        let alias = alias.into();
+        if alias.trim().is_empty() || alias.len() > MAX_FAMILY_BYTES {
+            return Err(TextError::FamilyLength(alias.len()));
+        }
+        let len = bytes.len();
+        if len > MAX_FONT_BYTES {
+            return Err(TextError::FontData(len));
+        }
+        let registered = self
+            .fonts
+            .collection
+            .register_fonts(Blob::from(bytes), None);
+        if registered.is_empty() {
+            return Err(TextError::FontData(len));
+        }
+        let family_id = registered[0].0;
+        let canonical = self
+            .fonts
+            .collection
+            .family_name(family_id)
+            .map(str::to_owned)
+            .unwrap_or_else(|| alias.clone());
+        self.font_aliases.insert(alias, canonical.clone());
+        self.short_shapes.clear();
+        self.long_shapes.clear();
+        self.viewport_shapes.clear();
+        Ok(canonical)
+    }
+
+    /// Resolves a logical font alias registered via [`Self::register_font_with_alias`].
+    #[must_use]
+    pub fn resolve_font_alias(&self, alias: &str) -> Option<&str> {
+        self.font_aliases.get(alias).map(String::as_str)
+    }
+
+    /// Drains incremental glyph atlas dirty rectangles generated since the last call.
+    #[must_use]
+    pub fn take_atlas_dirty_rects(&mut self) -> Vec<AtlasDirtyRect> {
+        self.atlas.take_dirty_rects()
+    }
+
+    /// Shapes `text` using a viewport-partitioned LRU cache so alternating multi-window viewports
+    /// never evict each other's cached paragraphs.
+    /// # Errors
+    /// Returns an error if text, style, or wrap width is outside the supported range.
+    pub fn shape_for_viewport(
+        &mut self,
+        viewport_id: u64,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        let requested_family = style.family.unwrap_or("sans-serif");
+        let family = self
+            .font_aliases
+            .get(requested_family)
+            .map_or(requested_family, String::as_str);
+        if text.len() > MAX_TEXT_BYTES {
+            return Err(TextError::TextLength(text.len()));
+        }
+        if family.len() > MAX_FAMILY_BYTES {
+            return Err(TextError::FamilyLength(family.len()));
+        }
+        if !(0.5..=128.0).contains(&style.size) {
+            return Err(TextError::FontSize(style.size));
+        }
+        if !(1..=1000).contains(&style.weight) {
+            return Err(TextError::FontWeight(style.weight));
+        }
+        if let Some(width) = wrap
+            && (!width.is_finite() || width < 0.0)
+        {
+            return Err(TextError::WrapWidth(width));
+        }
+        self.lookup.text.clear();
+        self.lookup.text.push_str(text);
+        self.lookup.family.clear();
+        self.lookup.family.push_str(family);
+        self.lookup.size = style.size.to_bits();
+        self.lookup.weight = style.weight;
+        self.lookup.tabular_numbers = style.tabular_numbers;
+        self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
+
+        let partition = self
+            .viewport_shapes
+            .entry(viewport_id)
+            .or_insert_with(|| LruCache::new(LONG_SHAPE_CAPACITY));
+        if let Some(shaped) = partition.get(&self.lookup) {
+            self.stats.shape_hits += 1;
+            return Ok(Arc::clone(shaped));
+        }
+        let mut builder = self
+            .context
+            .ranged_builder(&mut self.fonts, text, 1.0, false);
+        builder.push_default(FontFamily::from(family));
+        builder.push_default(StyleProperty::FontSize(style.size));
+        builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
+            style.weight,
+        ))));
+        if style.tabular_numbers {
+            builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
+        }
+        let mut layout = builder.build(text);
+        layout.break_all_lines(wrap);
+        let shaped = Arc::new(ShapedText { layout });
+        partition.put(self.lookup.clone(), Arc::clone(&shaped));
+        self.stats.shape_misses += 1;
+        Ok(shaped)
     }
 
     /// Returns the list of font family names currently registered in this text system.
@@ -376,7 +502,11 @@ impl TextSystem {
         style: TextStyle<'_>,
         wrap: Option<f32>,
     ) -> Result<Arc<ShapedText>, TextError> {
-        let family = style.family.unwrap_or("sans-serif");
+        let requested_family = style.family.unwrap_or("sans-serif");
+        let family = self
+            .font_aliases
+            .get(requested_family)
+            .map_or(requested_family, String::as_str);
         if text.len() > MAX_TEXT_BYTES {
             return Err(TextError::TextLength(text.len()));
         }

@@ -3,6 +3,9 @@ use quote::quote;
 use syn::parse::ParseStream;
 use syn::{Expr, LitStr, Pat, Result, Token, braced, parenthesized, token};
 
+use crate::optimize::{
+    compute_patch_flags, fold_const_bool, is_const_literal, is_prunable_noop_prop,
+};
 use crate::syntax::{Property, properties, with_crate};
 
 const MAX_DEPTH: u32 = 128;
@@ -75,7 +78,25 @@ fn node(
             ));
         }
     };
-    let setters = props.into_iter().map(Property::setter);
+    // 编译期裁剪确定为无副作用的默认零值属性（如 padding: 0 / gap: 0 / radius: 0），并计算 PatchFlags 位掩码。
+    let kept_props: Vec<Property> = props
+        .into_iter()
+        .filter(|prop| !is_prunable_noop_prop(&prop.name.to_string(), &prop.value))
+        .collect();
+    let dynamic_props = kept_props.iter().any(|prop| !is_const_literal(&prop.value));
+    let _patch_flags = compute_patch_flags(
+        matches!(
+            component.to_string().as_str(),
+            "Text" | "Button" | "TextInput"
+        ),
+        dynamic_props,
+        matches!(
+            component.to_string().as_str(),
+            "Row" | "Column" | "Stack" | "Scroll"
+        ),
+    )
+    .bits();
+    let setters = kept_props.into_iter().map(Property::setter);
     Ok(quote!(#node #(#setters)*))
 }
 
@@ -162,15 +183,27 @@ fn control(
         let condition = input.call(Expr::parse_without_eager_brace)?;
         braced!(body in input);
         let when_true = children(root, &body, depth, keyed)?;
-        let otherwise = if input.peek(Token![else]) {
+        let when_false = if input.peek(Token![else]) {
             input.parse::<Token![else]>()?;
             let other;
             braced!(other in input);
-            let when_false = children(root, &other, depth, keyed)?;
-            quote!(else { #items.extend(#when_false); })
+            Some(children(root, &other, depth, keyed)?)
         } else {
-            TokenStream::new()
+            None
         };
+        // 编译期折叠布尔字面量条件分支（if true / if false），避免无效分支进入产物。
+        if let Some(const_cond) = fold_const_bool(&condition) {
+            return Ok(if const_cond {
+                quote!(#items.extend(#when_true);)
+            } else if let Some(false_branch) = when_false {
+                quote!(#items.extend(#false_branch);)
+            } else {
+                TokenStream::new()
+            });
+        }
+        let otherwise = when_false
+            .map(|branch| quote!(else { #items.extend(#branch); }))
+            .unwrap_or_default();
         Ok(quote!(if #condition { #items.extend(#when_true); } #otherwise))
     } else {
         input.parse::<Token![for]>()?;

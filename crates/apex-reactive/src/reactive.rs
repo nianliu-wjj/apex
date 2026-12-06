@@ -112,9 +112,24 @@ impl Reactive {
         priority: EffectPriority,
         callback: impl Fn() + 'static,
     ) -> Effect {
+        self.effect_with_depth(owner, priority, 0, callback)
+    }
+
+    /// Queues an owned effect with explicit scheduling priority and component-tree `depth`.
+    /// Within the same priority tier, shallower parent effects always flush before deeper child
+    /// effects, and duplicate invalidations in the same batch coalesce to a single run.
+    pub fn effect_with_depth(
+        &self,
+        owner: &Owner,
+        priority: EffectPriority,
+        depth: usize,
+        callback: impl Fn() + 'static,
+    ) -> Effect {
         let effect = Effect {
             shared: Rc::downgrade(&self.0),
-            id: self.0.insert(true, Some((priority, Rc::new(callback)))),
+            id: self
+                .0
+                .insert(true, depth, Some((priority, Rc::new(callback)))),
         };
         let cleanup = effect.clone();
         owner.on_cleanup(move || cleanup.cancel());
@@ -188,7 +203,7 @@ impl Reactive {
     fn link(&self, dirty: bool) -> Link {
         Link {
             shared: Rc::downgrade(&self.0),
-            id: self.0.insert(dirty, None),
+            id: self.0.insert(dirty, 0, None),
         }
     }
 }

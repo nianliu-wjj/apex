@@ -20,7 +20,7 @@ pub(crate) struct Shared {
 struct Graph {
     nodes: SlotMap<Id, Node>,
     active: Vec<Id>,
-    effects: BTreeMap<(EffectPriority, u64), Id>,
+    effects: BTreeMap<(EffectPriority, usize, u64), Id>,
     ticket: u64,
 }
 
@@ -28,17 +28,24 @@ struct Graph {
 struct Node {
     dirty: bool,
     evaluating: bool,
+    depth: usize,
     inputs: BTreeSet<Id>,
     readers: BTreeSet<Id>,
     effect: Option<(EffectPriority, Rc<dyn Fn()>)>,
-    pending: Option<(EffectPriority, u64)>,
+    pending: Option<(EffectPriority, usize, u64)>,
 }
 
 impl Shared {
-    pub(crate) fn insert(&self, dirty: bool, effect: Option<(EffectPriority, Rc<dyn Fn()>)>) -> Id {
+    pub(crate) fn insert(
+        &self,
+        dirty: bool,
+        depth: usize,
+        effect: Option<(EffectPriority, Rc<dyn Fn()>)>,
+    ) -> Id {
         let mut graph = self.graph.borrow_mut();
         let id = graph.nodes.insert(Node {
             dirty,
+            depth,
             effect,
             ..Node::default()
         });
@@ -144,7 +151,7 @@ impl Graph {
             && let Some((priority, _)) = node.effect.as_ref()
             && node.pending.is_none()
         {
-            let key = (*priority, self.ticket);
+            let key = (*priority, node.depth, self.ticket);
             self.ticket = self.ticket.wrapping_add(1);
             node.pending = Some(key);
             self.effects.insert(key, id);
