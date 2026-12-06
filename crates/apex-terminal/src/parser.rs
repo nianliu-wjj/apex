@@ -1,7 +1,26 @@
 //! State-machine VT/ANSI parser driving primary/alternate [`Grid`] buffers.
 
+use std::collections::HashMap;
+use std::fmt;
+use std::sync::Arc;
+
 use crate::cell::{Cell, CellFlags, ExtendedCell};
 use crate::grid::{Grid, TerminalImeOverlay};
+
+/// Semantic shell integration marker parsed from OSC 133 (`A` / `B` / `C` / `D`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShellPromptMarker {
+    /// OSC 133;A — prompt started on row.
+    PromptStart(usize),
+    /// OSC 133;B — user input started on row.
+    CommandInputStart(usize),
+    /// OSC 133;C — command execution started on row.
+    CommandExecuted(usize),
+    /// OSC 133;D;exit_code — command finished on row with exit status.
+    CommandFinished(usize, i32),
+}
+
+type OscCallback = Arc<dyn Fn(&str) + Send + Sync>;
 
 const DEFAULT_FG: u32 = 0xE6ED_F3FF;
 const DEFAULT_BG: u32 = 0x0D11_17FF;
@@ -70,25 +89,45 @@ enum ParseState {
 }
 
 /// Complete headless terminal model holding primary/alt screen grids, cursor, SGR state,
-/// OSC window title, and IME composition overlay.
-#[derive(Debug, Clone)]
+/// DEC 2026 sync-update state, semantic OSC shell integration, dynamic handlers, and IME overlay.
+#[derive(Clone)]
 pub struct TerminalModel {
     primary: Grid,
     alt: Grid,
     in_alt: bool,
     cursor_row: usize,
     cursor_col: usize,
+    last_written_cell: Option<(usize, usize)>,
     wrap_pending: bool,
     saved_cursor: (usize, usize, bool),
     fg: u32,
     bg: u32,
     flags: CellFlags,
     title: String,
+    cwd: Option<String>,
+    program_status: Option<String>,
+    last_exit_code: Option<i32>,
+    shell_markers: Vec<ShellPromptMarker>,
+    notifications: Vec<String>,
+    sync_update: bool,
     active_hyperlink: Option<String>,
     clipboard_writes: Vec<String>,
+    osc_handlers: HashMap<String, OscCallback>,
     state: ParseState,
     utf8_tail: Vec<u8>,
     ime: Option<TerminalImeOverlay>,
+}
+
+impl fmt::Debug for TerminalModel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TerminalModel")
+            .field("in_alt", &self.in_alt)
+            .field("cursor", &(self.cursor_row, self.cursor_col))
+            .field("sync_update", &self.sync_update)
+            .field("title", &self.title)
+            .field("cwd", &self.cwd)
+            .finish()
+    }
 }
 
 impl TerminalModel {
@@ -102,17 +141,83 @@ impl TerminalModel {
             in_alt: false,
             cursor_row: 0,
             cursor_col: 0,
+            last_written_cell: None,
             wrap_pending: false,
             saved_cursor: (0, 0, false),
             fg: DEFAULT_FG,
             bg: DEFAULT_BG,
             flags: CellFlags::NONE,
             title: String::new(),
+            cwd: None,
+            program_status: None,
+            last_exit_code: None,
+            shell_markers: Vec::new(),
+            notifications: Vec::new(),
+            sync_update: false,
             active_hyperlink: None,
             clipboard_writes: Vec::new(),
+            osc_handlers: HashMap::new(),
             state: ParseState::Ground,
             utf8_tail: Vec::new(),
             ime: None,
+        }
+    }
+
+    /// Registers a runtime custom OSC handler invoked whenever `OSC <code>;<payload> BEL` arrives.
+    pub fn register_osc_handler(
+        &mut self,
+        code: impl Into<String>,
+        handler: impl Fn(&str) + Send + Sync + 'static,
+    ) {
+        self.osc_handlers.insert(code.into(), Arc::new(handler));
+    }
+
+    /// Returns whether DEC 2026 synchronized update mode (`?2026h`) is currently buffering output.
+    #[must_use]
+    pub const fn is_sync_update_active(&self) -> bool {
+        self.sync_update
+    }
+
+    /// Consumes coalesced dirty rows only when DEC 2026 synchronized batching is inactive.
+    pub fn take_presentable_dirty_rows(&mut self) -> Option<(usize, usize)> {
+        if self.sync_update {
+            return None;
+        }
+        self.active_grid_mut().take_dirty_rows()
+    }
+
+    /// Most recent working directory reported via OSC 7.
+    #[must_use]
+    pub fn cwd(&self) -> Option<&str> {
+        self.cwd.as_deref()
+    }
+
+    /// Most recent program status reported via OSC 7501.
+    #[must_use]
+    pub fn program_status(&self) -> Option<&str> {
+        self.program_status.as_deref()
+    }
+
+    /// Most recent command exit status reported via OSC 133;D.
+    #[must_use]
+    pub const fn last_exit_code(&self) -> Option<i32> {
+        self.last_exit_code
+    }
+
+    /// Recorded OSC 133 semantic shell markers.
+    #[must_use]
+    pub fn shell_markers(&self) -> &[ShellPromptMarker] {
+        &self.shell_markers
+    }
+
+    /// Drains notifications reported via OSC 9 / 99 / 777.
+    pub fn take_notifications(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.notifications)
+    }
+
+    fn sync_ime_cursor(&mut self) {
+        if let Some(overlay) = &mut self.ime {
+            overlay.set_cursor(self.cursor_row, self.cursor_col);
         }
     }
 
@@ -148,6 +253,7 @@ impl TerminalModel {
                 }
             }
         }
+        self.sync_ime_cursor();
         #[cfg(feature = "logging")]
         apex_log::trace!(
             target: "apex.terminal",
@@ -311,6 +417,31 @@ impl TerminalModel {
     }
 
     fn put_char(&mut self, ch: char) {
+        // 组合附加标记与变体选择符并入上一单元格的稀疏扩展字素表，不占用新列。
+        if is_combining_mark(ch)
+            && let Some((prev_r, prev_c)) = self.last_written_cell
+        {
+            let existing_base = self.active_grid().extended(prev_r, prev_c).map(|ext| {
+                (
+                    ext.grapheme().to_owned(),
+                    ext.hyperlink().map(str::to_owned),
+                )
+            });
+            let (mut grapheme, link) = match existing_base {
+                Some((g, l)) => (g, l),
+                None => {
+                    let base_ch = self
+                        .active_grid()
+                        .cell(prev_r, prev_c)
+                        .map_or(' ', Cell::ch);
+                    (base_ch.to_string(), self.active_hyperlink.clone())
+                }
+            };
+            grapheme.push(ch);
+            self.active_grid_mut()
+                .set_extended(prev_r, prev_c, ExtendedCell::new(grapheme, link));
+            return;
+        }
         let cols = self.active_grid().cols();
         let width: u8 = if cols > 1 && is_wide_char(ch) { 2 } else { 1 };
         if self.wrap_pending || usize::from(width) > cols - self.cursor_col {
@@ -321,6 +452,7 @@ impl TerminalModel {
         let row = self.cursor_row;
         let col = self.cursor_col;
         self.active_grid_mut().set_cell(row, col, cell);
+        self.last_written_cell = Some((row, col));
         if let Some(uri) = self.active_hyperlink.clone() {
             let ext = ExtendedCell::new(ch.to_string(), Some(uri));
             self.active_grid_mut().set_extended(row, col, ext);
@@ -352,8 +484,8 @@ impl TerminalModel {
             .collect();
 
         if private {
-            if nums.first().copied() == Some(1049) {
-                match final_ch {
+            match nums.first().copied() {
+                Some(1049) => match final_ch {
                     'h' if !self.in_alt => {
                         self.saved_cursor = (self.cursor_row, self.cursor_col, self.wrap_pending);
                         self.in_alt = true;
@@ -367,7 +499,14 @@ impl TerminalModel {
                         (self.cursor_row, self.cursor_col, self.wrap_pending) = self.saved_cursor;
                     }
                     _ => {}
-                }
+                },
+                // DEC 2026 同步更新模式：h 开启缓冲抑制中途撕裂，l 结束并释放合并脏行。
+                Some(2026) => match final_ch {
+                    'h' => self.sync_update = true,
+                    'l' => self.sync_update = false,
+                    _ => {}
+                },
+                _ => {}
             }
             return;
         }
@@ -481,8 +620,18 @@ impl TerminalModel {
         let Some((code, rest)) = buf.split_once(';') else {
             return;
         };
+        if let Some(custom) = self.osc_handlers.get(code).cloned() {
+            custom(rest);
+        }
         match code {
             "0" | "2" => self.title = rest.to_owned(),
+            // OSC 7 — 语义工作目录路径上报（如 file://host/path）。
+            "7" => {
+                let trimmed = rest.trim();
+                if !trimmed.is_empty() {
+                    self.cwd = Some(trimmed.to_owned());
+                }
+            }
             // OSC 8 ; params ; uri BEL — 开启或关闭超链接区域。
             "8" => {
                 if let Some((_, uri)) = rest.split_once(';') {
@@ -497,8 +646,15 @@ impl TerminalModel {
                     }
                 }
             }
-            // OSC 52 ; selection ; base64 BEL — 终端安全剪贴板写入请求。
-            "52" => {
+            // OSC 9 / 99 / 777 — 终端桌面通知消息。
+            "9" | "99" | "777" => {
+                let msg = rest.trim();
+                if !msg.is_empty() {
+                    self.notifications.push(msg.to_owned());
+                }
+            }
+            // OSC 52 / 5522 — 终端剪贴板写入。
+            "52" | "5522" => {
                 if let Some((_, b64)) = rest.split_once(';')
                     && let Some(bytes) = decode_base64(b64.trim())
                     && let Ok(text) = String::from_utf8(bytes)
@@ -506,9 +662,53 @@ impl TerminalModel {
                     self.clipboard_writes.push(text);
                 }
             }
+            // OSC 133 — 语义 Shell 集成（A=提示符起, B=输入起, C=执行起, D;code=结束退出码）。
+            "133" => {
+                let mut parts = rest.split(';');
+                match parts.next() {
+                    Some("A") => self
+                        .shell_markers
+                        .push(ShellPromptMarker::PromptStart(self.cursor_row)),
+                    Some("B") => self
+                        .shell_markers
+                        .push(ShellPromptMarker::CommandInputStart(self.cursor_row)),
+                    Some("C") => self
+                        .shell_markers
+                        .push(ShellPromptMarker::CommandExecuted(self.cursor_row)),
+                    Some("D") => {
+                        let code = parts
+                            .next()
+                            .and_then(|s| s.parse::<i32>().ok())
+                            .unwrap_or(0);
+                        self.last_exit_code = Some(code);
+                        self.shell_markers
+                            .push(ShellPromptMarker::CommandFinished(self.cursor_row, code));
+                    }
+                    _ => {}
+                }
+            }
+            // OSC 7501 — 前台程序状态上报。
+            "7501" => {
+                let status = rest.trim();
+                self.program_status = (!status.is_empty()).then(|| status.to_owned());
+            }
             _ => {}
         }
     }
+}
+
+fn is_combining_mark(ch: char) -> bool {
+    let cp = ch as u32;
+    matches!(
+        cp,
+        0x0300..=0x036F
+            | 0x1AB0..=0x1AFF
+            | 0x1DC0..=0x1DFF
+            | 0x20D0..=0x20FF
+            | 0xFE00..=0xFE0F
+            | 0xFE20..=0xFE2F
+            | 0x200D
+    )
 }
 
 fn decode_base64(input: &str) -> Option<Vec<u8>> {

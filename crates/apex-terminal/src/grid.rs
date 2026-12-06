@@ -175,6 +175,18 @@ impl TerminalImeOverlay {
     pub fn preedit(&self) -> &str {
         &self.preedit
     }
+
+    /// Updates cursor `(row, col)` so the native IME candidate window follows cursor movement.
+    pub fn set_cursor(&mut self, row: usize, col: usize) {
+        self.row = row;
+        self.col = col;
+    }
+
+    /// Computes logical `[x, y]` anchor coordinates given monospace cell dimensions.
+    #[must_use]
+    pub fn pixel_anchor(&self, cell_width: f32, cell_height: f32) -> [f32; 2] {
+        [self.col as f32 * cell_width, self.row as f32 * cell_height]
+    }
 }
 
 /// Active screen cell matrix paired with bounded scrollback ring buffer, stable line IDs,
@@ -416,13 +428,65 @@ impl Grid {
         self.dirty.mark_all(self.rows);
     }
 
-    /// Extracts trimmed UTF-8 text for visible `row`.
+    /// Extracts trimmed UTF-8 text for visible `row`, including combining graphemes from the
+    /// sparse extended side table.
     #[must_use]
     pub fn row_text(&self, row: usize) -> String {
         let Some(cells) = self.screen.get(row) else {
             return String::new();
         };
-        cells_to_string(cells)
+        let mut out = String::with_capacity(cells.len());
+        for (col, &cell) in cells.iter().enumerate() {
+            if cell.width() > 0 {
+                if cell.has_extended()
+                    && let Some(ext) = self.extended.get(&(row, col))
+                    && !ext.grapheme().is_empty()
+                {
+                    out.push_str(ext.grapheme());
+                } else {
+                    out.push(cell.ch());
+                }
+            }
+        }
+        out.trim_end().to_owned()
+    }
+
+    /// Extracts selected plain text between `(start_row, start_col)` and `(end_row, end_col)`
+    /// (inclusive of start, exclusive of end column on the final row) for clipboard copy.
+    #[must_use]
+    pub fn select_text(&self, start: (usize, usize), end: (usize, usize)) -> String {
+        let (s, e) = if start <= end {
+            (start, end)
+        } else {
+            (end, start)
+        };
+        let mut lines = Vec::new();
+        for row in s.0..=e.0.min(self.rows.saturating_sub(1)) {
+            let Some(cells) = self.screen.get(row) else {
+                continue;
+            };
+            let c0 = if row == s.0 { s.1 } else { 0 };
+            let c1 = if row == e.0 {
+                e.1.min(cells.len())
+            } else {
+                cells.len()
+            };
+            let mut buf = String::new();
+            for (col, &cell) in cells.iter().enumerate().take(c1).skip(c0) {
+                if cell.width() > 0 {
+                    if cell.has_extended()
+                        && let Some(ext) = self.extended.get(&(row, col))
+                        && !ext.grapheme().is_empty()
+                    {
+                        buf.push_str(ext.grapheme());
+                    } else {
+                        buf.push(cell.ch());
+                    }
+                }
+            }
+            lines.push(buf.trim_end().to_owned());
+        }
+        lines.join("\n")
     }
 
     /// Searches across both retained scrollback history and visible viewport rows for `needle`.
@@ -466,16 +530,6 @@ impl Grid {
     pub fn take_dirty_rows(&mut self) -> Option<(usize, usize)> {
         self.dirty.take()
     }
-}
-
-fn cells_to_string(cells: &[Cell]) -> String {
-    let mut out = String::with_capacity(cells.len());
-    for &cell in cells {
-        if cell.width() > 0 {
-            out.push(cell.ch());
-        }
-    }
-    out.trim_end().to_owned()
 }
 
 fn search_line(

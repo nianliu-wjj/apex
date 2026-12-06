@@ -9,10 +9,17 @@ mod grid;
 mod input;
 mod parser;
 mod pump;
+mod workspace;
 
 pub use cell::{Cell, CellFlags, ExtendedCell};
 pub use circular::CircularList;
 pub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, TerminalImeOverlay};
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
-pub use parser::TerminalModel;
+pub use parser::{ShellPromptMarker, TerminalModel};
 pub use pump::{PipeSession, PumpStats, TerminalPump};
+pub use workspace::{
+    AgentDetection, AgentState, AgentStateDetector, ControlGate, ControlRequest,
+    KittyGraphicsStore, KittyImageLayer, MAX_TERMINAL_PANES, OverviewRulerMarker, PaneSplitDir,
+    PaneTree, RecordingTerminalRenderer, SmoothScrollViewport, TerminalAccessibilityBridge,
+    TerminalRenderer, TerminalSession, reflow_lines,
+};
