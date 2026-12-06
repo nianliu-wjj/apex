@@ -2,6 +2,9 @@
 //! spatial hit testing, transactional undo/redo, chart builders, and sanitized SVG I/O.
 
 mod charts;
+mod diagram_doc;
+mod interactive_chart;
+mod mindmap;
 mod path;
 mod scene;
 mod svg;
@@ -10,6 +13,17 @@ mod transform;
 pub use charts::{
     ChartSeries, area_chart, bar_chart, donut_chart, line_chart, pie_chart, scatter_chart,
     sparkline,
+};
+pub use diagram_doc::{
+    DiagramCell, DiagramDocument, DiagramEdge, DiagramPage, EdgeRouting, GraphViewer, PortAnchor,
+    embed_xml_in_png, extract_xml_from_png,
+};
+pub use interactive_chart::{
+    ChartAxisTicks, ChartTooltip, DataHitPoint, InteractiveChart, LegendHitEntry,
+};
+pub use mindmap::{
+    AssociationLine, CanvasViewport, MindMapDocument, MindMapLayout, MindNode, MindNodeShape,
+    PlacedMindNode, PresentationSession,
 };
 pub use path::{
     FillRule, Path, PathPoint, PathVerb, Triangle, contains_point, flatten_path, tessellate_fill,
