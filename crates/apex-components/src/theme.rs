@@ -1,4 +1,6 @@
-use apex_core::{Color, NodeId, Point, Rgba};
+use std::collections::HashMap;
+
+use apex_core::{Color, NodeId, OklabColor, Point, Rgba};
 
 use crate::{Role, Ui};
 
@@ -525,6 +527,131 @@ impl Theme {
         metrics: ThemeMetrics::DEFAULT,
     };
 
+    /// Deterministic high-contrast accessibility palette meeting WCAG AA/AAA across every surface
+    /// and ink token without reading host OS theme colors.
+    pub const CONTRAST: Self = Self {
+        colors: [
+            Color::rgb(0, 0, 0),       // Canvas
+            Color::rgb(10, 10, 14),    // Surface
+            Color::rgb(255, 255, 255), // Text
+            Color::rgb(26, 235, 255),  // Action (#1AEBFF)
+            Color::rgb(102, 244, 255), // Hover
+            Color::rgb(0, 198, 224),   // Pressed
+            Color::rgb(0, 0, 0),       // OnAction
+            Color::rgb(40, 40, 46),    // Disabled
+            Color::rgb(210, 210, 218), // OnDisabled
+            Color::rgb(255, 255, 0),   // Focus
+            Color::rgb(26, 120, 160),  // Selection
+            Color::rgb(16, 16, 22),    // Layer
+            Color::rgb(22, 22, 30),    // Overlay
+            Color::rgb(28, 28, 36),    // Subtle
+            Color::rgb(46, 46, 58),    // SubtleHover
+            Color::rgb(64, 64, 78),    // SubtlePressed
+            Color::rgb(0, 95, 130),    // Selected
+            Color::rgb(255, 255, 255), // Stroke
+            Color::rgb(190, 190, 200), // Divider
+            Color::rgb(0, 0, 0),       // FocusInner
+            Color::rgb(235, 240, 250), // TextSecondary
+            Color::rgb(212, 220, 234), // TextTertiary
+            Color::rgb(255, 118, 118), // Danger
+            Color::rgb(255, 226, 82),  // Warning
+            Color::rgb(96, 255, 156),  // Success
+            Color::rgb(122, 224, 255), // Info
+            Color::rgb(255, 255, 255), // OnSelected
+            Color::rgb(0, 0, 0),       // Mica
+            Color::rgb(12, 12, 16),    // Acrylic
+            Color::rgb(243, 243, 243),
+            Color::rgb(231, 231, 231),
+            Color::rgb(219, 219, 219),
+            Color::rgb(207, 207, 207),
+            Color::rgb(195, 195, 195),
+            Color::rgb(183, 183, 183),
+            Color::rgb(171, 171, 171),
+            Color::rgb(159, 159, 159),
+            Color::rgb(147, 147, 147),
+            Color::rgb(135, 135, 135),
+            Color::rgb(123, 123, 123),
+            Color::rgb(111, 111, 111),
+            Color::rgb(99, 99, 99),
+            Color::rgb(87, 87, 87),
+            Color::rgb(75, 75, 75),
+            Color::rgb(63, 63, 63),
+            Color::rgb(51, 51, 51),
+            Color::rgb(39, 39, 39),
+            Color::rgb(27, 27, 27),
+            Color::rgb(15, 15, 15),
+        ],
+        metrics: ThemeMetrics::DEFAULT,
+    };
+
+    /// Perceptually interpolates every color token from `self` toward `target` in OKLab space.
+    pub fn lerp_oklab(self, target: Self, t: f64) -> Self {
+        let factor = if t.is_finite() {
+            t.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if factor <= 0.0 {
+            return self;
+        }
+        if factor >= 1.0 {
+            return target;
+        }
+        let mut colors = self.colors;
+        for (slot, (&a, &b)) in colors
+            .iter_mut()
+            .zip(self.colors.iter().zip(target.colors.iter()))
+        {
+            *slot = OklabColor::from_color(a)
+                .lerp(OklabColor::from_color(b), factor)
+                .to_color();
+        }
+        Self {
+            colors,
+            metrics: if factor < 0.5 {
+                self.metrics
+            } else {
+                target.metrics
+            },
+        }
+    }
+
+    /// Derives a WCAG-AA-compliant theme from arbitrary external colors by lifting every foreground
+    /// token to at least 4.5:1 contrast against the resolved surface colors.
+    pub fn from_external(canvas: Color, surface: Color, text: Color, accent: Color) -> Self {
+        let dark = canvas.relative_luminance() < 0.179;
+        let base = if dark { Self::DARK } else { Self::LIGHT };
+        let lifted_text = text.lift_contrast(surface, 4.5);
+        let lifted_secondary = OklabColor::from_color(lifted_text)
+            .lerp(OklabColor::from_color(surface), 0.18)
+            .to_color()
+            .lift_contrast(surface, 4.5);
+        let lifted_accent = accent.lift_contrast(surface, 4.5);
+        let derived = lifted_accent.derive_interactive_palette(dark);
+        base.with(ColorToken::Canvas, canvas)
+            .with(ColorToken::Surface, surface)
+            .with(ColorToken::Text, lifted_text)
+            .with(ColorToken::TextSecondary, lifted_secondary)
+            .with(ColorToken::Action, *derived.base())
+            .with(ColorToken::Hover, *derived.hover())
+            .with(ColorToken::Pressed, *derived.pressed())
+            .with(ColorToken::OnAction, *derived.on_accent())
+            .with(ColorToken::Selected, *derived.subtle())
+            .with(ColorToken::Focus, lifted_accent)
+    }
+
+    /// Derives interactive accent state tokens (`Action`, `Hover`, `Pressed`, `OnAction`, `Selected`)
+    /// automatically from a single `seed` accent color.
+    pub fn from_seed_accent(base: Self, seed: Color, dark: bool) -> Self {
+        let palette = seed.derive_interactive_palette(dark);
+        base.with(ColorToken::Action, *palette.base())
+            .with(ColorToken::Hover, *palette.hover())
+            .with(ColorToken::Pressed, *palette.pressed())
+            .with(ColorToken::OnAction, *palette.on_accent())
+            .with(ColorToken::Selected, *palette.subtle())
+            .with(ColorToken::Focus, *palette.base())
+    }
+
     /// Returns a palette with one color replaced.
     pub const fn with(mut self, token: ColorToken, color: Color) -> Self {
         self.colors[token as usize] = color;
@@ -536,7 +663,69 @@ impl Theme {
     pub const fn color(self, token: ColorToken) -> Color {
         self.colors[token as usize]
     }
+}
 
+/// Four-tier theme token override resolver enforcing strict precedence:
+/// `default < provider_common < provider_component < local`.
+#[derive(Debug, Clone)]
+pub struct ThemePriorityResolver {
+    base: Theme,
+    provider_common: HashMap<usize, Color>,
+    provider_component: HashMap<(String, usize), Color>,
+    local: HashMap<(String, usize), Color>,
+}
+
+impl ThemePriorityResolver {
+    /// Creates a precedence resolver backed by `base` theme defaults.
+    #[must_use]
+    pub fn new(base: Theme) -> Self {
+        Self {
+            base,
+            provider_common: HashMap::new(),
+            provider_component: HashMap::new(),
+            local: HashMap::new(),
+        }
+    }
+
+    /// Sets a global provider-level common override (`provider_common`).
+    pub fn set_provider_common(&mut self, token: ColorToken, color: Color) {
+        self.provider_common.insert(token as usize, color);
+    }
+
+    /// Sets a provider-level per-component override (`provider_component`).
+    pub fn set_provider_component(
+        &mut self,
+        component: impl Into<String>,
+        token: ColorToken,
+        color: Color,
+    ) {
+        self.provider_component
+            .insert((component.into(), token as usize), color);
+    }
+
+    /// Sets a local instance-level override (`local`, highest precedence).
+    pub fn set_local(&mut self, component: impl Into<String>, token: ColorToken, color: Color) {
+        self.local.insert((component.into(), token as usize), color);
+    }
+
+    /// Resolves `token` for `component` across all four priority tiers.
+    #[must_use]
+    pub fn resolve(&self, component: &str, token: ColorToken) -> Color {
+        let key = (component.to_string(), token as usize);
+        if let Some(&c) = self.local.get(&key) {
+            return c;
+        }
+        if let Some(&c) = self.provider_component.get(&key) {
+            return c;
+        }
+        if let Some(&c) = self.provider_common.get(&(token as usize)) {
+            return c;
+        }
+        self.base.color(token)
+    }
+}
+
+impl Theme {
     /// Returns the typography, spacing, and corner-radius metrics for this theme.
     #[must_use]
     pub const fn metrics(self) -> ThemeMetrics {

@@ -3,11 +3,16 @@
 //! `@keyframes` CSS animations, and `ComputedStyle::apply_to(Element)`.
 
 mod animation;
+mod less;
 mod media;
 mod selector;
 mod stylesheet;
 
 pub use animation::{AnimationDirection, CssAnimationSpec, KeyframeStop, KeyframesRule};
+pub use less::{
+    ContainerQueryRule, CssLayerOrder, LessCompileOutput, LessCompiler, LessDependencyGraph,
+    LessError, SourceMapEntry, SubpartStyleRule,
+};
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
 pub use selector::{
     AttrMatcher, AttrOp, Combinator, CompoundSelector, PseudoClass, Selector, Specificity,

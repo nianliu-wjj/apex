@@ -5,6 +5,7 @@ extern crate self as apex_components;
 mod component;
 mod config;
 pub mod css;
+mod datagrid;
 mod drag;
 mod edit;
 mod element;
@@ -19,6 +20,7 @@ mod primitives;
 mod props;
 mod table;
 mod theme;
+mod traits;
 mod tree;
 mod virtual_list;
 mod virtual_tree;
@@ -33,6 +35,10 @@ pub use apex_macros::{Props, component};
 pub use apex_text::TextDecoration;
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
+pub use datagrid::{
+    CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DockArea, DockPanel,
+    DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
+};
 pub use drag::FileDrag;
 pub use edit::TextCommand;
 pub use element::{Element, Role};
@@ -54,7 +60,10 @@ pub use props::{Event, Props, Slot};
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use theme::{
     ColorToken, Material, MaterialBackend, MaterialFidelity, MaterialTreatment, SystemPreferences,
-    Theme, ThemeMetrics,
+    Theme, ThemeMetrics, ThemePriorityResolver,
+};
+pub use traits::{
+    Changeable, Disableable, ParentElement, Selectable, Sizable, WidgetSize, WidgetStateAdapter,
 };
 pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};
