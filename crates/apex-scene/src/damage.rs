@@ -134,6 +134,31 @@ impl DamageTracker {
         &self.rects
     }
 
+    /// Returns the total count of 16x16 logical tiles covered by accumulated partial damage rects.
+    #[must_use]
+    pub fn tile_count(&self) -> usize {
+        self.rects
+            .iter()
+            .map(|r| {
+                let [w, h] = r.size();
+                let cols = (w / TILE_SIZE).ceil().max(0.0) as usize;
+                let rows = (h / TILE_SIZE).ceil().max(0.0) as usize;
+                cols.saturating_mul(rows)
+            })
+            .sum()
+    }
+
+    /// Returns the total physical pixel area covered by accumulated partial damage rects at `scale`.
+    #[must_use]
+    pub fn dirty_pixel_area(&self, scale: f32) -> f64 {
+        let s = if scale.is_finite() && scale > 0.0 {
+            f64::from(scale)
+        } else {
+            1.0
+        };
+        self.rects.iter().map(|r| f64::from(r.area()) * s * s).sum()
+    }
+
     fn push_rect(&mut self, incoming: Rect) {
         // 先尝试与已有相交矩形合并，避免重复光栅重叠瓦片。
         for existing in &mut self.rects {

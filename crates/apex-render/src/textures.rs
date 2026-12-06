@@ -12,6 +12,95 @@ const MASK_HEIGHT: u32 = 128;
 const MASK_LAYERS: u32 = 256;
 const MASK_LAYER_RESERVE: usize = 24;
 
+/// Compact sub-rectangle texture delta for partial dirty-rect GPU atlas uploads without
+/// re-uploading the entire backing bitmap page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextureDelta {
+    origin: [u32; 2],
+    extent: [u32; 2],
+    bytes_per_pixel: u32,
+    data: Vec<u8>,
+}
+
+impl TextureDelta {
+    /// Extracts a tightly packed sub-rectangle `[origin, origin + extent)` from `bitmap`,
+    /// returning `None` if the sub-rectangle is empty or exceeds the bitmap dimensions.
+    #[must_use]
+    pub fn from_bitmap(bitmap: &Bitmap, origin: [u32; 2], extent: [u32; 2]) -> Option<Self> {
+        let size = bitmap.size();
+        if extent[0] == 0
+            || extent[1] == 0
+            || origin[0].checked_add(extent[0])? > *size.width()
+            || origin[1].checked_add(extent[1])? > *size.height()
+        {
+            return None;
+        }
+        let bpp = bitmap.format().bytes_per_pixel();
+        let src_stride = (*size.width() * bpp) as usize;
+        let row_bytes = (extent[0] * bpp) as usize;
+        let mut data = Vec::with_capacity(row_bytes * extent[1] as usize);
+        let raw = bitmap.bytes();
+        for row in 0..extent[1] as usize {
+            let start = (origin[1] as usize + row) * src_stride + (origin[0] * bpp) as usize;
+            data.extend_from_slice(&raw[start..start + row_bytes]);
+        }
+        Some(Self {
+            origin,
+            extent,
+            bytes_per_pixel: bpp,
+            data,
+        })
+    }
+
+    /// Texel origin `[x, y]` inside the destination texture.
+    #[must_use]
+    pub const fn origin(&self) -> [u32; 2] {
+        self.origin
+    }
+
+    /// Texel extent `[width, height]` of the dirty sub-rectangle.
+    #[must_use]
+    pub const fn extent(&self) -> [u32; 2] {
+        self.extent
+    }
+
+    /// Dense row stride in bytes for `queue.write_texture`.
+    #[must_use]
+    pub const fn bytes_per_row(&self) -> u32 {
+        self.extent[0] * self.bytes_per_pixel
+    }
+
+    /// Tightly packed sub-rectangle pixel bytes.
+    #[must_use]
+    pub fn data(&self) -> &[u8] {
+        &self.data
+    }
+
+    /// Uploads only this dirty sub-rectangle to `texture` at `layer` via `wgpu::Queue::write_texture`.
+    pub fn write_to_queue(&self, queue: &wgpu::Queue, texture: &wgpu::Texture, layer: u32) {
+        let mut target = texture.as_image_copy();
+        target.origin = wgpu::Origin3d {
+            x: self.origin[0],
+            y: self.origin[1],
+            z: layer,
+        };
+        queue.write_texture(
+            target,
+            &self.data,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(self.bytes_per_row()),
+                rows_per_image: None,
+            },
+            wgpu::Extent3d {
+                width: self.extent[0],
+                height: self.extent[1],
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+}
+
 enum ResidentTexture {
     Shared { layer: u32, _lease: Arc<()> },
     Dedicated(wgpu::BindGroup),

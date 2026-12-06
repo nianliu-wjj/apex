@@ -78,6 +78,50 @@ impl Framebuffer {
         Ok(())
     }
 
+    /// Clears and draws retained primitives across `threads` horizontal pixel stripes using
+    /// scoped OS threads, yielding bit-for-bit identical pixels to [`Self::draw`].
+    ///
+    /// # Errors
+    /// Returns an error if the scale is invalid or the framebuffer cannot be resized.
+    pub fn draw_parallel(
+        &mut self,
+        size: PhysicalSize,
+        background: Color,
+        scale: f32,
+        items: &[PaintItem],
+        threads: usize,
+    ) -> Result<(), FramebufferError> {
+        let workers = threads.clamp(1, 16);
+        let has_callback = items
+            .iter()
+            .any(|item| matches!(item.draw(), apex_scene::Primitive::Callback(_)));
+        // 含自定义回调或小尺寸画布直接走单线程路径，确保回调拿到完整帧缓冲且无线程开销。
+        if workers == 1 || has_callback || *size.height() < (workers as u32 * 8) {
+            return self.draw(size, background, scale, items);
+        }
+        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
+            return Err(FramebufferError::Scale(scale));
+        }
+        self.clear(size, background)?;
+        if size.is_drawable() {
+            let width = *size.width() as usize;
+            let height = *size.height() as usize;
+            let rows_per_band = height.div_ceil(workers);
+            let band_pixels_len = rows_per_band * width;
+            std::thread::scope(|scope| {
+                for (band_idx, band) in self.pixels.chunks_mut(band_pixels_len).enumerate() {
+                    let row_start = band_idx * rows_per_band;
+                    let row_end = (row_start + band.len() / width).min(height);
+                    scope.spawn(move || {
+                        raster::draw_band(band, size, scale, items, row_start, row_end);
+                    });
+                }
+            });
+        }
+        self.raster_state = Some((background, scale));
+        Ok(())
+    }
+
     /// Rasters damaged tiles when the previous opaque frame has the same size, scale and clear color.
     /// The tracker must describe all scene changes since the prior draw of this framebuffer.
     ///

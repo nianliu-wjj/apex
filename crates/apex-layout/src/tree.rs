@@ -47,6 +47,27 @@ pub enum LayoutError {
     Engine(#[from] TaffyError),
 }
 
+/// Summary of a single-frame multi-pass convergent layout run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConvergenceReport {
+    passes: u32,
+    converged: bool,
+}
+
+impl ConvergenceReport {
+    /// Number of layout passes executed in this frame.
+    #[must_use]
+    pub const fn passes(self) -> u32 {
+        self.passes
+    }
+
+    /// Whether the layout stabilized without needing another discard pass.
+    #[must_use]
+    pub const fn converged(self) -> bool {
+        self.converged
+    }
+}
+
 /// One retained layout tree keyed by the same identities as a single scene.
 ///
 /// Coordinates stay fractional until [`Self::snapped_rect`] is requested. Content
@@ -55,8 +76,14 @@ pub enum LayoutError {
 pub struct LayoutTree {
     tree: TaffyTree<NodeId>,
     nodes: HashMap<NodeId, taffy::NodeId>,
+    root_id: NodeId,
     root: taffy::NodeId,
     computed_space: Option<Size<AvailableSpace>>,
+    relayout_boundaries: HashSet<NodeId>,
+    dirty_boundaries: HashSet<NodeId>,
+    boundary_locations: HashMap<taffy::NodeId, taffy::Point<f32>>,
+    needs_full_layout: bool,
+    last_pass_nodes: usize,
 }
 
 impl LayoutTree {
@@ -70,8 +97,14 @@ impl LayoutTree {
         Ok(Self {
             tree,
             nodes: HashMap::from([(id, root)]),
+            root_id: id,
             root,
             computed_space: None,
+            relayout_boundaries: HashSet::new(),
+            dirty_boundaries: HashSet::new(),
+            boundary_locations: HashMap::new(),
+            needs_full_layout: true,
+            last_pass_nodes: 0,
         })
     }
 
@@ -87,7 +120,29 @@ impl LayoutTree {
         self.tree.add_child(parent, node)?;
         self.nodes.insert(id, node);
         self.computed_space = None;
+        self.needs_full_layout = true;
         Ok(())
+    }
+
+    /// Marks or unmarks `id` as a relayout boundary whose internal invalidations do not escape to
+    /// ancestors or sibling subtrees when its outer box size is already known.
+    /// # Errors
+    /// Returns an error if `id` is absent.
+    pub fn set_relayout_boundary(&mut self, id: NodeId, enabled: bool) -> Result<(), LayoutError> {
+        let _ = self.raw(id)?;
+        if enabled {
+            self.relayout_boundaries.insert(id);
+        } else {
+            self.relayout_boundaries.remove(&id);
+            self.dirty_boundaries.remove(&id);
+        }
+        Ok(())
+    }
+
+    /// Returns whether `id` is registered as an isolated relayout boundary.
+    #[must_use]
+    pub fn is_relayout_boundary(&self, id: NodeId) -> bool {
+        self.relayout_boundaries.contains(&id)
     }
 
     /// Removes a non-root leaf. Remove descendants before their parents.
@@ -100,7 +155,10 @@ impl LayoutTree {
         }
         self.tree.remove(node)?;
         self.nodes.remove(&id);
+        self.relayout_boundaries.remove(&id);
+        self.dirty_boundaries.remove(&id);
         self.computed_space = None;
+        self.needs_full_layout = true;
         Ok(())
     }
 
@@ -121,6 +179,7 @@ impl LayoutTree {
             }
             self.tree.set_children(parent, &order)?;
             self.computed_space = None;
+            self.needs_full_layout = true;
         }
         Ok(())
     }
@@ -132,17 +191,18 @@ impl LayoutTree {
         let node = self.raw(id)?;
         if self.tree.style(node)? != &style {
             self.tree.set_style(node, style)?;
-            self.computed_space = None;
+            self.record_invalidation(id);
         }
         Ok(())
     }
 
-    /// Invalidates a node whose intrinsic content changed and its dependent ancestors.
+    /// Invalidates a node whose intrinsic content changed and its dependent ancestors up to the
+    /// nearest relayout boundary.
     /// # Errors
     /// Returns an error if the node is missing.
     pub fn invalidate(&mut self, id: NodeId) -> Result<(), LayoutError> {
         self.tree.mark_dirty(self.raw(id)?)?;
-        self.computed_space = None;
+        self.record_invalidation(id);
         Ok(())
     }
 
@@ -158,41 +218,142 @@ impl LayoutTree {
         space: Size<AvailableSpace>,
         mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
     ) -> Result<(), LayoutError> {
-        for axis in [space.width, space.height] {
-            if let AvailableSpace::Definite(value) = axis
-                && (!value.is_finite() || value < 0.0)
-            {
-                return Err(LayoutError::InvalidExtent(value));
-            }
-        }
-        // Mutations clear the space, so this exact key never reuses stale intrinsic sizes.
-        if self.computed_space == Some(space) {
+        validate_space(space)?;
+        // Mutations clear the space or enqueue dirty boundaries, so stale sizes are never reused.
+        if !self.needs_full_layout
+            && self.dirty_boundaries.is_empty()
+            && self.computed_space == Some(space)
+        {
+            self.last_pass_nodes = 0;
             return Ok(());
         }
         self.computed_space = None;
         self.tree
             .compute_layout_with_measure(self.root, space, |input, _, id, style| {
-                let mut baseline = None;
-                let mut output = compute_leaf_layout(
-                    input,
-                    style,
-                    |_, _| 0.0,
-                    |known, available| {
-                        let Some(result) = id.and_then(|id| measure(*id, known, available)) else {
-                            return known.unwrap_or(Size::ZERO);
-                        };
-                        baseline = result.baseline;
-                        known.unwrap_or(result.size)
-                    },
-                );
-                output.baselines.first = baseline.map(|value| {
-                    let width = input.parent_size.width.unwrap_or(0.0);
-                    value + inset(style.padding.top, width) + inset(style.border.top, width)
-                });
-                output
+                measure_leaf(input, id, style, &mut measure)
             })?;
         self.computed_space = Some(space);
+        self.needs_full_layout = false;
+        self.dirty_boundaries.clear();
+        self.boundary_locations.clear();
+        self.last_pass_nodes = self.nodes.len();
         Ok(())
+    }
+
+    /// Runs incremental subtree-only layout when all pending invalidations are enclosed inside
+    /// previously laid-out relayout boundaries, returning the number of nodes laid out.
+    /// # Errors
+    /// Returns an error if `space` is invalid or the underlying layout engine fails.
+    pub fn compute_incremental(
+        &mut self,
+        space: Size<AvailableSpace>,
+        mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
+    ) -> Result<usize, LayoutError> {
+        validate_space(space)?;
+        if !self.needs_full_layout
+            && self.computed_space == Some(space)
+            && !self.dirty_boundaries.is_empty()
+        {
+            let boundaries: Vec<NodeId> = self.dirty_boundaries.drain().collect();
+            let mut visited = 0usize;
+            for boundary_id in boundaries {
+                let raw_boundary = self.raw(boundary_id)?;
+                // 边界节点保持其既定外框尺寸与相对父偏移，仅对其内部子树重新求解，不触及兄弟节点。
+                let prev_layout = *self.tree.layout(raw_boundary)?;
+                let saved_location = self
+                    .boundary_locations
+                    .get(&raw_boundary)
+                    .copied()
+                    .unwrap_or(prev_layout.location);
+                let boundary_space = Size {
+                    width: AvailableSpace::Definite(prev_layout.size.width),
+                    height: AvailableSpace::Definite(prev_layout.size.height),
+                };
+                self.tree.compute_layout_with_measure(
+                    raw_boundary,
+                    boundary_space,
+                    |input, _, id, style| measure_leaf(input, id, style, &mut measure),
+                )?;
+                self.boundary_locations.insert(raw_boundary, saved_location);
+                visited += self.subtree_node_count(raw_boundary);
+            }
+            self.last_pass_nodes = visited;
+            return Ok(visited);
+        }
+        self.compute(space, measure)?;
+        Ok(self.last_pass_nodes)
+    }
+
+    /// Executes up to `max_passes` layout passes in a single frame until `should_discard` returns
+    /// `false`, enabling content-driven sizing to stabilize without a one-frame flash.
+    /// # Errors
+    /// Returns an error if any layout pass fails.
+    pub fn compute_convergent(
+        &mut self,
+        space: Size<AvailableSpace>,
+        max_passes: u32,
+        mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
+        mut should_discard: impl FnMut(&mut Self, u32) -> bool,
+    ) -> Result<ConvergenceReport, LayoutError> {
+        let limit = max_passes.max(1);
+        for pass in 1..=limit {
+            self.compute(space, &mut measure)?;
+            if !should_discard(self, pass) {
+                return Ok(ConvergenceReport {
+                    passes: pass,
+                    converged: true,
+                });
+            }
+            // 请求同帧重排时标记下一趟重算，避免读到旧解。
+            self.needs_full_layout = true;
+        }
+        Ok(ConvergenceReport {
+            passes: limit,
+            converged: false,
+        })
+    }
+
+    /// Number of nodes laid out during the most recent layout pass.
+    #[must_use]
+    pub const fn last_pass_nodes(&self) -> usize {
+        self.last_pass_nodes
+    }
+
+    fn record_invalidation(&mut self, id: NodeId) {
+        if self.computed_space.is_none() || self.needs_full_layout || id == self.root_id {
+            self.needs_full_layout = true;
+            self.computed_space = None;
+            return;
+        }
+        // 自底向上查找最近的 relayout boundary；边界节点本身样式改变仍可能影响父级尺寸，故仅从父链查找。
+        let mut cursor = self
+            .nodes
+            .get(&id)
+            .copied()
+            .and_then(|raw| self.tree.parent(raw));
+        while let Some(raw_parent) = cursor {
+            if let Some(&parent_id) = self.tree.get_node_context(raw_parent)
+                && self.relayout_boundaries.contains(&parent_id)
+            {
+                self.dirty_boundaries.insert(parent_id);
+                return;
+            }
+            cursor = self.tree.parent(raw_parent);
+        }
+        self.needs_full_layout = true;
+        self.computed_space = None;
+    }
+
+    fn subtree_node_count(&self, root: taffy::NodeId) -> usize {
+        let mut stack = vec![root];
+        let mut count = 0usize;
+        while let Some(node) = stack.pop() {
+            count += 1;
+            if let Ok(children) = self.tree.children(node) {
+                stack.extend(children);
+            }
+        }
+        count
     }
 
     /// Returns the node's nonempty window-relative border box after layout.
@@ -202,12 +363,22 @@ impl LayoutTree {
         self.computed_space?;
         let node = self.raw(id).ok()?;
         let layout = self.tree.layout(node).ok()?;
-        let (mut x, mut y) = (layout.location.x, layout.location.y);
+        let loc = self
+            .boundary_locations
+            .get(&node)
+            .copied()
+            .unwrap_or(layout.location);
+        let (mut x, mut y) = (loc.x, loc.y);
         let mut parent = self.tree.parent(node);
         while let Some(id) = parent {
             let layout = self.tree.layout(id).ok()?;
-            x += layout.location.x;
-            y += layout.location.y;
+            let ploc = self
+                .boundary_locations
+                .get(&id)
+                .copied()
+                .unwrap_or(layout.location);
+            x += ploc.x;
+            y += ploc.y;
             parent = self.tree.parent(id);
         }
         Rect::from_xywh(x, y, layout.size.width, layout.size.height)
@@ -251,6 +422,43 @@ impl LayoutTree {
     fn raw(&self, id: NodeId) -> Result<taffy::NodeId, LayoutError> {
         self.nodes.get(&id).copied().ok_or(LayoutError::Missing(id))
     }
+}
+
+fn validate_space(space: Size<AvailableSpace>) -> Result<(), LayoutError> {
+    for axis in [space.width, space.height] {
+        if let AvailableSpace::Definite(value) = axis
+            && (!value.is_finite() || value < 0.0)
+        {
+            return Err(LayoutError::InvalidExtent(value));
+        }
+    }
+    Ok(())
+}
+
+fn measure_leaf(
+    input: taffy::LayoutInput,
+    id: Option<&mut NodeId>,
+    style: &Style,
+    measure: &mut impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
+) -> taffy::LayoutOutput {
+    let mut baseline = None;
+    let mut output = compute_leaf_layout(
+        input,
+        style,
+        |_, _| 0.0,
+        |known, available| {
+            let Some(result) = id.and_then(|id| measure(*id, known, available)) else {
+                return known.unwrap_or(Size::ZERO);
+            };
+            baseline = result.baseline;
+            known.unwrap_or(result.size)
+        },
+    );
+    output.baselines.first = baseline.map(|value| {
+        let width = input.parent_size.width.unwrap_or(0.0);
+        value + inset(style.padding.top, width) + inset(style.border.top, width)
+    });
+    output
 }
 
 fn inset(length: LengthPercentage, available_width: f32) -> f32 {

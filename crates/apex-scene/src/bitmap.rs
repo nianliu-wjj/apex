@@ -6,6 +6,7 @@ use apex_core::{Color, PhysicalSize, Rect, Rgba};
 use thiserror::Error;
 
 use crate::Quad;
+use crate::callback::CallbackPrimitive;
 use crate::path::PathPrim;
 
 /// Pixel encoding of an immutable texture asset.
@@ -204,6 +205,8 @@ pub enum Primitive {
     Image(ImageQuad),
     /// An arbitrary closed polygon vector path triangulated for GPU rendering or CPU rasterization.
     Path(PathPrim),
+    /// A custom GPU or software render callback executed in exact painter's order.
+    Callback(CallbackPrimitive),
 }
 
 impl From<Quad> for Primitive {
@@ -221,5 +224,11 @@ impl From<ImageQuad> for Primitive {
 impl From<PathPrim> for Primitive {
     fn from(path: PathPrim) -> Self {
         Self::Path(path)
+    }
+}
+
+impl From<CallbackPrimitive> for Primitive {
+    fn from(callback: CallbackPrimitive) -> Self {
+        Self::Callback(callback)
     }
 }

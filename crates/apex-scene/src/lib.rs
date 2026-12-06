@@ -1,14 +1,25 @@
 //! Retained display nodes, 16x16 tile damage tracking, vector path primitives, and backend-independent paint order.
 
 mod bitmap;
+mod callback;
 mod damage;
 mod graph;
+mod layer;
 mod path;
 mod quad;
 
 pub use apex_core::NodeId;
 pub use bitmap::{Bitmap, BitmapError, BitmapFormat, ImageQuad, Primitive};
+pub use callback::{
+    CallbackPrimitive, CoverageStrip, EncodedStrips, STRIP_HEIGHT, SoftwareCallbackFn, StripEncoder,
+};
 pub use damage::{DamageTracker, DirtyBoundary, DirtyFlags};
-pub use graph::{Node, PaintItem, Scene, SceneChange, SceneError};
+pub use graph::{BatchKey, BatchKind, Node, PaintBatch, PaintItem, Scene, SceneChange, SceneError};
+pub use layer::{
+    BackgroundImageSpec, BackgroundRepeat, BackgroundScope, BackgroundSize, BlendMode,
+    DEFAULT_RESIZE_STABLE_FRAMES, DEFAULT_RETAINED_MIN_DRAW_COST, IntermediateTextureError,
+    LayerEffect, LayerLease, LayerSchedule, MAX_BACKGROUND_TILES, RetainedLayerCache,
+    RetainedLayerStats,
+};
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};

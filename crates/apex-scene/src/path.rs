@@ -210,6 +210,44 @@ impl PathPrim {
         self.scale
     }
 
+    /// Computes a deterministic 64-bit FNV-1a geometry fingerprint covering vertex coordinates and
+    /// stroke topology (independent of fill/stroke tint), used to cache tessellated meshes across frames.
+    #[must_use]
+    pub fn geometry_hash(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mix = |hash: &mut u64, bytes: &[u8]| {
+            for &b in bytes {
+                *hash ^= u64::from(b);
+                *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        };
+        mix(&mut h, &(self.points.len() as u64).to_le_bytes());
+        for &[x, y] in &self.points {
+            mix(&mut h, &x.to_bits().to_le_bytes());
+            mix(&mut h, &y.to_bits().to_le_bytes());
+        }
+        mix(&mut h, &self.scale.to_bits().to_le_bytes());
+        if let Some(stroke) = self.stroke {
+            mix(&mut h, &[1]);
+            mix(&mut h, &stroke.width.to_bits().to_le_bytes());
+            mix(&mut h, &stroke.miter_limit.to_bits().to_le_bytes());
+            let join_tag = match stroke.join {
+                LineJoin::Miter => 0u8,
+                LineJoin::Bevel => 1,
+                LineJoin::Round => 2,
+            };
+            let cap_tag = match stroke.cap {
+                LineCap::Butt => 0u8,
+                LineCap::Square => 1,
+                LineCap::Round => 2,
+            };
+            mix(&mut h, &[join_tag, cap_tag]);
+        } else {
+            mix(&mut h, &[0]);
+        }
+        h
+    }
+
     /// Exact geometric hit test supporting both filled interior (even-odd ray casting) and
     /// perimeter stroke distance (`width / 2`).
     #[must_use]

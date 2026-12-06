@@ -45,6 +45,7 @@ impl From<&PaintItem> for Instance {
                 )
             }
             Primitive::Path(path) => (path.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),
+            Primitive::Callback(cb) => (cb.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),
         };
         Self {
             bounds: bounds.edges(),
@@ -230,7 +231,7 @@ impl QuadRenderer {
         for (i, &index) in self.visible.iter().enumerate() {
             let item = &items[index];
             let bitmap = match item.draw() {
-                Primitive::Quad(_) | Primitive::Path(_) => None,
+                Primitive::Quad(_) | Primitive::Path(_) | Primitive::Callback(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
             if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
@@ -296,7 +297,7 @@ pub(super) fn intersects_clip(
     let (bounds, pad) = match draw {
         Primitive::Quad(quad) => (quad.bounds(), 0.5 / scale + quad.feather()),
         Primitive::Image(image) => (image.bounds(), 0.0),
-        Primitive::Path(_) => return false,
+        Primitive::Path(_) | Primitive::Callback(_) => return false,
     };
     let [l, t, r, b] = bounds.edges();
     let left = cl.max(0.0);

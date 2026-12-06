@@ -1,8 +1,115 @@
 //! GPU triangulated vector path renderer consuming [`apex_scene::PathPrim::triangles`] (#76).
 
+use std::collections::{HashMap, VecDeque};
+
 use apex_core::PhysicalSize;
-use apex_scene::{PaintItem, Primitive};
+use apex_scene::{AaVertex, PaintItem, PathPrim, Primitive};
 use bytemuck::{Pod, Zeroable};
+
+/// Cached CPU-tessellated fill and stroke triangle meshes for a vector [`PathPrim`].
+#[derive(Debug, Clone)]
+pub struct CachedPathMesh {
+    fill_triangles: Vec<[AaVertex; 3]>,
+    stroke_triangles: Vec<[AaVertex; 3]>,
+}
+
+impl CachedPathMesh {
+    /// Cached analytic-AA fill triangles.
+    #[must_use]
+    pub fn fill_triangles(&self) -> &[[AaVertex; 3]] {
+        &self.fill_triangles
+    }
+
+    /// Cached analytic-AA stroke triangles.
+    #[must_use]
+    pub fn stroke_triangles(&self) -> &[[AaVertex; 3]] {
+        &self.stroke_triangles
+    }
+}
+
+/// Bounded LRU cache avoiding repeated ear-clipping and stroke tessellation for unchanged vector
+/// paths across frames.
+#[derive(Debug)]
+pub struct PathGeometryCache {
+    capacity: usize,
+    entries: HashMap<(u64, u32), CachedPathMesh>,
+    order: VecDeque<(u64, u32)>,
+    hits: u64,
+    misses: u64,
+}
+
+impl Default for PathGeometryCache {
+    fn default() -> Self {
+        Self::new(256)
+    }
+}
+
+impl PathGeometryCache {
+    /// Creates a geometry cache storing up to `capacity` tessellated path meshes.
+    #[must_use]
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            capacity: capacity.max(1),
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+            hits: 0,
+            misses: 0,
+        }
+    }
+
+    /// Returns cached triangles for `(path, aa_logical)`, tessellating only on a cache miss.
+    pub fn get_or_tessellate(&mut self, path: &PathPrim, aa_logical: f32) -> &CachedPathMesh {
+        let key = (path.geometry_hash(), aa_logical.to_bits());
+        if self.entries.contains_key(&key) {
+            self.hits += 1;
+            self.order.retain(|k| k != &key);
+            self.order.push_back(key);
+        } else {
+            self.misses += 1;
+            if self.entries.len() >= self.capacity
+                && let Some(oldest) = self.order.pop_front()
+            {
+                self.entries.remove(&oldest);
+            }
+            let fill_triangles = if *path.fill().alpha() > 0 {
+                path.fill_aa_triangles(aa_logical)
+            } else {
+                Vec::new()
+            };
+            let stroke_triangles = if path.stroke().is_some_and(|s| *s.color().alpha() > 0) {
+                path.stroke_aa_triangles(aa_logical)
+            } else {
+                Vec::new()
+            };
+            self.entries.insert(
+                key,
+                CachedPathMesh {
+                    fill_triangles,
+                    stroke_triangles,
+                },
+            );
+            self.order.push_back(key);
+        }
+        // `key` 刚刚已确保存在；此处用不可达默认分支以满足 workspace 禁止 unwrap/expect lint。
+        static EMPTY: CachedPathMesh = CachedPathMesh {
+            fill_triangles: Vec::new(),
+            stroke_triangles: Vec::new(),
+        };
+        self.entries.get(&key).unwrap_or(&EMPTY)
+    }
+
+    /// Number of cache hits where triangulation was skipped.
+    #[must_use]
+    pub const fn hits(&self) -> u64 {
+        self.hits
+    }
+
+    /// Number of cache misses requiring fresh tessellation.
+    #[must_use]
+    pub const fn misses(&self) -> u64 {
+        self.misses
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Pod, Zeroable)]
@@ -21,6 +128,7 @@ pub(super) struct PathRenderer {
     bindings: wgpu::BindGroup,
     vertex_buffer: Option<wgpu::Buffer>,
     vertices: Vec<PathVertex>,
+    geometry_cache: PathGeometryCache,
     last_viewport: Option<(PhysicalSize, f32)>,
 }
 
@@ -88,6 +196,7 @@ impl PathRenderer {
             bindings,
             vertex_buffer: None,
             vertices: Vec::new(),
+            geometry_cache: PathGeometryCache::default(),
             last_viewport: None,
         }
     }
@@ -109,9 +218,11 @@ impl PathRenderer {
             let clip = item
                 .clip()
                 .map_or([-f32::MAX, -f32::MAX, f32::MAX, f32::MAX], |c| c.edges());
+            // 跨帧复用几何剖分结果，避免弹窗/动画路径每帧重复耳切三角化。
+            let cached = self.geometry_cache.get_or_tessellate(path, aa_logical);
             if *path.fill().alpha() > 0 {
                 let color = path.fill().linear_premultiplied();
-                for tri in path.fill_aa_triangles(aa_logical) {
+                for tri in cached.fill_triangles() {
                     for v in tri {
                         self.vertices.push(PathVertex {
                             pos: *v.pos(),
@@ -127,7 +238,7 @@ impl PathRenderer {
                 && *stroke.color().alpha() > 0
             {
                 let color = stroke.color().linear_premultiplied();
-                for tri in path.stroke_aa_triangles(aa_logical) {
+                for tri in cached.stroke_triangles() {
                     for v in tri {
                         self.vertices.push(PathVertex {
                             pos: *v.pos(),

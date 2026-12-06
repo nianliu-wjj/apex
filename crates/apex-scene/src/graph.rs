@@ -1,10 +1,12 @@
 use std::collections::HashSet;
+use std::hash::{Hash, Hasher};
+use std::ops::Range;
 
 use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::{DamageTracker, Primitive};
+use crate::{BlendMode, DamageTracker, Primitive};
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
 #[derive(
@@ -87,6 +89,51 @@ pub enum SceneError {
     /// A move would make a node a descendant of itself.
     #[error("Moving {0:?} would create a cycle.")]
     Cycle(NodeId),
+}
+
+/// Primitive category participating in interleaved draw batching.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BatchKind {
+    /// SDF rounded/feathered rectangle.
+    Quad,
+    /// Textured image or glyph mask quad.
+    Image,
+    /// Triangulated vector polygon path.
+    Path,
+    /// Custom render callback (never merged across distinct callback draws).
+    Callback,
+}
+
+/// Five-tuple batching key `(layer, kind, clip_bits, texture_id, blend)` preserving painter's order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, apex_macros::Getter)]
+pub struct BatchKey {
+    layer: i32,
+    kind: BatchKind,
+    clip_bits: Option<[u32; 4]>,
+    texture_id: u64,
+    blend: BlendMode,
+}
+
+/// Contiguous slice of [`PaintItem`]s that can be submitted in a single GPU draw batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PaintBatch {
+    key: BatchKey,
+    start: usize,
+    end: usize,
+}
+
+impl PaintBatch {
+    /// Batch compatibility key shared by every item in this slice.
+    #[must_use]
+    pub const fn key(&self) -> BatchKey {
+        self.key
+    }
+
+    /// Half-open index range into the ordered `PaintItem` slice.
+    #[must_use]
+    pub const fn range(&self) -> Range<usize> {
+        self.start..self.end
+    }
 }
 
 /// A draw command with its effective clip, after scene traversal.
@@ -310,6 +357,79 @@ impl Scene {
         items.sort_by_key(|item| item.layer);
     }
 
+    /// Collects visible primitives clipped against `viewport`, skipping offscreen subtrees and
+    /// primitives and returning the number of culled primitives.
+    pub fn collect_paint_items_culled(&self, viewport: Rect, items: &mut Vec<PaintItem>) -> usize {
+        items.clear();
+        let mut culled = 0usize;
+        let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (*id, None)).collect();
+        while let Some((id, inherited)) = stack.pop() {
+            let Some(entry) = self.entries.get(id) else {
+                continue;
+            };
+            let clip = match (inherited, entry.node.clip) {
+                (Some(parent), Some(local)) => {
+                    let Some(intersection) = local.intersect(parent) else {
+                        continue;
+                    };
+                    Some(intersection)
+                }
+                (inherited, local) => local.or(inherited),
+            };
+            // 若当前子树裁剪框完全落在视口外，则直接整棵子树剪枝。
+            if let Some(c) = clip
+                && c.intersect(viewport).is_none()
+            {
+                if entry.node.draw.is_some() {
+                    culled += 1;
+                }
+                continue;
+            }
+            if let Some(draw) = &entry.node.draw {
+                let effective_clip = clip.map_or(Some(viewport), |c| c.intersect(viewport));
+                if let Some(vis_clip) = effective_clip
+                    && primitive_intersects(draw, vis_clip)
+                {
+                    items.push(PaintItem {
+                        id,
+                        layer: entry.node.layer,
+                        clip,
+                        draw: draw.clone(),
+                    });
+                } else {
+                    culled += 1;
+                }
+            }
+            stack.extend(entry.children.iter().rev().map(|id| (*id, clip)));
+        }
+        items.sort_by_key(|item| item.layer);
+        culled
+    }
+
+    /// Partitions an ordered `PaintItem` list into contiguous draw batches while preserving exact
+    /// interleaved occlusion order across quads, images, paths, and custom callbacks.
+    #[must_use]
+    pub fn plan_batches(items: &[PaintItem]) -> Vec<PaintBatch> {
+        let mut batches: Vec<PaintBatch> = Vec::new();
+        for (idx, item) in items.iter().enumerate() {
+            let key = batch_key_for(item);
+            let mergeable = key.kind != BatchKind::Callback;
+            if mergeable
+                && let Some(last) = batches.last_mut()
+                && last.key == key
+            {
+                last.end = idx + 1;
+                continue;
+            }
+            batches.push(PaintBatch {
+                key,
+                start: idx,
+                end: idx + 1,
+            });
+        }
+        batches
+    }
+
     /// Damage accumulated since the last successfully rendered frame.
     #[must_use]
     pub const fn damage(&self) -> &DamageTracker {
@@ -374,8 +494,50 @@ fn record_damage(damage: &mut DamageTracker, draw: &Option<Primitive>) {
             }
         }
         Some(Primitive::Image(image)) => damage.record_change(Some(image.bounds()), None, 0.0),
+        Some(Primitive::Callback(callback)) => {
+            damage.record_change(Some(callback.bounds()), None, 0.0);
+        }
         // shortcut: changing paths redraws the whole scene, until stroke extents are shared.
         Some(Primitive::Path(_)) => damage.mark_full(),
         None => {}
+    }
+}
+
+fn primitive_intersects(draw: &Primitive, viewport: Rect) -> bool {
+    let bounds = match draw {
+        Primitive::Quad(q) => {
+            let [l, t, r, b] = q.bounds().edges();
+            let pad = q.feather() + 1.0;
+            Rect::from_edges(l - pad, t - pad, r + pad, b + pad).unwrap_or(q.bounds())
+        }
+        Primitive::Image(img) => img.bounds(),
+        Primitive::Path(p) => {
+            let [l, t, r, b] = p.bounds().edges();
+            let pad = p.stroke().map_or(1.0, |s| s.width() * 0.5 + 1.0);
+            Rect::from_edges(l - pad, t - pad, r + pad, b + pad).unwrap_or(p.bounds())
+        }
+        Primitive::Callback(cb) => cb.bounds(),
+    };
+    bounds.intersect(viewport).is_some()
+}
+
+fn batch_key_for(item: &PaintItem) -> BatchKey {
+    let clip_bits = item.clip.map(|r| r.edges().map(f32::to_bits));
+    let (kind, texture_id) = match &item.draw {
+        Primitive::Quad(_) => (BatchKind::Quad, 0),
+        Primitive::Image(img) => {
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            img.bitmap().hash(&mut hasher);
+            (BatchKind::Image, hasher.finish())
+        }
+        Primitive::Path(_) => (BatchKind::Path, 0),
+        Primitive::Callback(cb) => (BatchKind::Callback, cb.id()),
+    };
+    BatchKey {
+        layer: item.layer,
+        kind,
+        clip_bits,
+        texture_id,
+        blend: BlendMode::Normal,
     }
 }

@@ -26,6 +26,15 @@ pub(super) fn draw(
                 draw_path(pixels, size, scale, item, path, region);
                 continue;
             }
+            Primitive::Callback(callback) => {
+                let effective = item
+                    .clip()
+                    .map_or(Some(callback.bounds()), |c| c.intersect(callback.bounds()));
+                if let Some(clip_rect) = effective {
+                    callback.run_software(pixels, size, scale, clip_rect);
+                }
+                continue;
+            }
             Primitive::Quad(quad) => *quad,
         };
         let [l, t, r, b] = quad.bounds().edges();
@@ -333,6 +342,222 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
                         }
                     }
                 }
+            }
+            Primitive::Callback(_) => {
+                // 自定义软件回调在 RGBA8 离屏通道暂不直接覆写，由调用方按需转入 opaque 缓冲。
+            }
+        }
+    }
+}
+
+/// Rasters `items` into a horizontal slice of rows `[row_start..row_end)` inside `band_pixels`,
+/// allowing lock-free parallel rasterization across non-overlapping horizontal stripes.
+pub(super) fn draw_band(
+    band_pixels: &mut [u32],
+    full_size: PhysicalSize,
+    scale: f32,
+    items: &[PaintItem],
+    row_start: usize,
+    row_end: usize,
+) {
+    let stride = *full_size.width() as usize;
+    let extent = [*full_size.width() as f32, *full_size.height() as f32];
+    let band_rows = row_end.saturating_sub(row_start);
+    if band_rows == 0 || stride == 0 {
+        return;
+    }
+    for item in items {
+        let quad = match item.draw() {
+            Primitive::Quad(quad) => *quad,
+            Primitive::Image(image) => {
+                draw_image_band(
+                    band_pixels,
+                    full_size,
+                    scale,
+                    item,
+                    image,
+                    row_start,
+                    row_end,
+                );
+                continue;
+            }
+            Primitive::Path(path) => {
+                draw_path_band(
+                    band_pixels,
+                    full_size,
+                    scale,
+                    item,
+                    path,
+                    row_start,
+                    row_end,
+                );
+                continue;
+            }
+            Primitive::Callback(_) => continue,
+        };
+        let [l, t, r, b] = quad.bounds().edges();
+        let aa = 0.5 / scale;
+        let feather = quad.feather();
+        let pad = aa + feather;
+        let [cl, ct, cr, cb] = item.clip().map_or(
+            [
+                f32::NEG_INFINITY,
+                f32::NEG_INFINITY,
+                f32::INFINITY,
+                f32::INFINITY,
+            ],
+            |clip| clip.edges(),
+        );
+        let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+        let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+        let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+        let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+        let (top, bottom, solid) = match quad.fill() {
+            Fill::Solid(color) => (
+                color.linear_premultiplied(),
+                None,
+                (*color.alpha() == 255).then(|| color.color().rgb32()),
+            ),
+            Fill::Vertical { top, bottom } => (
+                top.linear_premultiplied(),
+                Some(bottom.linear_premultiplied()),
+                None,
+            ),
+        };
+        let [w, h] = quad.bounds().size();
+        let radius = quad.radius();
+        for y in y0.max(row_start)..y1.min(row_end) {
+            let py = (y as f32 + 0.5) / scale;
+            if !(ct..cb).contains(&py) {
+                continue;
+            }
+            let u = ((py - t) / h).clamp(0.0, 1.0);
+            let color = bottom.map_or(top, |bottom| {
+                std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
+            });
+            let local_row = (y - row_start) * stride;
+            for x in x0..x1 {
+                let px = (x as f32 + 0.5) / scale;
+                if !(cl..cr).contains(&px) {
+                    continue;
+                }
+                let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
+                let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
+                let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
+                let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+                if coverage > 0.0 {
+                    let pixel = &mut band_pixels[local_row + x];
+                    *pixel = match solid {
+                        Some(packed) if coverage >= 1.0 => packed,
+                        _ => blend(*pixel, color, coverage),
+                    };
+                }
+            }
+        }
+    }
+}
+
+fn draw_image_band(
+    band_pixels: &mut [u32],
+    full_size: PhysicalSize,
+    scale: f32,
+    item: &PaintItem,
+    image: &ImageQuad,
+    row_start: usize,
+    row_end: usize,
+) {
+    let bounds = image.bounds();
+    let Some(visible) = (match *item.clip() {
+        Some(clip) => bounds.intersect(clip),
+        None => Some(bounds),
+    }) else {
+        return;
+    };
+    let [l, t, r, b] = visible.edges();
+    let [left, top, _, _] = bounds.edges();
+    let [width, height] = bounds.size();
+    let stride = *full_size.width() as usize;
+    let x0 = (l * scale - 0.5).ceil().clamp(0.0, stride as f32) as usize;
+    let x1 = (r * scale - 0.5).ceil().clamp(0.0, stride as f32) as usize;
+    let y0 = (t * scale - 0.5)
+        .ceil()
+        .clamp(0.0, *full_size.height() as f32) as usize;
+    let y1 = (b * scale - 0.5)
+        .ceil()
+        .clamp(0.0, *full_size.height() as f32) as usize;
+    let [sl, st, sr, sb] = image.source();
+    let bitmap = image.bitmap();
+    let texture_stride = *bitmap.size().width() as usize;
+    let tint = image.tint().linear_premultiplied();
+    for y in y0.max(row_start)..y1.min(row_end) {
+        let fy = ((y as f32 + 0.5) / scale - top) / height;
+        let sy = (st + ((fy * (sb - st) as f32).floor() as u32).min(sb - st - 1)) as usize;
+        let local_row = (y - row_start) * stride;
+        for x in x0..x1 {
+            let fx = ((x as f32 + 0.5) / scale - left) / width;
+            let sx = (sl + ((fx * (sr - sl) as f32).floor() as u32).min(sr - sl - 1)) as usize;
+            let index = sy * texture_stride + sx;
+            let (src, coverage) = match bitmap.format() {
+                BitmapFormat::Mask8 => (tint, f32::from(bitmap.bytes()[index]) / 255.0),
+                BitmapFormat::Rgba8Srgb => {
+                    let start = index * 4;
+                    let rgba = &bitmap.bytes()[start..start + 4];
+                    let mut src = tint;
+                    for (channel, byte) in src.iter_mut().zip(&rgba[..3]) {
+                        *channel *= DECODE[usize::from(*byte)];
+                    }
+                    (src, f32::from(rgba[3]) / 255.0)
+                }
+            };
+            if coverage > 0.0 {
+                let dst = &mut band_pixels[local_row + x];
+                *dst = blend(*dst, src, coverage);
+            }
+        }
+    }
+}
+
+fn draw_path_band(
+    band_pixels: &mut [u32],
+    full_size: PhysicalSize,
+    scale: f32,
+    item: &PaintItem,
+    path: &PathPrim,
+    row_start: usize,
+    row_end: usize,
+) {
+    let extent = [*full_size.width() as f32, *full_size.height() as f32];
+    let stride = *full_size.width() as usize;
+    let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
+    let [l, t, r, b] = path.bounds().edges();
+    let [cl, ct, cr, cb] = item.clip().map_or(
+        [
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::INFINITY,
+            f32::INFINITY,
+        ],
+        |clip| clip.edges(),
+    );
+    let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+    let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+    let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+    let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+    let fill = path.fill().linear_premultiplied();
+    for y in y0.max(row_start)..y1.min(row_end) {
+        let py = (y as f32 + 0.5) / scale;
+        if !(ct..cb).contains(&py) {
+            continue;
+        }
+        let local_row = (y - row_start) * stride;
+        for x in x0..x1 {
+            let px = (x as f32 + 0.5) / scale;
+            if !(cl..cr).contains(&px) {
+                continue;
+            }
+            if path.contains(Point::new(f64::from(px), f64::from(py))) {
+                let dst = &mut band_pixels[local_row + x];
+                *dst = blend(*dst, fill, 1.0);
             }
         }
     }

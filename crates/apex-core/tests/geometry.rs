@@ -1,6 +1,6 @@
 //! Logical geometry and physical drawable bounds.
 
-use apex_core::{PhysicalSize, Point, Rect};
+use apex_core::{PhysicalSize, Point, Rect, RoundedRectHit};
 
 #[test]
 fn invalid_rectangles_and_nondrawable_extents_are_rejected() {
@@ -47,5 +47,22 @@ fn intersection_and_containment_agree_on_half_open_edges() -> Result<(), &'stati
     ] {
         assert_eq!(rect.contains(point), inside);
     }
+    Ok(())
+}
+
+#[test]
+fn rounded_and_rotated_shape_hit_rejects_cutout_corners() -> Result<(), &'static str> {
+    let bounds = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("bounds")?;
+    let rounded = RoundedRectHit::new(bounds, 24.0);
+    assert!(rounded.contains(Point::new(50.0, 50.0)));
+    assert!(rounded.contains(Point::new(15.0, 15.0)));
+    // (1, 1) 落在半径 24 的圆角裁剪外，应命中穿透（false）。
+    assert!(!rounded.contains(Point::new(1.0, 1.0)));
+
+    let rotated =
+        RoundedRectHit::new(bounds, 0.0).with_rotation_radians(std::f32::consts::FRAC_PI_4);
+    assert!(rotated.contains(Point::new(50.0, 50.0)));
+    // 旋转 45 度后原角点 (98, 98) 已被转离内部区域。
+    assert!(!rotated.contains(Point::new(98.0, 98.0)));
     Ok(())
 }

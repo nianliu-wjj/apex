@@ -98,4 +98,87 @@ impl Rect {
             self.bottom.min(other.bottom),
         )
     }
+
+    /// Returns the minimal axis-aligned bounding rectangle enclosing both `self` and `other`.
+    #[must_use]
+    pub fn union(self, other: Self) -> Self {
+        Self {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+
+    /// Returns the area in square logical pixels.
+    #[must_use]
+    pub fn area(self) -> f32 {
+        (self.right - self.left) * (self.bottom - self.top)
+    }
+}
+
+/// Exact SDF hit shape for rounded, optionally rotated rectangular surfaces and non-rectangular
+/// click-through regions.
+#[derive(Debug, Clone, Copy, PartialEq, Getter, Setter)]
+pub struct RoundedRectHit {
+    bounds: Rect,
+    radius: f32,
+    rotation_radians: f32,
+}
+
+impl RoundedRectHit {
+    /// Creates an axis-aligned rounded rectangle hit shape with `radius` clamped to half the shorter side.
+    #[must_use]
+    pub fn new(bounds: Rect, radius: f32) -> Self {
+        let [w, h] = bounds.size();
+        let clamped = if radius.is_finite() {
+            radius.clamp(0.0, w.min(h) * 0.5)
+        } else {
+            0.0
+        };
+        Self {
+            bounds,
+            radius: clamped,
+            rotation_radians: 0.0,
+        }
+    }
+
+    /// Attaches a clockwise rotation in radians around the rectangle center.
+    #[must_use]
+    pub fn with_rotation_radians(mut self, radians: f32) -> Self {
+        self.rotation_radians = if radians.is_finite() { radians } else { 0.0 };
+        self
+    }
+
+    /// Evaluates the signed distance from `point` to the rounded (and rotated) shape boundary.
+    /// Negative or zero values lie inside the shape; positive values lie outside.
+    #[must_use]
+    pub fn signed_distance(self, point: Point) -> f32 {
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return f32::INFINITY;
+        }
+        let [l, t, r, b] = self.bounds.edges();
+        let cx = (l + r) * 0.5;
+        let cy = (t + b) * 0.5;
+        let half_w = (r - l) * 0.5;
+        let half_h = (b - t) * 0.5;
+        let dx = point.x as f32 - cx;
+        let dy = point.y as f32 - cy;
+        // 先将查询点逆向旋转到矩形本地坐标系，再求精确圆角矩形 SDF。
+        let (lx, ly) = if self.rotation_radians != 0.0 {
+            let (s, c) = (-self.rotation_radians).sin_cos();
+            (dx * c - dy * s, dx * s + dy * c)
+        } else {
+            (dx, dy)
+        };
+        let qx = lx.abs() - half_w + self.radius;
+        let qy = ly.abs() - half_h + self.radius;
+        qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - self.radius
+    }
+
+    /// Returns whether `point` lies on or inside this rounded shape.
+    #[must_use]
+    pub fn contains(self, point: Point) -> bool {
+        self.signed_distance(point) <= 0.0
+    }
 }

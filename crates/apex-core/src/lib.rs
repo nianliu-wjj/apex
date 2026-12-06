@@ -4,6 +4,6 @@ mod color;
 mod geometry;
 mod id;
 
-pub use color::{Color, Rgba};
-pub use geometry::{PhysicalSize, Point, Rect};
+pub use color::{Color, OklabColor, Rgba, SeedPalette};
+pub use geometry::{PhysicalSize, Point, Rect, RoundedRectHit};
 pub use id::NodeId;

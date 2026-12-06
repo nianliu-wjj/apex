@@ -6,4 +6,4 @@ pub use taffy::geometry::Size;
 pub use taffy::style;
 pub use taffy::style::{AvailableSpace, Style};
 pub use taffy::style_helpers;
-pub use tree::{LayoutError, LayoutTree, Measurement};
+pub use tree::{ConvergenceReport, LayoutError, LayoutTree, Measurement};
