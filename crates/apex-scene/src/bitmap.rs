@@ -8,6 +8,7 @@ use thiserror::Error;
 use crate::Quad;
 use crate::callback::CallbackPrimitive;
 use crate::path::PathPrim;
+use crate::shadow::ShadowQuad;
 
 /// Pixel encoding of an immutable texture asset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -201,6 +202,8 @@ impl ImageQuad {
 pub enum Primitive {
     /// An analytic rectangle with optional gradient, corner radius and feather.
     Quad(Quad),
+    /// An analytic drop shadow carrying offset, spread, blur, and 3-sigma damage bounds.
+    Shadow(ShadowQuad),
     /// A sampled subregion of a reusable color image or glyph mask.
     Image(ImageQuad),
     /// An arbitrary closed polygon vector path triangulated for GPU rendering or CPU rasterization.
@@ -212,6 +215,12 @@ pub enum Primitive {
 impl From<Quad> for Primitive {
     fn from(quad: Quad) -> Self {
         Self::Quad(quad)
+    }
+}
+
+impl From<ShadowQuad> for Primitive {
+    fn from(shadow: ShadowQuad) -> Self {
+        Self::Shadow(shadow)
     }
 }
 

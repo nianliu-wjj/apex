@@ -18,8 +18,10 @@ mod paint;
 mod pointer;
 mod primitives;
 mod props;
+mod rich_text;
 mod table;
 mod theme;
+mod tokens;
 mod traits;
 mod tree;
 mod virtual_list;
@@ -57,10 +59,16 @@ pub use primitives::{
     meets_wcag_aa, meets_wcag_aaa,
 };
 pub use props::{Event, Props, Slot};
+pub use rich_text::{
+    ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
+};
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use theme::{
     ColorToken, Material, MaterialBackend, MaterialFidelity, MaterialTreatment, SystemPreferences,
     Theme, ThemeMetrics, ThemePriorityResolver,
+};
+pub use tokens::{
+    ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet, TypeRole, TypeSpec,
 };
 pub use traits::{
     Changeable, Disableable, ParentElement, Selectable, Sizable, WidgetSize, WidgetStateAdapter,

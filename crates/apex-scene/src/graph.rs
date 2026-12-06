@@ -197,6 +197,17 @@ impl Scene {
         Ok(id)
     }
 
+    /// Appends a drop shadow node under `parent`, recording 3-sigma expanded damage automatically.
+    /// # Errors
+    /// Returns [`SceneError::Missing`] if `parent` is stale.
+    pub fn insert_shadow(
+        &mut self,
+        parent: Option<NodeId>,
+        shadow: crate::ShadowQuad,
+    ) -> Result<NodeId, SceneError> {
+        self.insert(parent, Node::default().with_draw(Some(shadow.into())))
+    }
+
     /// Returns the properties of a live node.
     #[must_use]
     pub fn get(&self, id: NodeId) -> Option<&Node> {
@@ -493,6 +504,9 @@ fn record_damage(damage: &mut DamageTracker, draw: &Option<Primitive>) {
                 damage.mark_full();
             }
         }
+        Some(Primitive::Shadow(shadow)) => {
+            damage.record_change(Some(shadow.expanded_bounds()), None, 0.0);
+        }
         Some(Primitive::Image(image)) => damage.record_change(Some(image.bounds()), None, 0.0),
         Some(Primitive::Callback(callback)) => {
             damage.record_change(Some(callback.bounds()), None, 0.0);
@@ -510,6 +524,7 @@ fn primitive_intersects(draw: &Primitive, viewport: Rect) -> bool {
             let pad = q.feather() + 1.0;
             Rect::from_edges(l - pad, t - pad, r + pad, b + pad).unwrap_or(q.bounds())
         }
+        Primitive::Shadow(s) => s.expanded_bounds(),
         Primitive::Image(img) => img.bounds(),
         Primitive::Path(p) => {
             let [l, t, r, b] = p.bounds().edges();
@@ -524,7 +539,7 @@ fn primitive_intersects(draw: &Primitive, viewport: Rect) -> bool {
 fn batch_key_for(item: &PaintItem) -> BatchKey {
     let clip_bits = item.clip.map(|r| r.edges().map(f32::to_bits));
     let (kind, texture_id) = match &item.draw {
-        Primitive::Quad(_) => (BatchKind::Quad, 0),
+        Primitive::Quad(_) | Primitive::Shadow(_) => (BatchKind::Quad, 0),
         Primitive::Image(img) => {
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             img.bitmap().hash(&mut hasher);

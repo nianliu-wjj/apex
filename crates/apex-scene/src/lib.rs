@@ -7,6 +7,7 @@ mod graph;
 mod layer;
 mod path;
 mod quad;
+mod shadow;
 
 pub use apex_core::NodeId;
 pub use bitmap::{Bitmap, BitmapError, BitmapFormat, ImageQuad, Primitive};
@@ -23,3 +24,7 @@ pub use layer::{
 };
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};
+pub use shadow::{
+    LayerSpec, MAX_BACKDROP_BLUR_RADIUS, MAX_OFFSCREEN_LAYERS, RenderGraph, RenderPassOp,
+    ShadowQuad, Subsurface, SubsurfaceHost, SubsurfaceInputPolicy, SubsurfaceKind,
+};

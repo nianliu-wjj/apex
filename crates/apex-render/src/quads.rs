@@ -32,6 +32,16 @@ impl From<&PaintItem> for Instance {
                     [quad.radius(), quad.feather(), 0.0, 0.0],
                 )
             }
+            Primitive::Shadow(shadow) => {
+                let quad = shadow.to_analytic_quad();
+                let color = shadow.color().linear_premultiplied();
+                (
+                    quad.bounds(),
+                    color,
+                    color,
+                    [quad.radius(), quad.feather(), 0.0, 0.0],
+                )
+            }
             Primitive::Image(image) => {
                 let mode = match image.bitmap().format() {
                     BitmapFormat::Rgba8Srgb => 1.0,
@@ -231,7 +241,10 @@ impl QuadRenderer {
         for (i, &index) in self.visible.iter().enumerate() {
             let item = &items[index];
             let bitmap = match item.draw() {
-                Primitive::Quad(_) | Primitive::Path(_) | Primitive::Callback(_) => None,
+                Primitive::Quad(_)
+                | Primitive::Shadow(_)
+                | Primitive::Path(_)
+                | Primitive::Callback(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
             if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
@@ -296,6 +309,10 @@ pub(super) fn intersects_clip(
 ) -> bool {
     let (bounds, pad) = match draw {
         Primitive::Quad(quad) => (quad.bounds(), 0.5 / scale + quad.feather()),
+        Primitive::Shadow(shadow) => {
+            let quad = shadow.to_analytic_quad();
+            (quad.bounds(), 0.5 / scale + quad.feather())
+        }
         Primitive::Image(image) => (image.bounds(), 0.0),
         Primitive::Path(_) | Primitive::Callback(_) => return false,
     };

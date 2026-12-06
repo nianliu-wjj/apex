@@ -36,6 +36,7 @@ pub(super) fn draw(
                 continue;
             }
             Primitive::Quad(quad) => *quad,
+            Primitive::Shadow(shadow) => shadow.to_analytic_quad(),
         };
         let [l, t, r, b] = quad.bounds().edges();
         let aa = 0.5 / scale;
@@ -231,48 +232,17 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
         );
         match item.draw() {
             Primitive::Quad(quad) => {
-                let [l, t, r, b] = quad.bounds().edges();
-                let aa = 0.5 / scale;
-                let feather = quad.feather();
-                let pad = aa + feather;
-                let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
-                let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
-                let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
-                let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-                let (top, bottom) = match quad.fill() {
-                    Fill::Solid(color) => (color.linear_premultiplied(), None),
-                    Fill::Vertical { top, bottom } => (
-                        top.linear_premultiplied(),
-                        Some(bottom.linear_premultiplied()),
-                    ),
-                };
-                let [w, h] = quad.bounds().size();
-                let radius = quad.radius();
-                for y in y0..y1 {
-                    let py = (y as f32 + 0.5) / scale;
-                    if !(ct..cb).contains(&py) {
-                        continue;
-                    }
-                    let u = ((py - t) / h).clamp(0.0, 1.0);
-                    let color = bottom.map_or(top, |bottom| {
-                        std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
-                    });
-                    for x in x0..x1 {
-                        let px = (x as f32 + 0.5) / scale;
-                        if !(cl..cr).contains(&px) {
-                            continue;
-                        }
-                        let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
-                        let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
-                        let distance =
-                            qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
-                        let coverage =
-                            ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
-                        if coverage > 0.0 {
-                            blend_rgba_premul(rgba, (y * stride + x) * 4, color, coverage);
-                        }
-                    }
-                }
+                draw_rgba_quad(rgba, stride, extent, scale, [cl, ct, cr, cb], *quad);
+            }
+            Primitive::Shadow(shadow) => {
+                draw_rgba_quad(
+                    rgba,
+                    stride,
+                    extent,
+                    scale,
+                    [cl, ct, cr, cb],
+                    shadow.to_analytic_quad(),
+                );
             }
             Primitive::Path(path) => {
                 let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
@@ -369,6 +339,7 @@ pub(super) fn draw_band(
     for item in items {
         let quad = match item.draw() {
             Primitive::Quad(quad) => *quad,
+            Primitive::Shadow(shadow) => shadow.to_analytic_quad(),
             Primitive::Image(image) => {
                 draw_image_band(
                     band_pixels,
@@ -558,6 +529,56 @@ fn draw_path_band(
             if path.contains(Point::new(f64::from(px), f64::from(py))) {
                 let dst = &mut band_pixels[local_row + x];
                 *dst = blend(*dst, fill, 1.0);
+            }
+        }
+    }
+}
+
+fn draw_rgba_quad(
+    rgba: &mut [u8],
+    stride: usize,
+    extent: [f32; 2],
+    scale: f32,
+    [cl, ct, cr, cb]: [f32; 4],
+    quad: apex_scene::Quad,
+) {
+    let [l, t, r, b] = quad.bounds().edges();
+    let aa = 0.5 / scale;
+    let feather = quad.feather();
+    let pad = aa + feather;
+    let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+    let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+    let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+    let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+    let (top, bottom) = match quad.fill() {
+        Fill::Solid(color) => (color.linear_premultiplied(), None),
+        Fill::Vertical { top, bottom } => (
+            top.linear_premultiplied(),
+            Some(bottom.linear_premultiplied()),
+        ),
+    };
+    let [w, h] = quad.bounds().size();
+    let radius = quad.radius();
+    for y in y0..y1 {
+        let py = (y as f32 + 0.5) / scale;
+        if !(ct..cb).contains(&py) {
+            continue;
+        }
+        let u = ((py - t) / h).clamp(0.0, 1.0);
+        let color = bottom.map_or(top, |bottom| {
+            std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
+        });
+        for x in x0..x1 {
+            let px = (x as f32 + 0.5) / scale;
+            if !(cl..cr).contains(&px) {
+                continue;
+            }
+            let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
+            let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
+            let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
+            let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+            if coverage > 0.0 {
+                blend_rgba_premul(rgba, (y * stride + x) * 4, color, coverage);
             }
         }
     }

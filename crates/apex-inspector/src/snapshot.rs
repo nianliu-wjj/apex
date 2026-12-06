@@ -335,6 +335,7 @@ impl Inspector {
             .map(|(order, item)| {
                 let bounds = match item.draw() {
                     Primitive::Quad(q) => q.bounds(),
+                    Primitive::Shadow(s) => s.expanded_bounds(),
                     Primitive::Image(img) => img.bounds(),
                     Primitive::Path(p) => p.bounds(),
                     Primitive::Callback(cb) => cb.bounds(),

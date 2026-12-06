@@ -5,6 +5,7 @@
 mod animation;
 mod less;
 mod media;
+mod runtime;
 mod selector;
 mod stylesheet;
 
@@ -14,6 +15,7 @@ pub use less::{
     LessError, SourceMapEntry, SubpartStyleRule,
 };
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
+pub use runtime::{ResolvedRuntimeStyle, StyleEngine, StyleReason, compile_scss};
 pub use selector::{
     AttrMatcher, AttrOp, Combinator, CompoundSelector, PseudoClass, Selector, Specificity,
     StyleNode,

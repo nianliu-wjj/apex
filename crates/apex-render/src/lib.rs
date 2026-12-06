@@ -1,6 +1,7 @@
 //! Window-system-independent wgpu surface rendering with SDF quads, GPU triangulated vector
 //! paths, byte-budgeted LRU texture residency, GPU timestamp timing, and recovery state machine.
 
+mod compositor;
 mod frame_gate;
 mod paths;
 mod quads;
@@ -10,6 +11,8 @@ mod retained;
 mod shadertoy;
 mod surface;
 mod textures;
+
+pub use compositor::{Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_state_for};
 
 pub use paths::{CachedPathMesh, PathGeometryCache};
 pub use recovery::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};
