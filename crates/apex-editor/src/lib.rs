@@ -7,8 +7,11 @@ mod changeset;
 mod decoration;
 mod error;
 mod features;
+mod large_and_views;
+mod rich_doc;
 mod rope;
 mod state;
+mod syntax_lsp_vim;
 
 pub use changeset::{Change, ChangeSet, MapAssoc};
 pub use decoration::{Decoration, DecorationKind, DecorationSet};
@@ -18,7 +21,19 @@ pub use features::{
     detect_line_ending, diagnostics_to_decorations, find_all, highlight_rust, normalize_to_lf,
     replace_all_changeset, restore_line_ending,
 };
+pub use large_and_views::{
+    FileFormatMeta, FoldRange, FoldState, LARGE_FILE_THRESHOLD_BYTES, LargeText, MinimapProjection,
+    MultiFileCasTransaction, SharedDoc, decode_with_format, encode_with_format,
+    multi_selection_paste,
+};
+pub use rich_doc::{
+    NodeSpec, RichDecoration, RichNode, RichSchema, RichStep, SchemaError, StepMap, rebase_steps,
+};
 pub use rope::Rope;
 pub use state::{
     EditorState, EditorViewport, ImeComposition, Selection, SelectionRange, Transaction,
+};
+pub use syntax_lsp_vim::{
+    BidiCaretPos, BidiSticky, LanguageDef, LspPipeline, LspPosition, LspResponse, SyntaxRegistry,
+    SyntaxToken, VimEngine, VimMode, lsp_utf16_to_utf8, utf8_to_lsp_utf16,
 };
