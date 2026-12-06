@@ -2,10 +2,16 @@
 //! frame-drop diagnosis, layout overflow detection, 240-frame [`FrameProfiler`], Chrome Tracing
 //! export, event recorder/replayer, byte-budgeted diagnostic bundles, and embeddable panel UI.
 
+mod devtools;
 mod diagnose;
 mod panel;
 mod profiler;
 mod snapshot;
+
+pub use devtools::{
+    A11yAuditReport, A11yStopAuditInput, DevToolsTab, DevToolsWorkspace, InspectorReport,
+    InspectorTreeNode, TimeTravelMachine, audit_accessibility_stops,
+};
 
 pub use diagnose::{
     FrameDropFinding, LayoutOverflowFinding, OverdrawHotspot, diagnose_frame_drops,

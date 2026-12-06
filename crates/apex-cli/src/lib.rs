@@ -8,6 +8,7 @@ mod dev_reload;
 mod docs_gen;
 mod error;
 mod packager;
+mod release_ext;
 mod scaffold;
 mod signer;
 mod updater;
@@ -20,6 +21,10 @@ pub use dev_reload::{DevWatcher, SnapshotSession, compute_workspace_fingerprint}
 pub use docs_gen::generate_catalog_docs;
 pub use error::CliError;
 pub use packager::{PackageConfig, PackageOutput, TargetPlatform, package_app};
+pub use release_ext::{
+    DocSymbolVerifier, ExtendedPackageFormat, ToolParamSpec, ToolSpec, TransactionalUpdater,
+    VerifiedDevReloader, generate_extended_package_descriptor, macos_notarize_staple_plan,
+};
 pub use scaffold::init_project;
 pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
 pub use updater::{DeltaPatch, UpdateResult, apply_verified_update, compute_delta};

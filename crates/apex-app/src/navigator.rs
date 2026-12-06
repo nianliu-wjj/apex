@@ -9,6 +9,8 @@ pub struct NavNode {
     path: String,
     title: String,
     children: Vec<NavNode>,
+    aliases: Vec<String>,
+    named_views: BTreeMap<String, String>,
 }
 
 impl NavNode {
@@ -21,7 +23,39 @@ impl NavNode {
             path: path.into(),
             title: title.into(),
             children: Vec::new(),
+            aliases: Vec::new(),
+            named_views: BTreeMap::new(),
         }
+    }
+
+    /// Registers an alternative alias path resolving directly to this route record.
+    #[must_use]
+    pub fn with_alias(mut self, alias: impl Into<String>) -> Self {
+        self.aliases.push(alias.into());
+        self
+    }
+
+    /// Associates a named view component identifier (e.g., `"sidebar"` -> `"SettingsNav"`).
+    #[must_use]
+    pub fn with_named_view(
+        mut self,
+        slot_name: impl Into<String>,
+        view_name: impl Into<String>,
+    ) -> Self {
+        self.named_views.insert(slot_name.into(), view_name.into());
+        self
+    }
+
+    /// Configured alias paths.
+    #[must_use]
+    pub fn aliases(&self) -> &[String] {
+        &self.aliases
+    }
+
+    /// Configured named view slots.
+    #[must_use]
+    pub const fn named_views(&self) -> &BTreeMap<String, String> {
+        &self.named_views
     }
 
     /// Appends a child route record.
@@ -155,6 +189,8 @@ type NavGuard = dyn Fn(&NavSnapshot, &NavTarget) -> GuardOutcome;
 /// history stack, and snapshot restoration.
 pub struct Navigator {
     records: Vec<NavNode>,
+    redirects: BTreeMap<String, String>,
+    routes_version: u64,
     history: Vec<NavSnapshot>,
     cursor: usize,
     guards: Vec<Rc<NavGuard>>,
@@ -174,11 +210,56 @@ impl Navigator {
             });
         Self {
             records,
+            redirects: BTreeMap::new(),
+            routes_version: 1,
             history: vec![initial],
             cursor: 0,
             guards: Vec::new(),
             generation: 1,
         }
+    }
+
+    /// Dynamically registers a route record at runtime and bumps [`Self::routes_version`].
+    pub fn add_route(&mut self, record: NavNode) {
+        self.records.push(record);
+        self.routes_version = self.routes_version.wrapping_add(1);
+    }
+
+    /// Dynamically removes any top-level route matching `path` and bumps [`Self::routes_version`].
+    pub fn remove_route(&mut self, path: &str) -> bool {
+        let before = self.records.len();
+        self.records.retain(|r| r.path != path);
+        if self.records.len() != before {
+            self.routes_version = self.routes_version.wrapping_add(1);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Registers a static path redirect (`from` -> `to`) and bumps [`Self::routes_version`].
+    pub fn add_redirect(&mut self, from: impl Into<String>, to: impl Into<String>) {
+        self.redirects.insert(from.into(), to.into());
+        self.routes_version = self.routes_version.wrapping_add(1);
+    }
+
+    /// Monotonic route-table version counter for invalidating reactive computed route lookups.
+    #[must_use]
+    pub const fn routes_version(&self) -> u64 {
+        self.routes_version
+    }
+
+    /// Resolves a raw path string including static redirects and record aliases without side effects.
+    #[must_use]
+    pub fn resolve_path(&self, path: &str) -> Option<NavSnapshot> {
+        let target_path = self.redirects.get(path).map_or(path, String::as_str);
+        // 先检查记录级 alias 映射，再交由标准路径评分匹配器解析。
+        for rec in &self.records {
+            if rec.aliases.iter().any(|a| a == target_path) {
+                return resolve(&self.records, &NavTarget::new(&rec.path));
+            }
+        }
+        resolve(&self.records, &NavTarget::new(target_path))
     }
 
     /// Resolves a target without running guards or changing history. Path captures take

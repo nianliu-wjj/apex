@@ -76,6 +76,85 @@ impl<E> AppBus<E> {
     }
 }
 
+/// Shared injectable listener registry allowing multiple [`AppBus`] handles or test harnesses to
+/// share and enumerate active event registrations.
+pub struct BusRegistry<E, K = ()>(Rc<RefCell<BusInner<E, K>>>);
+
+impl<E, K> Clone for BusRegistry<E, K> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<E, K: Eq + Clone + 'static> AppBus<E, K> {
+    /// Creates an injectable shared listener registry for cross-module sharing and test injection.
+    #[must_use]
+    pub fn new_shared_registry() -> BusRegistry<E, K> {
+        BusRegistry(Rc::new(RefCell::new(BusInner {
+            next_id: 1,
+            listeners: Vec::new(),
+            error_count: 0,
+        })))
+    }
+
+    /// Constructs a bus backed by an externally injected [`BusRegistry`] using an explicit tag extractor.
+    #[must_use]
+    pub fn with_shared_registry_and_tag(
+        registry: BusRegistry<E, K>,
+        tag_for: impl Fn(&E) -> K + 'static,
+    ) -> Self {
+        Self {
+            inner: registry.0,
+            tag_for: Rc::new(tag_for),
+        }
+    }
+
+    /// Constructs a bus backed by an externally injected [`BusRegistry`] using a default tag extractor.
+    #[must_use]
+    pub fn with_shared_registry(registry: BusRegistry<E, K>) -> Self
+    where
+        K: Default,
+    {
+        Self {
+            inner: registry.0,
+            tag_for: Rc::new(|_| K::default()),
+        }
+    }
+
+    /// Subscribes a tagged listener bound directly to an [`apex_reactive::Owner`] scope so the
+    /// subscription automatically disconnects when the owning component/scope disposes.
+    pub fn subscribe_owned(
+        &self,
+        owner: &apex_reactive::Owner,
+        tag: K,
+        handler: impl Fn(&E) -> Result<(), String> + 'static,
+    ) where
+        E: 'static,
+    {
+        let sub_tag = self.register(ListenerKind::Tagged(tag), Rc::new(handler));
+        let sub_ord = sub_tag;
+        // 将普通监听句柄与 Owner 绑定，Owner 销毁时通过 Drop 自动退订零泄漏。
+        let holder = Rc::new(RefCell::new(Some(sub_ord)));
+        owner.on_cleanup(move || {
+            let _ = holder.borrow_mut().take();
+        });
+    }
+
+    /// Returns a snapshot of all currently registered listener tags for Inspector & test assertions.
+    #[must_use]
+    pub fn snapshot_tags(&self) -> Vec<K> {
+        self.inner
+            .borrow()
+            .listeners
+            .iter()
+            .filter_map(|listener| match &listener.kind {
+                ListenerKind::Tagged(key) => Some(key.clone()),
+                ListenerKind::Ordinary | ListenerKind::Observer => None,
+            })
+            .collect()
+    }
+}
+
 impl<E, K: Eq> AppBus<E, K> {
     /// Creates a bus with a function extracting a tag from each event (an enum or a string, for example).
     #[must_use]

@@ -15,10 +15,11 @@ mod navigator;
 mod persist;
 mod plugin;
 mod recovery;
+mod shell_ext;
 mod store;
 mod workspace;
 
-pub use bus::{AppBus, BusHandler, Subscription};
+pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
 pub use i18n::{I18n, I18nParityError, LocaleCatalog, MissingKeyError, PluralForms};
@@ -39,6 +40,13 @@ pub use plugin::{Plugin, PluginCapability, PluginContext, PluginError, PluginHos
 pub use recovery::{
     DocumentEngine, DocumentHost, DocumentRisk, RecoveryError, RecoveryPoint, RecoveryStore,
     SavedLayout,
+};
+pub use shell_ext::{
+    AppPluginShell, BoundedWatcherPolicy, HydrationPolicy, LockedSettingsFile,
+    ManagedStoreRegistry, NamespacedI18n, PatchKind, PreferencesCenter, RbacMode, RbacRoute,
+    RbacRouter, RouteLinkState, ScrollBehavior, ShellLayoutPreset, StoreDiagnosticCode,
+    StreamingRpcChannel, SubscribeFlush, TabStripItem, TabStripManager, TestingStoreHarness,
+    TileEngineProtocol,
 };
 pub use store::{Store, StorePlugin, StoreRegistry};
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};
