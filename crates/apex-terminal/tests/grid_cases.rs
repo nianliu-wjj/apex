@@ -52,11 +52,37 @@ fn grid_dirty_metadata_and_invalid_coordinates() -> Result<(), Box<dyn std::erro
 }
 
 #[test]
+fn wide_cell_edits_clear_both_halves_and_their_metadata() {
+    let mut grid = Grid::new(1, 5, 0);
+    let wide = Cell::from_char('\u{754c}', 2, CellFlags::NONE, 1, 2);
+    let narrow = Cell::from_char('x', 1, CellFlags::NONE, 1, 2);
+    grid.set_cell(0, 0, wide);
+    grid.set_cell(0, 2, wide);
+    grid.set_extended(0, 0, ExtendedCell::new("link", Some("test".into())));
+    grid.set_cell(0, 1, wide);
+    assert_eq!(grid.cell(0, 2).map(Cell::width), Some(0));
+    assert_eq!(grid.cell(0, 3), Some(Cell::default()));
+    assert_eq!(grid.row_text(0), " \u{754c}");
+    assert!(grid.extended(0, 0).is_none());
+
+    grid.set_cell(0, 2, narrow);
+    assert_eq!(grid.row_text(0), "  x");
+    grid.set_cell(0, 1, wide);
+    grid.set_cell(0, 1, narrow);
+    assert_eq!(grid.cell(0, 2), Some(Cell::default()));
+    grid.set_cell(0, 1, wide);
+    grid.clear_line_from(0, 2);
+    assert_eq!(grid.row_text(0), "");
+
+    grid.set_cell(0, 4, wide);
+    assert_eq!(grid.cell(0, 4).map(Cell::width), Some(1));
+}
+
+#[test]
 fn wide_search_and_scrollback_ids_remain_correct() -> Result<(), Box<dyn std::error::Error>> {
     let mut grid = Grid::new(2, 6, 1);
     let id = grid.line_id(0).ok_or("line id")?;
     grid.set_cell(0, 0, Cell::from_char('界', 2, CellFlags::NONE, 1, 2));
-    grid.set_cell(0, 1, Cell::from_char(' ', 0, CellFlags::NONE, 1, 2));
     grid.set_cell(0, 2, Cell::from_char('A', 1, CellFlags::NONE, 1, 2));
     grid.set_extended(1, 0, ExtendedCell::new("x", None));
     assert!(grid.search("", false).is_empty());

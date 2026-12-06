@@ -6,7 +6,7 @@ use crate::grid::{Grid, TerminalImeOverlay};
 const DEFAULT_FG: u32 = 0xE6ED_F3FF;
 const DEFAULT_BG: u32 = 0x0D11_17FF;
 
-const ANSI_PALETTE: [u32; 8] = [
+const ANSI_PALETTE: [u32; 16] = [
     0x161B_22FF, // black
     0xF851_49FF, // red
     0x3FB9_50FF, // green
@@ -15,13 +15,57 @@ const ANSI_PALETTE: [u32; 8] = [
     0xBC8C_FFFF, // magenta
     0x39C5_CFFF, // cyan
     0xE6ED_F3FF, // white
+    0x6E76_81FF,
+    0xFF7B_72FF,
+    0x56D3_64FF,
+    0xE3B3_41FF,
+    0x79C0_FFFF,
+    0xD2A8_FFFF,
+    0x56D4_DDFF,
+    0xFFFF_FFFF,
 ];
+
+fn rgb(red: u8, green: u8, blue: u8) -> u32 {
+    u32::from_be_bytes([red, green, blue, 255])
+}
+
+fn indexed_color(index: u8) -> u32 {
+    match index {
+        0..=15 => ANSI_PALETTE[usize::from(index)],
+        16..=231 => {
+            let cube = [0, 95, 135, 175, 215, 255];
+            let index = usize::from(index - 16);
+            rgb(cube[index / 36], cube[index / 6 % 6], cube[index % 6])
+        }
+        232..=255 => {
+            let shade = 8 + (index - 232) * 10;
+            rgb(shade, shade, shade)
+        }
+    }
+}
+
+fn extended_color<'a>(mode: &str, fields: &mut impl Iterator<Item = &'a str>) -> Option<u32> {
+    match mode {
+        "5" => Some(indexed_color(fields.next()?.parse().ok()?)),
+        "2" => {
+            // Consume all three operands even when a component is invalid.
+            let (red, green, blue) = (fields.next()?, fields.next()?, fields.next()?);
+            Some(rgb(
+                red.parse().ok()?,
+                green.parse().ok()?,
+                blue.parse().ok()?,
+            ))
+        }
+        _ => None,
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ParseState {
     Ground,
     Escape,
     Csi { params: String, private: bool },
+    DiscardCsi,
     Osc { buf: String },
 }
 
@@ -34,7 +78,8 @@ pub struct TerminalModel {
     in_alt: bool,
     cursor_row: usize,
     cursor_col: usize,
-    saved_cursor: (usize, usize),
+    wrap_pending: bool,
+    saved_cursor: (usize, usize, bool),
     fg: u32,
     bg: u32,
     flags: CellFlags,
@@ -57,7 +102,8 @@ impl TerminalModel {
             in_alt: false,
             cursor_row: 0,
             cursor_col: 0,
-            saved_cursor: (0, 0),
+            wrap_pending: false,
+            saved_cursor: (0, 0, false),
             fg: DEFAULT_FG,
             bg: DEFAULT_BG,
             flags: CellFlags::NONE,
@@ -212,14 +258,24 @@ impl TerminalModel {
                 if params.is_empty() && ch == '?' {
                     private = true;
                     self.state = ParseState::Csi { params, private };
-                } else if ch.is_ascii_digit() || ch == ';' {
-                    params.push(ch);
-                    self.state = ParseState::Csi { params, private };
+                } else if ch.is_ascii_digit() || matches!(ch, ';' | ':') {
+                    if params.len() < 256 {
+                        params.push(ch);
+                        self.state = ParseState::Csi { params, private };
+                    } else {
+                        self.state = ParseState::DiscardCsi;
+                    }
+                } else if ch == '\x1b' {
+                    self.state = ParseState::Escape;
                 } else {
                     self.execute_csi(ch, &params, private);
-                    self.state = ParseState::Ground;
                 }
             }
+            ParseState::DiscardCsi => match ch {
+                '\x1b' => self.state = ParseState::Escape,
+                '\x18' | '\x1a' | '@'..='~' => {}
+                _ => self.state = ParseState::DiscardCsi,
+            },
             ParseState::Osc { mut buf } => {
                 if ch == '\x07' {
                     self.execute_osc(&buf);
@@ -235,10 +291,17 @@ impl TerminalModel {
     fn handle_ground(&mut self, ch: char) {
         match ch {
             '\x1b' => self.state = ParseState::Escape,
-            '\r' => self.cursor_col = 0,
+            '\r' => {
+                self.cursor_col = 0;
+                self.wrap_pending = false;
+            }
             '\n' => self.newline(),
-            '\x08' => self.cursor_col = self.cursor_col.saturating_sub(1),
+            '\x08' => {
+                self.cursor_col = self.cursor_col.saturating_sub(1);
+                self.wrap_pending = false;
+            }
             '\t' => {
+                self.wrap_pending = false;
                 let cols = self.active_grid().cols();
                 self.cursor_col = ((self.cursor_col / 8 + 1) * 8).min(cols - 1);
             }
@@ -249,8 +312,8 @@ impl TerminalModel {
 
     fn put_char(&mut self, ch: char) {
         let cols = self.active_grid().cols();
-        let width: u8 = if is_wide_char(ch) { 2 } else { 1 };
-        if self.cursor_col + usize::from(width) > cols {
+        let width: u8 = if cols > 1 && is_wide_char(ch) { 2 } else { 1 };
+        if self.wrap_pending || usize::from(width) > cols - self.cursor_col {
             self.cursor_col = 0;
             self.newline();
         }
@@ -262,17 +325,13 @@ impl TerminalModel {
             let ext = ExtendedCell::new(ch.to_string(), Some(uri));
             self.active_grid_mut().set_extended(row, col, ext);
         }
-        if width == 2 && col + 1 < cols {
-            let continuation = Cell::from_char(' ', 0, self.flags, self.fg, self.bg);
-            self.active_grid_mut().set_cell(row, col + 1, continuation);
-        }
-        self.cursor_col = (col + usize::from(width)).min(cols);
-        if self.cursor_col >= cols {
-            self.cursor_col = cols - 1;
-        }
+        let end = col + usize::from(width);
+        self.wrap_pending = end == cols;
+        self.cursor_col = end.min(cols - 1);
     }
 
     fn newline(&mut self) {
+        self.wrap_pending = false;
         let rows = self.active_grid().rows();
         if self.cursor_row + 1 < rows {
             self.cursor_row += 1;
@@ -282,6 +341,10 @@ impl TerminalModel {
     }
 
     fn execute_csi(&mut self, final_ch: char, params: &str, private: bool) {
+        if !private && final_ch == 'm' {
+            self.apply_sgr(params);
+            return;
+        }
         let nums: Vec<usize> = params
             .split(';')
             .filter(|s| !s.is_empty())
@@ -291,16 +354,17 @@ impl TerminalModel {
         if private {
             if nums.first().copied() == Some(1049) {
                 match final_ch {
-                    'h' => {
-                        self.saved_cursor = (self.cursor_row, self.cursor_col);
+                    'h' if !self.in_alt => {
+                        self.saved_cursor = (self.cursor_row, self.cursor_col, self.wrap_pending);
                         self.in_alt = true;
                         self.alt.clear_screen();
                         self.cursor_row = 0;
                         self.cursor_col = 0;
+                        self.wrap_pending = false;
                     }
-                    'l' => {
+                    'l' if self.in_alt => {
                         self.in_alt = false;
-                        (self.cursor_row, self.cursor_col) = self.saved_cursor;
+                        (self.cursor_row, self.cursor_col, self.wrap_pending) = self.saved_cursor;
                     }
                     _ => {}
                 }
@@ -310,6 +374,9 @@ impl TerminalModel {
 
         let rows = self.active_grid().rows();
         let cols = self.active_grid().cols();
+        if matches!(final_ch, 'H' | 'f' | 'A' | 'B' | 'C' | 'D') {
+            self.wrap_pending = false;
+        }
         match final_ch {
             'H' | 'f' => {
                 let r = nums.first().copied().unwrap_or(1).saturating_sub(1);
@@ -343,27 +410,62 @@ impl TerminalModel {
                 let col = self.cursor_col;
                 self.active_grid_mut().clear_line_from(row, col);
             }
-            'm' => self.apply_sgr(&nums),
             _ => {}
         }
     }
 
-    fn apply_sgr(&mut self, params: &[usize]) {
-        if params.is_empty() {
-            self.reset_sgr();
-            return;
-        }
-        for &code in params {
+    fn apply_sgr(&mut self, params: &str) {
+        let mut fields = params.split(';');
+        while let Some(field) = fields.next() {
+            let mut parts = field.split(':');
+            let code = parts.next().unwrap_or_default();
+            let Some(code) = (if code.is_empty() {
+                Some(0)
+            } else {
+                code.parse::<u8>().ok()
+            }) else {
+                continue;
+            };
+            let submode = parts.next();
+            if matches!(code, 38 | 48 | 58) {
+                let color = if let Some(mode) = submode {
+                    // Direct colon RGB may include an omitted or default color space.
+                    if mode == "2"
+                        && parts.clone().count() == 4
+                        && !matches!(parts.next(), Some("" | "0"))
+                    {
+                        continue;
+                    }
+                    let color = extended_color(mode, &mut parts);
+                    color.filter(|_| parts.next().is_none())
+                } else {
+                    let Some(mode @ ("2" | "5")) = fields.next() else {
+                        break;
+                    };
+                    extended_color(mode, &mut fields)
+                };
+                match (code, color) {
+                    (38, Some(color)) => self.fg = color,
+                    (48, Some(color)) => self.bg = color,
+                    _ => {}
+                }
+                continue;
+            }
+            if submode.is_some() {
+                continue;
+            }
             match code {
                 0 => self.reset_sgr(),
                 1 => self.flags = self.flags.union(CellFlags::BOLD),
                 3 => self.flags = self.flags.union(CellFlags::ITALIC),
                 4 => self.flags = self.flags.union(CellFlags::UNDERLINE),
                 7 => self.flags = self.flags.union(CellFlags::INVERSE),
-                30..=37 => self.fg = ANSI_PALETTE[code - 30],
+                30..=37 => self.fg = indexed_color(code - 30),
                 39 => self.fg = DEFAULT_FG,
-                40..=47 => self.bg = ANSI_PALETTE[code - 40],
+                40..=47 => self.bg = indexed_color(code - 40),
                 49 => self.bg = DEFAULT_BG,
+                90..=97 => self.fg = indexed_color(code - 90 + 8),
+                100..=107 => self.bg = indexed_color(code - 100 + 8),
                 _ => {}
             }
         }

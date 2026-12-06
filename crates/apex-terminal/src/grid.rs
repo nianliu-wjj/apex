@@ -262,24 +262,56 @@ impl Grid {
         self.screen.get(row)?.get(col).copied()
     }
 
-    /// Writes `cell` at `(row, col)` and marks `row` dirty.
-    pub fn set_cell(&mut self, row: usize, col: usize, cell: Cell) {
-        if let Some(slot) = self.screen.get_mut(row).and_then(|line| line.get_mut(col)) {
-            if *slot != cell {
-                *slot = cell;
-                self.dirty.mark(row);
+    /// Writes `cell`, keeping wide characters and their continuation cells together.
+    /// A zero-width cell can only update an existing continuation.
+    pub fn set_cell(&mut self, row: usize, col: usize, mut cell: Cell) {
+        let Some(old) = self.cell(row, col) else {
+            return;
+        };
+        if cell.width() == 0 {
+            if old.width() == 0 {
+                self.write_cell(row, col, cell);
             }
-            if !cell.has_extended() {
-                self.extended.remove(&(row, col));
-            }
+            return;
+        }
+        let width = cell.width().min(if col + 1 == self.cols { 1 } else { 2 });
+        if width != cell.width() {
+            cell = Cell::from_char(cell.ch(), width, cell.flags(), *cell.fg(), *cell.bg());
+        }
+        let end = col + usize::from(cell.width());
+        let blank = Cell::blank(self.default_fg, self.default_bg);
+        if old.width() == 0 && col > 0 {
+            self.write_cell(row, col - 1, blank);
+        }
+        if self.screen[row][end - 1].width() == 2 {
+            self.write_cell(row, end, blank);
+        }
+        self.write_cell(row, col, cell);
+        if cell.width() == 2 {
+            let continuation = Cell::from_char(' ', 0, cell.flags(), *cell.fg(), *cell.bg());
+            self.write_cell(row, col + 1, continuation);
+        }
+    }
+
+    fn write_cell(&mut self, row: usize, col: usize, cell: Cell) {
+        let slot = &mut self.screen[row][col];
+        if *slot != cell {
+            *slot = cell;
+            self.dirty.mark(row);
+        }
+        if !cell.has_extended() {
+            self.extended.remove(&(row, col));
         }
     }
 
     /// Associates a sparse [`ExtendedCell`] entry with `(row, col)`.
     pub fn set_extended(&mut self, row: usize, col: usize, ext: ExtendedCell) {
         if let Some(cell) = self.cell(row, col) {
-            self.set_cell(row, col, cell.with_extended());
-            self.extended.insert((row, col), ext);
+            self.write_cell(row, col, cell.with_extended());
+            if self.extended.get(&(row, col)) != Some(&ext) {
+                self.extended.insert((row, col), ext);
+                self.dirty.mark(row);
+            }
         }
     }
 
@@ -357,9 +389,14 @@ impl Grid {
         self.dirty.mark_all(self.rows);
     }
 
-    /// Clears all cells in `row` from `start_col..cols`.
+    /// Clears all cells in `row` from `start_col..cols`, including any intersecting wide cell.
     pub fn clear_line_from(&mut self, row: usize, start_col: usize) {
         if let Some(line) = self.screen.get_mut(row) {
+            let start_col = if line.get(start_col).is_some_and(|cell| cell.width() == 0) {
+                start_col.saturating_sub(1)
+            } else {
+                start_col
+            };
             let blank = Cell::blank(self.default_fg, self.default_bg);
             for cell in line.iter_mut().skip(start_col) {
                 *cell = blank;

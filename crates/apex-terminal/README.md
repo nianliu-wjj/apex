@@ -4,6 +4,8 @@
 
 ## 模块职责
 
+- **终端颜色**：解析标准/高亮 ANSI 色、256 色索引和 24 位 RGB（分号或冒号写法）；直接复用单元格的 RGBA 字段，不增大单元格。
+
 - **12 字节 `#[repr(C)] Cell`**：在 3 × `u32` 内紧密打包 Unicode 码点、显示宽度（支持 CJK 宽字符）、稀疏旁表标记与 Bold/Italic/Underline/Inverse 属性（编译期断言 `size_of::<Cell>() == 12`），适合 GPU 实例化一次合批上传。
 - **稀疏扩展旁表（`ExtendedCell`）**：将多码点组合字素和 OSC-8 超链接移出热路径矩阵。
 - **有界 `CircularList<T>`**：$O(1)$ 追加与驱逐的环形滚动历史；备用缓冲（`CSI ?1049h/l`）不保留 scrollback 并自动恢复主屏光标。
