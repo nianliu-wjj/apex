@@ -4,9 +4,9 @@ Apex 应用层框架与扩展生态层：提供受守卫保护的路由导航（
 
 ## 模块职责
 
-- **`Navigator`**：嵌套路由记录树、守卫管线（未保存确认拦截/重定向）、`NavToken` 代际竞态取消、历史栈前进/后退与会话恢复。
+- **`Navigator`**：嵌套路由记录树、静态/参数/通配段优先级与纯路由解析、守卫管线（未保存确认拦截/重定向）、`NavToken` 代际竞态取消、历史栈前进/后退与会话恢复。
 - **`Store` & `StoreRegistry`**：直接复用 `apex-reactive::Signal/Computed/batch` 作为门面，支持插件钩子与派生 selector，不引入第二套响应式系统。
-- **`AppBus<E>`**：类型化窄事件总线 + RAII `Subscription` 自动退订 + 单监听者错误隔离。
+- **`AppBus<E>`**：类型化窄事件总线 + RAII `Subscription` 自动退订 + 通配观察者在普通监听之后触发；`with_tag` 选择标签，支持同一回调重复注册、按身份退订首次注册、按标签或全量清除。
 - **`CommandRegistry`**：快捷键/菜单栏/工具栏/命令面板单一数据源，支持热改键、同上下文冲突检测与模糊搜索。
 - **`WorkspaceManager`**：多窗口状态隔离、非活跃文档标签低成本常驻、未保存修改关闭确认保护。
 - **`I18n`**：运行时语言热切换、复数模板、命名插值（`tr_interpolated`）、严格目录 key 集合校验（`validate_catalogs` / `tr_strict`）、本地化数字分组以及 RTL `U+200F` 方向隔离保护（`tr_display`）。

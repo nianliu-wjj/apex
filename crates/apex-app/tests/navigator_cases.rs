@@ -71,3 +71,60 @@ fn route_tree_navigation_tokens_and_history_boundaries() {
         matches!(looping.navigate(NavTarget::new("/")), GuardOutcome::Abort(message) if message.contains("8 hops"))
     );
 }
+
+#[test]
+fn ranked_route_resolution_is_pure_and_preserves_nested_matches() -> Result<(), &'static str> {
+    let mut nav = Navigator::new(
+        vec![
+            NavNode::new("/projects/*rest", "Other"),
+            NavNode::new("/projects", "Projects")
+                .with_child(NavNode::new(":id", "Project").with_child(NavNode::new("edit", "Edit")))
+                .with_child(NavNode::new("new", "New")),
+            NavNode::new("/", "Home"),
+        ],
+        "/",
+    );
+    nav.add_guard(|_, target| {
+        if target.path().ends_with("/edit") && target.params()["id"] != "apex" {
+            return GuardOutcome::Abort("expected path capture".into());
+        }
+        GuardOutcome::Continue
+    });
+    let target = NavTarget::new("/projects/apex/edit")
+        .with_param("id", "not-the-path")
+        .with_param("from", "search");
+    let snapshot = nav.resolve(&target).ok_or("expected nested route")?;
+    assert_eq!(snapshot.title(), "Edit");
+    assert_eq!(
+        snapshot.matched(),
+        ["/projects", "/projects/:id", "/projects/:id/edit"]
+    );
+    assert_eq!(snapshot.params()["id"], "apex");
+    assert_eq!(snapshot.params()["from"], "search");
+    assert_eq!(nav.current().path(), "/");
+    assert_eq!(nav.history().len(), 1);
+    assert_eq!(nav.navigate(target), GuardOutcome::Continue);
+    assert_eq!(nav.current(), &snapshot);
+
+    for (path, title, rest) in [
+        ("/projects/new", "New", None),
+        ("/projects", "Projects", None),
+        ("/projects/a/b", "Other", Some("a/b")),
+    ] {
+        let snapshot = nav
+            .resolve(&NavTarget::new(path))
+            .ok_or("expected ranked match")?;
+        assert_eq!(snapshot.title(), title);
+        assert_eq!(snapshot.params().get("rest").map(String::as_str), rest);
+    }
+    assert!(nav.resolve(&NavTarget::new("/project/new")).is_none());
+    assert!(nav.resolve(&NavTarget::new("projects/new")).is_none());
+    nav.restore_routes(&["/missing".into(), "/projects/restored/edit".into()]);
+    assert_eq!(nav.history().len(), 1);
+    assert_eq!(nav.current().params()["id"], "restored");
+
+    let initialized = Navigator::new(vec![NavNode::new("/view/:id", "View")], "/view/42");
+    assert_eq!(initialized.current().params()["id"], "42");
+    assert!(initialized.resolve(&NavTarget::new("/view/")).is_none());
+    Ok(())
+}

@@ -12,7 +12,9 @@ pub struct NavNode {
 }
 
 impl NavNode {
-    /// Creates a route record.
+    /// Creates a route record. Patterns support literal segments, `:name` parameters and a
+    /// terminal `*name` remainder. Child paths without a leading slash are parent-relative.
+    /// Path segments are matched as provided, without URL decoding.
     #[must_use]
     pub fn new(path: impl Into<String>, title: impl Into<String>) -> Self {
         Self {
@@ -91,6 +93,7 @@ pub struct NavSnapshot {
     path: String,
     title: String,
     params: BTreeMap<String, String>,
+    matched: Vec<String>,
 }
 
 impl NavSnapshot {
@@ -104,6 +107,12 @@ impl NavSnapshot {
     #[must_use]
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// Matched record patterns from outermost parent to the active route.
+    #[must_use]
+    pub fn matched(&self) -> &[String] {
+        &self.matched
     }
 
     /// Active route parameters.
@@ -156,12 +165,13 @@ impl Navigator {
     /// Creates a navigator rooted at `initial_path` over `records`.
     #[must_use]
     pub fn new(records: Vec<NavNode>, initial_path: &str) -> Self {
-        let title = find_title(&records, initial_path).unwrap_or_else(|| String::from("Home"));
-        let initial = NavSnapshot {
-            path: initial_path.to_owned(),
-            title,
-            params: BTreeMap::new(),
-        };
+        let initial =
+            resolve(&records, &NavTarget::new(initial_path)).unwrap_or_else(|| NavSnapshot {
+                path: initial_path.to_owned(),
+                title: String::from("Home"),
+                params: BTreeMap::new(),
+                matched: Vec::new(),
+            });
         Self {
             records,
             history: vec![initial],
@@ -169,6 +179,13 @@ impl Navigator {
             guards: Vec::new(),
             generation: 1,
         }
+    }
+
+    /// Resolves a target without running guards or changing history. Path captures take
+    /// precedence over explicitly supplied parameters of the same name.
+    #[must_use]
+    pub fn resolve(&self, target: &NavTarget) -> Option<NavSnapshot> {
+        resolve(&self.records, target)
     }
 
     /// Registers a before-leave/before-enter navigation guard (e.g., unsaved document prompt).
@@ -194,9 +211,10 @@ impl Navigator {
         }
         let mut active_target = target;
         for _redirect_hop in 0..8 {
-            if find_title(&self.records, &active_target.path).is_none() {
+            let Some(snap) = self.resolve(&active_target) else {
                 return GuardOutcome::Abort(format!("unknown route '{}'", active_target.path));
-            }
+            };
+            active_target.params.clone_from(&snap.params);
             let current = self.current().clone();
             let mut redirected = None;
             for guard in &self.guards {
@@ -213,12 +231,6 @@ impl Navigator {
                 active_target = next_target;
                 continue;
             }
-            let title = find_title(&self.records, &active_target.path).unwrap_or_default();
-            let snap = NavSnapshot {
-                path: active_target.path,
-                title,
-                params: active_target.params,
-            };
             self.history.truncate(self.cursor + 1);
             self.history.push(snap);
             self.cursor = self.history.len() - 1;
@@ -284,16 +296,10 @@ impl Navigator {
 
     /// Restores a serialized history route list (for hot-reload / session recovery).
     pub fn restore_routes(&mut self, routes: &[String]) {
-        let mut restored = Vec::new();
-        for path in routes {
-            if let Some(title) = find_title(&self.records, path) {
-                restored.push(NavSnapshot {
-                    path: path.clone(),
-                    title,
-                    params: BTreeMap::new(),
-                });
-            }
-        }
+        let restored: Vec<_> = routes
+            .iter()
+            .filter_map(|path| self.resolve(&NavTarget::new(path)))
+            .collect();
         if !restored.is_empty() {
             self.cursor = restored.len() - 1;
             self.history = restored;
@@ -301,14 +307,83 @@ impl Navigator {
     }
 }
 
-fn find_title(nodes: &[NavNode], path: &str) -> Option<String> {
-    for node in nodes {
-        if node.path == path {
-            return Some(node.title.clone());
+fn resolve(records: &[NavNode], target: &NavTarget) -> Option<NavSnapshot> {
+    let mut best = None;
+    find_route(records, target, &mut Vec::new(), &mut best);
+    best.map(|(_, mut snapshot)| {
+        for (name, value) in &target.params {
+            snapshot
+                .params
+                .entry(name.clone())
+                .or_insert_with(|| value.clone());
         }
-        if let Some(found) = find_title(&node.children, path) {
-            return Some(found);
+        snapshot
+    })
+}
+
+fn find_route(
+    nodes: &[NavNode],
+    target: &NavTarget,
+    chain: &mut Vec<String>,
+    best: &mut Option<(Vec<u8>, NavSnapshot)>,
+) {
+    for node in nodes {
+        let pattern = match chain.last() {
+            Some(parent) if !node.path.starts_with('/') => {
+                format!("{}/{}", parent.trim_end_matches('/'), node.path)
+            }
+            _ => node.path.clone(),
+        };
+        let candidate = match_route(&pattern, &target.path);
+        chain.push(pattern);
+        if let Some((score, params)) = candidate
+            && best.as_ref().is_none_or(|(previous, _)| score > *previous)
+        {
+            *best = Some((
+                score,
+                NavSnapshot {
+                    path: target.path.clone(),
+                    title: node.title.clone(),
+                    params,
+                    matched: chain.clone(),
+                },
+            ));
+        }
+        find_route(&node.children, target, chain, best);
+        chain.pop();
+    }
+}
+
+fn match_route(pattern: &str, path: &str) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
+    if pattern.starts_with('/') != path.starts_with('/') {
+        return None;
+    }
+    let mut path = path.split('/');
+    let mut tokens = pattern.split('/').peekable();
+    let mut score = Vec::new();
+    let mut params = BTreeMap::new();
+    while let Some(token) = tokens.next() {
+        if let Some(name) = token.strip_prefix('*').filter(|name| !name.is_empty())
+            && tokens.peek().is_none()
+        {
+            params.insert(name.to_owned(), path.collect::<Vec<_>>().join("/"));
+            score.push(0);
+            return Some((score, params));
+        }
+        let segment = path.next()?;
+        if let Some(name) = token.strip_prefix(':').filter(|name| !name.is_empty()) {
+            if segment.is_empty() {
+                return None;
+            }
+            params.insert(name.to_owned(), segment.to_owned());
+            score.push(1);
+        } else if token == segment {
+            score.push(2);
+        } else {
+            return None;
         }
     }
-    None
+    // An exact ending wins when a trailing catch-all could also match the empty remainder.
+    score.push(3);
+    path.next().is_none().then_some((score, params))
 }
