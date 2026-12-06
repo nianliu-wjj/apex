@@ -275,6 +275,21 @@ impl Ui {
         false
     }
 
+    /// Selects committed text by UTF-8 byte offsets, without stealing focus.
+    /// Offsets within a grapheme snap forward; live IME compositions are not disturbed.
+    pub fn set_input_selection(&mut self, id: NodeId, anchor: usize, caret: usize) -> bool {
+        if !self.can_focus(id) {
+            return false;
+        }
+        if let Some(edit) = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut())
+            && edit.set_selection(anchor, caret)
+        {
+            self.paint_dirty.insert(id);
+            return true;
+        }
+        false
+    }
+
     /// Returns the committed input value of a mounted text field.
     #[must_use]
     pub fn input_value(&self, id: NodeId) -> Option<&str> {

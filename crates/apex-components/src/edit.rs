@@ -176,6 +176,17 @@ impl Edit {
         old != (self.anchor, self.caret)
     }
 
+    pub(crate) fn set_selection(&mut self, anchor: usize, caret: usize) -> bool {
+        let value = &self.field.value;
+        if self.composing() || !value.is_char_boundary(anchor) || !value.is_char_boundary(caret) {
+            return false;
+        }
+        let old = (self.anchor, self.caret);
+        self.place_caret(anchor, false);
+        self.place_caret(caret, true);
+        old != (self.anchor, self.caret)
+    }
+
     pub(crate) fn selection(&self) -> Range<usize> {
         self.anchor.min(self.caret)..self.anchor.max(self.caret)
     }

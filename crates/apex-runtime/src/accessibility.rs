@@ -93,6 +93,27 @@ impl Accessibility {
                 ui.set_tree_item_expanded(id, action == Action::Expand)
             }
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
+            (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {
+                let run_id = AccessId(request.target_node.0 + 1);
+                if selection.anchor.node != run_id || selection.focus.node != run_id {
+                    return false;
+                }
+                let Some((run, None)) = self.previous.get(&run_id) else {
+                    return false;
+                };
+                if run.value() != ui.input_value(id) {
+                    return false;
+                }
+                let lengths = run.character_lengths();
+                let (Some(before_anchor), Some(before_caret)) = (
+                    lengths.get(..selection.anchor.character_index),
+                    lengths.get(..selection.focus.character_index),
+                ) else {
+                    return false;
+                };
+                let byte_offset = |lengths: &[u8]| lengths.iter().map(|&n| usize::from(n)).sum();
+                ui.set_input_selection(id, byte_offset(before_anchor), byte_offset(before_caret))
+            }
             (
                 action @ (Action::ScrollDown
                 | Action::ScrollUp
@@ -229,6 +250,7 @@ fn project(
             }
             Role::TextInput => {
                 node.add_action(Action::SetValue);
+                node.add_action(Action::SetTextSelection);
             }
             Role::TreeItem => {
                 if let Some((_, Some(expanded))) = tree_item {

@@ -169,6 +169,77 @@ fn modal_and_clipping_exclude_controls_and_reactivation_sends_a_full_tree() -> a
     Ok(())
 }
 
+#[test]
+fn assistive_text_selection_changes_the_editor_and_rejects_stale_positions() -> anyhow::Result<()> {
+    use apex_runtime::accesskit::{TextPosition, TextSelection};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let model = Rc::new(std::cell::RefCell::new(String::new()));
+    let changed = Rc::clone(&model);
+    ui.set_view(
+        &mut scene,
+        Element::text_input("Editor", "A\u{1f44d}\u{1f3fd}Z", move |value| {
+            *changed.borrow_mut() = value;
+        }),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.0).context("tree")?;
+    let field = id(&initial, "Editor")?;
+    let run = initial
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::TextRun)
+        .map(|(id, _)| *id)
+        .context("run")?;
+    let select = |anchor, focus, run_id| {
+        request(
+            Action::SetTextSelection,
+            field,
+            Some(ActionData::SetTextSelection(TextSelection {
+                anchor: TextPosition {
+                    node: run,
+                    character_index: anchor,
+                },
+                focus: TextPosition {
+                    node: run_id,
+                    character_index: focus,
+                },
+            })),
+        )
+    };
+    assert!(bridge.perform(&mut ui, request(Action::Focus, field, None)));
+    assert!(!bridge.perform(&mut ui, select(1, 2, field)));
+    assert!(!bridge.perform(&mut ui, select(1, 4, run)));
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "IME",
+        cursor: None
+    }));
+    assert!(!bridge.perform(&mut ui, select(2, 1, run)));
+    assert!(ui.edit_text(TextCommand::CancelComposition));
+    assert!(bridge.perform(&mut ui, select(2, 1, run)));
+    assert_eq!(ui.selected_text(), Some("\u{1f44d}\u{1f3fd}"));
+    let delta = bridge.update(&ui, "Apex", 1.0).context("selection delta")?;
+    let selection = delta
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .and_then(|(_, node)| node.text_selection())
+        .context("semantics selection")?;
+    assert_eq!(
+        (
+            selection.anchor.character_index,
+            selection.focus.character_index
+        ),
+        (2, 1)
+    );
+    assert!(ui.edit_text(TextCommand::Insert("replacement")));
+    assert_eq!(&*model.borrow(), "AreplacementZ");
+    assert!(!bridge.perform(&mut ui, select(1, 2, run)));
+    Ok(())
+}
+
 fn id(update: &TreeUpdate, label: &str) -> anyhow::Result<NodeId> {
     update
         .nodes
