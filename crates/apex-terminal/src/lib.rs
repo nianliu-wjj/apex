@@ -9,6 +9,7 @@ mod grid;
 mod input;
 mod parser;
 mod pump;
+mod terminal_v3;
 mod workspace;
 
 pub use cell::{Cell, CellFlags, ExtendedCell};
@@ -17,6 +18,11 @@ pub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, Terminal
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
 pub use parser::{ShellPromptMarker, TerminalModel};
 pub use pump::{PipeSession, PumpStats, TerminalPump};
+pub use terminal_v3::{
+    BroadcastInputGroup, LigatureDetector, LigatureRun, MockPtySession, PtySize, PtyTransport,
+    SixelImageHeader, SshSessionModel, SshState, TerminalLiveFeed, TerminalSearchUi,
+    decode_sixel_header, ensure_minimum_contrast,
+};
 pub use workspace::{
     AgentDetection, AgentState, AgentStateDetector, ControlGate, ControlRequest,
     KittyGraphicsStore, KittyImageLayer, MAX_TERMINAL_PANES, OverviewRulerMarker, PaneSplitDir,

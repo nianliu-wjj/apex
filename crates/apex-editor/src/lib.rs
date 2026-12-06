@@ -8,6 +8,7 @@ mod decoration;
 mod error;
 mod features;
 mod large_and_views;
+mod pro_v3;
 mod rich_doc;
 mod rope;
 mod state;
@@ -25,6 +26,10 @@ pub use large_and_views::{
     FileFormatMeta, FoldRange, FoldState, LARGE_FILE_THRESHOLD_BYTES, LargeText, MinimapProjection,
     MultiFileCasTransaction, SharedDoc, decode_with_format, encode_with_format,
     multi_selection_paste,
+};
+pub use pro_v3::{
+    CompletionItem, CompletionKind, CompletionList, EditorKeymapPreset, IndentEngine,
+    RichHtmlCodec, SearchReplaceState, SymbolEntry, SymbolIndex,
 };
 pub use rich_doc::{
     NodeSpec, RichDecoration, RichNode, RichSchema, RichStep, SchemaError, StepMap, rebase_steps,

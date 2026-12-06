@@ -129,6 +129,16 @@ fn mindmap_14_layouts_rich_nodes_viewport_and_presentation_work()
     let after_world = vp.screen_to_world([400.0, 300.0]);
     assert!((before_world[0] - after_world[0]).abs() < 0.01);
     assert!((before_world[1] - after_world[1]).abs() < 0.01);
+
+    // SVG 与 Markdown 大纲导出 + 1000 节点布局压测。
+    assert!(map.export_svg().contains("<svg"));
+    assert!(map.export_outline_markdown().contains("- Apex Core"));
+    let mut big_root = MindNode::new(0, "Root");
+    for i in 1..1000u64 {
+        big_root.add_child(MindNode::new(i, format!("Node {i}")));
+    }
+    let big_map = MindMapDocument::new(big_root);
+    assert_eq!(big_map.compute_layout().len(), 1000);
     Ok(())
 }
 

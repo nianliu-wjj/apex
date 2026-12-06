@@ -3,6 +3,7 @@
 
 mod ast;
 mod diagram;
+mod gfm_math_v3;
 mod incremental;
 mod math;
 mod mermaid_math;
@@ -13,6 +14,10 @@ mod studio;
 pub use ast::{Block, BlockUpdate, Inline};
 pub use diagram::{
     DiagramEdge, DiagramGraph, DiagramNode, LayoutNode, layout_flowchart, parse_flowchart,
+};
+pub use gfm_math_v3::{
+    DualMathOutput, GfmAlign, GfmBlock, MathAtomV2, MathStyleV2, parse_gfm_blocks, parse_math_v2,
+    render_math_html_and_mathml,
 };
 pub use incremental::{IncrementalDocument, SourceBlock, SyntaxDecoration};
 pub use math::{MathAtom, MathBox, MathMetrics, layout_math};

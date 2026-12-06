@@ -123,6 +123,145 @@ impl SyntaxRegistry {
         self.languages.insert(def.name.clone(), def);
     }
 
+    /// Creates a registry loaded with 15+ mainstream programming/markup language definitions.
+    #[must_use]
+    pub fn with_extended_builtins() -> Self {
+        let mut reg = Self::with_builtins();
+        for (name, kw, lc, bs, be) in [
+            (
+                "javascript",
+                &[
+                    "function", "const", "let", "var", "return", "async", "await",
+                ][..],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "go",
+                &[
+                    "func",
+                    "package",
+                    "import",
+                    "type",
+                    "struct",
+                    "interface",
+                    "return",
+                    "go",
+                ],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "c",
+                &[
+                    "int", "void", "char", "struct", "return", "if", "else", "for", "while",
+                ],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "cpp",
+                &[
+                    "class",
+                    "template",
+                    "typename",
+                    "namespace",
+                    "auto",
+                    "constexpr",
+                    "return",
+                ],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "java",
+                &[
+                    "public",
+                    "class",
+                    "interface",
+                    "extends",
+                    "implements",
+                    "void",
+                    "return",
+                ],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "csharp",
+                &[
+                    "public",
+                    "class",
+                    "record",
+                    "async",
+                    "await",
+                    "namespace",
+                    "using",
+                ],
+                "//",
+                "/*",
+                "*/",
+            ),
+            (
+                "sql",
+                &[
+                    "SELECT", "FROM", "WHERE", "JOIN", "GROUP", "ORDER", "INSERT", "UPDATE",
+                ],
+                "--",
+                "/*",
+                "*/",
+            ),
+            ("json", &["true", "false", "null"], "", "", ""),
+            ("yaml", &["true", "false", "null"], "#", "", ""),
+            ("toml", &["true", "false"], "#", "", ""),
+            (
+                "html",
+                &["html", "head", "body", "div", "span", "script", "style"],
+                "",
+                "<!--",
+                "-->",
+            ),
+            (
+                "css",
+                &[
+                    "display",
+                    "color",
+                    "background",
+                    "padding",
+                    "margin",
+                    "flex",
+                ],
+                "",
+                "/*",
+                "*/",
+            ),
+            (
+                "bash",
+                &[
+                    "if", "then", "else", "fi", "for", "do", "done", "export", "function",
+                ],
+                "#",
+                "",
+                "",
+            ),
+            ("markdown", &["#", "##", "###"], "", "<!--", "-->"),
+        ] {
+            reg.register(LanguageDef::new(name, kw, lc, bs, be));
+        }
+        reg
+    }
+
+    /// Total registered language definitions.
+    #[must_use]
+    pub fn language_count(&self) -> usize {
+        self.languages.len()
+    }
+
     /// Highlights up to `line_budget` lines starting at `start_line`, carrying cross-line block
     /// comment state forward so scrolling out and back produces identical colors. Returns
     /// `(per_line_tokens, finished_document)`.

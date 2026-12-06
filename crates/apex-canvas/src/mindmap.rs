@@ -396,6 +396,46 @@ impl MindMapDocument {
             cloze_hidden: cloze_mode,
         }
     }
+
+    /// Exports the mind-map tree as a standalone pure-Rust SVG document.
+    #[must_use]
+    pub fn export_svg(&self) -> String {
+        let placed = self.compute_layout();
+        let mut out = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\">\n");
+        for node in placed {
+            let [l, t, r, b] = node.bounds.edges();
+            let label = self.find_node(node.uid).map_or("", MindNode::text);
+            out.push_str(&format!(
+                "  <rect x=\"{l:.1}\" y=\"{t:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" />\n  <text x=\"{:.1}\" y=\"{:.1}\">{label}</text>\n",
+                r - l,
+                b - t,
+                l + 8.0,
+                t + 20.0
+            ));
+        }
+        out.push_str("</svg>\n");
+        out
+    }
+
+    /// Exports the mind-map hierarchy as an indented Markdown outline.
+    #[must_use]
+    pub fn export_outline_markdown(&self) -> String {
+        let mut out = String::new();
+        write_outline_recursive(&self.root, 0, &mut out);
+        out
+    }
+}
+
+fn write_outline_recursive(node: &MindNode, depth: usize, out: &mut String) {
+    for _ in 0..depth {
+        out.push_str("  ");
+    }
+    out.push_str("- ");
+    out.push_str(&node.text);
+    out.push('\n');
+    for child in &node.children {
+        write_outline_recursive(child, depth + 1, out);
+    }
 }
 
 /// Interactive 2D infinite canvas viewport supporting `fit_bounds`, cursor-centered zoom, and clamping.
