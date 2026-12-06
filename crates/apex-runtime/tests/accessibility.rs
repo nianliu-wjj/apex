@@ -128,8 +128,11 @@ fn modal_and_clipping_exclude_controls_and_reactivation_sends_a_full_tree() -> a
         Element::column([
             Element::button("Opener", || {}),
             Element::column([Element::button("Dialog OK", || {})]),
-            Element::scroll([Element::text("First"), Element::button("Hidden", || {})])
-                .height(18.0),
+            Element::scroll([
+                Element::text("First").height(24.0),
+                Element::button("Hidden", || {}),
+            ])
+            .height(18.0),
         ]),
     )?;
     ui.sync(&mut scene, SIZE, 1.5)?;
