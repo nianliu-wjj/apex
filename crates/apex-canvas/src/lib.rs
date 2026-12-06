@@ -2,6 +2,7 @@
 //! spatial hit testing, transactional undo/redo, chart builders, and sanitized SVG I/O.
 
 mod charts;
+mod charts_v2;
 mod diagram_doc;
 mod interactive_chart;
 mod mindmap;
@@ -13,6 +14,11 @@ mod transform;
 pub use charts::{
     ChartSeries, area_chart, bar_chart, donut_chart, line_chart, pie_chart, scatter_chart,
     sparkline,
+};
+pub use charts_v2::{
+    GanttTask, HeatmapCell, MapRegion, NetworkEdge, NetworkNode, SankeyFlow, TreemapItem,
+    choropleth_map_chart, decimate_lttb, gantt_chart, heatmap_chart, network_graph_chart,
+    sankey_chart, treemap_chart,
 };
 pub use diagram_doc::{
     DiagramCell, DiagramDocument, DiagramEdge, DiagramPage, EdgeRouting, GraphViewer, PortAnchor,

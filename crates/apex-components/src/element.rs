@@ -47,6 +47,32 @@ pub enum Role {
     Button,
     /// An editable single-line text field.
     TextInput,
+    /// A navigable hyperlink.
+    Link,
+    /// A modal or non-modal dialog container.
+    Dialog,
+    /// An assertive alert region.
+    Alert,
+    /// A polite live status region.
+    Status,
+    /// A determinate or indeterminate progress indicator.
+    ProgressBar,
+    /// A bounded range slider control.
+    Slider,
+    /// A numeric spinbutton control.
+    SpinButton,
+    /// A tab selector header.
+    Tab,
+    /// A tab panel region.
+    TabPanel,
+    /// A popup menu container.
+    Menu,
+    /// A selectable menu item.
+    MenuItem,
+    /// A horizontal top-level menu bar.
+    MenuBar,
+    /// A floating tooltip description.
+    Tooltip,
 }
 
 /// A typed description of one UI node. Rebuilding it need not replace the mounted node.
@@ -279,6 +305,12 @@ impl Element {
     /// Assigns an identity unique among siblings so state survives reordering.
     pub fn key(mut self, key: impl Into<Rc<str>>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// Overrides the semantic accessibility [`Role`] exposed to platform assistive technologies.
+    pub const fn with_role(mut self, role: Role) -> Self {
+        self.role = role;
         self
     }
 

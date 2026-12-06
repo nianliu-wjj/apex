@@ -1,9 +1,12 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
+pub mod catalog_v2;
 pub mod display;
 pub mod inputs;
 pub mod layout;
 pub mod navigation;
+pub mod primitives_v2;
+pub mod views_v2;
 pub mod window;
 
 use apex_core::Rgba;
