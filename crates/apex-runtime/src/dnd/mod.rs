@@ -12,7 +12,7 @@ mod sortable;
 pub use activation::{Activation, ActivationDecision};
 pub use collision::{Collision, CollisionKind, detect_collision, resolve_best_collision};
 pub use feedback::DragFeedback;
-pub use manager::{DndManager, DropOutcome, KeyboardDragKey};
+pub use manager::{DndManager, DropOutcome, FrameCommitBarrier, KeyboardDragKey};
 pub use modifier::{DragModifier, apply_modifiers};
 pub use operation::{DragOperation, DragPayload, DragStatus};
 pub use registry::{Accept, DragRegistry, DragSource, DropTarget};

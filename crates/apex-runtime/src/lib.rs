@@ -2,6 +2,7 @@
 
 extern crate self as apex_runtime;
 
+mod a11y_peer;
 mod accessibility;
 mod animation;
 mod clipboard;
@@ -12,6 +13,8 @@ mod hotswap;
 mod input;
 mod keyboard;
 mod keymap;
+mod motion;
+mod orchestrator;
 mod pacer;
 mod presence;
 mod presenter;
@@ -21,6 +24,10 @@ mod task_scope;
 mod transition;
 mod view;
 
+pub use a11y_peer::{
+    AccessibleNameOwner, AutomationPeer, ExternalEngineTextStream, LiveAnnouncement,
+    LiveRegionQueue, Politeness, RangeValuePattern, ScrollPattern, SelectionPattern, TogglePattern,
+};
 pub use accessibility::Accessibility;
 pub use animation::{
     AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track, stagger,
@@ -62,9 +69,19 @@ pub use apex_scene::{
     SceneError,
 };
 pub use desktop::{AppEvent, WindowContext, run, run_with};
+pub use dnd::{DndManager, FrameCommitBarrier};
 pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
+pub use motion::{
+    AnimTrackId, AnimationScheduler, CompositionMode, DraggableInertia, MotionMode, MotionPolicy,
+    ScrollSyncAnimation, SpringState,
+};
+pub use orchestrator::{
+    BlockingPool, CompositorBridge, KeepAliveCache, MultiWindowOrchestrator,
+    PresentPropertyChannel, RecordedFrame, SuspenseBoundary, SuspenseState, TeleportRegistry,
+    VisibilityFairScheduler,
+};
 pub use pacer::{FramePacer, LayoutCache, LayoutSignatureEntry, RedrawGate, RenderSurface};
 pub use presence::{Presence, PresenceList};
 pub use presenter::{Backend, RenderError};

@@ -55,6 +55,19 @@ impl Dispatcher {
             .map_err(|_| DispatchError::Closed)
     }
 
+    /// Executes `task` immediately when already on the UI thread, or posts it to the UI event
+    /// loop otherwise.
+    /// # Errors
+    /// Returns [`DispatchError`] if invoked off-thread while the queue is full or closed.
+    pub fn on_main(&self, task: impl FnOnce() + Send + 'static) -> Result<(), DispatchError> {
+        if self.is_main_thread() {
+            task();
+            Ok(())
+        } else {
+            self.post(task)
+        }
+    }
+
     /// Queues a graceful close through the same event path as a native close request.
     /// # Errors
     /// Returns an error when the queue is full or the event loop has closed.

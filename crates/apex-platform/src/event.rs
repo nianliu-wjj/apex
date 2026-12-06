@@ -87,6 +87,8 @@ pub enum Event {
     Accessibility(crate::AccessibilityEvent),
     /// Whether the compositor considers the window obscured.
     Occluded(bool),
+    /// Host operating system light/dark theme changed at runtime.
+    ThemeChanged(crate::OsColorScheme),
 }
 
 pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
@@ -131,6 +133,10 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
         WindowEvent::ModifiersChanged(modifiers) => Event::Modifiers(modifiers.state()),
         WindowEvent::Ime(ime) => Event::Ime(ime),
         WindowEvent::Occluded(occluded) => Event::Occluded(occluded),
+        WindowEvent::ThemeChanged(theme) => Event::ThemeChanged(match theme {
+            winit::window::Theme::Light => crate::OsColorScheme::Light,
+            winit::window::Theme::Dark => crate::OsColorScheme::Dark,
+        }),
         // Remaining native events do not yet belong to the desktop input contract.
         _ => return None,
     };

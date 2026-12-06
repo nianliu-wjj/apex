@@ -102,7 +102,7 @@ fn lifecycle_buttons_ime_and_ignored_native_events_are_normalized() {
     }
     assert_eq!(
         normalize(WindowEvent::ThemeChanged(winit::window::Theme::Dark), 1.0),
-        None
+        Some(Event::ThemeChanged(crate::OsColorScheme::Dark))
     );
 }
 

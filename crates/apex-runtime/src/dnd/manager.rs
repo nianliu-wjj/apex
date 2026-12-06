@@ -59,13 +59,58 @@ impl DropOutcome {
     }
 }
 
-/// Top-level drag-and-drop manager integrating registry, sensors, modifiers, collisions, and feedback.
+/// Frame-commit synchronization barrier ensuring drop animations and measurements run only after
+/// the pending layout frame has been committed, eliminating drop/layout races.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct FrameCommitBarrier {
+    pending_layout: bool,
+    committed_frames: u64,
+}
+
+impl FrameCommitBarrier {
+    /// Creates an initially settled commit barrier.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pending_layout: false,
+            committed_frames: 0,
+        }
+    }
+
+    /// Marks that a layout mutation is awaiting the next rendered frame commit.
+    pub fn mark_pending_layout(&mut self) {
+        self.pending_layout = true;
+    }
+
+    /// Signals that the layout frame has been committed to the renderer.
+    pub fn commit_frame(&mut self) {
+        self.pending_layout = false;
+        self.committed_frames = self.committed_frames.wrapping_add(1);
+    }
+
+    /// Returns whether drop animations may safely sample target geometry without racing layout.
+    #[must_use]
+    pub const fn is_ready_for_drop_animation(&self) -> bool {
+        !self.pending_layout
+    }
+
+    /// Total committed frames observed by this barrier.
+    #[must_use]
+    pub const fn committed_frames(&self) -> u64 {
+        self.committed_frames
+    }
+}
+
+/// Top-level drag-and-drop manager integrating registry, sensors, modifiers, collisions,
+/// default-on accessibility announcements, and feedback.
 #[derive(Default)]
 pub struct DndManager {
     registry: DragRegistry,
     operation: DragOperation,
     modifiers: Vec<DragModifier>,
     feedback: DragFeedback,
+    announcements: Vec<String>,
+    commit_barrier: FrameCommitBarrier,
 }
 
 impl DndManager {
@@ -256,6 +301,11 @@ impl DndManager {
         self.operation.activate();
         self.feedback
             .begin(source.id(), source.bounds(), source.payload().value());
+        // 无障碍拖拽播报默认开启，无需外部手动挂载插件。
+        self.announcements.push(format!(
+            "Picked up draggable item {}",
+            source.payload().value()
+        ));
         #[cfg(feature = "logging")]
         apex_log::debug!(
             target: "apex.dnd",
@@ -263,6 +313,17 @@ impl DndManager {
             kind = source.payload().kind(),
             "drag operation activated"
         );
+    }
+
+    /// Drains pending default-on screen-reader announcements emitted by drag transitions.
+    #[must_use]
+    pub fn take_announcements(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.announcements)
+    }
+
+    /// Mutable access to the next-frame layout commit barrier.
+    pub fn commit_barrier_mut(&mut self) -> &mut FrameCommitBarrier {
+        &mut self.commit_barrier
     }
 
     fn update_drag_position(&mut self, source: &crate::dnd::registry::DragSource, point: Point) {
@@ -295,6 +356,11 @@ impl DndManager {
 
         if let (Some(source_id), Some(target_id), Some(payload)) = (source_id, target_id, payload) {
             self.feedback.finish_drop(target_id, now, reduced_motion);
+            self.announcements.push(format!(
+                "Dropped {} onto target {}",
+                payload.value(),
+                target_id
+            ));
             #[cfg(feature = "logging")]
             apex_log::info!(
                 target: "apex.dnd",
@@ -309,6 +375,7 @@ impl DndManager {
             })
         } else {
             self.feedback.finish_cancel(now, reduced_motion);
+            self.announcements.push(String::from("Dragging cancelled"));
             None
         }
     }

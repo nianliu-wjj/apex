@@ -1,6 +1,7 @@
 //! Desktop window lifecycle, dynamic multi-window control, native system services,
 //! logical input, and cross-thread dispatch.
 
+mod chrome;
 mod clipboard;
 mod desktop;
 mod dispatcher;
@@ -13,6 +14,13 @@ mod window;
 pub use accesskit;
 pub use accesskit_winit::WindowEvent as AccessibilityEvent;
 pub use arboard::Error as ClipboardError;
+pub use chrome::{
+    AutoLaunchPolicy, ChromeHitResult, CutoutWindowMask, DockBadgeSpec, FileAssociationSpec,
+    HiddenWindowHeartbeat, ImeReplaceRequest, MAX_SURROUNDING_RUNES, MenuReservedRole,
+    NotificationCategory, OsColorScheme, SurfaceBackend, SurfaceContract, SurfaceFidelity,
+    SurfaceMode, SurroundingTextReply, SystemAppearance, TitleBarHitRegion, UrlSchemeSpec,
+    resolve_surface_contract,
+};
 pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
