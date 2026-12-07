@@ -5,6 +5,7 @@
 //! crash-recovery [`DocumentHost`], single-instance launch handoff, plugins, and host drivers.
 
 mod bus;
+mod bus_v2;
 mod commands;
 mod host_driver;
 mod i18n;
@@ -15,11 +16,14 @@ mod navigator;
 mod persist;
 mod plugin;
 mod recovery;
+mod router_v2;
 mod shell_ext;
 mod store;
+mod store_v2;
 mod workspace;
 
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
+pub use bus_v2::{AnyBusHandler, BackpressurePolicy, BusEvent, WildcardBus, WildcardSubscription};
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
 pub use i18n::{I18n, I18nParityError, LocaleCatalog, MissingKeyError, PluralForms};
@@ -41,6 +45,11 @@ pub use recovery::{
     DocumentEngine, DocumentHost, DocumentRisk, RecoveryError, RecoveryPoint, RecoveryStore,
     SavedLayout,
 };
+pub use router_v2::{
+    LazyComponentLoader, NavigationFailureKind, OutletContext, ParamConstraint, PathPattern, Query,
+    RouteLoader, RouteMatch, RoutePropsMode, RouteRecord, RouterState, RouterV2,
+    RouterV2GuardOutcome, Segment, TypedRoute,
+};
 pub use shell_ext::{
     AppPluginShell, BoundedWatcherPolicy, HydrationPolicy, LockedSettingsFile,
     ManagedStoreRegistry, NamespacedI18n, PatchKind, PreferencesCenter, RbacMode, RbacRoute,
@@ -49,4 +58,8 @@ pub use shell_ext::{
     TileEngineProtocol,
 };
 pub use store::{Store, StorePlugin, StoreRegistry};
+pub use store_v2::{
+    ActionLifecycleListener, ActionPhase, LazyStoreRegistry, ReactiveStore,
+    ReactiveStoreSubscriber, StoreRefs, StoreTimelineEntry, StoreValue,
+};
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};

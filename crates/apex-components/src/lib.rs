@@ -2,10 +2,12 @@
 
 extern crate self as apex_components;
 
+mod authoring;
 mod component;
 mod config;
 pub mod css;
 mod datagrid;
+mod directives;
 mod drag;
 mod edit;
 mod element;
@@ -35,11 +37,19 @@ mod tests;
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
 pub use apex_text::TextDecoration;
+pub use authoring::{
+    Binding, ContentPresenter, ControlTemplate, Property, PropertyKey, PropertySlot,
+    ResourceDictionary, ResourceKey, ResourceValue, TemplatePart,
+};
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use datagrid::{
     CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DockArea, DockPanel,
     DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
+};
+pub use directives::{
+    ClickOutsideDirective, MousewheelDirective, NormalizedWheel, RepeatClickDirective,
+    TrapFocusDirective,
 };
 pub use drag::FileDrag;
 pub use edit::TextCommand;

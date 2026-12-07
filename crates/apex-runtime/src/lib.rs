@@ -5,6 +5,7 @@ extern crate self as apex_runtime;
 mod a11y_peer;
 mod accessibility;
 mod animation;
+mod animation_v2;
 mod clipboard;
 mod desktop;
 pub mod dnd;
@@ -32,18 +33,27 @@ pub use accessibility::Accessibility;
 pub use animation::{
     AnimationError, Clock, Easing, ManualClock, Player, RealClock, Spring, Timeline, Track, stagger,
 };
+pub use animation_v2::{
+    Animatable, AnimationScope, BaseWave, CollapseTransition, CompletionHandle, CompositionV2,
+    Gesture, GestureRecognizer, IconSwitchFrame, IconSwitchTransition, LayoutTransition,
+    MotionPath, NumberAnimation, PositionSpec, SplitMode, SplitTextItem, StaggerAxis, StaggerFrom,
+    SvgDrawable, SvgMorph, TextScramble, TimelineDsl, WaveFrame, compose_property_values,
+    split_text,
+};
 pub use apex_components::{
-    AsyncFieldRule, ClickTracker, ColorToken, ColumnResizeState, ComponentFailure, ConfigOverrides,
-    ConfigProvider, Cx, Density, DesignTokens, Direction, Element, Event as Emit, FieldRule,
-    FieldState, FileDrag, FocusRingSpec, FormModel, FormValidationReport, IntoView, Material,
-    MaterialBackend, MaterialFidelity, MaterialTreatment, OverlayEntry, OverlayId, OverlayKind,
-    OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput, PressOutcome,
-    PressableState, Props, Role, RovingFocus, RovingOrientation, ScrollStep, ScrollbarGeometry,
-    Slot, SortOrder, SystemPreferences, TableColumn, TableQuery, TextCommand, TextDecoration,
-    Theme, ThemeMetrics, TouchPhase, TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats,
-    ValidationIssue, ValidationSeverity, ValidationTrigger, VirtualTree, component,
-    compute_overlay_rect, contrast_ratio, css, form_item, meets_wcag_aa, meets_wcag_aaa,
-    overlay_surface, style, view, widgets,
+    AsyncFieldRule, Binding, ClickOutsideDirective, ClickTracker, ColorToken, ColumnResizeState,
+    ComponentFailure, ConfigOverrides, ConfigProvider, ContentPresenter, ControlTemplate, Cx,
+    Density, DesignTokens, Direction, Element, Event as Emit, FieldRule, FieldState, FileDrag,
+    FocusRingSpec, FormModel, FormValidationReport, IntoView, Material, MaterialBackend,
+    MaterialFidelity, MaterialTreatment, MousewheelDirective, NormalizedWheel, OverlayEntry,
+    OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput,
+    PressOutcome, PressableState, Property, PropertyKey, PropertySlot, Props, RepeatClickDirective,
+    ResourceDictionary, ResourceKey, ResourceValue, Role, RovingFocus, RovingOrientation,
+    ScrollStep, ScrollbarGeometry, Slot, SortOrder, SystemPreferences, TableColumn, TableQuery,
+    TemplatePart, TextCommand, TextDecoration, Theme, ThemeMetrics, TouchPhase, TrapFocusDirective,
+    TreeEntry, TreeStep, Ui, UiConfig, UiError, UiStats, ValidationIssue, ValidationSeverity,
+    ValidationTrigger, VirtualTree, WidgetSize, component, compute_overlay_rect, contrast_ratio,
+    css, form_item, meets_wcag_aa, meets_wcag_aaa, overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

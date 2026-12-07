@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use apex_core::Color;
 
-use crate::{Cx, Theme};
+use crate::{Cx, Theme, WidgetSize};
 
 /// Reading and layout flow direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -166,11 +166,18 @@ pub struct UiConfig {
     theme: Theme,
     tokens: DesignTokens,
     locale: Rc<str>,
+    date_locale: Rc<str>,
+    namespace: Rc<str>,
+    size: WidgetSize,
     direction: Direction,
     density: Density,
     z_index_base: u32,
     reduced_motion: bool,
     reduced_transparency: bool,
+    bordered: bool,
+    hljs_enabled: bool,
+    katex_enabled: bool,
+    preflight_enabled: bool,
     version: u64,
 }
 
@@ -188,11 +195,18 @@ impl UiConfig {
             theme: Theme::LIGHT,
             tokens: DesignTokens::LIGHT,
             locale: Rc::from("en-US"),
+            date_locale: Rc::from("en-US"),
+            namespace: Rc::from("apex"),
+            size: WidgetSize::Medium,
             direction: Direction::Ltr,
             density: Density::Comfortable,
             z_index_base: 1000,
             reduced_motion: false,
             reduced_transparency: false,
+            bordered: true,
+            hljs_enabled: true,
+            katex_enabled: true,
+            preflight_enabled: true,
             version: 1,
         }
     }
@@ -218,6 +232,24 @@ impl UiConfig {
             && next.locale != *locale
         {
             next.locale = Rc::clone(locale);
+            changed = true;
+        }
+        if let Some(date_locale) = &overrides.date_locale
+            && next.date_locale != *date_locale
+        {
+            next.date_locale = Rc::clone(date_locale);
+            changed = true;
+        }
+        if let Some(ns) = &overrides.namespace
+            && next.namespace != *ns
+        {
+            next.namespace = Rc::clone(ns);
+            changed = true;
+        }
+        if let Some(size) = overrides.size
+            && next.size != size
+        {
+            next.size = size;
             changed = true;
         }
         if let Some(direction) = overrides.direction
@@ -250,10 +282,40 @@ impl UiConfig {
             next.reduced_transparency = rt;
             changed = true;
         }
+        changed |= Self::apply_feature_toggles(&mut next, overrides);
         if changed {
             next.version = next.version.saturating_add(1);
         }
         next
+    }
+
+    fn apply_feature_toggles(next: &mut Self, overrides: &ConfigOverrides) -> bool {
+        let mut changed = false;
+        if let Some(bordered) = overrides.bordered
+            && next.bordered != bordered
+        {
+            next.bordered = bordered;
+            changed = true;
+        }
+        if let Some(hljs) = overrides.hljs_enabled
+            && next.hljs_enabled != hljs
+        {
+            next.hljs_enabled = hljs;
+            changed = true;
+        }
+        if let Some(katex) = overrides.katex_enabled
+            && next.katex_enabled != katex
+        {
+            next.katex_enabled = katex;
+            changed = true;
+        }
+        if let Some(preflight) = overrides.preflight_enabled
+            && next.preflight_enabled != preflight
+        {
+            next.preflight_enabled = preflight;
+            changed = true;
+        }
+        changed
     }
 
     /// Returns the active color palette.
@@ -271,6 +333,33 @@ impl UiConfig {
     #[must_use]
     pub fn locale(&self) -> &str {
         &self.locale
+    }
+
+    /// Returns the active date/calendar formatting locale tag.
+    #[must_use]
+    pub fn date_locale(&self) -> &str {
+        &self.date_locale
+    }
+
+    /// Returns the CSS/BEM class prefix namespace (defaults to `"apex"`).
+    #[must_use]
+    pub fn namespace(&self) -> &str {
+        &self.namespace
+    }
+
+    /// Formats a namespaced BEM class identifier (e.g. `"apex-button"` or `"apex-button--primary"`).
+    #[must_use]
+    pub fn bem_class(&self, block: &str, modifier: Option<&str>) -> String {
+        match modifier {
+            Some(m) if !m.is_empty() => format!("{}-{block}--{m}", self.namespace),
+            _ => format!("{}-{block}", self.namespace),
+        }
+    }
+
+    /// Returns the default control size tier inherited by widgets in this scope.
+    #[must_use]
+    pub const fn size(&self) -> WidgetSize {
+        self.size
     }
 
     /// Returns the active layout direction.
@@ -303,6 +392,30 @@ impl UiConfig {
         self.reduced_transparency
     }
 
+    /// Whether bordered container/card/table chrome is enabled by default.
+    #[must_use]
+    pub const fn bordered(&self) -> bool {
+        self.bordered
+    }
+
+    /// Whether syntax highlighting (`hljs` style) is enabled for code blocks.
+    #[must_use]
+    pub const fn hljs_enabled(&self) -> bool {
+        self.hljs_enabled
+    }
+
+    /// Whether KaTeX-compatible math rendering is enabled for equation blocks.
+    #[must_use]
+    pub const fn katex_enabled(&self) -> bool {
+        self.katex_enabled
+    }
+
+    /// Whether base CSS preflight normalization rules are injected.
+    #[must_use]
+    pub const fn preflight_enabled(&self) -> bool {
+        self.preflight_enabled
+    }
+
     /// Monotonically incremented token version for fast invalidation without component rebuilds.
     #[must_use]
     pub const fn version(&self) -> u64 {
@@ -316,11 +429,18 @@ pub struct ConfigOverrides {
     theme: Option<Theme>,
     tokens: Option<DesignTokens>,
     locale: Option<Rc<str>>,
+    date_locale: Option<Rc<str>>,
+    namespace: Option<Rc<str>>,
+    size: Option<WidgetSize>,
     direction: Option<Direction>,
     density: Option<Density>,
     z_index_base: Option<u32>,
     reduced_motion: Option<bool>,
     reduced_transparency: Option<bool>,
+    bordered: Option<bool>,
+    hljs_enabled: Option<bool>,
+    katex_enabled: Option<bool>,
+    preflight_enabled: Option<bool>,
 }
 
 impl ConfigOverrides {
@@ -348,6 +468,27 @@ impl ConfigOverrides {
     #[must_use]
     pub fn locale(mut self, locale: impl Into<Rc<str>>) -> Self {
         self.locale = Some(locale.into());
+        self
+    }
+
+    /// Overrides the date/calendar formatting locale tag.
+    #[must_use]
+    pub fn date_locale(mut self, date_locale: impl Into<Rc<str>>) -> Self {
+        self.date_locale = Some(date_locale.into());
+        self
+    }
+
+    /// Overrides the CSS/BEM class namespace prefix.
+    #[must_use]
+    pub fn namespace(mut self, namespace: impl Into<Rc<str>>) -> Self {
+        self.namespace = Some(namespace.into());
+        self
+    }
+
+    /// Overrides the default widget size tier (`Sm` / `Md` / `Lg`).
+    #[must_use]
+    pub const fn size(mut self, size: WidgetSize) -> Self {
+        self.size = Some(size);
         self
     }
 
@@ -383,6 +524,34 @@ impl ConfigOverrides {
     #[must_use]
     pub const fn reduced_transparency(mut self, reduced_transparency: bool) -> Self {
         self.reduced_transparency = Some(reduced_transparency);
+        self
+    }
+
+    /// Overrides default bordered chrome flag.
+    #[must_use]
+    pub const fn bordered(mut self, bordered: bool) -> Self {
+        self.bordered = Some(bordered);
+        self
+    }
+
+    /// Overrides code block syntax highlighting toggle.
+    #[must_use]
+    pub const fn hljs_enabled(mut self, enabled: bool) -> Self {
+        self.hljs_enabled = Some(enabled);
+        self
+    }
+
+    /// Overrides math/KaTeX rendering toggle.
+    #[must_use]
+    pub const fn katex_enabled(mut self, enabled: bool) -> Self {
+        self.katex_enabled = Some(enabled);
+        self
+    }
+
+    /// Overrides CSS preflight injection toggle.
+    #[must_use]
+    pub const fn preflight_enabled(mut self, enabled: bool) -> Self {
+        self.preflight_enabled = Some(enabled);
         self
     }
 }

@@ -1,0 +1,543 @@
+//! Store v2 (GAP-ANALYSIS-V2 §12.1 & §18.11): lazy store factories, Pinia-grade `$patch`
+//! deep merging (recursive Maps, unioned Sets, replaced Lists) aggregated into a single
+//! notification, `$reset`, `storeToRefs` (distinguishing mutable state signals from read-only
+//! computed getters), `$subscribe` (sync/post, detached/owner-scoped, deduplicated),
+//! `$onAction` (`Before` / `After` / `Error`), devtools timeline, HMR preservation, and
+//! action stubbing for testing.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+use apex_reactive::{Computed, Owner, Reactive, Signal};
+
+use crate::{PatchKind, SubscribeFlush};
+
+/// Lifecycle phase emitted by [`ReactiveStore::on_action`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ActionPhase {
+    /// Emitted immediately before the action body runs.
+    Before,
+    /// Emitted after the action succeeds.
+    After,
+    /// Emitted when the action returns an error message.
+    Error(String),
+}
+
+/// Devtools timeline record capturing store mutations and action lifecycle phases for replay.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoreTimelineEntry {
+    seq: u64,
+    store_name: String,
+    action: String,
+    phase: Option<ActionPhase>,
+    patch_kind: Option<PatchKind>,
+}
+
+impl StoreTimelineEntry {
+    /// Monotonic sequence number across the store.
+    #[must_use]
+    pub const fn seq(&self) -> u64 {
+        self.seq
+    }
+
+    /// Store name.
+    #[must_use]
+    pub fn store_name(&self) -> &str {
+        &self.store_name
+    }
+
+    /// Action or mutation label.
+    #[must_use]
+    pub fn action(&self) -> &str {
+        &self.action
+    }
+
+    /// Action lifecycle phase when emitted by `run_action`.
+    #[must_use]
+    pub const fn phase(&self) -> Option<&ActionPhase> {
+        self.phase.as_ref()
+    }
+
+    /// Mutation origin kind when emitted by `$patch` or `$reset`.
+    #[must_use]
+    pub const fn patch_kind(&self) -> Option<PatchKind> {
+        self.patch_kind
+    }
+}
+
+/// Dynamic structured store field value supporting Pinia-compatible deep `$patch` merging.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StoreValue {
+    /// Empty / unset value.
+    Null,
+    /// Boolean flag.
+    Bool(bool),
+    /// 64-bit signed integer.
+    Int(i64),
+    /// 64-bit floating-point number.
+    Float(f64),
+    /// UTF-8 string.
+    Str(String),
+    /// Ordered list (replaced as a whole during `$patch`, matching Pinia semantics).
+    List(Vec<StoreValue>),
+    /// Unique string set (unioned during `$patch`).
+    Set(BTreeSet<String>),
+    /// Nested key-value map (recursively deep-merged during `$patch`).
+    Map(BTreeMap<String, StoreValue>),
+}
+
+impl StoreValue {
+    /// Deep-merges `incoming` into `self`:
+    /// - `Map` + `Map`: recursive key-by-key merge;
+    /// - `Set` + `Set`: set union;
+    /// - `List` or mismatched types: direct replacement.
+    pub fn deep_merge(&mut self, incoming: Self) {
+        match (self, incoming) {
+            (Self::Map(target), Self::Map(patch)) => {
+                for (k, v) in patch {
+                    match target.get_mut(&k) {
+                        Some(existing) => existing.deep_merge(v),
+                        None => {
+                            target.insert(k, v);
+                        }
+                    }
+                }
+            }
+            (Self::Set(target), Self::Set(patch)) => {
+                target.extend(patch);
+            }
+            (slot, replacement) => {
+                *slot = replacement;
+            }
+        }
+    }
+}
+
+/// Result of [`ReactiveStore::store_to_refs`], separating writable state [`Signal`]s from
+/// derived read-only [`Computed`] getters.
+#[derive(Clone)]
+pub struct StoreRefs {
+    state: BTreeMap<String, Signal<StoreValue>>,
+    getters: BTreeMap<String, Computed<StoreValue>>,
+}
+
+impl StoreRefs {
+    /// Returns the reactive writable signal for state field `key`.
+    #[must_use]
+    pub fn state(&self, key: &str) -> Option<Signal<StoreValue>> {
+        self.state.get(key).cloned()
+    }
+
+    /// Returns the derived read-only computed getter for `key`.
+    #[must_use]
+    pub fn getter(&self, key: &str) -> Option<Computed<StoreValue>> {
+        self.getters.get(key).cloned()
+    }
+
+    /// Names of all exposed mutable state refs.
+    #[must_use]
+    pub fn state_keys(&self) -> Vec<String> {
+        self.state.keys().cloned().collect()
+    }
+
+    /// Names of all exposed derived getter refs.
+    #[must_use]
+    pub fn getter_keys(&self) -> Vec<String> {
+        self.getters.keys().cloned().collect()
+    }
+}
+
+/// Callback invoked by [`ReactiveStore::subscribe`].
+pub type ReactiveStoreSubscriber = Rc<dyn Fn(PatchKind, &BTreeMap<String, StoreValue>)>;
+/// Callback invoked by [`ReactiveStore::on_action`].
+pub type ActionLifecycleListener = Rc<dyn Fn(&str, &ActionPhase)>;
+
+struct SubscriberEntry {
+    id: u64,
+    flush: SubscribeFlush,
+    active: Rc<RefCell<bool>>,
+    callback: ReactiveStoreSubscriber,
+}
+
+struct StoreInner {
+    fields: BTreeMap<String, Signal<StoreValue>>,
+    initial: BTreeMap<String, StoreValue>,
+    getters: BTreeMap<String, Computed<StoreValue>>,
+    subscribers: Vec<SubscriberEntry>,
+    action_listeners: Vec<ActionLifecycleListener>,
+    stubs: BTreeMap<String, Result<StoreValue, String>>,
+    timeline: Vec<StoreTimelineEntry>,
+    next_seq: u64,
+    next_sub_id: u64,
+}
+
+/// Pinia-grade reactive store backed directly by `apex-reactive` signals and computeds.
+pub struct ReactiveStore {
+    name: String,
+    graph: Reactive,
+    inner: RefCell<StoreInner>,
+}
+
+impl ReactiveStore {
+    /// Creates a reactive store initialized from `initial_fields`.
+    #[must_use]
+    pub fn new(
+        graph: Reactive,
+        name: impl Into<String>,
+        initial_fields: BTreeMap<String, StoreValue>,
+    ) -> Self {
+        let mut fields = BTreeMap::new();
+        for (k, v) in &initial_fields {
+            fields.insert(k.clone(), graph.signal(v.clone()));
+        }
+        Self {
+            name: name.into(),
+            graph,
+            inner: RefCell::new(StoreInner {
+                fields,
+                initial: initial_fields,
+                getters: BTreeMap::new(),
+                subscribers: Vec::new(),
+                action_listeners: Vec::new(),
+                stubs: BTreeMap::new(),
+                timeline: Vec::new(),
+                next_seq: 1,
+                next_sub_id: 1,
+            }),
+        }
+    }
+
+    /// Store identifier name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Defines a derived reactive getter exposed as a read-only [`Computed`] via [`Self::store_to_refs`].
+    pub fn define_getter(
+        &self,
+        name: impl Into<String>,
+        compute: impl Fn(&BTreeMap<String, Signal<StoreValue>>) -> StoreValue + 'static,
+    ) {
+        let fields_clone = self.inner.borrow().fields.clone();
+        let computed = self.graph.computed(move || compute(&fields_clone));
+        self.inner
+            .borrow_mut()
+            .getters
+            .insert(name.into(), computed);
+    }
+
+    /// Extracts reactive state signals and computed getters (`storeToRefs`).
+    #[must_use]
+    pub fn store_to_refs(&self) -> StoreRefs {
+        let inner = self.inner.borrow();
+        StoreRefs {
+            state: inner.fields.clone(),
+            getters: inner.getters.clone(),
+        }
+    }
+
+    /// Reads the current value of state field `key`.
+    #[must_use]
+    pub fn field(&self, key: &str) -> Option<StoreValue> {
+        let sig = self.inner.borrow().fields.get(key).cloned()?;
+        Some(sig.get())
+    }
+
+    /// Reads a derived getter value by `key`.
+    #[must_use]
+    pub fn getter(&self, key: &str) -> Option<StoreValue> {
+        let comp = self.inner.borrow().getters.get(key).cloned()?;
+        comp.get().ok()
+    }
+
+    /// Captures a snapshot of all current state fields.
+    #[must_use]
+    pub fn snapshot(&self) -> BTreeMap<String, StoreValue> {
+        let fields = self.inner.borrow().fields.clone();
+        fields.into_iter().map(|(k, sig)| (k, sig.get())).collect()
+    }
+
+    /// Deep-merges `partial` into the store inside one reactive batch and emits a single
+    /// [`PatchKind::PatchObject`] notification to all subscribers.
+    pub fn patch_object(&self, partial: BTreeMap<String, StoreValue>) {
+        self.graph.batch(|| {
+            let mut inner = self.inner.borrow_mut();
+            for (k, incoming) in partial {
+                if let Some(sig) = inner.fields.get(&k).cloned() {
+                    sig.update(|current| current.deep_merge(incoming));
+                } else {
+                    inner.fields.insert(k, self.graph.signal(incoming));
+                }
+            }
+        });
+        self.record_and_notify("$patch(object)", PatchKind::PatchObject);
+    }
+
+    /// Applies a mutator closure over a mutable state snapshot inside one reactive batch and
+    /// emits a single [`PatchKind::PatchFunction`] notification.
+    pub fn patch_fn(&self, mutator: impl FnOnce(&mut BTreeMap<String, StoreValue>)) {
+        let mut working = self.snapshot();
+        mutator(&mut working);
+        self.graph.batch(|| {
+            let mut inner = self.inner.borrow_mut();
+            for (k, val) in working {
+                if let Some(sig) = inner.fields.get(&k).cloned() {
+                    sig.set(val);
+                } else {
+                    inner.fields.insert(k, self.graph.signal(val));
+                }
+            }
+        });
+        self.record_and_notify("$patch(fn)", PatchKind::PatchFunction);
+    }
+
+    /// Resets every field back to its initial snapshot in a single batch (`$reset`).
+    pub fn reset(&self) {
+        let initial = self.inner.borrow().initial.clone();
+        self.graph.batch(|| {
+            let mut inner = self.inner.borrow_mut();
+            inner.fields.retain(|k, _| initial.contains_key(k));
+            for (k, val) in initial {
+                if let Some(sig) = inner.fields.get(&k).cloned() {
+                    sig.set(val);
+                } else {
+                    inner.fields.insert(k, self.graph.signal(val));
+                }
+            }
+        });
+        self.record_and_notify("$reset", PatchKind::Direct);
+    }
+
+    /// Registers a deduplicated `$subscribe` listener. When `detached == false` and `owner` is
+    /// provided, disposing `owner` automatically unsubscribes the listener.
+    pub fn subscribe(
+        &self,
+        flush: SubscribeFlush,
+        detached: bool,
+        owner: Option<&Owner>,
+        callback: ReactiveStoreSubscriber,
+    ) -> u64 {
+        let mut inner = self.inner.borrow_mut();
+        // 按 Rc 指针去重，避免同一回调被重复登记导致双倍通知。
+        if let Some(existing) = inner
+            .subscribers
+            .iter()
+            .find(|s| *s.active.borrow() && Rc::ptr_eq(&s.callback, &callback))
+        {
+            return existing.id;
+        }
+        let id = inner.next_sub_id;
+        inner.next_sub_id = inner.next_sub_id.saturating_add(1);
+        let active = Rc::new(RefCell::new(true));
+        if !detached && let Some(scope) = owner {
+            let flag = Rc::clone(&active);
+            scope.on_cleanup(move || {
+                *flag.borrow_mut() = false;
+            });
+        }
+        inner.subscribers.push(SubscriberEntry {
+            id,
+            flush,
+            active,
+            callback,
+        });
+        id
+    }
+
+    /// Registers an `$onAction` lifecycle listener notified on `Before`, `After`, and `Error`.
+    pub fn on_action(&self, listener: ActionLifecycleListener) {
+        self.inner.borrow_mut().action_listeners.push(listener);
+    }
+
+    /// Installs a testing double stub result for `action_name` (`stub_action`).
+    pub fn stub_action(&self, action_name: impl Into<String>, result: Result<StoreValue, String>) {
+        self.inner
+            .borrow_mut()
+            .stubs
+            .insert(action_name.into(), result);
+    }
+
+    /// Clears all installed action stubs.
+    pub fn clear_stubs(&self) {
+        self.inner.borrow_mut().stubs.clear();
+    }
+
+    /// Executes `action_name` with full `Before` -> `After`/`Error` lifecycle hooks and devtools
+    /// timeline recording. If stubbed via [`Self::stub_action`], returns the stub directly.
+    ///
+    /// # Errors
+    /// Propagates the action's or stub's error message after notifying error hooks.
+    pub fn run_action(
+        &self,
+        action_name: &str,
+        body: impl FnOnce(&Self) -> Result<StoreValue, String>,
+    ) -> Result<StoreValue, String> {
+        self.emit_action_phase(action_name, ActionPhase::Before);
+        let stubbed = self.inner.borrow().stubs.get(action_name).cloned();
+        let outcome = match stubbed {
+            Some(res) => res,
+            None => body(self),
+        };
+        match &outcome {
+            Ok(_) => self.emit_action_phase(action_name, ActionPhase::After),
+            Err(err) => self.emit_action_phase(action_name, ActionPhase::Error(err.clone())),
+        }
+        outcome
+    }
+
+    /// Applies a hot-module-replacement schema update: preserves existing live state keys while
+    /// adding any new default fields introduced in `next_defaults`.
+    pub fn hmr_accept(&self, next_defaults: BTreeMap<String, StoreValue>) {
+        self.graph.batch(|| {
+            let mut inner = self.inner.borrow_mut();
+            for (k, v) in next_defaults {
+                inner.initial.entry(k.clone()).or_insert_with(|| v.clone());
+                inner
+                    .fields
+                    .entry(k)
+                    .or_insert_with(|| self.graph.signal(v));
+            }
+        });
+        #[cfg(feature = "logging")]
+        apex_log::info!(
+            target: "apex.app.store_v2",
+            store = self.name.as_str(),
+            "HMR schema accepted while preserving live state"
+        );
+    }
+
+    /// Returns a snapshot of the devtools timeline entries recorded for this store.
+    #[must_use]
+    pub fn timeline(&self) -> Vec<StoreTimelineEntry> {
+        self.inner.borrow().timeline.clone()
+    }
+
+    fn emit_action_phase(&self, action: &str, phase: ActionPhase) {
+        let listeners = {
+            let mut inner = self.inner.borrow_mut();
+            let seq = inner.next_seq;
+            inner.next_seq = inner.next_seq.saturating_add(1);
+            inner.timeline.push(StoreTimelineEntry {
+                seq,
+                store_name: self.name.clone(),
+                action: action.to_owned(),
+                phase: Some(phase.clone()),
+                patch_kind: None,
+            });
+            inner.action_listeners.clone()
+        };
+        for listener in listeners {
+            listener(action, &phase);
+        }
+    }
+
+    fn record_and_notify(&self, label: &str, kind: PatchKind) {
+        let snap = self.snapshot();
+        let (sync_cbs, post_cbs) = {
+            let mut inner = self.inner.borrow_mut();
+            inner.subscribers.retain(|s| *s.active.borrow());
+            let seq = inner.next_seq;
+            inner.next_seq = inner.next_seq.saturating_add(1);
+            inner.timeline.push(StoreTimelineEntry {
+                seq,
+                store_name: self.name.clone(),
+                action: label.to_owned(),
+                phase: None,
+                patch_kind: Some(kind),
+            });
+            let mut sync_cbs = Vec::new();
+            let mut post_cbs = Vec::new();
+            for sub in &inner.subscribers {
+                match sub.flush {
+                    SubscribeFlush::Sync => sync_cbs.push(Rc::clone(&sub.callback)),
+                    SubscribeFlush::Post => post_cbs.push(Rc::clone(&sub.callback)),
+                }
+            }
+            (sync_cbs, post_cbs)
+        };
+        // 同步订阅先触发，批量提交后订阅紧随其后，保证确定性顺序。
+        for cb in sync_cbs {
+            cb(kind, &snap);
+        }
+        for cb in post_cbs {
+            cb(kind, &snap);
+        }
+        #[cfg(feature = "logging")]
+        apex_log::debug!(
+            target: "apex.app.store_v2",
+            store = self.name.as_str(),
+            label = label,
+            patch_kind = ?kind,
+            "store v2 mutation committed"
+        );
+    }
+}
+
+type LazyStoreFactory = Rc<dyn Fn() -> Rc<ReactiveStore>>;
+
+/// Registry supporting lazy store factories guaranteed to run at most once on first access,
+/// global reset, and aggregated devtools timeline inspection.
+#[derive(Default)]
+pub struct LazyStoreRegistry {
+    factories: RefCell<BTreeMap<String, LazyStoreFactory>>,
+    instances: RefCell<BTreeMap<String, Rc<ReactiveStore>>>,
+}
+
+impl LazyStoreRegistry {
+    /// Creates an empty lazy store registry.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Registers a lazy store factory under `id`. The factory is not invoked until [`Self::store`].
+    pub fn define_lazy(
+        &self,
+        id: impl Into<String>,
+        factory: impl Fn() -> Rc<ReactiveStore> + 'static,
+    ) {
+        self.factories
+            .borrow_mut()
+            .insert(id.into(), Rc::new(factory));
+    }
+
+    /// Resolves store `id`, invoking its registered factory at most once on first access.
+    #[must_use]
+    pub fn store(&self, id: &str) -> Option<Rc<ReactiveStore>> {
+        if let Some(existing) = self.instances.borrow().get(id) {
+            return Some(Rc::clone(existing));
+        }
+        let factory = self.factories.borrow().get(id).cloned()?;
+        let created = factory();
+        self.instances
+            .borrow_mut()
+            .insert(id.to_owned(), Rc::clone(&created));
+        Some(created)
+    }
+
+    /// Returns whether store `id` has already been instantiated.
+    #[must_use]
+    pub fn is_initialized(&self, id: &str) -> bool {
+        self.instances.borrow().contains_key(id)
+    }
+
+    /// Resets every instantiated store back to its initial state.
+    pub fn reset_all(&self) {
+        let stores: Vec<_> = self.instances.borrow().values().cloned().collect();
+        for store in stores {
+            store.reset();
+        }
+    }
+
+    /// Collects devtools timeline entries across all initialized stores.
+    #[must_use]
+    pub fn timeline_snapshot(&self) -> Vec<StoreTimelineEntry> {
+        self.instances
+            .borrow()
+            .values()
+            .flat_map(|s| s.timeline())
+            .collect()
+    }
+}

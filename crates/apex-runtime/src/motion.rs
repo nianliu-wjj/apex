@@ -74,6 +74,17 @@ impl MotionPolicy {
         }
     }
 
+    /// Resolves effective transition duration under the active [`MotionMode`]:
+    /// `Full` preserves `base`, `Reduced` caps at 50ms, and `Disabled` returns `Duration::ZERO`.
+    #[must_use]
+    pub fn duration(self, base: Duration) -> Duration {
+        match self.mode {
+            MotionMode::Full => base,
+            MotionMode::Reduced => base.min(Duration::from_millis(50)),
+            MotionMode::Disabled => Duration::ZERO,
+        }
+    }
+
     /// Returns whether continuous animations (particles, spinners, glides) are permitted to advance.
     #[must_use]
     pub const fn allows_continuous_animation(self) -> bool {
