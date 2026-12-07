@@ -144,6 +144,15 @@ impl IndentEngine {
         }
     }
 
+    /// Creates a tab-based indentation engine with display tab stop `width`.
+    #[must_use]
+    pub fn tabs(width: usize) -> Self {
+        Self {
+            indent_width: width.clamp(1, 8),
+            use_tabs: true,
+        }
+    }
+
     /// Computes leading whitespace for the new line following `previous_line`, indenting one extra
     /// level after `{`, `(`, `[`, or `:`.
     #[must_use]
@@ -377,17 +386,18 @@ impl SymbolIndex {
 pub struct RichHtmlCodec;
 
 impl RichHtmlCodec {
-    /// Serializes paragraphs into sanitized `<p>…</p>` HTML clipboard markup.
+    /// Serializes paragraphs into HTML-entity-escaped `<p>…</p>` clipboard markup.
     #[must_use]
     pub fn paragraphs_to_html(paragraphs: &[&str]) -> String {
         paragraphs
             .iter()
-            .map(|p| format!("<p>{p}</p>"))
+            .map(|p| format!("<p>{}</p>", escape_html_entities(p)))
             .collect::<Vec<_>>()
             .join("\n")
     }
 
-    /// Parses `<p>…</p>` HTML fragments back into plain text paragraphs, stripping inline tags.
+    /// Parses `<p>…</p>` HTML fragments back into plain text paragraphs, stripping inline tags
+    /// and unescaping standard HTML entities.
     #[must_use]
     pub fn html_to_paragraphs(html: &str) -> Vec<String> {
         let mut out = Vec::new();
@@ -395,17 +405,40 @@ impl RichHtmlCodec {
         while let Some(start) = rest.find("<p>") {
             let after = &rest[start + 3..];
             if let Some(end) = after.find("</p>") {
-                out.push(strip_html_tags(&after[..end]));
+                out.push(unescape_html_entities(&strip_html_tags(&after[..end])));
                 rest = &after[end + 4..];
             } else {
                 break;
             }
         }
         if out.is_empty() && !html.trim().is_empty() {
-            out.push(strip_html_tags(html));
+            out.push(unescape_html_entities(&strip_html_tags(html)));
         }
         out
     }
+}
+
+fn escape_html_entities(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn unescape_html_entities(s: &str) -> String {
+    s.replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
 }
 
 fn strip_html_tags(s: &str) -> String {

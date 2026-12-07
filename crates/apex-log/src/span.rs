@@ -1,6 +1,7 @@
 //! Thread-local span stack and cross-thread `trace_id` propagation.
 
 use std::cell::RefCell;
+use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
@@ -17,6 +18,7 @@ struct ActiveSpan {
     entered_at: Instant,
     level: Level,
     target: &'static str,
+    fields: Vec<(&'static str, String)>,
 }
 
 thread_local! {
@@ -60,7 +62,8 @@ pub(crate) fn write_current_span_path(buf: &mut String) {
     });
 }
 
-/// A named diagnostic execution scope that tracks hierarchy, elapsed duration, and `trace_id`.
+/// A named diagnostic execution scope that tracks hierarchy, elapsed duration, structured fields,
+/// and `trace_id`.
 #[derive(Debug, Clone)]
 pub struct Span {
     name: &'static str,
@@ -70,6 +73,7 @@ pub struct Span {
     enabled: bool,
     file: &'static str,
     line: u32,
+    fields: Vec<(&'static str, String)>,
 }
 
 impl Span {
@@ -101,6 +105,7 @@ impl Span {
             enabled: true,
             file,
             line,
+            fields: Vec::new(),
         }
     }
 
@@ -130,6 +135,7 @@ impl Span {
             enabled: true,
             file,
             line,
+            fields: Vec::new(),
         }
     }
 
@@ -148,7 +154,23 @@ impl Span {
             enabled: false,
             file,
             line,
+            fields: Vec::new(),
         }
+    }
+
+    /// Attaches a structured key-value metadata field to this span (allocation-free when disabled).
+    #[must_use]
+    pub fn with_field(mut self, key: &'static str, value: impl fmt::Display) -> Self {
+        if self.enabled {
+            self.fields.push((key, value.to_string()));
+        }
+        self
+    }
+
+    /// Structured metadata fields attached to this span.
+    #[must_use]
+    pub fn fields(&self) -> &[(&'static str, String)] {
+        &self.fields
     }
 
     /// Returns the span name.
@@ -198,6 +220,7 @@ impl Span {
                 entered_at: Instant::now(),
                 level: self.level,
                 target: self.target,
+                fields: self.fields.clone(),
             });
         });
         SpanGuard {
@@ -227,10 +250,12 @@ impl Drop for SpanGuard {
         {
             let busy_us = span.entered_at.elapsed().as_micros();
             let busy_u64 = u64::try_from(busy_us).unwrap_or(u64::MAX);
-            let fields = [
-                Field::new("span_name", FieldValue::Str(span.name)),
-                Field::new("time.busy_us", FieldValue::Unsigned(busy_u64)),
-            ];
+            let mut fields = Vec::with_capacity(2 + span.fields.len());
+            fields.push(Field::new("span_name", FieldValue::Str(span.name)));
+            fields.push(Field::new("time.busy_us", FieldValue::Unsigned(busy_u64)));
+            for (key, value) in &span.fields {
+                fields.push(Field::new(key, FieldValue::Str(value.as_str())));
+            }
             runtime::dispatch_with_trace(
                 span.level,
                 span.target,

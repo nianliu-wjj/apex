@@ -137,15 +137,20 @@ macro_rules! trace {
     };
 }
 
-/// Creates a hierarchical [`crate::Span`] with optional explicit `trace_id` propagation.
+/// Creates a hierarchical [`crate::Span`] with optional explicit `trace_id` propagation and
+/// structured key-value fields emitted on span close.
 #[macro_export]
 macro_rules! span {
     ($level:expr, $name:expr, trace_id = $trace_id:expr $(,)?) => {
         $crate::Span::with_trace_id($level, $name, $name, $trace_id, file!(), line!())
     };
     ($level:expr, $name:expr $(, $k:ident = $v:expr)* $(,)?) => {{
-        let __apex_span = $crate::Span::new($level, $name, $name, file!(), line!());
-        $(let _ = &$v;)*
+        let mut __apex_span = $crate::Span::new($level, $name, $name, file!(), line!());
+        $(
+            if __apex_span.is_enabled() {
+                __apex_span = __apex_span.with_field(stringify!($k), format_args!("{}", $v));
+            }
+        )*
         __apex_span
     }};
 }

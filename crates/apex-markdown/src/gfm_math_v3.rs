@@ -134,9 +134,9 @@ pub fn parse_gfm_blocks(markdown: &str) -> Vec<GfmBlock> {
             i += 1;
             continue;
         }
-        // 5. 内联/块级 HTML 净化（彻底剥离 <script>...</script> 与事件属性）
+        // 5. 内联/块级 HTML 净化（彻底剥离危险标签、on*= 事件属性与 javascript: URI）
         if trimmed.starts_with('<') {
-            out.push(GfmBlock::SanitizedHtml(strip_scripts(trimmed)));
+            out.push(GfmBlock::SanitizedHtml(sanitize_gfm_html(trimmed)));
         }
         i += 1;
     }
@@ -169,18 +169,150 @@ fn parse_table_align(line: &str) -> Vec<GfmAlign> {
         .collect()
 }
 
-fn strip_scripts(html: &str) -> String {
+fn sanitize_gfm_html(html: &str) -> String {
     let mut out = html.to_string();
+    // 1. 剥离所有危险容器标签对：<script>, <iframe>, <object>, <foreignobject>, <style>。
+    for tag in ["script", "iframe", "object", "foreignobject", "style"] {
+        let open_pat = format!("<{tag}");
+        let close_pat = format!("</{tag}>");
+        loop {
+            let lower = out.to_ascii_lowercase();
+            let Some(start) = lower.find(&open_pat) else {
+                break;
+            };
+            if let Some(rel_end) = lower[start..].find(&close_pat) {
+                out.replace_range(start..start + rel_end + close_pat.len(), "");
+            } else if let Some(rel_gt) = lower[start..].find('>') {
+                out.replace_range(start..start + rel_gt + 1, "");
+            } else {
+                out.truncate(start);
+                break;
+            }
+        }
+    }
+    // 2. 剥离自闭合危险标签（如 <embed ...>）。
     loop {
         let lower = out.to_ascii_lowercase();
-        let Some(start) = lower.find("<script") else {
+        let Some(start) = lower.find("<embed") else {
             break;
         };
-        if let Some(rel_end) = lower[start..].find("</script>") {
-            out.replace_range(start..start + rel_end + 9, "");
+        if let Some(rel_gt) = lower[start..].find('>') {
+            out.replace_range(start..start + rel_gt + 1, "");
         } else {
             out.truncate(start);
             break;
+        }
+    }
+    // 3. 剥离所有标签内的 on*= 事件属性与危险协议（javascript:/vbscript:/data:text/html）。
+    strip_dangerous_attributes(&out)
+}
+
+fn strip_dangerous_attributes(html: &str) -> String {
+    let bytes = html.as_bytes();
+    let mut out = String::with_capacity(html.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'<' {
+            let Some(rel_gt) = html[i..].find('>') else {
+                out.push_str(&html[i..]);
+                break;
+            };
+            let tag_content = &html[i + 1..i + rel_gt];
+            out.push('<');
+            out.push_str(&sanitize_tag_body(tag_content));
+            out.push('>');
+            i += rel_gt + 1;
+        } else {
+            let Some(ch) = html[i..].chars().next() else {
+                break;
+            };
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
+fn sanitize_tag_body(body: &str) -> String {
+    let mut out = String::with_capacity(body.len());
+    let bytes = body.as_bytes();
+    let mut i = 0;
+    // 先保留标签名（含可选前导 '/'）。
+    while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+        out.push(char::from(bytes[i]));
+        i += 1;
+    }
+    while i < bytes.len() {
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        if bytes[i] == b'/' && i + 1 == bytes.len() {
+            out.push_str(" /");
+            break;
+        }
+        let name_start = i;
+        while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'=' {
+            i += 1;
+        }
+        let attr_name = &body[name_start..i];
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let (has_val, raw_val, quote_char) = if i < bytes.len() && bytes[i] == b'=' {
+            i += 1;
+            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            if i < bytes.len() && (bytes[i] == b'"' || bytes[i] == b'\'') {
+                let q = bytes[i];
+                i += 1;
+                let v_start = i;
+                while i < bytes.len() && bytes[i] != q {
+                    i += 1;
+                }
+                let v = &body[v_start..i];
+                if i < bytes.len() {
+                    i += 1;
+                }
+                (true, v, Some(char::from(q)))
+            } else {
+                let v_start = i;
+                while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+                    i += 1;
+                }
+                (true, &body[v_start..i], None)
+            }
+        } else {
+            (false, "", None)
+        };
+
+        let lower_name = attr_name.to_ascii_lowercase();
+        let lower_val = raw_val
+            .chars()
+            .filter(|c| !c.is_ascii_whitespace() && !c.is_control())
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let is_event_attr = lower_name.starts_with("on") && lower_name.len() > 2;
+        let is_bad_uri = lower_val.starts_with("javascript:")
+            || lower_val.starts_with("vbscript:")
+            || lower_val.starts_with("data:text/html");
+        if is_event_attr || is_bad_uri {
+            continue;
+        }
+        out.push(' ');
+        out.push_str(attr_name);
+        if has_val {
+            out.push('=');
+            if let Some(q) = quote_char {
+                out.push(q);
+                out.push_str(raw_val);
+                out.push(q);
+            } else {
+                out.push_str(raw_val);
+            }
         }
     }
     out

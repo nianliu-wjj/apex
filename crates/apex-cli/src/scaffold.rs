@@ -10,6 +10,19 @@ use crate::error::CliError;
 /// # Errors
 /// Returns [`CliError`] if `name` is invalid or the directory already exists / cannot be written.
 pub fn init_project(parent_dir: &Path, name: &str) -> Result<PathBuf, CliError> {
+    init_project_with_apex_path(parent_dir, name, None)
+}
+
+/// Scaffolds a new Apex desktop application project under `parent_dir/<name>`, optionally pointing
+/// `apex-runtime` and `apex-log` at a local Apex workspace checkout via `apex_path`.
+///
+/// # Errors
+/// Returns [`CliError`] if `name` is invalid or the directory already exists / cannot be written.
+pub fn init_project_with_apex_path(
+    parent_dir: &Path,
+    name: &str,
+    apex_path: Option<&Path>,
+) -> Result<PathBuf, CliError> {
     if name.is_empty()
         || !name
             .chars()
@@ -30,8 +43,17 @@ pub fn init_project(parent_dir: &Path, name: &str) -> Result<PathBuf, CliError> 
         source,
     })?;
 
+    let deps = match apex_path {
+        Some(ws) => {
+            let norm = ws.to_string_lossy().replace('\\', "/");
+            format!(
+                "apex-runtime = {{ path = \"{norm}/crates/apex-runtime\", features = [\"logging\"] }}\napex-log = {{ path = \"{norm}/crates/apex-log\" }}\n"
+            )
+        }
+        None => String::from("apex-runtime = \"0.1\"\napex-log = \"0.1\"\n"),
+    };
     let cargo_toml = format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\napex-runtime = \"0.1\"\napex-log = \"0.1\"\n"
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{deps}"
     );
     write_file(&root.join("Cargo.toml"), &cargo_toml)?;
 

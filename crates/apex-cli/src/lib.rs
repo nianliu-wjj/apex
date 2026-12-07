@@ -25,6 +25,6 @@ pub use release_ext::{
     DocSymbolVerifier, ExtendedPackageFormat, ToolParamSpec, ToolSpec, TransactionalUpdater,
     VerifiedDevReloader, generate_extended_package_descriptor, macos_notarize_staple_plan,
 };
-pub use scaffold::init_project;
+pub use scaffold::{init_project, init_project_with_apex_path};
 pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
 pub use updater::{DeltaPatch, UpdateResult, apply_verified_update, compute_delta};

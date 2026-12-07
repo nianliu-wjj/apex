@@ -18,6 +18,7 @@ fn init_and_package_dispatch_generate_expected_metadata() -> Result<(), Box<dyn 
     let created = run_command(Command::Init {
         name: "dispatch-app".into(),
         parent_dir: root.clone(),
+        apex_path: None,
     })?;
     assert_eq!(
         created,

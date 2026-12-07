@@ -43,10 +43,14 @@ fn completion_indent_brackets_search_symbols_html_and_multilang_work() {
     assert_eq!(sym.search("Bet").len(), 1);
     assert_eq!(sym.search("Bet")[0].line(), 1);
 
-    // 4. 富文档 HTML 剪贴板往返 + 多键位预设 + 15+ 扩展内置语言。
-    let html = RichHtmlCodec::paragraphs_to_html(&["Hello <b>Apex</b>", "Line 2"]);
+    // 4. 富文档 HTML 剪贴板往返（纯文本实体转义 + 外部 HTML 标签剥离）+ 多键位预设 + 15+ 扩展内置语言。
+    let html = RichHtmlCodec::paragraphs_to_html(&["Hello Apex & Co", "Line 2"]);
     let back = RichHtmlCodec::html_to_paragraphs(&html);
-    assert_eq!(back, vec!["Hello Apex", "Line 2"]);
+    assert_eq!(back, vec!["Hello Apex & Co", "Line 2"]);
+    assert_eq!(
+        RichHtmlCodec::html_to_paragraphs("<p>Hello <b>Apex</b></p>\n<p>Line 2</p>"),
+        vec!["Hello Apex", "Line 2"]
+    );
     assert_eq!(EditorKeymapPreset::ALL.len(), 3);
 
     let reg = SyntaxRegistry::with_extended_builtins();

@@ -10,7 +10,7 @@ use crate::dev_reload::compute_workspace_fingerprint;
 use crate::docs_gen::generate_catalog_docs;
 use crate::error::CliError;
 use crate::packager::{PackageConfig, TargetPlatform, package_app};
-use crate::scaffold::init_project;
+use crate::scaffold::init_project_with_apex_path;
 use crate::signer::{KeyPair, SignedManifest, sign_manifest, verify_manifest};
 use crate::updater::{apply_verified_update, compute_delta};
 
@@ -19,12 +19,14 @@ use crate::updater::{apply_verified_update, compute_delta};
 pub enum Command {
     /// Print usage help.
     Help,
-    /// `apex init <name> [--dir <parent>]`
+    /// `apex init <name> [--dir <parent>] [--apex-path <workspace>]`
     Init {
         /// New project name.
         name: String,
         /// Parent directory.
         parent_dir: PathBuf,
+        /// Optional local Apex workspace path for path dependencies.
+        apex_path: Option<PathBuf>,
     },
     /// `apex check [--manifest-path <path>]`
     Check {
@@ -131,8 +133,12 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
         Command::Help => Ok(String::from(
             "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json]",
         )),
-        Command::Init { name, parent_dir } => {
-            let root = init_project(&parent_dir, &name)?;
+        Command::Init {
+            name,
+            parent_dir,
+            apex_path,
+        } => {
+            let root = init_project_with_apex_path(&parent_dir, &name, apex_path.as_deref())?;
             Ok(format!("Created Apex project at {}", root.display()))
         }
         Command::Check { manifest_path } => run_cargo("check", false, manifest_path.as_ref()),
@@ -327,7 +333,12 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
                 .clone();
             let parent_dir =
                 find_flag(args, "--dir").map_or_else(|| PathBuf::from("."), PathBuf::from);
-            Ok(Command::Init { name, parent_dir })
+            let apex_path = find_flag(args, "--apex-path").map(PathBuf::from);
+            Ok(Command::Init {
+                name,
+                parent_dir,
+                apex_path,
+            })
         }
         "check" => Ok(Command::Check {
             manifest_path: find_flag(args, "--manifest-path").map(PathBuf::from),

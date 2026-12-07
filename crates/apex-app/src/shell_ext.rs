@@ -449,6 +449,7 @@ impl RbacRoute {
 pub struct RbacRouter {
     mode: RbacMode,
     routes: Vec<RbacRoute>,
+    backend_routes: Vec<RbacRoute>,
 }
 
 impl RbacRouter {
@@ -458,7 +459,14 @@ impl RbacRouter {
         Self {
             mode,
             routes: Vec::new(),
+            backend_routes: Vec::new(),
         }
+    }
+
+    /// Active RBAC authority mode.
+    #[must_use]
+    pub const fn mode(&self) -> RbacMode {
+        self.mode
     }
 
     /// Switches between [`RbacMode::FrontendStatic`] and [`RbacMode::BackendDynamic`].
@@ -466,15 +474,31 @@ impl RbacRouter {
         self.mode = mode;
     }
 
-    /// Registers a role-guarded route.
+    /// Registers a static role-guarded route (used in `FrontendStatic` or fallback when no backend
+    /// routes have been synchronized yet).
     pub fn register_route(&mut self, route: RbacRoute) {
         self.routes.push(route);
     }
 
-    /// Generates the visible navigation menu filtered by `user_roles`.
+    /// Replaces the dynamic server-authorized route list used in [`RbacMode::BackendDynamic`].
+    pub fn sync_backend_routes(&mut self, routes: Vec<RbacRoute>) {
+        self.backend_routes = routes;
+    }
+
+    /// Generates the visible navigation menu according to [`Self::mode`] and `user_roles`.
     #[must_use]
     pub fn generate_menu(&self, user_roles: &[&str]) -> Vec<RbacRoute> {
-        self.routes
+        let source = match self.mode {
+            RbacMode::FrontendStatic => &self.routes,
+            RbacMode::BackendDynamic => {
+                if self.backend_routes.is_empty() {
+                    &self.routes
+                } else {
+                    &self.backend_routes
+                }
+            }
+        };
+        source
             .iter()
             .filter(|r| {
                 r.required_roles.is_empty()

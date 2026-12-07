@@ -163,6 +163,10 @@ pub struct NavToken {
 }
 
 impl NavToken {
+    pub(crate) const fn from_generation(generation: u64) -> Self {
+        Self { generation }
+    }
+
     /// Monotonic navigation generation id.
     #[must_use]
     pub const fn generation(self) -> u64 {

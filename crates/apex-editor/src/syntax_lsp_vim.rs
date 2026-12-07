@@ -249,7 +249,13 @@ impl SyntaxRegistry {
                 "",
                 "",
             ),
-            ("markdown", &["#", "##", "###"], "", "<!--", "-->"),
+            (
+                "markdown",
+                &["#", "##", "###", "####", "```"],
+                "",
+                "<!--",
+                "-->",
+            ),
         ] {
             reg.register(LanguageDef::new(name, kw, lc, bs, be));
         }
@@ -354,6 +360,24 @@ impl SyntaxRegistry {
                         end: pos,
                         kind: "string",
                     });
+                    continue;
+                }
+                if bytes[pos] == b'#' || bytes[pos] == b'`' {
+                    let start = pos;
+                    let ch = bytes[pos];
+                    while pos < bytes.len() && bytes[pos] == ch {
+                        pos += 1;
+                    }
+                    let token_str = &line[start..pos];
+                    if def.keywords.iter().any(|k| k == token_str) {
+                        toks.push(SyntaxToken {
+                            start,
+                            end: pos,
+                            kind: "keyword",
+                        });
+                        continue;
+                    }
+                    pos = start + 1;
                     continue;
                 }
                 if bytes[pos].is_ascii_alphabetic() || bytes[pos] == b'_' {

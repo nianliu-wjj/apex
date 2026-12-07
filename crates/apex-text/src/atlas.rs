@@ -20,6 +20,7 @@ use crate::{ShapedText, TextCacheStats, TextError};
 const EDGE: u32 = 512;
 const PAGE_LIMIT: NonZeroUsize = NonZeroUsize::MIN.saturating_add(31);
 const BLANK_LIMIT: NonZeroUsize = NonZeroUsize::MIN.saturating_add(1023);
+const MAX_DIRTY_RECTS: usize = 1024;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct GlyphKey {
@@ -277,7 +278,7 @@ impl Atlas {
         for (key, region) in staged {
             if let Some((page, region)) = region {
                 let [l, t, r, b] = region.source;
-                self.dirty_rects.push(AtlasDirtyRect::new(
+                self.push_dirty_rect(AtlasDirtyRect::new(
                     page,
                     [l, t],
                     [r.saturating_sub(l), b.saturating_sub(t)],
@@ -297,6 +298,37 @@ impl Atlas {
                 stats.set_atlas_evictions(*stats.atlas_evictions() + 1);
             }
         }
+    }
+
+    /// Appends a dirty sub-rectangle with bounded memory: once `MAX_DIRTY_RECTS` is reached,
+    /// existing entries are coalesced into one tight bounding rectangle per atlas page.
+    fn push_dirty_rect(&mut self, incoming: AtlasDirtyRect) {
+        if self.dirty_rects.len() >= MAX_DIRTY_RECTS {
+            let mut merged: HashMap<usize, [u32; 4]> = HashMap::new();
+            for rect in self.dirty_rects.drain(..) {
+                let [x0, y0] = *rect.origin();
+                let [w, h] = *rect.extent();
+                let x1 = x0.saturating_add(w);
+                let y1 = y0.saturating_add(h);
+                merged
+                    .entry(*rect.page_index())
+                    .and_modify(|bounds| {
+                        bounds[0] = bounds[0].min(x0);
+                        bounds[1] = bounds[1].min(y0);
+                        bounds[2] = bounds[2].max(x1);
+                        bounds[3] = bounds[3].max(y1);
+                    })
+                    .or_insert([x0, y0, x1, y1]);
+            }
+            for (page, [x0, y0, x1, y1]) in merged {
+                self.dirty_rects.push(AtlasDirtyRect::new(
+                    page,
+                    [x0, y0],
+                    [x1.saturating_sub(x0), y1.saturating_sub(y0)],
+                ));
+            }
+        }
+        self.dirty_rects.push(incoming);
     }
 }
 

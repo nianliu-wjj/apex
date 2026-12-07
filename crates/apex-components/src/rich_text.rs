@@ -582,30 +582,86 @@ impl IconRegistry {
         names
     }
 
-    /// Sanitizes an external SVG snippet (stripping `<script>` and event handlers) and registers its
-    /// first `<path d="...">` command under `name`.
+    /// Sanitizes an external SVG snippet (stripping `<script>`, `<foreignObject>`, inline `on*=`
+    /// handlers, and `javascript:` URIs) and validates its `<path d="...">` command alphabet before
+    /// registering under `name`.
     ///
     /// # Errors
-    /// Returns an error if no valid `<path d="...">` is found.
+    /// Returns an error if no valid, safe `<path d="...">` is found.
     pub fn register_sanitized_svg(&mut self, name: &str, svg: &str) -> Result<(), String> {
-        // 先剔除任何 script 块与内联 on* 事件属性，防止恶意 SVG 注入。
-        let lowered = svg.to_ascii_lowercase();
-        let cleaned = if let Some(s) = lowered.find("<script") {
-            &svg[..s]
-        } else {
-            svg
-        };
-        let d_start = cleaned
+        // 先彻底剥离 <script> / <foreignObject> 块与内联 on*= 事件属性，防止恶意 SVG 注入。
+        let mut cleaned = svg.to_string();
+        for tag in ["script", "foreignobject"] {
+            let open = format!("<{tag}");
+            let close = format!("</{tag}>");
+            loop {
+                let lower = cleaned.to_ascii_lowercase();
+                let Some(s) = lower.find(&open) else {
+                    break;
+                };
+                if let Some(rel_e) = lower[s..].find(&close) {
+                    cleaned.replace_range(s..s + rel_e + close.len(), "");
+                } else {
+                    cleaned.truncate(s);
+                    break;
+                }
+            }
+        }
+        let lower_clean = cleaned.to_ascii_lowercase();
+        if lower_clean.contains("javascript:") {
+            return Err(String::from("SVG contains forbidden javascript: URI"));
+        }
+        // 仅从 <path ...> 标签内提取 `d="..."` 并校验路径字符集，彻底规避标签上任何 on*= 属性。
+        let path_pos = lower_clean
+            .find("<path")
+            .ok_or_else(|| String::from("SVG contains no <path> element"))?;
+        let path_slice = &cleaned[path_pos..];
+        let path_end = path_slice
+            .find('>')
+            .ok_or_else(|| String::from("unterminated <path> element"))?;
+        let tag_body = &path_slice[..path_end];
+        let d_start = tag_body
             .find("d=\"")
             .ok_or_else(|| String::from("SVG contains no path `d` attribute"))?
             + 3;
-        let rest = &cleaned[d_start..];
+        let rest = &tag_body[d_start..];
         let d_end = rest
             .find('"')
             .ok_or_else(|| String::from("unterminated SVG path `d` attribute"))?;
         let d_val = rest[..d_end].trim();
-        if d_val.is_empty() {
-            return Err(String::from("empty SVG path `d` data"));
+        if d_val.is_empty()
+            || !d_val.bytes().all(|b| {
+                b.is_ascii_digit()
+                    || b.is_ascii_whitespace()
+                    || matches!(
+                        b,
+                        b'M' | b'm'
+                            | b'L'
+                            | b'l'
+                            | b'H'
+                            | b'h'
+                            | b'V'
+                            | b'v'
+                            | b'C'
+                            | b'c'
+                            | b'S'
+                            | b's'
+                            | b'Q'
+                            | b'q'
+                            | b'T'
+                            | b't'
+                            | b'A'
+                            | b'a'
+                            | b'Z'
+                            | b'z'
+                            | b'.'
+                            | b','
+                            | b'+'
+                            | b'-'
+                    )
+            })
+        {
+            return Err(String::from("SVG path `d` contains disallowed characters"));
         }
         let vb = Rect::from_xywh(0.0, 0.0, 24.0, 24.0)
             .ok_or_else(|| String::from("invalid icon viewBox"))?;

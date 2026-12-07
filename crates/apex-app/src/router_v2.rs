@@ -710,15 +710,10 @@ impl RouterV2 {
         self.scroll.save_position(current_path, x, y);
     }
 
-    /// Starts a new generation token (superseding any earlier in-flight async navigation).
+    /// Starts a new generation token (superseding any earlier in-flight async navigation) in O(1).
     pub fn begin_navigation(&mut self) -> NavToken {
         self.generation = self.generation.saturating_add(1);
-        let mut temp = crate::Navigator::new(Vec::new(), "/");
-        let mut token = temp.begin_navigation();
-        while token.generation() < self.generation {
-            token = temp.begin_navigation();
-        }
-        token
+        NavToken::from_generation(self.generation)
     }
 
     /// Navigates synchronously to a typed route implementing [`TypedRoute`].

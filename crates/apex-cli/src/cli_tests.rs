@@ -11,7 +11,8 @@ fn every_command_parser_accepts_defaults_and_required_flags() -> Result<(), CliE
         parse(&["init", "demo"])?,
         Command::Init {
             name: "demo".into(),
-            parent_dir: ".".into()
+            parent_dir: ".".into(),
+            apex_path: None,
         }
     );
     assert!(matches!(
