@@ -84,7 +84,7 @@ impl MaterialTreatment {
 }
 
 /// Semantic colors resolved against the nearest theme in the mounted tree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum ColorToken {
     /// Window or grouping background.

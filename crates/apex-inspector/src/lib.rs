@@ -7,6 +7,7 @@ mod diagnose;
 mod panel;
 mod profiler;
 mod snapshot;
+mod tooling_v6;
 
 pub use devtools::{
     A11yAuditReport, A11yStopAuditInput, DevToolsTab, DevToolsWorkspace, InspectorReport,
@@ -24,4 +25,8 @@ pub use profiler::{
 };
 pub use snapshot::{
     CacheSummary, Inspect, Inspector, NodeSnapshot, PaintOrderEntry, SceneSnapshot,
+};
+pub use tooling_v6::{
+    ComponentPlaygroundCatalog, DrawCommandRecord, HotPatchSession, IconBrowserModel,
+    IconCatalogItem, PlaygroundEntry, RenderRecorder, ViewPatch,
 };

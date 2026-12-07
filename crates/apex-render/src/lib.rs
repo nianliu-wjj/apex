@@ -3,6 +3,7 @@
 
 mod batch_v5;
 mod compositor;
+mod effects_v6;
 mod frame_gate;
 mod paths;
 mod quads;
@@ -18,6 +19,10 @@ pub use batch_v5::{
     PlannedAtlasUpload, PlannedBatch, StagingRingBelt,
 };
 pub use compositor::{Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_state_for};
+pub use effects_v6::{
+    Camera3D, EffectFallback, Particle, ParticleEmitter, ParticleSystem, Projected3DNode,
+    Scene3DNode, ShaderEffect, SpatialView, UniformBlock, UniformValue,
+};
 
 pub use paths::{CachedPathMesh, PathGeometryCache};
 pub use recovery::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};

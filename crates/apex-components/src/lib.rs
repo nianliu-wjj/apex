@@ -21,8 +21,10 @@ mod pointer;
 mod primitives;
 mod props;
 mod rich_text;
+mod state_matrix;
 mod table;
 mod theme;
+mod theme_editor;
 mod tokens;
 mod traits;
 mod tree;
@@ -72,11 +74,15 @@ pub use props::{Event, Props, Slot};
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
 };
+pub use state_matrix::{
+    CoreWidgetKind, StateMatrixAudit, StateMatrixCell, ThemePreset, WidgetStateKind,
+};
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use theme::{
     ColorToken, Material, MaterialBackend, MaterialFidelity, MaterialTreatment, SystemPreferences,
     Theme, ThemeMetrics, ThemePriorityResolver,
 };
+pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
 pub use tokens::{
     ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet, TypeRole, TypeSpec,
 };

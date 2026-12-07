@@ -32,9 +32,10 @@ fn token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules() {
     let mut files = Vec::new();
     collect_rs(&src_root, &mut files);
 
-    // 白名单仅限调色板定义、阴影令牌定义、CSS 色彩解析/插值器、ColorPicker 交互滑块构造、以及单元测试模块。
+    // 白名单仅限调色板/主题生成器、阴影令牌定义、CSS 色彩解析/插值器、ColorPicker 交互滑块构造、以及单元测试模块。
     let allowed_suffixes = [
         "theme.rs",
+        "theme_editor.rs",
         "tokens.rs",
         "tests.rs",
         "css\\stylesheet.rs",
