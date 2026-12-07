@@ -12,6 +12,7 @@ fn desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_
         graphics: None,
         scene: Scene::default(),
         items: Vec::new(),
+        paint_scratch: PaintScratch::default(),
         scene_dirty: false,
         occluded: false,
         retry_at: None,

@@ -5,13 +5,14 @@ use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
 use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
+use apex_scene::{BlendMode, LayerSpec};
 
 use crate::component::{Build, ComponentFailure};
 use crate::config::Direction;
 use crate::edit::Field;
 use crate::pointer::Handlers;
 use crate::theme::ColorSource;
-use crate::{ColorToken, Cx, IntoView, Material, Theme};
+use crate::{ColorToken, Cx, IntoView, Material, ShadowSpec, Theme};
 
 /// The intrinsic semantic role of a mounted element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,6 +126,10 @@ pub(crate) struct PaintStyle {
     pub(crate) clip: bool,
     pub(crate) fixed_text: bool,
     pub(crate) text_decoration: crate::TextDecoration,
+    pub(crate) elevation: Option<u8>,
+    pub(crate) shadow: Option<(ShadowSpec, bool)>,
+    pub(crate) ring: Option<(ColorSource, f32)>,
+    pub(crate) layer_spec: Option<LayerSpec>,
 }
 
 impl Element {
@@ -272,6 +277,10 @@ impl Element {
                 clip: false,
                 fixed_text: false,
                 text_decoration: crate::TextDecoration::None,
+                elevation: None,
+                shadow: None,
+                ring: None,
+                layer_spec: None,
             },
             font_size: 16.0,
             font_family: None,
@@ -418,6 +427,52 @@ impl Element {
     /// Sets the background corner radius without affecting layout.
     pub fn radius(mut self, radius: f32) -> Self {
         self.paint.radius = positive(radius);
+        self
+    }
+
+    /// Assigns a Token V3 elevation tier (`0..=4`), emitting a real analytical SDF [`apex_scene::ShadowQuad`].
+    pub const fn elevation(mut self, level: u8) -> Self {
+        self.paint.elevation = Some(if level > 4 { 4 } else { level });
+        self
+    }
+
+    /// Attaches an explicit outer [`ShadowSpec`] projected as a real analytical SDF shadow primitive.
+    pub const fn shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some((spec, false));
+        self
+    }
+
+    /// Attaches an explicit analytical inset (inner) [`ShadowSpec`] (`inset-shadow-*`).
+    pub const fn inset_shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some((spec, true));
+        self
+    }
+
+    /// Draws a theme-token border / ring outline (`ring-1`, `ring-2`, card 1px stroke) around the box.
+    pub fn ring_token(mut self, token: ColorToken, width: f32) -> Self {
+        let w = positive(width);
+        self.paint.ring = (w > 0.0).then_some((ColorSource::Token(token), w));
+        self
+    }
+
+    /// Sets group opacity (`0.0..=1.0`) inherited by this node and its descendants via [`LayerSpec`].
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_opacity(opacity));
+        self
+    }
+
+    /// Sets Porter-Duff / W3C [`BlendMode`] compositing via [`LayerSpec`].
+    pub fn blend_mode(mut self, mode: BlendMode) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_blend(mode));
+        self
+    }
+
+    /// Sets backdrop blur radius (`0..=32` logical px) executed via Dual-Kawase GPU / box CPU blur.
+    pub fn backdrop_blur(mut self, radius: f32) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_backdrop_blur(positive(radius)));
         self
     }
 

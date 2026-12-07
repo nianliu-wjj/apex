@@ -16,7 +16,9 @@ pub use callback::{
     CallbackPrimitive, CoverageStrip, EncodedStrips, STRIP_HEIGHT, SoftwareCallbackFn, StripEncoder,
 };
 pub use damage::{DamageTracker, DirtyBoundary, DirtyFlags};
-pub use graph::{BatchKey, BatchKind, Node, PaintBatch, PaintItem, Scene, SceneChange, SceneError};
+pub use graph::{
+    BatchKey, BatchKind, Node, PaintBatch, PaintItem, PaintScratch, Scene, SceneChange, SceneError,
+};
 pub use layer::{
     BackgroundImageSpec, BackgroundRepeat, BackgroundScope, BackgroundSize, BlendMode,
     DEFAULT_RESIZE_STABLE_FRAMES, DEFAULT_RETAINED_MIN_DRAW_COST, IntermediateTextureError,
@@ -24,7 +26,8 @@ pub use layer::{
     RetainedLayerStats,
 };
 pub use paint_cache::{
-    HitNode, MultiBufferDamage, NamedHitTree, PaintCache, PaintCacheEntry, RepaintFrame,
+    BoundsEntry, BoundsTree, HitNode, MultiBufferDamage, NamedHitTree, PaintCache, PaintCacheEntry,
+    RepaintFrame,
 };
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};

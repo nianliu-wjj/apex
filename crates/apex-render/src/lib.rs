@@ -18,7 +18,9 @@ pub use batch_v5::{
     AtlasDirtyRegion, AtlasUploadPlanner, BatchKeyV2, BatchPlannerV2, PipelineCacheStore,
     PlannedAtlasUpload, PlannedBatch, StagingRingBelt,
 };
-pub use compositor::{Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_state_for};
+pub use compositor::{
+    Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_mode_opcode, blend_rgb, blend_state_for,
+};
 pub use effects_v6::{
     Camera3D, EffectFallback, Particle, ParticleEmitter, ParticleSystem, Projected3DNode,
     Scene3DNode, ShaderEffect, SpatialView, UniformBlock, UniformValue,

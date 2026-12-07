@@ -16,6 +16,12 @@ struct Vertex {
     @location(4) @interpolate(flat) shape: vec4f,
 };
 
+fn corner_radius(p: vec2f, c: vec4f) -> f32 {
+    let r_top = select(c.x, c.y, p.x > 0.0);
+    let r_bot = select(c.w, c.z, p.x > 0.0);
+    return select(r_top, r_bot, p.y > 0.0);
+}
+
 @vertex
 fn vs(
     @builtin(vertex_index) index: u32,
@@ -27,7 +33,8 @@ fn vs(
 ) -> Vertex {
     let corners = array(vec2f(0, 0), vec2f(1, 0), vec2f(0, 1),
                         vec2f(0, 1), vec2f(1, 0), vec2f(1, 1));
-    let pad = vec2f(0.5 / viewport.scale + shape.y);
+    let extra = select(shape.y, 0.0, shape.z == 4.0);
+    let pad = vec2f(0.5 / viewport.scale + extra);
     let extent = viewport.size / viewport.scale;
     let low = clamp(max(bounds.xy - pad, clip.xy), vec2f(0), extent);
     let high = clamp(min(bounds.zw + pad, clip.zw), low, extent);
@@ -43,24 +50,47 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         discard;
     }
     let size = v.bounds.zw - v.bounds.xy;
-    if v.shape.z != 0.0 {
+    let mode = v.shape.z;
+    if mode == 1.0 || mode == 2.0 {
         if any(point < v.bounds.xy) || any(point >= v.bounds.zw) {
             discard;
         }
         let offset = (point - v.bounds.xy) / size * (v.bottom.zw - v.bottom.xy);
         let texel = vec2i(clamp(v.bottom.xy + floor(offset), v.bottom.xy, v.bottom.zw - 1.0));
         let sample = textureLoad(bitmap, texel, i32(v.shape.w), 0);
-        if v.shape.z == 2.0 {
+        if mode == 2.0 {
             return v.top * sample.r;
         }
         return v.top * vec4f(sample.rgb * sample.a, sample.a);
     }
     let half = size * 0.5;
+    let aa = 0.5 / viewport.scale;
+    if mode == 3.0 {
+        // 解析外阴影：支持四角独立圆角 (v.bottom = [tl, tr, br, bl]) 与对称 smoothstep(-blur, blur, d)。
+        let p = (point - v.bounds.xy) - half;
+        let r = corner_radius(p, v.bottom);
+        let q = abs(p) - half + r;
+        let d = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
+        let blur = max(v.shape.y, aa);
+        let alpha = 1.0 - smoothstep(-blur, blur, d);
+        return v.top * alpha;
+    }
+    if mode == 4.0 {
+        // 解析内阴影（inset）：裁剪在盒内并从边界向内平滑衰减。
+        let p = (point - v.bounds.xy) - half;
+        let r = corner_radius(p, v.bottom);
+        let q = abs(p) - half + r;
+        let d = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
+        let inside = clamp((aa - d) / (2.0 * aa), 0.0, 1.0);
+        let blur = max(v.shape.y, aa);
+        let spread = v.shape.x;
+        let inner = smoothstep(-blur, 0.0, d + spread);
+        return v.top * (inside * inner);
+    }
     let radius = v.shape.x;
     let feather = v.shape.y;
     let q = abs((point - v.bounds.xy) - half) - half + radius;
     let d = length(max(q, vec2f(0))) + min(max(q.x, q.y), 0) - radius;
-    let aa = 0.5 / viewport.scale;
     let coverage = clamp((aa + feather - d) / (2 * aa + feather), 0, 1);
     let u = clamp((point.y - v.bounds.y) / size.y, 0, 1);
     return mix(v.top, v.bottom, u) * coverage;

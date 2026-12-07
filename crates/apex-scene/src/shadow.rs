@@ -11,33 +11,38 @@ pub const MAX_OFFSCREEN_LAYERS: usize = 8;
 /// Maximum backdrop blur radius in logical pixels before clamping.
 pub const MAX_BACKDROP_BLUR_RADIUS: f32 = 32.0;
 
-/// Analytic signed-distance rounded-box drop shadow primitive supporting per-box blur (`0..=64`),
-/// positive/negative spread, offset, and exact 3-sigma damage expansion.
+/// Analytic signed-distance rounded-box drop shadow primitive supporting per-box or per-corner
+/// radii (`[tl, tr, br, bl]`), outer or inner (`inset`) mode, blur (`0..=64`), positive/negative
+/// spread, offset, and exact 3-sigma damage expansion.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShadowQuad {
     rect: Rect,
     radius: f32,
+    corners: Option<[f32; 4]>,
     blur: f32,
     spread: f32,
     offset: [f32; 2],
     color: Rgba,
+    inset: bool,
 }
 
 impl ShadowQuad {
-    /// Creates an unblurred, unspread shadow anchored directly behind `rect`.
+    /// Creates an unblurred, unspread outer shadow anchored directly behind `rect`.
     #[must_use]
     pub const fn new(rect: Rect, color: Rgba) -> Self {
         Self {
             rect,
             radius: 0.0,
+            corners: None,
             blur: 0.0,
             spread: 0.0,
             offset: [0.0, 0.0],
             color,
+            inset: false,
         }
     }
 
-    /// Sets logical corner radius clamped to half the shorter side.
+    /// Sets uniform logical corner radius clamped to half the shorter side.
     #[must_use]
     pub fn with_radius(mut self, radius: f32) -> Self {
         let [w, h] = self.rect.size();
@@ -46,6 +51,31 @@ impl ShadowQuad {
         } else {
             0.0
         };
+        self.corners = None;
+        self
+    }
+
+    /// Sets per-corner logical radii `[top_left, top_right, bottom_right, bottom_left]`.
+    #[must_use]
+    pub fn with_corners(mut self, corners: [f32; 4]) -> Self {
+        let [w, h] = self.rect.size();
+        let limit = w.min(h) * 0.5;
+        let sanitized = corners.map(|r| {
+            if r.is_finite() {
+                r.clamp(0.0, limit)
+            } else {
+                0.0
+            }
+        });
+        self.corners = Some(sanitized);
+        self.radius = sanitized[0];
+        self
+    }
+
+    /// Enables or disables analytical inset (inner) shadow mode (`inset-shadow-*`).
+    #[must_use]
+    pub const fn with_inset(mut self, inset: bool) -> Self {
+        self.inset = inset;
         self
     }
 
@@ -122,6 +152,24 @@ impl ShadowQuad {
     #[must_use]
     pub const fn color(self) -> Rgba {
         self.color
+    }
+
+    /// Whether this shadow renders inside the casting box (inset shadow).
+    #[must_use]
+    pub const fn is_inset(self) -> bool {
+        self.inset
+    }
+
+    /// Effective per-corner radii `[top_left, top_right, bottom_right, bottom_left]` adjusted for
+    /// outer shadow spread.
+    #[must_use]
+    pub fn effective_corners(self) -> [f32; 4] {
+        let base = self.corners.unwrap_or([self.radius; 4]);
+        if self.inset {
+            base
+        } else {
+            base.map(|r| (r + self.spread).max(0.0))
+        }
     }
 
     /// Core spread-adjusted shadow box before outward blur falloff.

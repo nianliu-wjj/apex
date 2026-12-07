@@ -6,25 +6,29 @@ use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::{BlendMode, DamageTracker, Primitive};
+use crate::{BlendMode, DamageTracker, LayerSpec, Primitive};
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
-#[derive(
-    Debug,
-    Default,
-    Clone,
-    PartialEq,
-    apex_macros::Getter,
-    apex_macros::Setter,
-    apex_macros::AllArgsConstructor,
-)]
+#[derive(Debug, Default, Clone, PartialEq, apex_macros::Getter, apex_macros::Setter)]
 pub struct Node {
     draw: Option<Primitive>,
     clip: Option<Rect>,
     layer: i32,
+    layer_spec: Option<LayerSpec>,
 }
 
 impl Node {
+    /// Creates a node descriptor from its draw primitive, optional clip, and layer order.
+    #[must_use]
+    pub const fn with_all(draw: Option<Primitive>, clip: Option<Rect>, layer: i32) -> Self {
+        Self {
+            draw,
+            clip,
+            layer,
+            layer_spec: None,
+        }
+    }
+
     /// Attaches a draw primitive to this node descriptor.
     #[must_use]
     pub fn with_draw(mut self, draw: Option<Primitive>) -> Self {
@@ -43,6 +47,13 @@ impl Node {
     #[must_use]
     pub const fn with_layer(mut self, layer: i32) -> Self {
         self.layer = layer;
+        self
+    }
+
+    /// Attaches an inherited compositing [`LayerSpec`] (group opacity, blend mode, backdrop blur).
+    #[must_use]
+    pub const fn with_layer_spec(mut self, spec: Option<LayerSpec>) -> Self {
+        self.layer_spec = spec;
         self
     }
 }
@@ -136,20 +147,57 @@ impl PaintBatch {
     }
 }
 
-/// A draw command with its effective clip, after scene traversal.
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    apex_macros::Getter,
-    apex_macros::Setter,
-    apex_macros::AllArgsConstructor,
-)]
+/// A draw command with its effective clip and optional inherited compositing layer spec.
+#[derive(Debug, Clone, PartialEq, apex_macros::Getter, apex_macros::Setter)]
 pub struct PaintItem {
     id: NodeId,
     layer: i32,
     clip: Option<Rect>,
     draw: Primitive,
+    layer_spec: Option<LayerSpec>,
+}
+
+impl PaintItem {
+    /// Creates a [`PaintItem`] with default (no offscreen compositing) layer spec.
+    #[must_use]
+    pub const fn with_all(id: NodeId, layer: i32, clip: Option<Rect>, draw: Primitive) -> Self {
+        Self {
+            id,
+            layer,
+            clip,
+            draw,
+            layer_spec: None,
+        }
+    }
+
+    /// Attaches an effective compositing [`LayerSpec`] to this paint item.
+    #[must_use]
+    pub const fn with_layer_spec(mut self, spec: Option<LayerSpec>) -> Self {
+        self.layer_spec = spec;
+        self
+    }
+}
+
+/// Reusable traversal scratch buffer for zero-allocation steady-frame [`Scene::collect_paint_items_with_scratch`].
+#[derive(Debug, Default)]
+pub struct PaintScratch {
+    stack: Vec<(NodeId, Option<Rect>, Option<LayerSpec>)>,
+}
+
+impl PaintScratch {
+    /// Creates a pre-allocated traversal scratch buffer.
+    #[must_use]
+    pub fn with_capacity(capacity: usize) -> Self {
+        Self {
+            stack: Vec::with_capacity(capacity),
+        }
+    }
+
+    /// Current stack capacity (used by steady-frame zero-reallocation assertions).
+    #[must_use]
+    pub fn capacity(&self) -> usize {
+        self.stack.capacity()
+    }
 }
 
 #[derive(Debug)]
@@ -338,15 +386,29 @@ impl Scene {
         items
     }
 
-    /// Replaces `items` with the scene's painter-ordered primitives, reusing its allocation.
+    /// Replaces `items` with the scene's painter-ordered primitives, reusing `items`'s allocation.
     pub fn collect_paint_items(&self, items: &mut Vec<PaintItem>) {
+        let mut scratch = PaintScratch::default();
+        self.collect_paint_items_with_scratch(items, &mut scratch);
+    }
+
+    /// Replaces `items` with the scene's painter-ordered primitives while reusing BOTH `items` and
+    /// `scratch` traversal buffers (zero heap allocation on steady frames).
+    pub fn collect_paint_items_with_scratch(
+        &self,
+        items: &mut Vec<PaintItem>,
+        scratch: &mut PaintScratch,
+    ) {
         items.clear();
-        let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (*id, None)).collect();
-        while let Some((id, inherited)) = stack.pop() {
+        scratch.stack.clear();
+        scratch
+            .stack
+            .extend(self.roots.iter().rev().map(|id| (*id, None, None)));
+        while let Some((id, inherited_clip, inherited_layer)) = scratch.stack.pop() {
             let Some(entry) = self.entries.get(id) else {
                 continue;
             };
-            let clip = match (inherited, entry.node.clip) {
+            let clip = match (inherited_clip, entry.node.clip) {
                 (Some(parent), Some(local)) => {
                     let Some(intersection) = local.intersect(parent) else {
                         continue;
@@ -355,15 +417,23 @@ impl Scene {
                 }
                 (inherited, local) => local.or(inherited),
             };
+            let layer_spec = compose_layer_spec(inherited_layer, entry.node.layer_spec);
             if let Some(draw) = &entry.node.draw {
                 items.push(PaintItem {
                     id,
                     layer: entry.node.layer,
                     clip,
                     draw: draw.clone(),
+                    layer_spec,
                 });
             }
-            stack.extend(entry.children.iter().rev().map(|id| (*id, clip)));
+            scratch.stack.extend(
+                entry
+                    .children
+                    .iter()
+                    .rev()
+                    .map(|id| (*id, clip, layer_spec)),
+            );
         }
         items.sort_by_key(|item| item.layer);
     }
@@ -373,8 +443,13 @@ impl Scene {
     pub fn collect_paint_items_culled(&self, viewport: Rect, items: &mut Vec<PaintItem>) -> usize {
         items.clear();
         let mut culled = 0usize;
-        let mut stack: Vec<_> = self.roots.iter().rev().map(|id| (*id, None)).collect();
-        while let Some((id, inherited)) = stack.pop() {
+        let mut stack: Vec<_> = self
+            .roots
+            .iter()
+            .rev()
+            .map(|id| (*id, None, None))
+            .collect();
+        while let Some((id, inherited, inherited_layer)) = stack.pop() {
             let Some(entry) = self.entries.get(id) else {
                 continue;
             };
@@ -387,6 +462,7 @@ impl Scene {
                 }
                 (inherited, local) => local.or(inherited),
             };
+            let layer_spec = compose_layer_spec(inherited_layer, entry.node.layer_spec);
             // 若当前子树裁剪框完全落在视口外，则直接整棵子树剪枝。
             if let Some(c) = clip
                 && c.intersect(viewport).is_none()
@@ -406,12 +482,19 @@ impl Scene {
                         layer: entry.node.layer,
                         clip,
                         draw: draw.clone(),
+                        layer_spec,
                     });
                 } else {
                     culled += 1;
                 }
             }
-            stack.extend(entry.children.iter().rev().map(|id| (*id, clip)));
+            stack.extend(
+                entry
+                    .children
+                    .iter()
+                    .rev()
+                    .map(|id| (*id, clip, layer_spec)),
+            );
         }
         items.sort_by_key(|item| item.layer);
         culled
@@ -490,6 +573,34 @@ impl Scene {
             .ok_or(SceneError::Missing(id))?;
         siblings.remove(index);
         Ok(index)
+    }
+}
+
+fn compose_layer_spec(parent: Option<LayerSpec>, local: Option<LayerSpec>) -> Option<LayerSpec> {
+    match (parent, local) {
+        (None, None) => None,
+        (Some(p), None) => Some(p),
+        (None, Some(l)) => Some(l),
+        (Some(p), Some(l)) => {
+            let opacity = (p.opacity() * l.opacity()).clamp(0.0, 1.0);
+            let blend = if l.blend() != BlendMode::Normal {
+                l.blend()
+            } else {
+                p.blend()
+            };
+            let blur = p.backdrop_blur().max(l.backdrop_blur());
+            let clip = match (p.clip(), l.clip()) {
+                (Some(a), Some(b)) => a.intersect(b),
+                (a, b) => a.or(b),
+            };
+            Some(
+                LayerSpec::new()
+                    .with_opacity(opacity)
+                    .with_blend(blend)
+                    .with_backdrop_blur(blur)
+                    .with_clip(clip),
+            )
+        }
     }
 }
 

@@ -367,3 +367,157 @@ impl RepaintFrame {
         self.layout_required = false;
     }
 }
+
+/// One spatial entry stored inside [`BoundsTree`] (GPUI-inspired 8-slot paged spatial R-tree).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoundsEntry {
+    id: NodeId,
+    bounds: Rect,
+    order: u32,
+}
+
+impl BoundsEntry {
+    /// Entry node identity.
+    #[must_use]
+    pub const fn id(self) -> NodeId {
+        self.id
+    }
+
+    /// Logical bounding rectangle.
+    #[must_use]
+    pub const fn bounds(self) -> Rect {
+        self.bounds
+    }
+
+    /// Assigned painter draw order (`> any overlapped prior entry`).
+    #[must_use]
+    pub const fn order(self) -> u32 {
+        self.order
+    }
+}
+
+const BOUNDS_PAGE_SLOTS: usize = 8;
+
+#[derive(Debug, Clone)]
+struct BoundsPage {
+    union: Rect,
+    max_order: u32,
+    entries: Vec<BoundsEntry>,
+}
+
+impl BoundsPage {
+    fn new(entry: BoundsEntry) -> Self {
+        let mut entries = Vec::with_capacity(BOUNDS_PAGE_SLOTS);
+        entries.push(entry);
+        Self {
+            union: entry.bounds,
+            max_order: entry.order,
+            entries,
+        }
+    }
+
+    fn push(&mut self, entry: BoundsEntry) {
+        self.entries.push(entry);
+        self.max_order = self.max_order.max(entry.order);
+        let a = self.union.edges();
+        let b = entry.bounds.edges();
+        if let Some(merged) = Rect::from_edges(
+            a[0].min(b[0]),
+            a[1].min(b[1]),
+            a[2].max(b[2]),
+            a[3].max(b[3]),
+        ) {
+            self.union = merged;
+        }
+    }
+}
+
+/// Paged 8-slot spatial AABB tree accelerating occlusion draw-order assignment and point/rect
+/// hit-testing across large retained scenes (`gpui.bounds-tree.paged-rtree`).
+#[derive(Debug, Default, Clone)]
+pub struct BoundsTree {
+    pages: Vec<BoundsPage>,
+    count: usize,
+}
+
+impl BoundsTree {
+    /// Creates an empty spatial bounds tree.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Inserts `bounds` for `id`, automatically assigning `order = max_intersecting_order + 1`
+    /// so non-overlapping elements share lower draw orders for maximal GPU batching.
+    pub fn insert(&mut self, id: NodeId, bounds: Rect) -> u32 {
+        let order = self.max_intersecting_order(bounds).map_or(0, |o| o + 1);
+        let entry = BoundsEntry { id, bounds, order };
+        if let Some(last) = self.pages.last_mut()
+            && last.entries.len() < BOUNDS_PAGE_SLOTS
+        {
+            last.push(entry);
+        } else {
+            self.pages.push(BoundsPage::new(entry));
+        }
+        self.count = self.count.saturating_add(1);
+        order
+    }
+
+    /// Returns the highest draw order among all inserted bounds intersecting `rect`, or `None`.
+    #[must_use]
+    pub fn max_intersecting_order(&self, rect: Rect) -> Option<u32> {
+        let mut max_ord: Option<u32> = None;
+        for page in &self.pages {
+            if let Some(cur) = max_ord
+                && page.max_order <= cur
+            {
+                continue;
+            }
+            if page.union.intersect(rect).is_none() {
+                continue;
+            }
+            for entry in &page.entries {
+                if entry.bounds.intersect(rect).is_some() {
+                    max_ord = Some(max_ord.map_or(entry.order, |cur| cur.max(entry.order)));
+                }
+            }
+        }
+        max_ord
+    }
+
+    /// Queries the topmost entry containing `point` (highest order wins, ties break by insertion).
+    #[must_use]
+    pub fn hit_test(&self, point: Point) -> Option<BoundsEntry> {
+        let mut best: Option<BoundsEntry> = None;
+        for page in &self.pages {
+            if !page.union.contains(point) {
+                continue;
+            }
+            for &entry in &page.entries {
+                if entry.bounds.contains(point) && best.is_none_or(|prev| entry.order >= prev.order)
+                {
+                    best = Some(entry);
+                }
+            }
+        }
+        best
+    }
+
+    /// Clears all pages while keeping outer vector capacity warm for steady frames.
+    pub fn clear(&mut self) {
+        self.pages.clear();
+        self.count = 0;
+    }
+
+    /// Total number of spatial entries indexed.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.count
+    }
+
+    /// Whether the tree contains no entries.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.count == 0
+    }
+}

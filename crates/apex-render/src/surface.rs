@@ -7,6 +7,8 @@ use apex_scene::{DamageTracker, PaintItem, Primitive};
 use thiserror::Error;
 use wgpu::{CompositeAlphaMode, PresentMode, SurfaceError, TextureFormat};
 
+use crate::batch_v5::AtlasDirtyRegion;
+use crate::compositor::GpuCompositor;
 use crate::frame_gate::{FrameGate, MAX_IN_FLIGHT};
 use crate::paths::PathRenderer;
 use crate::quads::QuadRenderer;
@@ -126,6 +128,7 @@ pub struct GpuSurface {
     configured_size: Option<PhysicalSize>,
     quads: Option<QuadRenderer>,
     paths: Option<PathRenderer>,
+    compositor: Option<GpuCompositor>,
     retained: Option<RetainedTarget>,
     damaged_items: Vec<PaintItem>,
     lost: Arc<AtomicBool>,
@@ -282,6 +285,7 @@ impl GpuSurface {
             configured_size: None,
             quads: None,
             paths: None,
+            compositor: None,
             retained: None,
             damaged_items: Vec::new(),
             lost,
@@ -317,6 +321,19 @@ impl GpuSurface {
     #[must_use]
     pub const fn recovery_state(&self) -> GpuRecoveryState {
         self.recovery.state()
+    }
+
+    /// Incrementally uploads dirty glyph atlas sub-rectangles to the GPU mask texture array,
+    /// returning uploaded byte count (`0` when clean or not yet resident).
+    pub fn upload_atlas_dirty_rects(
+        &mut self,
+        bitmap: &apex_scene::Bitmap,
+        dirty: &[AtlasDirtyRegion],
+    ) -> u64 {
+        let Some(quads) = &mut self.quads else {
+            return 0;
+        };
+        quads.upload_atlas_dirty_rects(&self.queue, bitmap, dirty)
     }
 
     /// Clears and presents once. Non-drawable extents and surface timeouts submit nothing.
@@ -420,10 +437,18 @@ impl GpuSurface {
         let has_paths = items
             .iter()
             .any(|item| matches!(item.draw(), Primitive::Path(_)));
+        let composited_layer_spec =
+            items
+                .iter()
+                .filter_map(|item| *item.layer_spec())
+                .find(|spec| {
+                    spec.backdrop_blur() > 0.0 || spec.blend() != apex_scene::BlendMode::Normal
+                });
         let mut retained = self.retained.take();
         let region = damage.and_then(|damage| {
-            // shortcut: path or transparent scenes use full redraw until their partial parity is tested.
+            // shortcut: path, offscreen composited layers, or transparent scenes use full redraw until partial parity is tested.
             (!has_paths
+                && composited_layer_spec.is_none()
                 && !items.is_empty()
                 && self.config.usage.contains(wgpu::TextureUsages::COPY_DST))
             .then(|| damage_region(size, scale, damage))
@@ -524,6 +549,52 @@ impl GpuSurface {
                 if let Some(paths) = &self.paths {
                     frame.draw_calls += paths.encode(&mut pass);
                 }
+            }
+        }
+        // 当帧中存在需要背景模糊或非 Normal 混合模式的 LayerSpec 时，触发真实离屏 Kawase 模糊与 16 混合模式合成通道。
+        if let Some(layer_spec) = composited_layer_spec
+            && self.config.usage.contains(wgpu::TextureUsages::COPY_SRC)
+            && self.config.usage.contains(wgpu::TextureUsages::COPY_DST)
+        {
+            let comp = self
+                .compositor
+                .get_or_insert_with(|| GpuCompositor::new(&self.device, self.config.format));
+            comp.ensure_slot(&self.device, 0, size);
+            comp.ensure_slot(&self.device, 1, size);
+            encoder.copy_texture_to_texture(
+                texture.texture.as_image_copy(),
+                comp.slot_texture(0).as_image_copy(),
+                wgpu::Extent3d {
+                    width: *size.width(),
+                    height: *size.height(),
+                    depth_or_array_layers: 1,
+                },
+            );
+            if layer_spec.backdrop_blur() > 0.0 {
+                comp.encode_blur(
+                    (&self.device, &self.queue),
+                    &mut encoder,
+                    (comp.slot_view(0), comp.slot_view(1)),
+                    size,
+                    layer_spec.backdrop_blur(),
+                );
+                comp.encode_composite(
+                    (&self.device, &self.queue),
+                    &mut encoder,
+                    (comp.slot_view(1), comp.slot_view(0)),
+                    &view,
+                    layer_spec,
+                );
+                frame.draw_calls += 2;
+            } else {
+                comp.encode_composite(
+                    (&self.device, &self.queue),
+                    &mut encoder,
+                    (comp.slot_view(0), comp.slot_view(0)),
+                    &view,
+                    layer_spec,
+                );
+                frame.draw_calls += 1;
             }
         }
         if record_pass_ts && let Some(ts) = &self.pass_timestamp {

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::{AvailableSpace, Measurement, Size};
-use apex_scene::{Fill, Node, Primitive, Quad, Scene};
+use apex_scene::{Fill, Node, Primitive, Quad, Scene, ShadowQuad};
 use apex_text::{
     AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ShapedText,
     TextStyle, TextSystem,
@@ -12,7 +12,7 @@ use apex_text::{
 use crate::edit::Edit;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
-use crate::{ColorToken, Role, TextDecoration, Theme, Ui, UiError};
+use crate::{ColorToken, Elevation, Role, TextDecoration, Theme, Ui, UiError};
 
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
@@ -145,6 +145,10 @@ impl Ui {
             let visual = node.label.is_some()
                 || node.paint.background.is_some()
                 || node.paint.material.is_some()
+                || node.paint.elevation.is_some()
+                || node.paint.shadow.is_some()
+                || node.paint.ring.is_some()
+                || node.paint.layer_spec.is_some()
                 || node.clips_children();
             if visual && (node.geometry != geometry || scaled && content.is_some()) {
                 self.paint_dirty.insert(id);
@@ -390,6 +394,56 @@ fn paint(
         .zip(appearance.background(node, palette.map(|(fill, _)| fill)))
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(node.paint.radius).into());
     let mut ink = Vec::new();
+    // 发射真实 Token V3 Elevation 或显式 ShadowSpec（含内阴影）到场景图。
+    if let Some(bounds) = geometry.bounds {
+        let shadow_spec = node.paint.shadow.or_else(|| {
+            node.paint.elevation.and_then(|lvl| {
+                if lvl == 0 {
+                    None
+                } else {
+                    let is_dark = appearance
+                        .theme
+                        .color(ColorToken::Canvas)
+                        .relative_luminance()
+                        < 0.25;
+                    let elev = if is_dark {
+                        Elevation::dark()
+                    } else {
+                        Elevation::light()
+                    };
+                    Some((elev.level(usize::from(lvl)), false))
+                }
+            })
+        });
+        if let Some((spec, is_inset)) = shadow_spec {
+            let shadow_quad = ShadowQuad::new(bounds, spec.color())
+                .with_radius(node.paint.radius)
+                .with_blur(spec.blur())
+                .with_spread(spec.spread())
+                .with_offset(spec.offset())
+                .with_inset(is_inset);
+            let layer = if is_inset { 0 } else { -1 };
+            ink.push(
+                Node::default()
+                    .with_draw(Some(Primitive::Shadow(shadow_quad)))
+                    .with_layer(layer),
+            );
+        }
+        if let Some((ring_source, width)) = node.paint.ring {
+            let [l, t, r, b] = bounds.edges();
+            let fill = Fill::Solid(ring_source.resolve(appearance.theme));
+            for [x0, y0, x1, y1] in [
+                [l, t, r, (t + width).min(b)],
+                [l, (b - width).max(t + width), r, b],
+                [l, t + width, (l + width).min(r), b - width],
+                [(r - width).max(l + width), t + width, r, b - width],
+            ] {
+                if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
+                    ink.push(visual(Quad::new(rect, fill), None));
+                }
+            }
+        }
+    }
     if let Some(content) = geometry.content
         && let Some(label) = &node.label
     {
@@ -486,13 +540,17 @@ fn paint(
                 .with_layer(2),
         );
     }
+    let has_outer_shadow =
+        node.paint.elevation.is_some_and(|l| l > 0) || node.paint.shadow.is_some_and(|(_, i)| !i);
+    let node_clip = geometry
+        .bounds
+        .filter(|_| node.clips_children() || (node.label.is_some() && !has_outer_shadow));
     scene.update(
         id,
-        Node::default().with_draw(draw).with_clip(
-            geometry
-                .bounds
-                .filter(|_| node.clips_children() || node.label.is_some()),
-        ),
+        Node::default()
+            .with_draw(draw)
+            .with_clip(node_clip)
+            .with_layer_spec(node.paint.layer_spec),
     )?;
     while node.ink.len() > ink.len() {
         if let Some(item) = node.ink.pop() {

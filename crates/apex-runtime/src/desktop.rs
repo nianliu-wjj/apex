@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use apex_platform::{DesktopApp, DesktopError, run_window};
-use apex_scene::{PaintItem, Scene};
+use apex_scene::{PaintItem, PaintScratch, Scene};
 
 use apex_platform::accesskit::TreeUpdate;
 
@@ -135,6 +135,7 @@ pub fn run_with(
         graphics: None,
         scene: Scene::default(),
         items: Vec::new(),
+        paint_scratch: PaintScratch::with_capacity(128),
         scene_dirty: false,
         occluded: false,
         retry_at: None,
@@ -155,6 +156,7 @@ struct App<F> {
     graphics: Option<(Dispatcher, Presenter)>,
     scene: Scene,
     items: Vec<PaintItem>,
+    paint_scratch: PaintScratch,
     scene_dirty: bool,
     occluded: bool,
     retry_at: Option<Instant>,
@@ -230,8 +232,10 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 if started_paint_list {
                     context.scene.take_changes();
                     *context.scene_dirty = false;
-                    // shortcut: rebuild the CPU list, until scene changes drive per-node updates.
-                    context.scene.collect_paint_items(&mut self.items);
+                    // 复用遍历栈与绘制项缓冲，消除稳态帧每次重扫场景树的堆分配。
+                    context
+                        .scene
+                        .collect_paint_items_with_scratch(&mut self.items, &mut self.paint_scratch);
                 }
                 let paint_list = if started_paint_list {
                     started.elapsed()

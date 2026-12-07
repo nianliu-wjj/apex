@@ -8,6 +8,9 @@
 
 use std::collections::BTreeMap;
 
+use apex_core::{NodeId, Rect, Rgba};
+use apex_scene::{Fill, PaintItem, Primitive, Quad};
+
 /// Degradation strategy when GPU shader execution is unavailable or disabled.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum EffectFallback {
@@ -345,6 +348,38 @@ impl ParticleSystem {
         &self.particles
     }
 
+    /// Projects active particles into batched [`PaintItem`] quads ready for `QuadRenderer` or software draw.
+    #[must_use]
+    pub fn to_paint_items(
+        &self,
+        node_id: NodeId,
+        base_color: Rgba,
+        size_px: f32,
+    ) -> Vec<PaintItem> {
+        let sz = if size_px.is_finite() && size_px > 0.0 {
+            size_px
+        } else {
+            4.0
+        };
+        let half = sz * 0.5;
+        let mut out = Vec::with_capacity(self.particles.len());
+        for p in &self.particles {
+            let fade = (1.0 - p.life_ratio()).clamp(0.0, 1.0);
+            let alpha = (f32::from(*base_color.alpha()) * fade).round() as u8;
+            if alpha == 0 {
+                continue;
+            }
+            if let Some(bounds) =
+                Rect::from_xywh(p.position[0] - half, p.position[1] - half, sz, sz)
+            {
+                let quad = Quad::new(bounds, Fill::Solid(Rgba::new(*base_color.color(), alpha)))
+                    .rounded(half);
+                out.push(PaintItem::with_all(node_id, 0, None, Primitive::Quad(quad)));
+            }
+        }
+        out
+    }
+
     fn next_unit_f32(&mut self) -> f32 {
         // xorshift64* deterministic PRNG
         let mut x = self.rng_state;
@@ -489,5 +524,27 @@ impl SpatialView {
         }
         out.sort_by(|a, b| b.depth.total_cmp(&a.depth));
         out
+    }
+
+    /// Projects depth-sorted 3D children into 2D screen-space [`PaintItem`] cards for GPU/CPU rendering.
+    #[must_use]
+    pub fn to_paint_items(
+        &self,
+        node_id: NodeId,
+        viewport: [f32; 2],
+        card_base_size: [f32; 2],
+        color: Rgba,
+    ) -> Vec<PaintItem> {
+        self.project_sorted(viewport)
+            .into_iter()
+            .filter_map(|p| {
+                let w = (card_base_size[0] * p.projected_scale).max(1.0);
+                let h = (card_base_size[1] * p.projected_scale).max(1.0);
+                let rect =
+                    Rect::from_xywh(p.screen_pos[0] - w * 0.5, p.screen_pos[1] - h * 0.5, w, h)?;
+                let quad = Quad::new(rect, Fill::Solid(color)).rounded(6.0);
+                Some(PaintItem::with_all(node_id, 0, None, Primitive::Quad(quad)))
+            })
+            .collect()
     }
 }

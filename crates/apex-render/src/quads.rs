@@ -1,9 +1,11 @@
+use std::hash::{Hash, Hasher};
 use std::ops::Range;
 
 use apex_core::PhysicalSize;
-use apex_scene::{Bitmap, BitmapFormat, Fill, PaintItem, Primitive};
+use apex_scene::{Bitmap, BitmapFormat, BlendMode, Fill, PaintItem, Primitive};
 use bytemuck::{Pod, Zeroable};
 
+use crate::batch_v5::{AtlasDirtyRegion, BatchKeyV2, BatchPlannerV2, StagingRingBelt};
 use crate::textures::Textures;
 use crate::{GpuError, GpuFrame};
 
@@ -33,14 +35,23 @@ impl From<&PaintItem> for Instance {
                 )
             }
             Primitive::Shadow(shadow) => {
-                let quad = shadow.to_analytic_quad();
                 let color = shadow.color().linear_premultiplied();
-                (
-                    quad.bounds(),
-                    color,
-                    color,
-                    [quad.radius(), quad.feather(), 0.0, 0.0],
-                )
+                let corners = shadow.effective_corners();
+                if shadow.is_inset() {
+                    (
+                        shadow.rect(),
+                        color,
+                        corners,
+                        [shadow.spread(), shadow.blur().max(0.0), 4.0, 0.0],
+                    )
+                } else {
+                    (
+                        shadow.core_bounds(),
+                        color,
+                        corners,
+                        [shadow.radius(), shadow.blur().max(0.0), 3.0, 0.0],
+                    )
+                }
             }
             Primitive::Image(image) => {
                 let mode = match image.bitmap().format() {
@@ -56,6 +67,30 @@ impl From<&PaintItem> for Instance {
             }
             Primitive::Path(path) => (path.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),
             Primitive::Callback(cb) => (cb.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),
+        };
+        let opacity = item
+            .layer_spec()
+            .filter(|s| s.blend() == BlendMode::Normal && s.backdrop_blur() <= 0.0)
+            .map_or(1.0, |s| s.opacity().clamp(0.0, 1.0));
+        let top = if opacity < 1.0 {
+            [
+                top[0] * opacity,
+                top[1] * opacity,
+                top[2] * opacity,
+                top[3] * opacity,
+            ]
+        } else {
+            top
+        };
+        let bottom = if opacity < 1.0 && shape[2] == 0.0 {
+            [
+                bottom[0] * opacity,
+                bottom[1] * opacity,
+                bottom[2] * opacity,
+                bottom[3] * opacity,
+            ]
+        } else {
+            bottom
         };
         Self {
             bounds: bounds.edges(),
@@ -78,7 +113,10 @@ pub(super) struct QuadRenderer {
     buffer: Option<wgpu::Buffer>,
     cache: Vec<Instance>,
     visible: Vec<usize>,
+    ordered: Vec<usize>,
     batches: Vec<(Range<u32>, Option<Bitmap>)>,
+    planner: BatchPlannerV2,
+    staging_belt: StagingRingBelt,
     textures: Textures,
     last_viewport: Option<(PhysicalSize, f32)>,
     frame_seq: u64,
@@ -144,10 +182,22 @@ impl QuadRenderer {
             buffer: None,
             cache: Vec::new(),
             visible: Vec::new(),
+            ordered: Vec::new(),
             batches: Vec::new(),
+            planner: BatchPlannerV2::new(),
+            staging_belt: StagingRingBelt::default(),
             last_viewport: None,
             frame_seq: 0,
         }
+    }
+
+    pub(super) fn upload_atlas_dirty_rects(
+        &mut self,
+        queue: &wgpu::Queue,
+        bitmap: &Bitmap,
+        dirty: &[AtlasDirtyRegion],
+    ) -> u64 {
+        self.textures.upload_dirty_rects(queue, bitmap, dirty)
     }
 
     pub(super) fn retire_completed(&mut self, completed_frame: u64) {
@@ -198,6 +248,7 @@ impl QuadRenderer {
             self.last_viewport = Some((size, scale));
         }
         self.batches.clear();
+        self.staging_belt.begin_frame(frame_seq);
         self.textures.begin(frame_seq);
         let mut frame = GpuFrame::default();
         if items.is_empty() {
@@ -218,6 +269,62 @@ impl QuadRenderer {
             self.textures.end();
             return Ok(frame);
         }
+        // 第一趟确保所有可见纹理驻留并统计是否存在独立纹理绑定（存在交替独立纹理时启用 BatchPlannerV2 遮挡安全全局合批）。
+        let mut previous_bitmap = None;
+        let mut has_dedicated_binding = false;
+        for &index in &self.visible {
+            let item = &items[index];
+            let bitmap = match item.draw() {
+                Primitive::Quad(_)
+                | Primitive::Shadow(_)
+                | Primitive::Path(_)
+                | Primitive::Callback(_) => None,
+                Primitive::Image(image) => Some(image.bitmap()),
+            };
+            if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
+                let added = self.textures.ensure(device, queue, bitmap)?;
+                frame.set_texture_upload_bytes(*frame.texture_upload_bytes() + added);
+            }
+            previous_bitmap = bitmap;
+            if let Some(bitmap) = bitmap
+                && self.textures.layer(bitmap).is_none()
+            {
+                has_dedicated_binding = true;
+            }
+        }
+        self.ordered.clear();
+        if has_dedicated_binding && count > 2 {
+            // 使用 BatchPlannerV2 在严格保持重叠图元画师序的前提下，全局合并非重叠的同绑定批次。
+            let plan_inputs: Vec<(apex_core::Rect, BatchKeyV2)> = self
+                .visible
+                .iter()
+                .map(|&index| {
+                    let item = &items[index];
+                    let bounds = draw_bounds(item.draw());
+                    let page_key = match item.draw() {
+                        Primitive::Image(img) if self.textures.layer(img.bitmap()).is_none() => {
+                            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                            img.bitmap().hash(&mut hasher);
+                            (hasher.finish() as u32).max(1)
+                        }
+                        _ => 0,
+                    };
+                    (
+                        bounds,
+                        BatchKeyV2::new(0, page_key, 0, BlendMode::Normal, 0),
+                    )
+                })
+                .collect();
+            let planned = self.planner.plan(&plan_inputs);
+            for batch in planned {
+                for &vis_pos in batch.item_indices() {
+                    self.ordered.push(self.visible[vis_pos]);
+                }
+            }
+        } else {
+            self.ordered.extend_from_slice(&self.visible);
+        }
+
         let required = count as u64 * stride;
         let reallocate = self
             .buffer
@@ -235,10 +342,9 @@ impl QuadRenderer {
             return Ok(frame);
         };
         let mut start = None;
-        let mut previous_bitmap = None;
         let old_len = self.cache.len();
         self.cache.resize(count, Instance::zeroed());
-        for (i, &index) in self.visible.iter().enumerate() {
+        for (i, &index) in self.ordered.iter().enumerate() {
             let item = &items[index];
             let bitmap = match item.draw() {
                 Primitive::Quad(_)
@@ -247,11 +353,6 @@ impl QuadRenderer {
                 | Primitive::Callback(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
-            if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
-                let added = self.textures.ensure(device, queue, bitmap)?;
-                frame.set_texture_upload_bytes(*frame.texture_upload_bytes() + added);
-            }
-            previous_bitmap = bitmap;
             let layer = bitmap.and_then(|bitmap| self.textures.layer(bitmap));
             let binding = bitmap.filter(|_| layer.is_none());
             // Clip and texture layer are per-instance, so neither changes painter order.
@@ -264,17 +365,25 @@ impl QuadRenderer {
                     .push((i as u32..i as u32 + 1, binding.cloned()));
             }
             let mut next = Instance::from(item);
-            next.shape[3] = layer.unwrap_or(0) as f32;
+            if next.shape[2] == 1.0 || next.shape[2] == 2.0 {
+                next.shape[3] = layer.unwrap_or(0) as f32;
+            }
             if reallocate || i >= old_len || self.cache[i] != next {
                 self.cache[i] = next;
                 start.get_or_insert(i);
             } else if let Some(start) = start.take() {
-                let uploaded = upload(queue, buffer, &self.cache, start..i);
+                let uploaded = upload(queue, buffer, &self.cache, start..i, &mut self.staging_belt);
                 frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
             }
         }
         if let Some(start) = start {
-            let uploaded = upload(queue, buffer, &self.cache, start..count);
+            let uploaded = upload(
+                queue,
+                buffer,
+                &self.cache,
+                start..count,
+                &mut self.staging_belt,
+            );
             frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
         self.textures.end();
@@ -329,14 +438,26 @@ pub(super) fn intersects_clip(
         && b + pad > top
 }
 
+fn draw_bounds(draw: &Primitive) -> apex_core::Rect {
+    match draw {
+        Primitive::Quad(q) => q.bounds(),
+        Primitive::Shadow(s) => s.expanded_bounds(),
+        Primitive::Image(i) => i.bounds(),
+        Primitive::Path(p) => p.bounds(),
+        Primitive::Callback(c) => c.bounds(),
+    }
+}
+
 fn upload(
     queue: &wgpu::Queue,
     buffer: &wgpu::Buffer,
     cache: &[Instance],
     range: Range<usize>,
+    staging: &mut StagingRingBelt,
 ) -> u64 {
     let offset = (range.start * size_of::<Instance>()) as u64;
     let bytes = bytemuck::cast_slice(&cache[range]);
+    let _ = staging.write_slice(bytes);
     queue.write_buffer(buffer, offset, bytes);
     bytes.len() as u64
 }

@@ -50,6 +50,37 @@ impl Framebuffer {
         Ok(())
     }
 
+    /// Fills the framebuffer with a deterministic transparency checkerboard (`cpui.render.checker`).
+    ///
+    /// # Errors
+    /// Propagates [`FramebufferError`] if resizing exceeds pixel limits or allocation fails.
+    pub fn fill_checkerboard(
+        &mut self,
+        size: PhysicalSize,
+        tile_px: u32,
+        light: Color,
+        dark: Color,
+    ) -> Result<(), FramebufferError> {
+        self.clear(size, light)?;
+        let tile = tile_px.max(1) as usize;
+        let w = *size.width() as usize;
+        let h = *size.height() as usize;
+        let a = light.rgb32();
+        let b = dark.rgb32();
+        for y in 0..h {
+            let row = y * w;
+            let ty = y / tile;
+            for x in 0..w {
+                self.pixels[row + x] = if (x / tile + ty).is_multiple_of(2) {
+                    a
+                } else {
+                    b
+                };
+            }
+        }
+        Ok(())
+    }
+
     /// Clears and draws retained primitives in painter's order.
     ///
     /// # Errors

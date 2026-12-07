@@ -5,6 +5,7 @@ use std::sync::{Arc, Weak};
 use apex_scene::{Bitmap, BitmapFormat};
 
 use crate::GpuError;
+use crate::batch_v5::{AtlasDirtyRegion, AtlasUploadPlanner};
 use crate::residency::{DEFAULT_TEXTURE_BUDGET_BYTES, ResidencyCache, TextureResidencyStats};
 
 const MASK_WIDTH: u32 = 512;
@@ -218,6 +219,30 @@ impl Textures {
             Some(ResidentTexture::Shared { layer, .. }) => Some(*layer),
             _ => None,
         }
+    }
+
+    /// Incrementally uploads only the coalesced dirty sub-rectangles of a resident shared mask
+    /// atlas page via [`AtlasUploadPlanner`] + [`TextureDelta::write_to_queue`].
+    pub(super) fn upload_dirty_rects(
+        &mut self,
+        queue: &wgpu::Queue,
+        bitmap: &Bitmap,
+        dirty: &[AtlasDirtyRegion],
+    ) -> u64 {
+        if dirty.is_empty() {
+            return 0;
+        }
+        let Some(layer) = self.layer(bitmap) else {
+            return 0;
+        };
+        let mut planner = AtlasUploadPlanner::new();
+        let uploads = planner.plan_uploads(&[bitmap], dirty);
+        let mut bytes = 0_u64;
+        for plan in &uploads {
+            plan.delta().write_to_queue(queue, &self.mask_array, layer);
+            bytes = bytes.saturating_add(plan.delta().data().len() as u64);
+        }
+        bytes
     }
 
     pub(super) fn binding(&self, bitmap: Option<&Bitmap>) -> &wgpu::BindGroup {

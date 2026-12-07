@@ -1,11 +1,38 @@
 use std::sync::LazyLock;
 
 use apex_core::{Color, PhysicalSize, Point};
-use apex_scene::{BitmapFormat, Fill, ImageQuad, PaintItem, PathPrim, Primitive};
+use apex_scene::{
+    BitmapFormat, BlendMode, Fill, ImageQuad, LayerSpec, PaintItem, PathPrim, Primitive, ShadowQuad,
+};
 
 static DECODE: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|byte| Color::rgb(byte as u8, 0, 0).linear_rgb()[0] as f32)
 });
+
+/// Perceptual text coverage gamma correction LUT (`cpui.render.gamma-lut`, γ ≈ 1.43).
+static TEXT_GAMMA_LUT: LazyLock<[f32; 256]> = LazyLock::new(|| {
+    std::array::from_fn(|byte| (byte as f32 / 255.0).powf(1.0 / 1.43).clamp(0.0, 1.0))
+});
+
+/// Evaluates the perceptual text coverage gamma correction LUT for an 8-bit glyph mask sample.
+#[must_use]
+pub fn text_gamma_lut(alpha: u8) -> f32 {
+    TEXT_GAMMA_LUT[usize::from(alpha)]
+}
+
+fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+    if (edge1 - edge0).abs() <= f32::EPSILON {
+        return if x >= edge1 { 1.0 } else { 0.0 };
+    }
+    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn corner_radius(px: f32, py: f32, c: [f32; 4]) -> f32 {
+    let top = if px > 0.0 { c[1] } else { c[0] };
+    let bot = if px > 0.0 { c[2] } else { c[3] };
+    if py > 0.0 { bot } else { top }
+}
 
 pub(super) fn draw(
     pixels: &mut [u32],
@@ -17,6 +44,25 @@ pub(super) fn draw(
     let extent = [*size.width() as f32, *size.height() as f32];
     let stride = *size.width() as usize;
     for item in items {
+        let layer_spec = *item.layer_spec();
+        if let Some(spec) = layer_spec
+            && spec.backdrop_blur() > 0.0
+            && let Some(blur_bounds) = primitive_bounds(item.draw(), *item.clip())
+        {
+            apply_box_blur(
+                pixels,
+                size,
+                scale,
+                blur_bounds,
+                spec.backdrop_blur(),
+                region,
+            );
+        }
+        let layer_opacity = layer_spec.map_or(1.0, |s| s.opacity().clamp(0.0, 1.0));
+        let blend_mode = layer_spec.map_or(BlendMode::Normal, LayerSpec::blend);
+        if layer_opacity <= 0.0 {
+            continue;
+        }
         let quad = match item.draw() {
             Primitive::Image(image) => {
                 draw_image(pixels, size, scale, item, image, region);
@@ -35,8 +81,11 @@ pub(super) fn draw(
                 }
                 continue;
             }
+            Primitive::Shadow(shadow) => {
+                draw_shadow(pixels, size, scale, item, *shadow, region, layer_opacity);
+                continue;
+            }
             Primitive::Quad(quad) => *quad,
-            Primitive::Shadow(shadow) => shadow.to_analytic_quad(),
         };
         let [l, t, r, b] = quad.bounds().edges();
         let aa = 0.5 / scale;
@@ -59,7 +108,8 @@ pub(super) fn draw(
             Fill::Solid(color) => (
                 color.linear_premultiplied(),
                 None,
-                (*color.alpha() == 255).then(|| color.color().rgb32()),
+                (*color.alpha() == 255 && layer_opacity >= 1.0 && blend_mode == BlendMode::Normal)
+                    .then(|| color.color().rgb32()),
             ),
             Fill::Vertical { top, bottom } => (
                 top.linear_premultiplied(),
@@ -86,16 +136,279 @@ pub(super) fn draw(
                 let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
                 let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
                 let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
-                let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+                let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0)
+                    * layer_opacity;
                 if coverage > 0.0 {
                     let pixel = &mut pixels[y * stride + x];
                     *pixel = match solid {
                         Some(packed) if coverage >= 1.0 => packed,
-                        _ => blend(*pixel, color, coverage),
+                        _ if blend_mode == BlendMode::Normal => blend(*pixel, color, coverage),
+                        _ => blend_with_mode(*pixel, color, coverage, blend_mode),
                     };
                 }
             }
         }
+    }
+}
+
+fn draw_shadow(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    scale: f32,
+    item: &PaintItem,
+    shadow: ShadowQuad,
+    region: [usize; 4],
+    opacity: f32,
+) {
+    let extent = [*size.width() as f32, *size.height() as f32];
+    let stride = *size.width() as usize;
+    let bounds = if shadow.is_inset() {
+        shadow.rect()
+    } else {
+        shadow.core_bounds()
+    };
+    let [l, t, r, b] = bounds.edges();
+    let [w, h] = bounds.size();
+    let aa = 0.5 / scale;
+    let blur = shadow.blur().max(aa);
+    let pad = if shadow.is_inset() { aa } else { aa + blur };
+    let corners = shadow.effective_corners();
+    let [cl, ct, cr, cb] = item.clip().map_or(
+        [
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+            f32::INFINITY,
+            f32::INFINITY,
+        ],
+        |clip| clip.edges(),
+    );
+    let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+    let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+    let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+    let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+    let color = shadow.color().linear_premultiplied();
+    let spread = shadow.spread();
+    for y in y0.max(region[1])..y1.min(region[3]) {
+        let py = (y as f32 + 0.5) / scale;
+        if !(ct..cb).contains(&py) {
+            continue;
+        }
+        let dy = (py - t) - h * 0.5;
+        for x in x0.max(region[0])..x1.min(region[2]) {
+            let px = (x as f32 + 0.5) / scale;
+            if !(cl..cr).contains(&px) {
+                continue;
+            }
+            let dx = (px - l) - w * 0.5;
+            let rad = corner_radius(dx, dy, corners);
+            let qx = dx.abs() - w * 0.5 + rad;
+            let qy = dy.abs() - h * 0.5 + rad;
+            let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - rad;
+            let alpha = if shadow.is_inset() {
+                let inside = ((aa - d) / (2.0 * aa)).clamp(0.0, 1.0);
+                inside * smoothstep(-blur, 0.0, d + spread)
+            } else {
+                1.0 - smoothstep(-blur, blur, d)
+            } * opacity;
+            if alpha > 0.0 {
+                let pixel = &mut pixels[y * stride + x];
+                *pixel = blend(*pixel, color, alpha);
+            }
+        }
+    }
+}
+
+fn primitive_bounds(draw: &Primitive, clip: Option<apex_core::Rect>) -> Option<apex_core::Rect> {
+    let raw = match draw {
+        Primitive::Quad(q) => q.bounds(),
+        Primitive::Shadow(s) => s.expanded_bounds(),
+        Primitive::Image(i) => i.bounds(),
+        Primitive::Path(p) => p.bounds(),
+        Primitive::Callback(c) => c.bounds(),
+    };
+    match clip {
+        Some(c) => raw.intersect(c),
+        None => Some(raw),
+    }
+}
+
+fn apply_box_blur(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    scale: f32,
+    bounds: apex_core::Rect,
+    radius_logical: f32,
+    region: [usize; 4],
+) {
+    let stride = *size.width() as usize;
+    let h_max = *size.height() as usize;
+    let [l, t, r, b] = bounds.edges();
+    let x0 = ((l * scale).floor().clamp(0.0, stride as f32) as usize).max(region[0]);
+    let x1 = ((r * scale).ceil().clamp(0.0, stride as f32) as usize).min(region[2]);
+    let y0 = ((t * scale).floor().clamp(0.0, h_max as f32) as usize).max(region[1]);
+    let y1 = ((b * scale).ceil().clamp(0.0, h_max as f32) as usize).min(region[3]);
+    let bw = x1.saturating_sub(x0);
+    let bh = y1.saturating_sub(y0);
+    if bw < 2 || bh < 2 {
+        return;
+    }
+    let rad = ((radius_logical * scale * 0.5).round() as usize).clamp(1, 16);
+    let mut horiz = vec![0_u32; bw * bh];
+    // 水平一维盒式模糊
+    for row in 0..bh {
+        let py = y0 + row;
+        for col in 0..bw {
+            let px = x0 + col;
+            let lo = px.saturating_sub(rad).max(x0);
+            let hi = (px + rad + 1).min(x1);
+            let (mut sr, mut sg, mut sb) = (0_u32, 0_u32, 0_u32);
+            for sx in lo..hi {
+                let p = pixels[py * stride + sx];
+                sr += (p >> 16) & 0xff;
+                sg += (p >> 8) & 0xff;
+                sb += p & 0xff;
+            }
+            let n = (hi - lo).max(1) as u32;
+            horiz[row * bw + col] = ((sr / n) << 16) | ((sg / n) << 8) | (sb / n);
+        }
+    }
+    // 垂直一维盒式模糊写回
+    for row in 0..bh {
+        let py = y0 + row;
+        let lo = row.saturating_sub(rad);
+        let hi = (row + rad + 1).min(bh);
+        let n = (hi - lo).max(1) as u32;
+        for col in 0..bw {
+            let (mut sr, mut sg, mut sb) = (0_u32, 0_u32, 0_u32);
+            for sy in lo..hi {
+                let p = horiz[sy * bw + col];
+                sr += (p >> 16) & 0xff;
+                sg += (p >> 8) & 0xff;
+                sb += p & 0xff;
+            }
+            pixels[py * stride + (x0 + col)] = ((sr / n) << 16) | ((sg / n) << 8) | (sb / n);
+        }
+    }
+}
+
+fn blend_with_mode(dst_packed: u32, src_premul: [f32; 4], coverage: f32, mode: BlendMode) -> u32 {
+    let sa = (src_premul[3] * coverage).clamp(0.0, 1.0);
+    if sa <= 1e-5 {
+        return dst_packed;
+    }
+    let dr = ((dst_packed >> 16) & 0xff) as f32 / 255.0;
+    let dg = ((dst_packed >> 8) & 0xff) as f32 / 255.0;
+    let db = (dst_packed & 0xff) as f32 / 255.0;
+    let inv = if src_premul[3] > 1e-5 {
+        1.0 / src_premul[3]
+    } else {
+        0.0
+    };
+    let srgb = |lin: f32| {
+        let v = lin.clamp(0.0, 1.0);
+        if v <= 0.003_130_8 {
+            v * 12.92
+        } else {
+            1.055 * v.powf(1.0 / 2.4) - 0.055
+        }
+    };
+    let s = [
+        srgb(src_premul[0] * inv),
+        srgb(src_premul[1] * inv),
+        srgb(src_premul[2] * inv),
+    ];
+    let b = soft_blend_rgb([dr, dg, db], s, mode);
+    let or = (dr + (b[0] - dr) * sa).clamp(0.0, 1.0);
+    let og = (dg + (b[1] - dg) * sa).clamp(0.0, 1.0);
+    let ob = (db + (b[2] - db) * sa).clamp(0.0, 1.0);
+    (((or * 255.0).round() as u32) << 16)
+        | (((og * 255.0).round() as u32) << 8)
+        | ((ob * 255.0).round() as u32)
+}
+
+fn soft_blend_rgb(d: [f32; 3], s: [f32; 3], mode: BlendMode) -> [f32; 3] {
+    let lum = |c: [f32; 3]| 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    let sat = |c: [f32; 3]| c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2]);
+    let set_lum = |c: [f32; 3], l: f32| {
+        let dl = l - lum(c);
+        let mut out = [c[0] + dl, c[1] + dl, c[2] + dl];
+        let ll = lum(out);
+        let n = out[0].min(out[1]).min(out[2]);
+        let x = out[0].max(out[1]).max(out[2]);
+        if n < 0.0 {
+            let den = (ll - n).max(1e-5);
+            for ch in &mut out {
+                *ch = ll + ((*ch - ll) * ll) / den;
+            }
+        }
+        if x > 1.0 {
+            let den = (x - ll).max(1e-5);
+            for ch in &mut out {
+                *ch = ll + ((*ch - ll) * (1.0 - ll)) / den;
+            }
+        }
+        out.map(|v| v.clamp(0.0, 1.0))
+    };
+    let set_sat = |c: [f32; 3], target_s: f32| {
+        let mn = c[0].min(c[1]).min(c[2]);
+        let mx = c[0].max(c[1]).max(c[2]);
+        if mx <= mn + 1e-5 {
+            return [0.0; 3];
+        }
+        let sc = target_s / (mx - mn);
+        [(c[0] - mn) * sc, (c[1] - mn) * sc, (c[2] - mn) * sc]
+    };
+    match mode {
+        BlendMode::Hue => set_lum(set_sat(s, sat(d)), lum(d)),
+        BlendMode::Saturation => set_lum(set_sat(d, sat(s)), lum(d)),
+        BlendMode::Color => set_lum(s, lum(d)),
+        BlendMode::Luminosity => set_lum(d, lum(s)),
+        _ => [
+            soft_blend_ch(d[0], s[0], mode),
+            soft_blend_ch(d[1], s[1], mode),
+            soft_blend_ch(d[2], s[2], mode),
+        ],
+    }
+}
+
+fn soft_blend_ch(d: f32, s: f32, mode: BlendMode) -> f32 {
+    match mode {
+        BlendMode::Multiply => d * s,
+        BlendMode::Screen => 1.0 - (1.0 - d) * (1.0 - s),
+        BlendMode::Darken => d.min(s),
+        BlendMode::Lighten => d.max(s),
+        BlendMode::Overlay => {
+            if d < 0.5 {
+                2.0 * d * s
+            } else {
+                1.0 - 2.0 * (1.0 - d) * (1.0 - s)
+            }
+        }
+        BlendMode::HardLight => {
+            if s < 0.5 {
+                2.0 * d * s
+            } else {
+                1.0 - 2.0 * (1.0 - d) * (1.0 - s)
+            }
+        }
+        BlendMode::SoftLight => (1.0 - 2.0 * s) * d * d + 2.0 * s * d,
+        BlendMode::ColorDodge => {
+            if s >= 1.0 {
+                1.0
+            } else {
+                (d / (1.0 - s)).min(1.0)
+            }
+        }
+        BlendMode::ColorBurn => {
+            if s <= 0.0 {
+                0.0
+            } else {
+                1.0 - ((1.0 - d) / s).min(1.0)
+            }
+        }
+        BlendMode::Difference => (d - s).abs(),
+        BlendMode::Exclusion => d + s - 2.0 * d * s,
+        _ => s,
     }
 }
 
@@ -235,14 +548,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
                 draw_rgba_quad(rgba, stride, extent, scale, [cl, ct, cr, cb], *quad);
             }
             Primitive::Shadow(shadow) => {
-                draw_rgba_quad(
-                    rgba,
-                    stride,
-                    extent,
-                    scale,
-                    [cl, ct, cr, cb],
-                    shadow.to_analytic_quad(),
-                );
+                draw_rgba_shadow(rgba, stride, extent, scale, [cl, ct, cr, cb], *shadow);
             }
             Primitive::Path(path) => {
                 let pad = path.stroke().map_or(0.0, |s| s.width() * 0.5 + 1.0);
@@ -529,6 +835,60 @@ fn draw_path_band(
             if path.contains(Point::new(f64::from(px), f64::from(py))) {
                 let dst = &mut band_pixels[local_row + x];
                 *dst = blend(*dst, fill, 1.0);
+            }
+        }
+    }
+}
+
+fn draw_rgba_shadow(
+    rgba: &mut [u8],
+    stride: usize,
+    extent: [f32; 2],
+    scale: f32,
+    [cl, ct, cr, cb]: [f32; 4],
+    shadow: ShadowQuad,
+) {
+    let bounds = if shadow.is_inset() {
+        shadow.rect()
+    } else {
+        shadow.core_bounds()
+    };
+    let [l, t, r, b] = bounds.edges();
+    let [w, h] = bounds.size();
+    let aa = 0.5 / scale;
+    let blur = shadow.blur().max(aa);
+    let pad = if shadow.is_inset() { aa } else { aa + blur };
+    let corners = shadow.effective_corners();
+    let x0 = ((l - pad).max(cl) * scale).floor().clamp(0.0, extent[0]) as usize;
+    let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
+    let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
+    let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+    let color = shadow.color().linear_premultiplied();
+    let spread = shadow.spread();
+    for y in y0..y1 {
+        let py = (y as f32 + 0.5) / scale;
+        if !(ct..cb).contains(&py) {
+            continue;
+        }
+        let dy = (py - t) - h * 0.5;
+        for x in x0..x1 {
+            let px = (x as f32 + 0.5) / scale;
+            if !(cl..cr).contains(&px) {
+                continue;
+            }
+            let dx = (px - l) - w * 0.5;
+            let rad = corner_radius(dx, dy, corners);
+            let qx = dx.abs() - w * 0.5 + rad;
+            let qy = dy.abs() - h * 0.5 + rad;
+            let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - rad;
+            let alpha = if shadow.is_inset() {
+                let inside = ((aa - d) / (2.0 * aa)).clamp(0.0, 1.0);
+                inside * smoothstep(-blur, 0.0, d + spread)
+            } else {
+                1.0 - smoothstep(-blur, blur, d)
+            };
+            if alpha > 0.0 {
+                blend_rgba_premul(rgba, (y * stride + x) * 4, color, alpha);
             }
         }
     }
