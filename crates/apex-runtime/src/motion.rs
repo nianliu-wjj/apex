@@ -122,7 +122,7 @@ impl SpringState {
     /// Creates an active spring from `initial` toward `target` with positive `stiffness` and `damping`.
     ///
     /// # Errors
-    /// Returns [`AnimationError::InvalidSpring`] if parameters are non-finite or non-positive.
+    /// Returns [`AnimationError::Spring`] if parameters are non-finite or non-positive.
     pub fn new(
         initial: f64,
         target: f64,
