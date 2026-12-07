@@ -9,8 +9,114 @@ use crate::{
     Rect, ScrollDelta, TextCommand, TouchPhase, Ui, UiError, Window,
 };
 
+/// Per-frame high-frequency pointer and scroll coalescer collapsing 1000Hz mouse/trackpad
+/// bursts into a single authoritative coordinate / scroll delta per frame (`GAP-ANALYSIS-V2 §14.3`).
+#[derive(Debug, Default, Clone)]
+pub struct PointerCoalescer {
+    pending_move: Option<Point>,
+    pending_scroll_lines: Option<Point>,
+    pending_scroll_pixels: Option<Point>,
+    received_moves: u64,
+    flushed_moves: u64,
+    coalesced_drops: u64,
+}
+
+impl PointerCoalescer {
+    /// Creates an empty per-frame pointer coalescer.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pending_move: None,
+            pending_scroll_lines: None,
+            pending_scroll_pixels: None,
+            received_moves: 0,
+            flushed_moves: 0,
+            coalesced_drops: 0,
+        }
+    }
+
+    /// Records an incoming `PointerMoved` position, overwriting any un-flushed move in this frame.
+    pub fn push_move(&mut self, position: Point) {
+        self.received_moves = self.received_moves.saturating_add(1);
+        if self.pending_move.replace(position).is_some() {
+            self.coalesced_drops = self.coalesced_drops.saturating_add(1);
+        }
+    }
+
+    /// Accumulates a scroll delta of matching unit within the current frame.
+    pub fn push_scroll(&mut self, delta: ScrollDelta) {
+        match delta {
+            ScrollDelta::Lines(d) => {
+                self.pending_scroll_lines = Some(match self.pending_scroll_lines {
+                    Some(acc) => Point::new(*acc.x() + *d.x(), *acc.y() + *d.y()),
+                    None => d,
+                });
+            }
+            ScrollDelta::Pixels(d) => {
+                self.pending_scroll_pixels = Some(match self.pending_scroll_pixels {
+                    Some(acc) => Point::new(*acc.x() + *d.x(), *acc.y() + *d.y()),
+                    None => d,
+                });
+            }
+        }
+    }
+
+    /// Consumes the latest coalesced pointer position for this frame, if any.
+    pub fn take_move(&mut self) -> Option<Point> {
+        let pos = self.pending_move.take()?;
+        self.flushed_moves = self.flushed_moves.saturating_add(1);
+        Some(pos)
+    }
+
+    /// Consumes any accumulated line or pixel scroll deltas for this frame.
+    pub fn take_scrolls(&mut self) -> Vec<ScrollDelta> {
+        let mut out = Vec::new();
+        if let Some(lines) = self.pending_scroll_lines.take() {
+            out.push(ScrollDelta::Lines(lines));
+        }
+        if let Some(pixels) = self.pending_scroll_pixels.take() {
+            out.push(ScrollDelta::Pixels(pixels));
+        }
+        out
+    }
+
+    /// Discards any pending un-flushed moves (e.g. on pointer leave or focus loss).
+    pub fn clear(&mut self) {
+        self.pending_move = None;
+        self.pending_scroll_lines = None;
+        self.pending_scroll_pixels = None;
+    }
+
+    /// Whether a coalesced pointer move or scroll is waiting to flush on the next frame tick.
+    #[must_use]
+    pub const fn has_pending(&self) -> bool {
+        self.pending_move.is_some()
+            || self.pending_scroll_lines.is_some()
+            || self.pending_scroll_pixels.is_some()
+    }
+
+    /// Total raw pointer move events received.
+    #[must_use]
+    pub const fn received_moves(&self) -> u64 {
+        self.received_moves
+    }
+
+    /// Total coalesced frame dispatches executed.
+    #[must_use]
+    pub const fn flushed_moves(&self) -> u64 {
+        self.flushed_moves
+    }
+
+    /// Number of redundant intermediate moves skipped by per-frame coalescing.
+    #[must_use]
+    pub const fn coalesced_drops(&self) -> u64 {
+        self.coalesced_drops
+    }
+}
+
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
+    coalescer: PointerCoalescer,
     modifiers: ModifiersState,
     clicks: ClickTracker,
     keyboard: Keyboard,
@@ -23,11 +129,32 @@ impl NativeInput {
         Self {
             keyboard: Keyboard::new(keymap),
             pointer: None,
+            coalescer: PointerCoalescer::new(),
             modifiers: ModifiersState::empty(),
             clicks: ClickTracker::default(),
             ime_target: None,
             ime_area: None,
         }
+    }
+
+    /// Buffers a high-frequency pointer move for single-dispatch flushing on the next frame tick.
+    pub(crate) fn queue_pointer_moved(&mut self, position: Point) {
+        self.pointer = Some(position);
+        self.coalescer.push_move(position);
+    }
+
+    /// Returns whether a coalesced pointer move is pending flush.
+    pub(crate) const fn has_pending_pointer(&self) -> bool {
+        self.coalescer.has_pending()
+    }
+
+    /// Flushes the latest coalesced pointer position into `ui` once per frame.
+    pub(crate) fn flush_coalesced(&mut self, ui: &mut Ui) -> Result<bool, UiError> {
+        let Some(pos) = self.coalescer.take_move() else {
+            return Ok(false);
+        };
+        self.pointer = Some(pos);
+        ui.pointer_input(PointerInput::Move, Some(pos))
     }
 
     pub(crate) fn deadline(&mut self, ui: &Ui) -> Option<Instant> {
@@ -41,15 +168,18 @@ impl NativeInput {
     pub(crate) fn handle(&mut self, ui: &mut Ui, event: Event) -> Result<bool, UiError> {
         match event {
             Event::PointerMoved(position) => {
+                self.coalescer.clear();
                 self.pointer = Some(position);
                 return ui.pointer_input(PointerInput::Move, self.pointer);
             }
             Event::PointerLeft => {
+                self.coalescer.clear();
                 self.pointer = None;
                 return ui.pointer_input(PointerInput::Move, None);
             }
             Event::Modifiers(state) => self.modifiers = state,
             Event::Focused(false) => {
+                self.coalescer.clear();
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
                 self.clicks.reset();
@@ -65,6 +195,7 @@ impl NativeInput {
             Event::FileDropped(path) => return Ok(ui.file_drag(FileDrag::Dropped(&path), None)),
             Event::FileHoverCancelled => return Ok(ui.file_drag(FileDrag::Left, None)),
             Event::Scroll(delta) => {
+                let flushed = self.flush_coalesced(ui)?;
                 let (delta, factor) = match delta {
                     ScrollDelta::Lines(delta) => (delta, -36.0),
                     ScrollDelta::Pixels(delta) => (delta, -1.0),
@@ -74,9 +205,11 @@ impl NativeInput {
                 } else {
                     PointerInput::ScrollXY(Point::new(*delta.x() * factor, *delta.y() * factor))
                 };
-                return ui.pointer_input(input, self.pointer);
+                return Ok(flushed | ui.pointer_input(input, self.pointer)?);
             }
             Event::PointerButton(MouseButton::Left, state) => {
+                // 点击前必须先刷新最新合并坐标，确保点击命中严格落在最新指针位置。
+                let flushed = self.flush_coalesced(ui)?;
                 let input = if state == ElementState::Pressed {
                     if let Some(pos) = self.pointer {
                         let _click_count = self.clicks.register_down(pos, Instant::now());
@@ -87,23 +220,25 @@ impl NativeInput {
                 } else {
                     PointerInput::Up
                 };
-                return ui.pointer_input(input, self.pointer);
+                return Ok(flushed | ui.pointer_input(input, self.pointer)?);
             }
             Event::PointerButton(MouseButton::Right, state) => {
+                let flushed = self.flush_coalesced(ui)?;
                 let input = if state == ElementState::Pressed {
                     PointerInput::SecondaryDown
                 } else {
                     PointerInput::SecondaryUp
                 };
-                return ui.pointer_input(input, self.pointer);
+                return Ok(flushed | ui.pointer_input(input, self.pointer)?);
             }
             Event::PointerButton(MouseButton::Middle, state) => {
+                let flushed = self.flush_coalesced(ui)?;
                 let input = if state == ElementState::Pressed {
                     PointerInput::MiddleDown
                 } else {
                     PointerInput::MiddleUp
                 };
-                return ui.pointer_input(input, self.pointer);
+                return Ok(flushed | ui.pointer_input(input, self.pointer)?);
             }
             Event::Touch(touch) => {
                 self.pointer = Some(*touch.position());

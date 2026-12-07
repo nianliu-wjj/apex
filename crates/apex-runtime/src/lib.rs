@@ -82,6 +82,7 @@ pub use desktop::{AppEvent, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
 pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
+pub use input::PointerCoalescer;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use motion::{
     AnimTrackId, AnimationScheduler, CompositionMode, DraggableInertia, MotionMode, MotionPolicy,

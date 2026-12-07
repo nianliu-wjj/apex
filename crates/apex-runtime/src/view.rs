@@ -327,6 +327,11 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     if observer_deadline.is_some_and(|at| at <= frame_now) {
                         observer_deadline = None;
                     }
+                    let pointer_flushed = if let Some(ui) = host.ui_mut() {
+                        input.flush_coalesced(ui)?
+                    } else {
+                        false
+                    };
                     let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
                     let observer_dirty = observer.on_frame(frame_now);
                     if observer_dirty && let Some(ui) = host.ui_mut() {
@@ -334,7 +339,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                         observer.animate_view(ui)?;
                         host.pending_sync.reconcile += started.elapsed();
                     }
-                    timed_out || observer_dirty || host.has_pending_work()
+                    pointer_flushed || timed_out || observer_dirty || host.has_pending_work()
                 }
                 AppEvent::Presented(presented_backend, mut stats) => {
                     last_sync = std::mem::take(&mut host.pending_sync);
@@ -377,6 +382,11 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     }
                 },
                 AppEvent::Window(_) if !observer.accepts_input() => false,
+                AppEvent::Window(Event::PointerMoved(position)) => {
+                    // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
+                    input.queue_pointer_moved(position);
+                    false
+                }
                 AppEvent::Window(event) => {
                     let Some(ui) = host.ui_mut() else {
                         return Ok(());
@@ -393,8 +403,12 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                 })?;
             }
             if let Some(ui) = host.ui() {
-                // 若时间片耗尽仍有剩余 Effect，立即预约下一帧续跑，同时合并观测器与快捷键超时截止时间。
-                let input_deadline = input.deadline(ui);
+                // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
+                let input_deadline = if input.has_pending_pointer() {
+                    Some(now)
+                } else {
+                    input.deadline(ui)
+                };
                 let host_deadline = if host.has_pending_work() {
                     Some(Instant::now())
                 } else {

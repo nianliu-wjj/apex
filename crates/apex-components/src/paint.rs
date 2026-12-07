@@ -4,7 +4,10 @@ use std::time::{Duration, Instant};
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::{AvailableSpace, Measurement, Size};
 use apex_scene::{Fill, Node, Primitive, Quad, Scene};
-use apex_text::{ShapedText, TextStyle, TextSystem};
+use apex_text::{
+    AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ShapedText,
+    TextStyle, TextSystem,
+};
 
 use crate::edit::Edit;
 
@@ -182,10 +185,10 @@ impl Ui {
             return Err(UiError::Missing(self.root));
         }
         let mut failed = None;
-        let (nodes, text) = (&self.nodes, &mut self.text);
-        self.layout.compute(
+        let (nodes, text, measure_cache) = (&self.nodes, &mut self.text, &mut self.measure_cache);
+        let _visited = self.layout.compute_incremental(
             extent.map(AvailableSpace::Definite),
-            |id, known, available| match measure(nodes, text, id, known, available) {
+            |id, known, available| match measure(nodes, text, measure_cache, id, known, available) {
                 Ok(value) => value,
                 Err(error) => {
                     if failed.is_none() {
@@ -195,6 +198,7 @@ impl Ui {
                 }
             },
         )?;
+        self.layout_domains.clear_all_dirty();
         if let Some((id, error)) = failed {
             self.layout.invalidate(id)?;
             self.layout_dirty = true;
@@ -237,9 +241,18 @@ fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
     }
 }
 
+fn available_key(space: AvailableSpace) -> AvailableExtentKey {
+    match space {
+        AvailableSpace::Definite(px) => AvailableExtentKey::definite(px),
+        AvailableSpace::MinContent => AvailableExtentKey::MinContent,
+        AvailableSpace::MaxContent => AvailableExtentKey::MaxContent,
+    }
+}
+
 fn measure(
     nodes: &HashMap<NodeId, Mounted>,
     text: &mut TextSystem,
+    measure_cache: &mut MeasurementCache,
     id: NodeId,
     known: Size<Option<f32>>,
     available: Size<AvailableSpace>,
@@ -251,6 +264,24 @@ fn measure(
     let Some(label) = &node.label else {
         return Ok(None);
     };
+    // 文本换行仅依赖水平可用宽度与已知宽高，忽略垂直可用空间以最大化跨帧测量缓存命中率。
+    let cache_key = MeasureCacheKey::new(
+        id,
+        node.content_rev,
+        known.width,
+        known.height,
+        available_key(available.width),
+        AvailableExtentKey::MaxContent,
+    );
+    if let Some(hit) = measure_cache.get(&cache_key) {
+        return Ok(Some(Measurement::with_all(
+            Size {
+                width: hit.width(),
+                height: hit.height(),
+            },
+            hit.baseline(),
+        )));
+    }
     let wrap = known.width.or(match available.width {
         AvailableSpace::Definite(width) => Some(width.max(0.0)),
         AvailableSpace::MinContent => Some(0.0),
@@ -263,12 +294,19 @@ fn measure(
     };
     let shaped = text.shape(label, style(node), wrap)?;
     let [width, height] = shaped.size();
+    let final_w = known.width.unwrap_or(width);
+    let final_h = known.height.unwrap_or(height);
+    let baseline = shaped.first_baseline();
+    measure_cache.insert(
+        cache_key,
+        CachedMeasurement::new(final_w, final_h, baseline),
+    );
     Ok(Some(Measurement::with_all(
         Size {
-            width: known.width.unwrap_or(width),
-            height: known.height.unwrap_or(height),
+            width: final_w,
+            height: final_h,
         },
-        shaped.first_baseline(),
+        baseline,
     )))
 }
 

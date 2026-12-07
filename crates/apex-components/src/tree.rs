@@ -4,10 +4,12 @@ use std::rc::{Rc, Weak};
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::style::FlexDirection;
 use apex_layout::style_helpers::percent;
-use apex_layout::{LayoutTree, Size, Style};
+use apex_layout::{
+    LayoutDomainKind, LayoutDomainManager, LayoutTree, Size, Style, has_definite_box,
+};
 use apex_reactive::{Owner, Reactive};
-use apex_scene::{Node, Scene};
-use apex_text::{MAX_TEXT_BYTES, TextSystem};
+use apex_scene::{DirtyBoundary, Node, Scene};
+use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextSystem};
 
 use crate::component::{Scope, Updates};
 use crate::config::Direction;
@@ -133,7 +135,9 @@ pub struct Ui {
     pub(crate) root: NodeId,
     pub(crate) nodes: HashMap<NodeId, Mounted>,
     pub(crate) layout: LayoutTree,
+    pub(crate) layout_domains: LayoutDomainManager,
     pub(crate) text: TextSystem,
+    pub(crate) measure_cache: MeasurementCache,
     pub(crate) layout_dirty: bool,
     pub(crate) geometry_dirty: bool,
     pub(crate) transform_dirty: BTreeSet<NodeId>,
@@ -186,6 +190,8 @@ pub(crate) struct Mounted {
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
     pub(crate) visual_translation: [f32; 2],
+    pub(crate) content_rev: u64,
+    pub(crate) dirty_boundary: DirtyBoundary,
 }
 
 #[derive(Default)]
@@ -255,12 +261,16 @@ impl Ui {
                 return Err(error.into());
             }
         };
+        let mut layout_domains = LayoutDomainManager::new();
+        layout_domains.register_domain(root, LayoutDomainKind::Root, false, false);
         let mounted = Mounted::new(element, Rc::new(Owner::default()), 0, None, Weak::new());
         Ok(Self {
             root,
             nodes: HashMap::from([(root, mounted)]),
             layout,
+            layout_domains,
             text,
+            measure_cache: MeasurementCache::default(),
             layout_dirty: true,
             geometry_dirty: false,
             transform_dirty: BTreeSet::new(),
@@ -348,6 +358,24 @@ impl Ui {
     pub fn bounds(&self, id: NodeId) -> Option<Rect> {
         self.viewport?;
         self.nodes.get(&id)?.geometry.bounds
+    }
+
+    /// Measurement cache `(hits, misses)` accumulated across layout passes.
+    #[must_use]
+    pub const fn measure_cache_stats(&self) -> (u64, u64) {
+        (self.measure_cache.hits(), self.measure_cache.misses())
+    }
+
+    /// Number of layout nodes visited during the most recent layout pass.
+    #[must_use]
+    pub const fn last_layout_pass_nodes(&self) -> usize {
+        self.layout.last_pass_nodes()
+    }
+
+    /// Dual relayout/repaint boundary metadata associated with mounted node `id`.
+    #[must_use]
+    pub fn dirty_boundary(&self, id: NodeId) -> Option<DirtyBoundary> {
+        self.nodes.get(&id).map(|node| node.dirty_boundary)
     }
 
     /// Moves a mounted subtree visually, without changing layout. Pass `[0.0; 2]` to reset.
@@ -749,6 +777,12 @@ impl Ui {
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
+        if let Some(domain_kind) = layout_domain_kind_for(mounted.role, &mounted.style) {
+            mounted.dirty_boundary = DirtyBoundary::with_all(true, true);
+            self.layout.set_relayout_boundary(id, true)?;
+            self.layout_domains
+                .register_domain(id, domain_kind, true, true);
+        }
         if mounted.rows.is_some() {
             self.virtual_lists.insert(id);
         }
@@ -788,6 +822,16 @@ impl Ui {
         if node.style != element.style {
             self.layout.set_style(id, element.style.clone())?;
             node.style = element.style;
+            if let Some(domain_kind) = layout_domain_kind_for(node.role, &node.style) {
+                node.dirty_boundary = DirtyBoundary::with_all(true, true);
+                self.layout.set_relayout_boundary(id, true)?;
+                self.layout_domains
+                    .register_domain(id, domain_kind, true, true);
+            } else if node.dirty_boundary.is_relayout_boundary() {
+                node.dirty_boundary = DirtyBoundary::default();
+                self.layout.set_relayout_boundary(id, false)?;
+                self.layout_domains.unregister_domain(id);
+            }
             self.layout_dirty = true;
         }
         let intrinsic_changed = node.paint.fixed_text != element.paint.fixed_text;
@@ -797,6 +841,8 @@ impl Ui {
             || node.font_family != element.font_family
             || node.tabular_numbers != element.tabular_numbers
         {
+            node.content_rev = node.content_rev.wrapping_add(1);
+            self.measure_cache.invalidate_node(id);
             if intrinsic_changed || !element.paint.fixed_text {
                 self.layout.invalidate(id)?;
                 self.layout_dirty = true;
@@ -895,10 +941,26 @@ impl Ui {
             self.forget(child)?;
         }
         node.owner.dispose();
+        self.measure_cache.invalidate_node(id);
+        self.layout_domains.unregister_domain(id);
         self.layout.remove_leaf(id)?;
         self.layout_dirty = true;
         self.paint_dirty.remove(&id);
         Ok(())
+    }
+}
+
+fn layout_domain_kind_for(role: Role, style: &Style) -> Option<LayoutDomainKind> {
+    if !has_definite_box(style) {
+        return None;
+    }
+    match role {
+        Role::Scroll | Role::VirtualList | Role::VirtualGrid | Role::VirtualTree => {
+            Some(LayoutDomainKind::ScrollViewport)
+        }
+        Role::Table | Role::TableBody => Some(LayoutDomainKind::DataGrid),
+        Role::Dialog => Some(LayoutDomainKind::Overlay),
+        _ => None,
     }
 }
 
@@ -970,6 +1032,8 @@ impl Mounted {
             ink: Vec::new(),
             geometry: Geometry::default(),
             visual_translation: [0.0; 2],
+            content_rev: 1,
+            dirty_boundary: DirtyBoundary::default(),
         }
     }
 }

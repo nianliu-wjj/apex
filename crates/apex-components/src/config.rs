@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use apex_core::Color;
 
-use crate::{Cx, Theme, WidgetSize};
+use crate::{ColorToken, Cx, Theme, WidgetSize};
 
 /// Reading and layout flow direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -72,10 +72,10 @@ impl DesignTokens {
         font_size_sm: 13.0,
         font_size_md: 15.0,
         font_size_lg: 18.0,
-        success: Color::rgb(22, 138, 72),
-        warning: Color::rgb(196, 125, 16),
-        danger: Color::rgb(200, 44, 52),
-        info: Color::rgb(35, 108, 198),
+        success: Theme::LIGHT.color(ColorToken::Success),
+        warning: Theme::LIGHT.color(ColorToken::Warning),
+        danger: Theme::LIGHT.color(ColorToken::Danger),
+        info: Theme::LIGHT.color(ColorToken::Info),
     };
 
     /// Default dark-mode design token set with high-contrast status accents.
@@ -87,10 +87,10 @@ impl DesignTokens {
         font_size_sm: 13.0,
         font_size_md: 15.0,
         font_size_lg: 18.0,
-        success: Color::rgb(78, 206, 128),
-        warning: Color::rgb(245, 186, 66),
-        danger: Color::rgb(244, 108, 114),
-        info: Color::rgb(112, 178, 255),
+        success: Theme::DARK.color(ColorToken::Success),
+        warning: Theme::DARK.color(ColorToken::Warning),
+        danger: Theme::DARK.color(ColorToken::Danger),
+        info: Theme::DARK.color(ColorToken::Info),
     };
 
     /// Returns the base spacing unit scaled by `density`.

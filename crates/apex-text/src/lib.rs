@@ -2,12 +2,17 @@
 
 mod atlas;
 mod kinsoku;
+mod perf_v5;
 mod shape;
 
 pub use kinsoku::{
     AtlasDirtyRect, ExtendedGlyphKey, LineLayoutCache, MonoCellMetrics, RichLineLayout,
     RichTextSpan, SplitGranularity, SplitTextResult, TextPiece, WrappedLine, split_text,
     wrap_lines_kinsoku,
+};
+pub use perf_v5::{
+    AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ParagraphSegment,
+    SegmentedDocumentShaper,
 };
 pub use shape::{
     MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError, TextStyle, TextSystem,

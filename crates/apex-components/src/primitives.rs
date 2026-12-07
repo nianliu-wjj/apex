@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 
 use apex_core::Color;
 
+use crate::{ColorToken, Theme};
+
 /// Outcome resolved when a [`PressableState`] pointer interaction completes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PressOutcome {
@@ -205,7 +207,7 @@ pub struct FocusRingSpec {
 impl Default for FocusRingSpec {
     fn default() -> Self {
         Self {
-            color: Color::rgb(38, 104, 207),
+            color: Theme::LIGHT.color(ColorToken::Focus),
             width: 2.0,
             offset: 2.0,
             radius: 6.0,

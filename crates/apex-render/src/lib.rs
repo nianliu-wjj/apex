@@ -1,6 +1,7 @@
 //! Window-system-independent wgpu surface rendering with SDF quads, GPU triangulated vector
 //! paths, byte-budgeted LRU texture residency, GPU timestamp timing, and recovery state machine.
 
+mod batch_v5;
 mod compositor;
 mod frame_gate;
 mod paths;
@@ -12,6 +13,10 @@ mod shadertoy;
 mod surface;
 mod textures;
 
+pub use batch_v5::{
+    AtlasDirtyRegion, AtlasUploadPlanner, BatchKeyV2, BatchPlannerV2, PipelineCacheStore,
+    PlannedAtlasUpload, PlannedBatch, StagingRingBelt,
+};
 pub use compositor::{Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_state_for};
 
 pub use paths::{CachedPathMesh, PathGeometryCache};

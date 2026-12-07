@@ -5,6 +5,7 @@ mod callback;
 mod damage;
 mod graph;
 mod layer;
+mod paint_cache;
 mod path;
 mod quad;
 mod shadow;
@@ -21,6 +22,9 @@ pub use layer::{
     DEFAULT_RESIZE_STABLE_FRAMES, DEFAULT_RETAINED_MIN_DRAW_COST, IntermediateTextureError,
     LayerEffect, LayerLease, LayerSchedule, MAX_BACKGROUND_TILES, RetainedLayerCache,
     RetainedLayerStats,
+};
+pub use paint_cache::{
+    HitNode, MultiBufferDamage, NamedHitTree, PaintCache, PaintCacheEntry, RepaintFrame,
 };
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};
