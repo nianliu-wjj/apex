@@ -72,7 +72,9 @@ impl Ui {
         while let Some(id) = self.paint_dirty.first().copied() {
             let appearance = Appearance {
                 theme: self.theme_for(id),
+                reduced_motion: self.preferences.reduced_motion(),
                 reduced_transparency: self.preferences.reduced_transparency(),
+                viewport_width: extent.width,
                 focused: self.window_active && self.focused == Some(id),
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
@@ -149,6 +151,7 @@ impl Ui {
                 || node.paint.shadow.is_some()
                 || node.paint.ring.is_some()
                 || node.paint.layer_spec.is_some()
+                || node.classes.is_some()
                 || node.clips_children();
             if visual && (node.geometry != geometry || scaled && content.is_some()) {
                 self.paint_dirty.insert(id);
@@ -317,7 +320,9 @@ fn measure(
 #[derive(Clone, Copy)]
 struct Appearance {
     theme: Theme,
+    reduced_motion: bool,
     reduced_transparency: bool,
+    viewport_width: f32,
     focused: bool,
     hovered: bool,
     pressed: bool,
@@ -379,6 +384,30 @@ fn paint(
     appearance: Appearance,
 ) -> Result<(), UiError> {
     let geometry = node.geometry;
+    // 若节点声明了 Tailwind/UnoCSS 原子类，结合实时交互态/主题/方向/视口宽求值并合并到当前绘制状态。
+    let utility_style = node.classes.as_deref().map(|classes| {
+        let is_dark = appearance
+            .theme
+            .color(ColorToken::Canvas)
+            .relative_luminance()
+            < 0.25;
+        let container_w = geometry
+            .bounds
+            .map_or(appearance.viewport_width, |b| b.size()[0]);
+        let state = crate::css::StyleState::new()
+            .with_hovered(appearance.hovered)
+            .with_pressed(appearance.pressed)
+            .with_focused(appearance.focused, appearance.focused)
+            .with_disabled(node.disabled)
+            .with_environment(
+                is_dark,
+                appearance.theme == Theme::CONTRAST,
+                node.effective_direction == crate::Direction::Rtl,
+                appearance.reduced_motion,
+            )
+            .with_widths(appearance.viewport_width, container_w);
+        crate::css::UtilityCompiler::default().evaluate(classes, &state)
+    });
     let palette = node.paint.button_recipe.map(|(variant, state)| {
         crate::widgets::ResolvedRecipe::palette(
             variant,
@@ -387,37 +416,53 @@ fn paint(
                 .with_pressed(state.is_pressed() || appearance.pressed),
         )
     });
-    let foreground = appearance.foreground(node, palette.map(|(_, ink)| ink));
+    let foreground = utility_style
+        .as_ref()
+        .and_then(|u| u.foreground())
+        .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink)));
     let focused = appearance.focused;
+    let effective_radius = utility_style
+        .as_ref()
+        .and_then(|u| u.radius())
+        .unwrap_or(node.paint.radius);
+    let effective_bg = utility_style
+        .as_ref()
+        .and_then(|u| u.background())
+        .map(Fill::Solid)
+        .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)));
     let draw = geometry
         .bounds
-        .zip(appearance.background(node, palette.map(|(fill, _)| fill)))
-        .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(node.paint.radius).into());
+        .zip(effective_bg)
+        .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
     let mut ink = Vec::new();
-    // 发射真实 Token V3 Elevation 或显式 ShadowSpec（含内阴影）到场景图。
+    // 发射真实 Token V3 Elevation、显式 ShadowSpec 或原子类 shadow-*（含内阴影）到场景图。
     if let Some(bounds) = geometry.bounds {
-        let shadow_spec = node.paint.shadow.or_else(|| {
-            node.paint.elevation.and_then(|lvl| {
-                if lvl == 0 {
-                    None
-                } else {
-                    let is_dark = appearance
-                        .theme
-                        .color(ColorToken::Canvas)
-                        .relative_luminance()
-                        < 0.25;
-                    let elev = if is_dark {
-                        Elevation::dark()
+        let shadow_spec = utility_style
+            .as_ref()
+            .and_then(|u| u.shadow())
+            .or(node.paint.shadow)
+            .or_else(|| {
+                node.paint.elevation.and_then(|lvl| {
+                    if lvl == 0 {
+                        None
                     } else {
-                        Elevation::light()
-                    };
-                    Some((elev.level(usize::from(lvl)), false))
-                }
-            })
-        });
+                        let is_dark = appearance
+                            .theme
+                            .color(ColorToken::Canvas)
+                            .relative_luminance()
+                            < 0.25;
+                        let elev = if is_dark {
+                            Elevation::dark()
+                        } else {
+                            Elevation::light()
+                        };
+                        Some((elev.level(usize::from(lvl)), false))
+                    }
+                })
+            });
         if let Some((spec, is_inset)) = shadow_spec {
             let shadow_quad = ShadowQuad::new(bounds, spec.color())
-                .with_radius(node.paint.radius)
+                .with_radius(effective_radius)
                 .with_blur(spec.blur())
                 .with_spread(spec.spread())
                 .with_offset(spec.offset())
@@ -429,9 +474,14 @@ fn paint(
                     .with_layer(layer),
             );
         }
-        if let Some((ring_source, width)) = node.paint.ring {
+        let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
+            node.paint
+                .ring
+                .map(|(src, w)| (src.resolve(appearance.theme), w))
+        });
+        if let Some((ring_color, width)) = ring_draw {
             let [l, t, r, b] = bounds.edges();
-            let fill = Fill::Solid(ring_source.resolve(appearance.theme));
+            let fill = Fill::Solid(ring_color);
             for [x0, y0, x1, y1] in [
                 [l, t, r, (t + width).min(b)],
                 [l, (b - width).max(t + width), r, b],
@@ -540,8 +590,16 @@ fn paint(
                 .with_layer(2),
         );
     }
-    let has_outer_shadow =
-        node.paint.elevation.is_some_and(|l| l > 0) || node.paint.shadow.is_some_and(|(_, i)| !i);
+    let effective_layer_spec = utility_style
+        .as_ref()
+        .and_then(|u| u.to_layer_spec())
+        .or(node.paint.layer_spec);
+    let has_outer_shadow = node.paint.elevation.is_some_and(|l| l > 0)
+        || node.paint.shadow.is_some_and(|(_, i)| !i)
+        || utility_style
+            .as_ref()
+            .and_then(|u| u.shadow())
+            .is_some_and(|(_, i)| !i);
     let node_clip = geometry
         .bounds
         .filter(|_| node.clips_children() || (node.label.is_some() && !has_outer_shadow));
@@ -550,7 +608,7 @@ fn paint(
         Node::default()
             .with_draw(draw)
             .with_clip(node_clip)
-            .with_layer_spec(node.paint.layer_spec),
+            .with_layer_spec(effective_layer_spec),
     )?;
     while node.ink.len() > ink.len() {
         if let Some(item) = node.ink.pop() {

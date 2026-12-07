@@ -124,6 +124,36 @@ impl Color {
         }
     }
 
+    /// Converts polar OKLCH coordinates (`lightness` in `0.0..=1.0`, `chroma >= 0.0`,
+    /// `hue_deg` in degrees) into clamped sRGB [`Color`] (`tw.token.colors` / `uno.token.wind4.colors`).
+    #[must_use]
+    pub fn from_oklch(lightness: f64, chroma: f64, hue_deg: f64) -> Self {
+        let l = if lightness.is_finite() {
+            lightness.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let c = if chroma.is_finite() {
+            chroma.max(0.0)
+        } else {
+            0.0
+        };
+        let rad = if hue_deg.is_finite() {
+            hue_deg.to_radians()
+        } else {
+            0.0
+        };
+        OklabColor::new(l, c * rad.cos(), c * rad.sin()).to_color()
+    }
+
+    /// Perceptually uniform OKLab color interpolation (`color-mix(in oklab, self, other)`).
+    #[must_use]
+    pub fn mix_oklab(self, other: Self, ratio: f64) -> Self {
+        OklabColor::from_color(self)
+            .lerp(OklabColor::from_color(other), ratio)
+            .to_color()
+    }
+
     /// Derives interactive state colors (`base`, `hover`, `pressed`, `subtle`, `border`, `on_accent`)
     /// from a single seed accent color for light or dark surfaces.
     #[must_use]
@@ -267,6 +297,20 @@ impl Rgba {
     #[must_use]
     pub const fn new(color: Color, alpha: u8) -> Self {
         Self { color, alpha }
+    }
+
+    /// Scales alpha by normalized opacity `fraction` (`0.0..=1.0`), matching Tailwind `/50` syntax.
+    #[must_use]
+    pub fn with_alpha_fraction(self, fraction: f32) -> Self {
+        let f = if fraction.is_finite() {
+            fraction.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        Self {
+            color: self.color,
+            alpha: (f32::from(self.alpha) * f).round().clamp(0.0, 255.0) as u8,
+        }
     }
 
     /// Returns linear-light `[r, g, b, a]` with premultiplied alpha.

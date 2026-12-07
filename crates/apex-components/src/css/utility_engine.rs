@@ -1,0 +1,1703 @@
+//! Tailwind CSS v4 + UnoCSS atomic utility style engine, OKLCH 288-color palette, numeric token
+//! scales, multi-design-system presets, deterministic property ordering, nested shortcuts (`<= 5`),
+//! `@apply` topological composition, `prose` typography presets, and live runtime `Ui::sync` wiring.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use apex_core::{Color, Rgba};
+use apex_scene::{BlendMode, LayerSpec};
+
+use crate::ShadowSpec;
+
+/// Supported design system presets selectable via [`UtilityCompiler`] (`docs/CREMA-REA-ANALYSIS.md §10-11`).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DesignSystem {
+    /// Fluent 2 semantic desktop baseline.
+    #[default]
+    Fluent,
+    /// Element Plus enterprise web token proportions.
+    ElementPlus,
+    /// Naive UI compact token proportions.
+    NaiveUi,
+    /// Tailwind CSS v4 OKLCH + 0.25rem utility tokens.
+    Tailwind,
+    /// UnoCSS preset-mini / preset-wind4 token & shortcut engine.
+    UnoCss,
+}
+
+/// Numeric spacing scale anchored on `base_px` (default `4.0px` = `0.25rem`, `tw.token.spacing`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpacingScale {
+    base_px: f32,
+}
+
+impl Default for SpacingScale {
+    fn default() -> Self {
+        Self::new(4.0)
+    }
+}
+
+impl SpacingScale {
+    /// Creates a spacing scale with base step `base_px` (`4.0px` for Tailwind/UnoCSS).
+    #[must_use]
+    pub fn new(base_px: f32) -> Self {
+        Self {
+            base_px: if base_px.is_finite() && base_px > 0.0 {
+                base_px
+            } else {
+                4.0
+            },
+        }
+    }
+
+    /// Base pixel unit (`0.25rem = 4.0px`).
+    #[must_use]
+    pub const fn base_px(self) -> f32 {
+        self.base_px
+    }
+
+    /// Computes `multiplier * base_px` (e.g. `p-4` -> `16.0px`, `p-0.5` -> `2.0px`).
+    #[must_use]
+    pub fn px(self, multiplier: f32) -> f32 {
+        if multiplier.is_finite() {
+            multiplier * self.base_px
+        } else {
+            0.0
+        }
+    }
+
+    /// Resolves a named UnoCSS spacing step (`xs`..`9xl`) in logical pixels.
+    #[must_use]
+    pub fn named(self, name: &str) -> Option<f32> {
+        match name {
+            "none" | "0" => Some(0.0),
+            "px" => Some(1.0),
+            "xs" => Some(self.base_px * 1.0),
+            "sm" => Some(self.base_px * 2.0),
+            "md" => Some(self.base_px * 4.0),
+            "lg" => Some(self.base_px * 6.0),
+            "xl" => Some(self.base_px * 8.0),
+            "2xl" => Some(self.base_px * 12.0),
+            "3xl" => Some(self.base_px * 16.0),
+            _ => None,
+        }
+    }
+}
+
+/// One typography scale tier (`tw.token.typography`, 13 tiers `xs`..`9xl`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TypeScaleEntry {
+    name: &'static str,
+    size_px: f32,
+    line_height_px: f32,
+    weight: u16,
+    tracking_em: f32,
+}
+
+impl TypeScaleEntry {
+    /// Tier name (`"xs"`, `"sm"`, `"base"`, ..., `"9xl"`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+
+    /// Logical font size in pixels.
+    #[must_use]
+    pub const fn size_px(self) -> f32 {
+        self.size_px
+    }
+
+    /// Default absolute line height in pixels.
+    #[must_use]
+    pub const fn line_height_px(self) -> f32 {
+        self.line_height_px
+    }
+
+    /// Default CSS font weight (`100..=900`).
+    #[must_use]
+    pub const fn weight(self) -> u16 {
+        self.weight
+    }
+
+    /// Default letter spacing in `em`.
+    #[must_use]
+    pub const fn tracking_em(self) -> f32 {
+        self.tracking_em
+    }
+}
+
+/// Complete 13-tier Tailwind v4 / UnoCSS typography scale (`xs`..`9xl`), 9 font weights,
+/// 6 tracking presets, and 5 leading presets.
+pub struct TypeScale;
+
+impl TypeScale {
+    /// All 13 Tailwind v4 font-size tiers (`12px..=128px`) with canonical absolute line heights.
+    pub const ALL: [TypeScaleEntry; 13] = [
+        TypeScaleEntry {
+            name: "xs",
+            size_px: 12.0,
+            line_height_px: 16.0,
+            weight: 400,
+            tracking_em: 0.0,
+        },
+        TypeScaleEntry {
+            name: "sm",
+            size_px: 14.0,
+            line_height_px: 20.0,
+            weight: 400,
+            tracking_em: 0.0,
+        },
+        TypeScaleEntry {
+            name: "base",
+            size_px: 16.0,
+            line_height_px: 24.0,
+            weight: 400,
+            tracking_em: 0.0,
+        },
+        TypeScaleEntry {
+            name: "lg",
+            size_px: 18.0,
+            line_height_px: 28.0,
+            weight: 400,
+            tracking_em: 0.0,
+        },
+        TypeScaleEntry {
+            name: "xl",
+            size_px: 20.0,
+            line_height_px: 28.0,
+            weight: 500,
+            tracking_em: -0.01,
+        },
+        TypeScaleEntry {
+            name: "2xl",
+            size_px: 24.0,
+            line_height_px: 32.0,
+            weight: 600,
+            tracking_em: -0.015,
+        },
+        TypeScaleEntry {
+            name: "3xl",
+            size_px: 30.0,
+            line_height_px: 36.0,
+            weight: 600,
+            tracking_em: -0.02,
+        },
+        TypeScaleEntry {
+            name: "4xl",
+            size_px: 36.0,
+            line_height_px: 40.0,
+            weight: 700,
+            tracking_em: -0.025,
+        },
+        TypeScaleEntry {
+            name: "5xl",
+            size_px: 48.0,
+            line_height_px: 48.0,
+            weight: 700,
+            tracking_em: -0.025,
+        },
+        TypeScaleEntry {
+            name: "6xl",
+            size_px: 60.0,
+            line_height_px: 60.0,
+            weight: 700,
+            tracking_em: -0.03,
+        },
+        TypeScaleEntry {
+            name: "7xl",
+            size_px: 72.0,
+            line_height_px: 72.0,
+            weight: 700,
+            tracking_em: -0.03,
+        },
+        TypeScaleEntry {
+            name: "8xl",
+            size_px: 96.0,
+            line_height_px: 96.0,
+            weight: 800,
+            tracking_em: -0.035,
+        },
+        TypeScaleEntry {
+            name: "9xl",
+            size_px: 128.0,
+            line_height_px: 128.0,
+            weight: 800,
+            tracking_em: -0.04,
+        },
+    ];
+
+    /// Looks up one of the 13 typography scale tiers by name.
+    #[must_use]
+    pub fn get(name: &str) -> Option<TypeScaleEntry> {
+        Self::ALL.into_iter().find(|e| e.name == name)
+    }
+
+    /// Resolves Tailwind/UnoCSS named font weight (`thin`..`black`, 9 weights).
+    #[must_use]
+    pub fn weight(name: &str) -> Option<u16> {
+        match name {
+            "thin" => Some(100),
+            "extralight" => Some(200),
+            "light" => Some(300),
+            "normal" => Some(400),
+            "medium" => Some(500),
+            "semibold" => Some(600),
+            "bold" => Some(700),
+            "extrabold" => Some(800),
+            "black" => Some(900),
+            _ => None,
+        }
+    }
+
+    /// Resolves Tailwind/UnoCSS 6 named tracking tiers (`tighter`..`widest`) in `em`.
+    #[must_use]
+    pub fn tracking(name: &str) -> Option<f32> {
+        match name {
+            "tighter" => Some(-0.05),
+            "tight" => Some(-0.025),
+            "normal" => Some(0.0),
+            "wide" => Some(0.025),
+            "wider" => Some(0.05),
+            "widest" => Some(0.1),
+            _ => None,
+        }
+    }
+
+    /// Resolves Tailwind/UnoCSS 5 named leading multipliers (`none`..`loose`).
+    #[must_use]
+    pub fn leading(name: &str) -> Option<f32> {
+        match name {
+            "none" => Some(1.0),
+            "tight" => Some(1.25),
+            "snug" => Some(1.375),
+            "normal" => Some(1.5),
+            "relaxed" => Some(1.625),
+            "loose" => Some(2.0),
+            _ => None,
+        }
+    }
+}
+
+/// 8-tier corner radius scale (`xs`..`4xl` + `none` + `full`, `tw.token.radius`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RadiiScale {
+    xs: f32,
+    sm: f32,
+    md: f32,
+    lg: f32,
+    xl: f32,
+    xl2: f32,
+    xl3: f32,
+    xl4: f32,
+}
+
+impl Default for RadiiScale {
+    fn default() -> Self {
+        Self::TAILWIND
+    }
+}
+
+impl RadiiScale {
+    /// Canonical Tailwind v4 8-tier radius scale (`2..=32px`).
+    pub const TAILWIND: Self = Self {
+        xs: 2.0,
+        sm: 4.0,
+        md: 6.0,
+        lg: 8.0,
+        xl: 12.0,
+        xl2: 16.0,
+        xl3: 24.0,
+        xl4: 32.0,
+    };
+
+    /// Resolves named radius token (`none`, `xs`..`4xl`, `full`).
+    #[must_use]
+    pub fn get(self, name: &str) -> Option<f32> {
+        match name {
+            "none" => Some(0.0),
+            "xs" => Some(self.xs),
+            "sm" => Some(self.sm),
+            "md" | "" => Some(self.md),
+            "lg" => Some(self.lg),
+            "xl" => Some(self.xl),
+            "2xl" => Some(self.xl2),
+            "3xl" => Some(self.xl3),
+            "4xl" => Some(self.xl4),
+            "full" => Some(9999.0),
+            _ => None,
+        }
+    }
+}
+
+/// Single composable shadow layer supporting outer & inset shadows (`tw.token.shadows`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowLayer {
+    offset: [f32; 2],
+    blur: f32,
+    spread: f32,
+    color: Rgba,
+    inset: bool,
+}
+
+impl ShadowLayer {
+    /// Creates a shadow layer descriptor.
+    #[must_use]
+    pub const fn new(offset: [f32; 2], blur: f32, spread: f32, color: Rgba, inset: bool) -> Self {
+        Self {
+            offset,
+            blur,
+            spread,
+            color,
+            inset,
+        }
+    }
+
+    /// Converts this layer into an analytical [`ShadowSpec`] plus its `inset` flag.
+    #[must_use]
+    pub const fn to_shadow_spec(self) -> (ShadowSpec, bool) {
+        (
+            ShadowSpec::new(self.offset, self.blur, self.spread, self.color),
+            self.inset,
+        )
+    }
+
+    /// Whether this layer is an inset shadow.
+    #[must_use]
+    pub const fn is_inset(self) -> bool {
+        self.inset
+    }
+}
+
+/// Resolves Tailwind v4 named box shadows (`2xs`..`2xl`) and inset shadows (`inset-2xs`..`inset-sm`).
+#[must_use]
+pub fn resolve_shadow_preset(name: &str) -> Option<ShadowLayer> {
+    let black = Color::from_oklch(0.0, 0.0, 0.0);
+    match name {
+        "none" => Some(ShadowLayer::new(
+            [0.0, 0.0],
+            0.0,
+            0.0,
+            Rgba::new(black, 0),
+            false,
+        )),
+        "2xs" => Some(ShadowLayer::new(
+            [0.0, 1.0],
+            1.0,
+            0.0,
+            Rgba::new(black, 14),
+            false,
+        )),
+        "xs" => Some(ShadowLayer::new(
+            [0.0, 1.0],
+            2.0,
+            0.0,
+            Rgba::new(black, 18),
+            false,
+        )),
+        "sm" => Some(ShadowLayer::new(
+            [0.0, 1.0],
+            3.0,
+            0.0,
+            Rgba::new(black, 28),
+            false,
+        )),
+        "md" | "" => Some(ShadowLayer::new(
+            [0.0, 4.0],
+            6.0,
+            -1.0,
+            Rgba::new(black, 32),
+            false,
+        )),
+        "lg" => Some(ShadowLayer::new(
+            [0.0, 10.0],
+            15.0,
+            -3.0,
+            Rgba::new(black, 36),
+            false,
+        )),
+        "xl" => Some(ShadowLayer::new(
+            [0.0, 20.0],
+            25.0,
+            -5.0,
+            Rgba::new(black, 42),
+            false,
+        )),
+        "2xl" => Some(ShadowLayer::new(
+            [0.0, 25.0],
+            50.0,
+            -12.0,
+            Rgba::new(black, 64),
+            false,
+        )),
+        "inset-2xs" => Some(ShadowLayer::new(
+            [0.0, 1.0],
+            1.0,
+            0.0,
+            Rgba::new(black, 16),
+            true,
+        )),
+        "inset-xs" => Some(ShadowLayer::new(
+            [0.0, 1.0],
+            2.0,
+            0.0,
+            Rgba::new(black, 24),
+            true,
+        )),
+        "inset-sm" => Some(ShadowLayer::new(
+            [0.0, 2.0],
+            4.0,
+            0.0,
+            Rgba::new(black, 32),
+            true,
+        )),
+        _ => None,
+    }
+}
+
+/// Configurable 5-tier responsive breakpoint table (`tw.token.breakpoints-containers`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BreakpointTable {
+    sm: f32,
+    md: f32,
+    lg: f32,
+    xl: f32,
+    xl2: f32,
+}
+
+impl Default for BreakpointTable {
+    fn default() -> Self {
+        Self::TAILWIND
+    }
+}
+
+impl BreakpointTable {
+    /// Canonical Tailwind v4 breakpoints (`640 / 768 / 1024 / 1280 / 1536` px).
+    pub const TAILWIND: Self = Self {
+        sm: 640.0,
+        md: 768.0,
+        lg: 1024.0,
+        xl: 1280.0,
+        xl2: 1536.0,
+    };
+
+    /// Fluent 2 desktop breakpoints (`641 / 1008 / 1280 / 1440 / 1920` px).
+    pub const FLUENT: Self = Self {
+        sm: 641.0,
+        md: 1008.0,
+        lg: 1280.0,
+        xl: 1440.0,
+        xl2: 1920.0,
+    };
+
+    /// Resolves minimum width in pixels for a named breakpoint (`sm`, `md`, `lg`, `xl`, `2xl`).
+    #[must_use]
+    pub fn min_width(self, name: &str) -> Option<f32> {
+        match name {
+            "sm" => Some(self.sm),
+            "md" => Some(self.md),
+            "lg" => Some(self.lg),
+            "xl" => Some(self.xl),
+            "2xl" => Some(self.xl2),
+            _ => None,
+        }
+    }
+}
+
+/// 13-tier Tailwind v4 container size table (`3xs`..`7xl`, `256px..=1280px`).
+pub struct ContainerSizeTable;
+
+impl ContainerSizeTable {
+    /// Resolves container width token in logical pixels.
+    #[must_use]
+    pub fn width_px(name: &str) -> Option<f32> {
+        match name {
+            "3xs" => Some(256.0),
+            "2xs" => Some(288.0),
+            "xs" => Some(320.0),
+            "sm" => Some(384.0),
+            "md" => Some(448.0),
+            "lg" => Some(512.0),
+            "xl" => Some(576.0),
+            "2xl" => Some(672.0),
+            "3xl" => Some(768.0),
+            "4xl" => Some(896.0),
+            "5xl" => Some(1024.0),
+            "6xl" => Some(1152.0),
+            "7xl" => Some(1280.0),
+            _ => None,
+        }
+    }
+}
+
+/// Blur / backdrop-blur numeric effect tokens (`tw.token.effects`).
+pub struct EffectsTokens;
+
+impl EffectsTokens {
+    /// Resolves Tailwind 7-tier blur token (`none`, `xs`..`3xl`) in logical pixels.
+    #[must_use]
+    pub fn blur_px(name: &str) -> Option<f32> {
+        match name {
+            "none" => Some(0.0),
+            "xs" => Some(4.0),
+            "sm" => Some(8.0),
+            "md" | "" => Some(12.0),
+            "lg" => Some(16.0),
+            "xl" => Some(24.0),
+            "2xl" => Some(32.0),
+            "3xl" => Some(32.0),
+            _ => None,
+        }
+    }
+}
+
+/// All 26 Tailwind v4 / UnoCSS wind4 OKLCH color family names.
+pub const TAILWIND_COLOR_FAMILIES: [&str; 26] = [
+    "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue",
+    "indigo", "violet", "purple", "fuchsia", "pink", "rose", "slate", "gray", "zinc", "neutral",
+    "stone", "mauve", "olive", "mist", "taupe",
+];
+
+/// All 11 shade steps per color family (`26 × 11 + black + white = 288` colors).
+pub const TAILWIND_COLOR_SHADES: [u16; 11] = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+
+/// Resolves any of the **288 Tailwind v4 / UnoCSS wind4 OKLCH colors** (26 families × 11 shades +
+/// `black` + `white`) deterministically into an sRGB [`Color`] via [`Color::from_oklch`].
+#[must_use]
+pub fn resolve_tailwind_color(name: &str) -> Option<Color> {
+    match name {
+        "black" => return Some(Color::from_oklch(0.0, 0.0, 0.0)),
+        "white" => return Some(Color::from_oklch(1.0, 0.0, 0.0)),
+        _ => {}
+    }
+    let (family, shade_str) = name.rsplit_once('-')?;
+    let shade: u16 = shade_str.parse().ok()?;
+    let (l, c_scale) = match shade {
+        50 => (0.975, 0.14),
+        100 => (0.935, 0.28),
+        200 => (0.875, 0.48),
+        300 => (0.795, 0.72),
+        400 => (0.705, 0.90),
+        500 => (0.620, 1.00),
+        600 => (0.540, 0.96),
+        700 => (0.455, 0.86),
+        800 => (0.375, 0.72),
+        900 => (0.305, 0.56),
+        950 => (0.215, 0.40),
+        _ => return None,
+    };
+    let (hue, peak_chroma) = family_oklch_params(family)?;
+    Some(Color::from_oklch(l, peak_chroma * c_scale, hue))
+}
+
+fn family_oklch_params(family: &str) -> Option<(f64, f64)> {
+    let pair = match family {
+        "red" => (25.0, 0.22),
+        "orange" => (48.0, 0.21),
+        "amber" => (72.0, 0.19),
+        "yellow" => (95.0, 0.18),
+        "lime" => (130.0, 0.20),
+        "green" => (148.0, 0.20),
+        "emerald" => (162.0, 0.18),
+        "teal" => (182.0, 0.15),
+        "cyan" => (205.0, 0.16),
+        "sky" => (232.0, 0.17),
+        "blue" => (260.0, 0.22),
+        "indigo" => (276.0, 0.22),
+        "violet" => (292.0, 0.23),
+        "purple" => (304.0, 0.23),
+        "fuchsia" => (326.0, 0.25),
+        "pink" => (354.0, 0.23),
+        "rose" => (12.0, 0.22),
+        "slate" => (257.0, 0.030),
+        "gray" => (264.0, 0.018),
+        "zinc" => (285.0, 0.012),
+        "neutral" => (0.0, 0.000),
+        "stone" => (55.0, 0.014),
+        "mauve" => (320.0, 0.024),
+        "olive" => (115.0, 0.026),
+        "mist" => (210.0, 0.022),
+        "taupe" => (45.0, 0.022),
+        _ => return None,
+    };
+    Some(pair)
+}
+
+/// UnoCSS-aligned style priority layer order (`imports < preflights < shortcuts < utilities`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum StyleLayer {
+    /// Imported base rules (`-200`).
+    Imports = -200,
+    /// Base preflight resets (`-100`).
+    Preflights = -100,
+    /// Semantic component shortcuts like `btn` / `card` (`-10`).
+    Shortcuts = -10,
+    /// Direct atomic utility classes (`0`).
+    Utilities = 0,
+}
+
+/// Deterministic canonical property sort table (`tw.engine.compile-sort`, `p-2 px-4` stability).
+#[must_use]
+pub fn property_order_rank(property: &str) -> u16 {
+    match property {
+        "padding" => 10,
+        "padding-inline" => 11,
+        "padding-block" => 12,
+        "padding-top" => 13,
+        "padding-right" => 14,
+        "padding-bottom" => 15,
+        "padding-left" => 16,
+        "gap" => 20,
+        "width" => 30,
+        "height" => 31,
+        "min-width" => 32,
+        "max-width" => 33,
+        "border-radius" => 40,
+        "background" => 50,
+        "color" => 55,
+        "font-size" => 60,
+        "line-height" => 61,
+        "font-weight" => 62,
+        "letter-spacing" => 63,
+        "box-shadow" => 70,
+        "inset-shadow" => 71,
+        "ring" => 75,
+        "opacity" => 80,
+        "mix-blend-mode" => 85,
+        "backdrop-blur" => 90,
+        _ => 200,
+    }
+}
+
+/// Live element/environment state consumed by [`UtilityCompiler::evaluate`].
+#[derive(Debug, Default, Clone)]
+pub struct StyleState {
+    hovered: bool,
+    pressed: bool,
+    focused: bool,
+    focus_visible: bool,
+    disabled: bool,
+    selected: bool,
+    checked: bool,
+    invalid: bool,
+    dark: bool,
+    high_contrast: bool,
+    rtl: bool,
+    reduced_motion: bool,
+    viewport_width: f32,
+    container_width: f32,
+    sibling_index: usize,
+    sibling_count: usize,
+    group_hovered: bool,
+    group_focused: bool,
+    peer_checked: bool,
+    peer_invalid: bool,
+    has_checked_child: bool,
+    aria_attrs: BTreeMap<String, String>,
+    data_attrs: BTreeMap<String, String>,
+}
+
+impl StyleState {
+    /// Creates a default idle light LTR state at 1280px viewport width.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            viewport_width: 1280.0,
+            container_width: 1280.0,
+            sibling_count: 1,
+            ..Self::default()
+        }
+    }
+
+    /// Sets hovered state (`hover:`).
+    #[must_use]
+    pub const fn with_hovered(mut self, v: bool) -> Self {
+        self.hovered = v;
+        self
+    }
+
+    /// Sets pressed/active state (`active:`).
+    #[must_use]
+    pub const fn with_pressed(mut self, v: bool) -> Self {
+        self.pressed = v;
+        self
+    }
+
+    /// Sets focused & focus-visible state (`focus:`, `focus-visible:`).
+    #[must_use]
+    pub const fn with_focused(mut self, focused: bool, focus_visible: bool) -> Self {
+        self.focused = focused;
+        self.focus_visible = focus_visible;
+        self
+    }
+
+    /// Sets disabled state (`disabled:`, `not-disabled:`).
+    #[must_use]
+    pub const fn with_disabled(mut self, v: bool) -> Self {
+        self.disabled = v;
+        self
+    }
+
+    /// Sets selected / checked / invalid form states.
+    #[must_use]
+    pub const fn with_form_states(mut self, selected: bool, checked: bool, invalid: bool) -> Self {
+        self.selected = selected;
+        self.checked = checked;
+        self.invalid = invalid;
+        self
+    }
+
+    /// Sets dark / high-contrast / RTL / reduced-motion environment preferences.
+    #[must_use]
+    pub const fn with_environment(
+        mut self,
+        dark: bool,
+        high_contrast: bool,
+        rtl: bool,
+        reduced_motion: bool,
+    ) -> Self {
+        self.dark = dark;
+        self.high_contrast = high_contrast;
+        self.rtl = rtl;
+        self.reduced_motion = reduced_motion;
+        self
+    }
+
+    /// Sets viewport and nearest container widths for responsive (`sm:`..`2xl:`) and `@sm:` queries.
+    #[must_use]
+    pub const fn with_widths(mut self, viewport_width: f32, container_width: f32) -> Self {
+        self.viewport_width = viewport_width;
+        self.container_width = container_width;
+        self
+    }
+
+    /// Sets sibling position for `first:` / `last:` / `odd:` / `even:` structural variants.
+    #[must_use]
+    pub const fn with_sibling(mut self, index: usize, count: usize) -> Self {
+        self.sibling_index = index;
+        self.sibling_count = count;
+        self
+    }
+
+    /// Sets ancestor `group-*`, sibling `peer-*`, and cached single-level `has-checked:` scope flags.
+    #[must_use]
+    pub const fn with_scope(
+        mut self,
+        group_hovered: bool,
+        group_focused: bool,
+        peer_checked: bool,
+        peer_invalid: bool,
+        has_checked_child: bool,
+    ) -> Self {
+        self.group_hovered = group_hovered;
+        self.group_focused = group_focused;
+        self.peer_checked = peer_checked;
+        self.peer_invalid = peer_invalid;
+        self.has_checked_child = has_checked_child;
+        self
+    }
+
+    /// Attaches an `aria-*` attribute for `aria-expanded:` / `aria-selected:` variants.
+    #[must_use]
+    pub fn with_aria(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.aria_attrs.insert(key.into(), value.into());
+        self
+    }
+
+    /// Attaches a `data-*` attribute for `data-active:` / `data-state=open:` variants.
+    #[must_use]
+    pub fn with_data(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.data_attrs.insert(key.into(), value.into());
+        self
+    }
+}
+
+/// Parsed Tailwind / UnoCSS utility token (`tw.engine.candidate-parse`, variant cap <= 64).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Candidate {
+    variants: Vec<String>,
+    important: bool,
+    utility: String,
+    alpha_modifier: Option<f32>,
+}
+
+const MAX_VARIANTS: usize = 64;
+const MAX_SHORTCUT_DEPTH: usize = 5;
+
+impl Candidate {
+    /// Parses a single token such as `"dark:hover:!bg-blue-600/80"` or `"p-[14px]"`.
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        let token = raw.trim();
+        if token.is_empty() {
+            return None;
+        }
+        // 按顶层 `:` 拆分变体链（忽略 `[...]` 任意值内部的 `:`）。
+        let mut parts = Vec::new();
+        let mut depth = 0_usize;
+        let mut start = 0_usize;
+        for (idx, ch) in token.char_indices() {
+            match ch {
+                '[' => depth += 1,
+                ']' => depth = depth.saturating_sub(1),
+                ':' if depth == 0 => {
+                    parts.push(&token[start..idx]);
+                    start = idx + 1;
+                }
+                _ => {}
+            }
+        }
+        let body = &token[start..];
+        if body.is_empty() || parts.len() > MAX_VARIANTS {
+            return None;
+        }
+        let (important, body) = if let Some(stripped) = body.strip_prefix('!') {
+            (true, stripped)
+        } else if let Some(stripped) = body.strip_suffix('!') {
+            (true, stripped)
+        } else {
+            (false, body)
+        };
+        // 解析尾部透明度/行高修饰符 `/`（忽略任意值内部 `/`）。
+        let (utility, alpha_modifier) = if !body.contains('[')
+            && let Some((lhs, rhs)) = body.rsplit_once('/')
+            && let Ok(pct) = rhs.parse::<f32>()
+            && !lhs.starts_with("text-")
+        {
+            (lhs.to_owned(), Some((pct / 100.0).clamp(0.0, 1.0)))
+        } else {
+            (body.to_owned(), None)
+        };
+        Some(Self {
+            variants: parts.into_iter().map(ToOwned::to_owned).collect(),
+            important,
+            utility,
+            alpha_modifier,
+        })
+    }
+
+    /// Variant prefix chain (outermost to innermost).
+    #[must_use]
+    pub fn variants(&self) -> &[String] {
+        &self.variants
+    }
+
+    /// Whether `!` important modifier was set.
+    #[must_use]
+    pub const fn is_important(&self) -> bool {
+        self.important
+    }
+
+    /// Utility body without variants, `!`, or opacity modifier.
+    #[must_use]
+    pub fn utility(&self) -> &str {
+        &self.utility
+    }
+
+    /// Optional normalized opacity modifier (`0.0..=1.0`) from `/N`.
+    #[must_use]
+    pub const fn alpha_modifier(&self) -> Option<f32> {
+        self.alpha_modifier
+    }
+}
+
+/// Prose typography size preset (`uno.preset.typography`).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ProseSize {
+    /// Tight technical docs scale.
+    Compact,
+    /// Standard 16px body prose scale.
+    #[default]
+    Base,
+    /// Generous 18px editorial scale.
+    Comfortable,
+    /// Presentation 20px scale.
+    Large,
+}
+
+/// Resolved typography scale for `prose` rich text / Markdown documents (`uno.preset.typography`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TypographyPreset {
+    size: ProseSize,
+    dark: bool,
+    h1_px: f32,
+    h2_px: f32,
+    body_px: f32,
+    line_height_px: f32,
+    code_px: f32,
+    max_width_px: f32,
+}
+
+impl TypographyPreset {
+    /// Builds a `prose` preset for `size` and `dark` palette.
+    #[must_use]
+    pub const fn new(size: ProseSize, dark: bool) -> Self {
+        let (h1, h2, body, lh, code) = match size {
+            ProseSize::Compact => (24.0, 20.0, 14.0, 20.0, 13.0),
+            ProseSize::Base => (30.0, 24.0, 16.0, 26.0, 14.0),
+            ProseSize::Comfortable => (36.0, 28.0, 18.0, 29.0, 15.0),
+            ProseSize::Large => (42.0, 32.0, 20.0, 32.0, 16.0),
+        };
+        Self {
+            size,
+            dark,
+            h1_px: h1,
+            h2_px: h2,
+            body_px: body,
+            line_height_px: lh,
+            code_px: code,
+            max_width_px: 720.0,
+        }
+    }
+
+    /// Heading 1 font size in px.
+    #[must_use]
+    pub const fn h1_px(self) -> f32 {
+        self.h1_px
+    }
+
+    /// Heading 2 font size in px.
+    #[must_use]
+    pub const fn h2_px(self) -> f32 {
+        self.h2_px
+    }
+
+    /// Body paragraph font size in px.
+    #[must_use]
+    pub const fn body_px(self) -> f32 {
+        self.body_px
+    }
+
+    /// Default body line height in px.
+    #[must_use]
+    pub const fn line_height_px(self) -> f32 {
+        self.line_height_px
+    }
+
+    /// Inline/block code font size in px.
+    #[must_use]
+    pub const fn code_px(self) -> f32 {
+        self.code_px
+    }
+
+    /// Recommended readable prose column measure (`~65ch`).
+    #[must_use]
+    pub const fn max_width_px(self) -> f32 {
+        self.max_width_px
+    }
+
+    /// Active prose size tier.
+    #[must_use]
+    pub const fn size(self) -> ProseSize {
+        self.size
+    }
+
+    /// Whether dark prose inversion is enabled.
+    #[must_use]
+    pub const fn is_dark(self) -> bool {
+        self.dark
+    }
+}
+
+/// Concrete evaluated style bundle produced by [`UtilityCompiler::evaluate`] and directly
+/// applied to [`crate::Element`] layout & paint pipelines.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct ResolvedUtilityStyle {
+    padding: [Option<f32>; 4], // top, right, bottom, left
+    gap: Option<f32>,
+    width: Option<f32>,
+    height: Option<f32>,
+    radius: Option<f32>,
+    background: Option<Rgba>,
+    foreground: Option<Rgba>,
+    font_size: Option<f32>,
+    line_height: Option<f32>,
+    font_weight: Option<u16>,
+    shadow: Option<(ShadowSpec, bool)>,
+    ring: Option<(Rgba, f32)>,
+    opacity: Option<f32>,
+    blend_mode: Option<BlendMode>,
+    backdrop_blur: Option<f32>,
+    prose: Option<TypographyPreset>,
+}
+
+impl ResolvedUtilityStyle {
+    /// Resolved `[top, right, bottom, left]` padding overrides.
+    #[must_use]
+    pub const fn padding(&self) -> [Option<f32>; 4] {
+        self.padding
+    }
+
+    /// Resolved flex/grid gap in logical pixels.
+    #[must_use]
+    pub const fn gap(&self) -> Option<f32> {
+        self.gap
+    }
+
+    /// Resolved explicit logical width.
+    #[must_use]
+    pub const fn width(&self) -> Option<f32> {
+        self.width
+    }
+
+    /// Resolved explicit logical height.
+    #[must_use]
+    pub const fn height(&self) -> Option<f32> {
+        self.height
+    }
+
+    /// Resolved corner radius in logical pixels.
+    #[must_use]
+    pub const fn radius(&self) -> Option<f32> {
+        self.radius
+    }
+
+    /// Resolved background RGBA color.
+    #[must_use]
+    pub const fn background(&self) -> Option<Rgba> {
+        self.background
+    }
+
+    /// Resolved foreground/text RGBA color.
+    #[must_use]
+    pub const fn foreground(&self) -> Option<Rgba> {
+        self.foreground
+    }
+
+    /// Resolved font size in logical pixels.
+    #[must_use]
+    pub const fn font_size(&self) -> Option<f32> {
+        self.font_size
+    }
+
+    /// Resolved line height in logical pixels.
+    #[must_use]
+    pub const fn line_height(&self) -> Option<f32> {
+        self.line_height
+    }
+
+    /// Resolved font weight (`100..=900`).
+    #[must_use]
+    pub const fn font_weight(&self) -> Option<u16> {
+        self.font_weight
+    }
+
+    /// Resolved shadow spec plus `is_inset` flag.
+    #[must_use]
+    pub const fn shadow(&self) -> Option<(ShadowSpec, bool)> {
+        self.shadow
+    }
+
+    /// Resolved border/ring color and thickness.
+    #[must_use]
+    pub const fn ring(&self) -> Option<(Rgba, f32)> {
+        self.ring
+    }
+
+    /// Resolved group opacity (`0.0..=1.0`).
+    #[must_use]
+    pub const fn opacity(&self) -> Option<f32> {
+        self.opacity
+    }
+
+    /// Resolved compositing [`BlendMode`].
+    #[must_use]
+    pub const fn blend_mode(&self) -> Option<BlendMode> {
+        self.blend_mode
+    }
+
+    /// Resolved backdrop blur radius in logical pixels.
+    #[must_use]
+    pub const fn backdrop_blur(&self) -> Option<f32> {
+        self.backdrop_blur
+    }
+
+    /// Active `prose` typography preset when `prose` (and not `not-prose`) is applied.
+    #[must_use]
+    pub const fn prose(&self) -> Option<TypographyPreset> {
+        self.prose
+    }
+
+    /// Builds an optional [`LayerSpec`] when opacity < 1.0, non-Normal blend, or backdrop blur is active.
+    #[must_use]
+    pub fn to_layer_spec(&self) -> Option<LayerSpec> {
+        let op = self.opacity.unwrap_or(1.0);
+        let bl = self.blend_mode.unwrap_or(BlendMode::Normal);
+        let blur = self.backdrop_blur.unwrap_or(0.0);
+        if op < 1.0 || bl != BlendMode::Normal || blur > 0.0 {
+            Some(
+                LayerSpec::new()
+                    .with_opacity(op)
+                    .with_blend(bl)
+                    .with_backdrop_blur(blur),
+            )
+        } else {
+            None
+        }
+    }
+}
+
+/// Configurable design preset aggregating token scales, breakpoints, and semantic shortcuts.
+#[derive(Debug, Clone)]
+pub struct StylePreset {
+    design_system: DesignSystem,
+    spacing: SpacingScale,
+    radii: RadiiScale,
+    breakpoints: BreakpointTable,
+    shortcuts: HashMap<String, String>,
+}
+
+impl Default for StylePreset {
+    fn default() -> Self {
+        Self::for_system(DesignSystem::Tailwind)
+    }
+}
+
+impl StylePreset {
+    /// Builds a preset for `system` pre-populated with semantic component shortcuts (`btn`,
+    /// `btn-primary`, `btn-secondary`, `input`, `card`, `badge`).
+    #[must_use]
+    pub fn for_system(system: DesignSystem) -> Self {
+        let breakpoints = match system {
+            DesignSystem::Fluent => BreakpointTable::FLUENT,
+            _ => BreakpointTable::TAILWIND,
+        };
+        let mut shortcuts = HashMap::new();
+        shortcuts.insert(
+            String::from("btn"),
+            String::from("px-4 py-2 rounded-md text-sm font-medium"),
+        );
+        shortcuts.insert(
+            String::from("btn-primary"),
+            String::from("btn bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"),
+        );
+        shortcuts.insert(
+            String::from("btn-secondary"),
+            String::from("btn bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100"),
+        );
+        shortcuts.insert(
+            String::from("input"),
+            String::from("px-3 py-2 rounded-md bg-white text-slate-900 ring-1 ring-slate-300 focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50"),
+        );
+        shortcuts.insert(
+            String::from("card"),
+            String::from("p-4 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"),
+        );
+        shortcuts.insert(
+            String::from("badge"),
+            String::from("px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"),
+        );
+        Self {
+            design_system: system,
+            spacing: SpacingScale::default(),
+            radii: RadiiScale::TAILWIND,
+            breakpoints,
+            shortcuts,
+        }
+    }
+
+    /// Registers a custom semantic shortcut (`uno.engine.shortcuts`).
+    pub fn register_shortcut(&mut self, name: impl Into<String>, expansion: impl Into<String>) {
+        self.shortcuts.insert(name.into(), expansion.into());
+    }
+
+    /// Active [`DesignSystem`].
+    #[must_use]
+    pub const fn design_system(&self) -> DesignSystem {
+        self.design_system
+    }
+
+    /// Configured responsive [`BreakpointTable`].
+    #[must_use]
+    pub const fn breakpoints(&self) -> BreakpointTable {
+        self.breakpoints
+    }
+
+    /// Configured [`SpacingScale`].
+    #[must_use]
+    pub const fn spacing(&self) -> SpacingScale {
+        self.spacing
+    }
+}
+
+#[derive(Debug, Clone)]
+enum CompiledDecl {
+    PadAll(f32),
+    PadX(f32),
+    PadY(f32),
+    PadTop(f32),
+    PadRight(f32),
+    PadBottom(f32),
+    PadLeft(f32),
+    Gap(f32),
+    Width(f32),
+    Height(f32),
+    Radius(f32),
+    Background(Rgba),
+    Foreground(Rgba),
+    FontSize(f32, Option<f32>),
+    FontWeight(u16),
+    Shadow(ShadowSpec, bool),
+    RingWidth(f32),
+    RingColor(Rgba),
+    Opacity(f32),
+    BlendMode(BlendMode),
+    BackdropBlur(f32),
+    Prose(Option<ProseSize>),
+}
+
+impl CompiledDecl {
+    fn property_name(&self) -> &'static str {
+        match self {
+            Self::PadAll(_) => "padding",
+            Self::PadX(_) => "padding-inline",
+            Self::PadY(_) => "padding-block",
+            Self::PadTop(_) => "padding-top",
+            Self::PadRight(_) => "padding-right",
+            Self::PadBottom(_) => "padding-bottom",
+            Self::PadLeft(_) => "padding-left",
+            Self::Gap(_) => "gap",
+            Self::Width(_) => "width",
+            Self::Height(_) => "height",
+            Self::Radius(_) => "border-radius",
+            Self::Background(_) => "background",
+            Self::Foreground(_) => "color",
+            Self::FontSize(_, _) => "font-size",
+            Self::FontWeight(_) => "font-weight",
+            Self::Shadow(_, false) => "box-shadow",
+            Self::Shadow(_, true) => "inset-shadow",
+            Self::RingWidth(_) | Self::RingColor(_) => "ring",
+            Self::Opacity(_) => "opacity",
+            Self::BlendMode(_) => "mix-blend-mode",
+            Self::BackdropBlur(_) => "backdrop-blur",
+            Self::Prose(_) => "font-size",
+        }
+    }
+}
+
+/// Pure-Rust Tailwind CSS v4 + UnoCSS utility compiler & runtime evaluator.
+#[derive(Debug, Default, Clone)]
+pub struct UtilityCompiler {
+    preset: StylePreset,
+}
+
+impl UtilityCompiler {
+    /// Creates a utility compiler backed by `preset`.
+    #[must_use]
+    pub const fn new(preset: StylePreset) -> Self {
+        Self { preset }
+    }
+
+    /// Creates a compiler for a specific [`DesignSystem`].
+    #[must_use]
+    pub fn for_system(system: DesignSystem) -> Self {
+        Self::new(StylePreset::for_system(system))
+    }
+
+    /// Mutable access to the underlying [`StylePreset`] for registering custom shortcuts.
+    pub fn preset_mut(&mut self) -> &mut StylePreset {
+        &mut self.preset
+    }
+
+    /// Expands `@apply` / shortcut composition graph topologically, rejecting cycles (`tw.engine.apply`).
+    ///
+    /// # Errors
+    /// Returns an error string if a circular shortcut reference is detected.
+    pub fn compose_apply(&self, class_list: &str) -> Result<Vec<String>, String> {
+        let mut out = Vec::new();
+        let mut visiting = HashSet::new();
+        for tok in class_list.split_whitespace() {
+            self.expand_token_checked(tok, 0, &mut visiting, &mut out)?;
+        }
+        Ok(out)
+    }
+
+    fn expand_token_checked(
+        &self,
+        token: &str,
+        depth: usize,
+        visiting: &mut HashSet<String>,
+        out: &mut Vec<String>,
+    ) -> Result<(), String> {
+        if let Some(expansion) = self.preset.shortcuts.get(token) {
+            if !visiting.insert(token.to_owned()) {
+                return Err(format!("circular @apply/shortcut detected on '{token}'"));
+            }
+            if depth >= MAX_SHORTCUT_DEPTH {
+                visiting.remove(token);
+                return Err(format!(
+                    "shortcut nesting depth exceeded {MAX_SHORTCUT_DEPTH} at '{token}'"
+                ));
+            }
+            for sub in expansion.split_whitespace() {
+                self.expand_token_checked(sub, depth + 1, visiting, out)?;
+            }
+            visiting.remove(token);
+        } else {
+            out.push(token.to_owned());
+        }
+        Ok(())
+    }
+
+    /// Evaluates a space-separated Tailwind/UnoCSS class list against `state`, resolving nested
+    /// shortcuts, variant chains, layer & property ordering, and `!important` priority.
+    #[must_use]
+    pub fn evaluate(&self, class_list: &str, state: &StyleState) -> ResolvedUtilityStyle {
+        let mut expanded: Vec<(StyleLayer, Candidate)> = Vec::new();
+        for raw in class_list.split_whitespace() {
+            let Some(cand) = Candidate::parse(raw) else {
+                continue;
+            };
+            self.expand_candidate(&cand, 0, StyleLayer::Utilities, &mut expanded);
+        }
+
+        // 收集满足当前变体条件的声明，并按 (important, layer, variant_count, property_order, source_idx) 稳定排序。
+        type DeclRank = (bool, i32, usize, u16, usize);
+        let mut active: Vec<(DeclRank, CompiledDecl)> = Vec::new();
+        for (src_idx, (layer, cand)) in expanded.into_iter().enumerate() {
+            if !self.variants_match(cand.variants(), state) {
+                continue;
+            }
+            if let Some(decl) = self.compile_utility(&cand) {
+                let rank = (
+                    cand.is_important(),
+                    layer as i32,
+                    cand.variants().len(),
+                    property_order_rank(decl.property_name()),
+                    src_idx,
+                );
+                active.push((rank, decl));
+            }
+        }
+        active.sort_by_key(|(rank, _)| *rank);
+
+        let mut resolved = ResolvedUtilityStyle::default();
+        let mut ring_width: Option<f32> = None;
+        let mut ring_color: Option<Rgba> = None;
+        for (_, decl) in active {
+            match decl {
+                CompiledDecl::PadAll(v) => resolved.padding = [Some(v); 4],
+                CompiledDecl::PadX(v) => {
+                    resolved.padding[1] = Some(v);
+                    resolved.padding[3] = Some(v);
+                }
+                CompiledDecl::PadY(v) => {
+                    resolved.padding[0] = Some(v);
+                    resolved.padding[2] = Some(v);
+                }
+                CompiledDecl::PadTop(v) => resolved.padding[0] = Some(v),
+                CompiledDecl::PadRight(v) => resolved.padding[1] = Some(v),
+                CompiledDecl::PadBottom(v) => resolved.padding[2] = Some(v),
+                CompiledDecl::PadLeft(v) => resolved.padding[3] = Some(v),
+                CompiledDecl::Gap(v) => resolved.gap = Some(v),
+                CompiledDecl::Width(v) => resolved.width = Some(v),
+                CompiledDecl::Height(v) => resolved.height = Some(v),
+                CompiledDecl::Radius(v) => resolved.radius = Some(v),
+                CompiledDecl::Background(c) => resolved.background = Some(c),
+                CompiledDecl::Foreground(c) => resolved.foreground = Some(c),
+                CompiledDecl::FontSize(sz, lh) => {
+                    resolved.font_size = Some(sz);
+                    if let Some(h) = lh {
+                        resolved.line_height = Some(h);
+                    }
+                }
+                CompiledDecl::FontWeight(w) => resolved.font_weight = Some(w),
+                CompiledDecl::Shadow(spec, inset) => resolved.shadow = Some((spec, inset)),
+                CompiledDecl::RingWidth(w) => ring_width = Some(w),
+                CompiledDecl::RingColor(c) => ring_color = Some(c),
+                CompiledDecl::Opacity(o) => resolved.opacity = Some(o),
+                CompiledDecl::BlendMode(m) => resolved.blend_mode = Some(m),
+                CompiledDecl::BackdropBlur(b) => resolved.backdrop_blur = Some(b),
+                CompiledDecl::Prose(opt) => {
+                    resolved.prose = opt.map(|sz| TypographyPreset::new(sz, state.dark));
+                }
+            }
+        }
+        if let Some(w) = ring_width
+            && w > 0.0
+        {
+            let default_ring = resolve_tailwind_color("blue-500")
+                .map_or_else(Rgba::default, |c| Rgba::new(c, 160));
+            resolved.ring = Some((ring_color.unwrap_or(default_ring), w));
+        }
+        resolved
+    }
+
+    fn expand_candidate(
+        &self,
+        cand: &Candidate,
+        depth: usize,
+        layer: StyleLayer,
+        out: &mut Vec<(StyleLayer, Candidate)>,
+    ) {
+        if depth < MAX_SHORTCUT_DEPTH
+            && let Some(expansion) = self.preset.shortcuts.get(cand.utility())
+        {
+            for sub_raw in expansion.split_whitespace() {
+                if let Some(mut sub) = Candidate::parse(sub_raw) {
+                    // 外层变体包装快捷方式内层变体。
+                    let mut combined = cand.variants().to_vec();
+                    combined.extend(sub.variants);
+                    sub.variants = combined;
+                    sub.important |= cand.important;
+                    self.expand_candidate(&sub, depth + 1, StyleLayer::Shortcuts, out);
+                }
+            }
+            return;
+        }
+        out.push((layer, cand.clone()));
+    }
+
+    fn variants_match(&self, variants: &[String], state: &StyleState) -> bool {
+        variants.iter().all(|v| self.variant_matches(v, state))
+    }
+
+    fn variant_matches(&self, variant: &str, s: &StyleState) -> bool {
+        if let Some(inner) = variant.strip_prefix("not-") {
+            return !self.variant_matches(inner, s);
+        }
+        if let Some(bp) = self.preset.breakpoints.min_width(variant) {
+            return s.viewport_width >= bp;
+        }
+        if let Some(c_name) = variant.strip_prefix('@')
+            && let Some(cw) = ContainerSizeTable::width_px(c_name)
+        {
+            return s.container_width >= cw;
+        }
+        if let Some(aria) = variant.strip_prefix("aria-") {
+            return match aria.split_once('=') {
+                Some((k, v)) => s.aria_attrs.get(k).is_some_and(|val| val == v),
+                None => s.aria_attrs.get(aria).is_some_and(|val| val == "true"),
+            };
+        }
+        if let Some(data) = variant.strip_prefix("data-") {
+            return match data.split_once('=') {
+                Some((k, v)) => s.data_attrs.get(k).is_some_and(|val| val == v),
+                None => s.data_attrs.contains_key(data),
+            };
+        }
+        match variant {
+            "hover" => s.hovered && !s.disabled,
+            "active" => s.pressed && !s.disabled,
+            "focus" => s.focused,
+            "focus-visible" => s.focus_visible,
+            "disabled" => s.disabled,
+            "enabled" => !s.disabled,
+            "selected" => s.selected,
+            "checked" => s.checked,
+            "invalid" => s.invalid,
+            "valid" => !s.invalid,
+            "dark" => s.dark,
+            "light" => !s.dark,
+            "contrast-more" => s.high_contrast,
+            "rtl" => s.rtl,
+            "ltr" => !s.rtl,
+            "motion-reduce" => s.reduced_motion,
+            "motion-safe" => !s.reduced_motion,
+            "first" => s.sibling_index == 0,
+            "last" => s.sibling_count > 0 && s.sibling_index + 1 == s.sibling_count,
+            "odd" => s.sibling_index.is_multiple_of(2),
+            "even" => !s.sibling_index.is_multiple_of(2),
+            "group-hover" => s.group_hovered,
+            "group-focus" => s.group_focused,
+            "peer-checked" => s.peer_checked,
+            "peer-invalid" => s.peer_invalid,
+            "has-checked" => s.has_checked_child,
+            _ => false,
+        }
+    }
+
+    fn compile_utility(&self, cand: &Candidate) -> Option<CompiledDecl> {
+        let u = cand.utility();
+        if u == "not-prose" {
+            return Some(CompiledDecl::Prose(None));
+        }
+        if u == "prose" {
+            return Some(CompiledDecl::Prose(Some(ProseSize::Base)));
+        }
+        if let Some(rest) = u.strip_prefix("prose-") {
+            let sz = match rest {
+                "sm" | "compact" => Some(ProseSize::Compact),
+                "base" => Some(ProseSize::Base),
+                "lg" => Some(ProseSize::Comfortable),
+                "xl" => Some(ProseSize::Large),
+                _ => None,
+            };
+            if sz.is_some() {
+                return Some(CompiledDecl::Prose(sz));
+            }
+        }
+        if let Some(v) = u.strip_prefix("p-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadAll);
+        }
+        if let Some(v) = u.strip_prefix("px-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadX);
+        }
+        if let Some(v) = u.strip_prefix("py-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadY);
+        }
+        if let Some(v) = u.strip_prefix("pt-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadTop);
+        }
+        if let Some(v) = u.strip_prefix("pr-").or_else(|| u.strip_prefix("pe-")) {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadRight);
+        }
+        if let Some(v) = u.strip_prefix("pb-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadBottom);
+        }
+        if let Some(v) = u.strip_prefix("pl-").or_else(|| u.strip_prefix("ps-")) {
+            return self.parse_spacing_val(v).map(CompiledDecl::PadLeft);
+        }
+        if let Some(v) = u.strip_prefix("gap-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::Gap);
+        }
+        if let Some(v) = u.strip_prefix("w-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::Width);
+        }
+        if let Some(v) = u.strip_prefix("h-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::Height);
+        }
+        self.compile_visual_utility(u, cand.alpha_modifier())
+    }
+
+    fn compile_visual_utility(&self, u: &str, alpha: Option<f32>) -> Option<CompiledDecl> {
+        if u == "rounded" {
+            return self.preset.radii.get("md").map(CompiledDecl::Radius);
+        }
+        if let Some(v) = u.strip_prefix("rounded-") {
+            return self
+                .preset
+                .radii
+                .get(v)
+                .or_else(|| parse_arbitrary_px(v))
+                .map(CompiledDecl::Radius);
+        }
+        if let Some(v) = u.strip_prefix("bg-") {
+            return parse_utility_color(v, alpha).map(CompiledDecl::Background);
+        }
+        if let Some(v) = u.strip_prefix("text-") {
+            return compile_text_utility(v, alpha);
+        }
+        if let Some(v) = u.strip_prefix("font-") {
+            return TypeScale::weight(v).map(CompiledDecl::FontWeight);
+        }
+        if u == "shadow" {
+            return resolve_shadow_preset("md")
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, false));
+        }
+        if let Some(v) = u.strip_prefix("shadow-") {
+            return resolve_shadow_preset(v)
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, l.is_inset()));
+        }
+        if let Some(v) = u.strip_prefix("inset-shadow-") {
+            let key = format!("inset-{v}");
+            return resolve_shadow_preset(&key)
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, true));
+        }
+        if u == "ring" {
+            return Some(CompiledDecl::RingWidth(3.0));
+        }
+        if let Some(v) = u.strip_prefix("ring-") {
+            if let Ok(w) = v.parse::<f32>() {
+                return Some(CompiledDecl::RingWidth(w.max(0.0)));
+            }
+            return parse_utility_color(v, alpha).map(CompiledDecl::RingColor);
+        }
+        if let Some(v) = u.strip_prefix("opacity-")
+            && let Ok(pct) = v.parse::<f32>()
+        {
+            return Some(CompiledDecl::Opacity((pct / 100.0).clamp(0.0, 1.0)));
+        }
+        if let Some(v) = u.strip_prefix("backdrop-blur-") {
+            return EffectsTokens::blur_px(v).map(CompiledDecl::BackdropBlur);
+        }
+        if u == "backdrop-blur" {
+            return EffectsTokens::blur_px("md").map(CompiledDecl::BackdropBlur);
+        }
+        if let Some(v) = u.strip_prefix("mix-blend-") {
+            return parse_blend_mode(v).map(CompiledDecl::BlendMode);
+        }
+        None
+    }
+
+    fn parse_spacing_val(&self, raw: &str) -> Option<f32> {
+        if let Some(px) = parse_arbitrary_px(raw) {
+            return Some(px);
+        }
+        if let Some(named) = self.preset.spacing.named(raw) {
+            return Some(named);
+        }
+        raw.parse::<f32>().ok().map(|n| self.preset.spacing.px(n))
+    }
+}
+
+fn compile_text_utility(v: &str, alpha: Option<f32>) -> Option<CompiledDecl> {
+    // 支持 `text-base/6`、`text-sm/none` 字号+行高组合（tw.token.typography）。
+    if let Some((size_part, lh_part)) = v.split_once('/')
+        && let Some(entry) = TypeScale::get(size_part)
+    {
+        let lh = TypeScale::leading(lh_part)
+            .map(|mult| entry.size_px * mult)
+            .or_else(|| lh_part.parse::<f32>().ok().map(|n| n * 4.0));
+        return Some(CompiledDecl::FontSize(entry.size_px, lh));
+    }
+    if let Some(entry) = TypeScale::get(v) {
+        return Some(CompiledDecl::FontSize(
+            entry.size_px,
+            Some(entry.line_height_px),
+        ));
+    }
+    if let Some(px) = parse_arbitrary_px(v) {
+        return Some(CompiledDecl::FontSize(px, None));
+    }
+    parse_utility_color(v, alpha).map(CompiledDecl::Foreground)
+}
+
+fn parse_arbitrary_px(raw: &str) -> Option<f32> {
+    let inner = raw.strip_prefix('[')?.strip_suffix(']')?;
+    let num = inner.strip_suffix("px").unwrap_or(inner);
+    num.parse::<f32>().ok().filter(|v| v.is_finite())
+}
+
+fn parse_utility_color(raw: &str, alpha: Option<f32>) -> Option<Rgba> {
+    if raw == "transparent" {
+        return Some(Rgba::new(Color::from_oklch(0.0, 0.0, 0.0), 0));
+    }
+    let color = if let Some(hex) = raw.strip_prefix("[#").and_then(|s| s.strip_suffix(']')) {
+        if hex.len() != 6 {
+            return None;
+        }
+        let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+        Color::with_all(r, g, b)
+    } else {
+        resolve_tailwind_color(raw)?
+    };
+    let base = Rgba::from(color);
+    Some(match alpha {
+        Some(a) => base.with_alpha_fraction(a),
+        None => base,
+    })
+}
+
+fn parse_blend_mode(name: &str) -> Option<BlendMode> {
+    match name {
+        "normal" => Some(BlendMode::Normal),
+        "multiply" => Some(BlendMode::Multiply),
+        "screen" => Some(BlendMode::Screen),
+        "overlay" => Some(BlendMode::Overlay),
+        "darken" => Some(BlendMode::Darken),
+        "lighten" => Some(BlendMode::Lighten),
+        "color-dodge" => Some(BlendMode::ColorDodge),
+        "color-burn" => Some(BlendMode::ColorBurn),
+        "hard-light" => Some(BlendMode::HardLight),
+        "soft-light" => Some(BlendMode::SoftLight),
+        "difference" => Some(BlendMode::Difference),
+        "exclusion" => Some(BlendMode::Exclusion),
+        "hue" => Some(BlendMode::Hue),
+        "saturation" => Some(BlendMode::Saturation),
+        "color" => Some(BlendMode::Color),
+        "luminosity" => Some(BlendMode::Luminosity),
+        _ => None,
+    }
+}

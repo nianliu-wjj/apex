@@ -187,6 +187,7 @@ pub(crate) struct Mounted {
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
+    pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
     pub(crate) visual_translation: [f32; 2],
@@ -853,9 +854,10 @@ impl Ui {
             node.tabular_numbers = element.tabular_numbers;
             self.paint_dirty.insert(id);
         }
-        if node.paint != element.paint {
+        if node.paint != element.paint || node.classes != element.classes {
             self.geometry_dirty |= node.paint.clip != element.paint.clip;
             node.paint = element.paint;
+            node.classes = element.classes;
             self.paint_dirty.insert(id);
         }
         if let (Some(edit), Some(field)) = (&mut node.edit, element.field)
@@ -1029,6 +1031,7 @@ impl Mounted {
             font_size: element.font_size,
             font_family: element.font_family,
             tabular_numbers: element.tabular_numbers,
+            classes: element.classes,
             ink: Vec::new(),
             geometry: Geometry::default(),
             visual_translation: [0.0; 2],

@@ -111,6 +111,7 @@ pub struct Element {
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
+    pub(crate) classes: Option<Rc<str>>,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -285,7 +286,51 @@ impl Element {
             font_size: 16.0,
             font_family: None,
             tabular_numbers: false,
+            classes: None,
         }
+    }
+
+    /// Applies Tailwind CSS v4 / UnoCSS atomic utility classes and semantic shortcuts (e.g.
+    /// `"card hover:bg-blue-700 dark:bg-slate-800 p-4 rounded-lg shadow-md"`).
+    ///
+    /// Layout tokens (`p-*`, `px-*`, `py-*`, `gap-*`, `w-*`, `h-*`, `text-*` size) apply immediately
+    /// to layout style, while interactive/theme/responsive variants (`hover:`, `active:`, `focus:`,
+    /// `disabled:`, `dark:`, `rtl:`, `sm:`..`2xl:`) evaluate dynamically inside `Ui::sync`.
+    pub fn classes(mut self, class_list: impl Into<Rc<str>>) -> Self {
+        let rc: Rc<str> = class_list.into();
+        let compiler = crate::css::UtilityCompiler::default();
+        let base = compiler.evaluate(&rc, &crate::css::StyleState::new());
+        let [pt, pr, pb, pl] = base.padding();
+        if let Some(v) = pt {
+            self.style.padding.top = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pr {
+            self.style.padding.right = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pb {
+            self.style.padding.bottom = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pl {
+            self.style.padding.left = LengthPercentage::length(positive(v));
+        }
+        if let Some(g) = base.gap() {
+            let g = positive(g);
+            self.style.gap = Size {
+                width: LengthPercentage::length(g),
+                height: LengthPercentage::length(g),
+            };
+        }
+        if let Some(w) = base.width() {
+            self.style.size.width = length(positive(w));
+        }
+        if let Some(h) = base.height() {
+            self.style.size.height = length(positive(h));
+        }
+        if let Some(fs) = base.font_size() {
+            self.font_size = fs.clamp(0.5, 128.0);
+        }
+        self.classes = Some(rc);
+        self
     }
 
     /// Sets an explicit layout flow direction (`Ltr` or `Rtl`) inherited by all descendant nodes
