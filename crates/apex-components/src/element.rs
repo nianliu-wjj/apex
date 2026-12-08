@@ -249,6 +249,12 @@ impl Element {
         self
     }
 
+    /// Overrides the accessible name without changing the visible content.
+    pub fn accessibility_label(mut self, label: impl Into<Rc<str>>) -> Self {
+        self.accessibility.get_or_insert_with(Box::default).label = Some(label.into());
+        self
+    }
+
     /// Exposes a control's current state; non-finite or reversed ranges are ignored.
     pub fn accessibility_state(mut self, state: AccessibilityState) -> Self {
         let state = match state {
@@ -478,6 +484,14 @@ impl Element {
     /// Applies a typed style transformation, such as one built with [`crate::style!`].
     pub fn styled(self, style: impl FnOnce(Self) -> Self) -> Self {
         style(self)
+    }
+
+    /// Controls flex shrink when the parent is smaller than its contents (zero keeps the size).
+    pub const fn flex_shrink(mut self, factor: f32) -> Self {
+        if factor.is_finite() && factor >= 0.0 {
+            self.style.flex_shrink = factor;
+        }
+        self
     }
 
     /// Sets the desired width in logical pixels.

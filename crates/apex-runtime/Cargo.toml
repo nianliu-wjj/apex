@@ -10,6 +10,7 @@ workspace = true
 
 [features]
 default = []
+native-webview = ["dep:wry"]
 logging = ["dep:apex-log", "apex-components/logging", "apex-platform/logging", "apex-render/logging"]
 
 [dependencies]
@@ -28,7 +29,14 @@ unicode-segmentation.workspace = true
 softbuffer.workspace = true
 thiserror.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+wry = { version = "0.58.2", default-features = false, features = ["os-webview"], optional = true }
+
 [dev-dependencies]
 apex-layout.workspace = true
 apex-log.workspace = true
 anyhow.workspace = true
+
+[[example]]
+name = "native_view"
+required-features = ["native-webview"]

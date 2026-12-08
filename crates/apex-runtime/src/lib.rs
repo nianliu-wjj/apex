@@ -15,6 +15,7 @@ mod input;
 mod keyboard;
 mod keymap;
 mod motion;
+mod native_view;
 mod orchestrator;
 mod pacer;
 mod presence;
@@ -91,6 +92,9 @@ pub use motion::{
     AnimTrackId, AnimationScheduler, CompositionMode, DraggableInertia, MotionMode, MotionPolicy,
     ScrollSyncAnimation, SpringState,
 };
+#[cfg(all(windows, feature = "native-webview"))]
+pub use native_view::WindowsWebView;
+pub use native_view::{NativeChild, NativePlacement, NativeView, NativeViewStatus};
 pub use orchestrator::{
     BlockingPool, CompositorBridge, KeepAliveCache, MultiWindowOrchestrator,
     PresentPropertyChannel, RecordedFrame, SuspenseBoundary, SuspenseState, TeleportRegistry,

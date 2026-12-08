@@ -239,6 +239,10 @@ pub trait ViewObserver {
     /// Called once when the native window is ready, before the first frame is synchronized.
     fn on_ready(&mut self, _window: &Window) {}
 
+    /// Synchronizes external surfaces after the retained view is laid out, before presentation.
+    /// If this callback changes a reactive signal, the view rebuilds on the next turn.
+    fn on_view_layout(&mut self, _window: &Window, _ui: &Ui) {}
+
     /// Called when the window moves, resizes, or changes scale.
     /// Return `true` to synchronize the view even if its size did not change.
     fn on_window_metrics_changed(&mut self, _window: &Window, _now: Instant) -> bool {
@@ -446,6 +450,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                 })?;
             }
             if let Some(ui) = host.ui() {
+                if sync {
+                    observer.on_view_layout(window.window(), ui);
+                }
                 // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
                 let input_deadline = if input.has_pending_pointer() {
                     Some(now)
