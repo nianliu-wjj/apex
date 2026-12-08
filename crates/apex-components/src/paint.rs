@@ -58,6 +58,7 @@ impl Ui {
             self.viewport = None;
             self.shimmer_times = None;
             self.shared_deadline = None;
+            self.number_deadline = None;
             return Ok(());
         }
         let extent = logical_size(size, scale);
@@ -65,6 +66,7 @@ impl Ui {
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
         self.sample_shared_elements(now)?;
+        let completions = self.sample_number_animations(now)?;
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
         if full_geometry || !self.transform_dirty.is_empty() {
@@ -115,6 +117,15 @@ impl Ui {
         if let Some(started) = paint_started {
             self.stats.set_last_paint_time(started.elapsed());
         }
+        // Virtual layout can mount new readouts after the initial animation sample.
+        self.number_deadline = self
+            .number_tracks
+            .values()
+            .filter_map(|track| track.deadline(now))
+            .min();
+        for (event, value) in completions {
+            event.emit(value);
+        }
         Ok(())
     }
 
@@ -124,6 +135,7 @@ impl Ui {
         self.shimmer_deadline()
             .into_iter()
             .chain(self.shared_deadline)
+            .chain(self.number_deadline)
             .min()
     }
 

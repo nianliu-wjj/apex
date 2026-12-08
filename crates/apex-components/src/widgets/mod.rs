@@ -10,6 +10,10 @@ pub mod display;
 pub mod inputs;
 pub mod layout;
 pub mod navigation;
+pub(crate) mod number_animation;
+pub use number_animation::NumberAnimation;
+#[doc(hidden)]
+pub use number_animation::sample_number;
 pub mod primitives_v2;
 mod search;
 pub(crate) mod shared_element;

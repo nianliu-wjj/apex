@@ -814,7 +814,7 @@ pub struct NumberAnimation {
     precision: usize,
     duration: Duration,
     easing: Easing,
-    started_at: Option<Instant>,
+    started_at: Option<(Instant, Duration)>,
 }
 
 impl NumberAnimation {
@@ -839,26 +839,19 @@ impl NumberAnimation {
 
     /// Starts the tween at `now` under `policy`.
     pub fn start(&mut self, now: Instant, policy: MotionPolicy) {
-        self.duration = policy.duration(self.duration);
-        self.started_at = Some(now);
+        self.started_at = Some((now, policy.duration(self.duration)));
     }
 
     /// Samples the numeric value at `now`.
     #[must_use]
     pub fn sample(&self, now: Instant) -> f64 {
-        let Some(started) = self.started_at else {
+        let Some((started, duration)) = self.started_at else {
             return self.from;
         };
-        if self.duration.is_zero() {
-            return self.to;
-        }
         let elapsed = now.saturating_duration_since(started);
-        if elapsed >= self.duration {
-            return self.to;
-        }
-        let t = (elapsed.as_secs_f64() / self.duration.as_secs_f64()).clamp(0.0, 1.0);
-        let frac = self.easing.sample(t, elapsed);
-        self.from + (self.to - self.from) * frac
+        apex_components::widgets::sample_number(self.from, self.to, elapsed, duration, |t| {
+            self.easing.sample(t, elapsed)
+        })
     }
 
     /// Formats the sampled value using fixed `precision` decimal digits.

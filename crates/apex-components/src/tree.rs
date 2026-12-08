@@ -20,7 +20,7 @@ use crate::focus::{Modal, Trap};
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
-use crate::widgets::shared_element::SharedTrack;
+use crate::widgets::{number_animation::NumberTrack, shared_element::SharedTrack};
 use crate::{AccessibilityState, Element, Role, Theme, UiError};
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
@@ -147,6 +147,8 @@ pub struct Ui {
     pub(crate) shimmers: BTreeSet<NodeId>,
     // The animation epoch and last sampled instant for visible placeholders.
     pub(crate) shimmer_times: Option<(Instant, Instant)>,
+    pub(crate) number_tracks: BTreeMap<NodeId, NumberTrack>,
+    pub(crate) number_deadline: Option<Instant>,
     pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
     pub(crate) shared_deadline: Option<Instant>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
@@ -289,6 +291,8 @@ impl Ui {
             paint_dirty: BTreeSet::new(),
             shimmers: BTreeSet::new(),
             shimmer_times: None,
+            number_tracks: BTreeMap::new(),
+            number_deadline: None,
             shared_tracks: BTreeMap::new(),
             shared_deadline: None,
             viewport: None,
@@ -837,6 +841,9 @@ impl Ui {
         });
         let context = scope.as_ref().map_or(context, Rc::downgrade);
         let modal = element.modal.take();
+        if let Some(animation) = element.number_animation.take() {
+            self.number_tracks.insert(id, NumberTrack::new(*animation));
+        }
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
@@ -890,6 +897,19 @@ impl Ui {
             self.shared_tracks.remove(&id);
         }
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+        if let Some(animation) = element.number_animation.take() {
+            match self.number_tracks.entry(id) {
+                std::collections::btree_map::Entry::Occupied(mut entry) => {
+                    entry.get_mut().stage(*animation);
+                    element.label = node.label.clone();
+                }
+                std::collections::btree_map::Entry::Vacant(entry) => {
+                    entry.insert(NumberTrack::new(*animation));
+                }
+            }
+        } else if !self.number_tracks.is_empty() {
+            self.number_tracks.remove(&id);
+        }
         if let Some(modal) = element.modal.take() {
             self.modals.insert(id, modal);
         } else if node.role == Role::Dialog {
@@ -1045,6 +1065,7 @@ impl Ui {
         }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
         self.shared_tracks.remove(&id);
+        self.number_tracks.remove(&id);
         if node.role == Role::Dialog {
             self.modals.remove(&id);
         }

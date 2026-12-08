@@ -258,3 +258,17 @@ fn split_text_scramble_svg_helpers_and_multi_touch_gestures()
     ));
     Ok(())
 }
+
+#[test]
+fn number_animation_model_preserves_duration_across_disabled_run_and_finite_extremes() {
+    let now = Instant::now();
+    let half = Duration::from_millis(50);
+    let mut number = NumberAnimation::new(-f64::MAX, f64::MAX, 2 * half, 1, Easing::Linear);
+    assert_eq!(number.sample(now), -f64::MAX);
+    number.start(now, MotionPolicy::new(MotionMode::Disabled));
+    assert_eq!(number.sample(now), f64::MAX);
+    number.start(now, MotionPolicy::default());
+    assert_eq!(number.sample(now), -f64::MAX);
+    assert_eq!(number.formatted(now + half), "0.0");
+    assert_eq!(number.sample(now + 2 * half), f64::MAX);
+}

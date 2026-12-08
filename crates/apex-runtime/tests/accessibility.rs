@@ -1357,3 +1357,61 @@ fn thing_accesskit_keeps_reading_order_and_only_nested_controls_in_tab_order() -
     );
     Ok(())
 }
+
+#[test]
+fn number_animation_accesskit_reduces_motion_without_live_intermediate_values() -> anyhow::Result<()>
+{
+    use std::time::{Duration, Instant};
+
+    use apex_components::{Event, SystemPreferences, Theme, UiConfig, widgets::NumberAnimation};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let finished = Rc::new(Cell::new(None));
+    ui.set_view(
+        &mut scene,
+        NumberAnimation::new(f64::NAN, 80.0, Duration::from_millis(200))
+            .with_formatter(|value| format!("{value:.1} dB"))
+            .on_finish(Event::new({
+                let finished = finished.clone();
+                move |value| finished.set(Some(value))
+            }))
+            .view(&UiConfig::default()),
+    )?;
+    let mut bridge = Accessibility::default();
+    let now = Instant::now();
+    ui.sync_at(&mut scene, SIZE, 1.0, now)?;
+    let initial = bridge.update(&ui, "Apex", 1.0).context("initial readout")?;
+    let value_id = |update: &TreeUpdate, value: &str| {
+        update
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == Role::Label && node.value() == Some(value))
+            .map(|(id, _)| *id)
+            .with_context(|| format!("readout '{value}'"))
+    };
+    let target = value_id(&initial, "0.0 dB")?;
+    assert!(ui.animation_deadline().is_some());
+    let half = now + Duration::from_millis(100);
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    assert_eq!(finished.get(), None);
+    let middle = bridge.update(&ui, "Apex", 1.0).context("middle readout")?;
+    assert_eq!(value_id(&middle, "40.0 dB")?, target);
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, true, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    let end = bridge.update(&ui, "Apex", 1.0).context("snapped readout")?;
+    let end_node = end
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == target)
+        .context("retained label")?;
+    assert_eq!(end_node.1.value(), Some("80.0 dB"));
+    assert_eq!(end_node.1.role(), Role::Label);
+    assert_eq!(end_node.1.live(), None);
+    assert!(!end_node.1.supports_action(Action::Focus));
+    assert_eq!(finished.get(), Some(80.0));
+    assert!(ui.animation_deadline().is_none());
+    ui.sync_at(&mut scene, SIZE, 1.0, half + Duration::from_secs(1))?;
+    assert!(bridge.update(&ui, "Apex", 1.0).is_none());
+    Ok(())
+}
