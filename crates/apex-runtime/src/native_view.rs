@@ -17,10 +17,22 @@ pub enum NativeViewStatus {
 /// Window-local placement of a native child after Apex layout.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NativePlacement {
+    bounds: Rect,
+    scale_factor: f64,
+}
+
+impl NativePlacement {
     /// Logical client-area rectangle of the slot.
-    pub bounds: Rect,
+    #[must_use]
+    pub const fn bounds(self) -> Rect {
+        self.bounds
+    }
+
     /// Physical pixels per logical pixel on the host display.
-    pub scale_factor: f64,
+    #[must_use]
+    pub const fn scale_factor(self) -> f64 {
+        self.scale_factor
+    }
 }
 
 /// A UI-thread adapter for a child of the provided native window, not a separate top-level window.
@@ -226,9 +238,9 @@ impl NativeChild for WindowsWebView {
     fn place(&mut self, placement: Option<NativePlacement>) -> wry::Result<()> {
         if let Some(placement) = placement {
             let [left, top, right, bottom] = placement
-                .bounds
+                .bounds()
                 .edges()
-                .map(|edge| (f64::from(edge) * placement.scale_factor).round() as i32);
+                .map(|edge| (f64::from(edge) * placement.scale_factor()).round() as i32);
             self.view.set_bounds(wry::Rect {
                 position: wry::dpi::PhysicalPosition::new(left, top).into(),
                 size: wry::dpi::PhysicalSize::new(
