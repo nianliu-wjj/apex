@@ -68,7 +68,7 @@ impl<'a> SceneQuery<'a> {
             .find(|&id| self.ui.role(id) == Some(role))
     }
 
-    /// Finds the first mounted node whose visible label equals `expected`.
+    /// Finds the first mounted node whose accessible name or static text equals `expected`.
     #[must_use]
     pub fn find_by_label(&self, expected: &str) -> Option<NodeId> {
         self.all_nodes()

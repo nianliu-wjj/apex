@@ -27,3 +27,5 @@ cargo clippy --locked -j 2 --workspace --all-targets --all-features -- -D warnin
 | `code_editor_accesskit_selection_uses_committed_multiline_runs` | AccessKit 树及多行 UTF-8 选区可复核；预编辑不是已提交正文，只读不接受替换。 |
 
 只回写功能格；其余四维尚未逐维验收。该编辑器接收内存文本，未验证磁盘映射、3.9 GB/4100 万行打开到可编辑或 Winc 性能门禁。
+
+2026-12-09 架构回归复验：`target/crema-parity/P0-010-workspace-windows.log` 中 `workspace_crates_have_zero_external_pub_struct_fields` 拦截 `CodeEditorStatus` 的四个外置 `pub` 字段；已按现有 `Getter` 约定改为 `line()`、`column()`、`anchor()`、`head()`（只读），迁移 AccessKit 和测试调用方。`cargo test --locked -j 2 -p apex-macros --test workspace_no_pub_fields --all-features` 通过（1/1，`target/crema-parity/P0-007-architecture-windows.log`），上表 5 个编辑器 UI 行为也在 `target/crema-parity/P0-011-regression-windows.log` 中复验通过。

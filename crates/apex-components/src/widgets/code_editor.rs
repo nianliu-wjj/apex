@@ -25,16 +25,16 @@ const INDENT: &str = "    ";
 pub struct CodeEditor(Rc<RefCell<Document>>);
 
 /// Caret and selection in the committed, LF-normalized document.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, apex_macros::Getter)]
 pub struct CodeEditorStatus {
     /// One-based logical line.
-    pub line: usize,
+    line: usize,
     /// One-based Unicode scalar column (not a UTF-8 byte offset).
-    pub column: usize,
+    column: usize,
     /// The selection's stable end, in UTF-8 bytes.
-    pub anchor: usize,
+    anchor: usize,
     /// The active end, in UTF-8 bytes.
-    pub head: usize,
+    head: usize,
 }
 
 pub(crate) struct EditorView {

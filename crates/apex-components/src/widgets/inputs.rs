@@ -33,6 +33,73 @@ pub fn button_view(
     button
 }
 
+/// Corner shape for an icon-only button.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum IconButtonShape {
+    /// A square surface.
+    #[default]
+    Square,
+    /// A circular surface in the same square hit box.
+    Circle,
+}
+
+/// An icon-only button needs a nonblank accessible name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("icon button requires a nonblank accessible name")]
+pub struct IconButtonLabelError;
+
+/// Renders a named icon button in a fixed 24, 32 or 40 logical-pixel box.
+/// Place a symbolic glyph in the button, not the accessible action label.
+/// Loading replaces the glyph with an ellipsis, exposes busy state and blocks activation.
+///
+/// # Errors
+/// Returns [`IconButtonLabelError`] if `label` is blank after trimming.
+pub fn icon_button_view(
+    glyph: &str,
+    label: &str,
+    size: WidgetSize,
+    shape: IconButtonShape,
+    state: BaseState,
+    config: &UiConfig,
+    on_click: impl Fn() + 'static,
+) -> Result<Element, IconButtonLabelError> {
+    let label = label.trim();
+    if label.is_empty() {
+        return Err(IconButtonLabelError);
+    }
+    let side = match size {
+        WidgetSize::Sm => 24.0,
+        WidgetSize::Md => 32.0,
+        WidgetSize::Lg => 40.0,
+    };
+    let glyph = if state.is_loading() { "…" } else { glyph };
+    let mut button = Element::button(glyph, on_click)
+        .disabled(state.is_disabled() || state.is_loading())
+        .width(side)
+        .height(side)
+        .padding(0.0)
+        .font_size(size.font_size())
+        .radius(match shape {
+            IconButtonShape::Square => 0.0,
+            IconButtonShape::Circle => side * 0.5,
+        })
+        .theme(config.theme());
+    button.style.flex_shrink = 0.0;
+    button.paint.fixed_text = true;
+    button.paint.center_text = true;
+    button.paint.button_recipe = Some((Variant::Secondary, state));
+    let accessibility = button.accessibility.get_or_insert_with(Box::default);
+    accessibility.label = Some(Rc::from(label));
+    accessibility.state = if state.is_loading() {
+        Some(AccessibilityState::Busy)
+    } else {
+        state
+            .is_selected()
+            .then_some(AccessibilityState::Toggled(Some(true)))
+    };
+    Ok(button)
+}
+
 /// Controlled password value and visibility. The default value is empty and masked.
 #[derive(Clone, Default)]
 pub struct PasswordBoxModel {

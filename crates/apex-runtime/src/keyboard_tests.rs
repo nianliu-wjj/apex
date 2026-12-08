@@ -985,11 +985,11 @@ fn code_editor_host_keys_indent_navigate_and_respect_read_only() -> anyhow::Resu
     for key in [NamedKey::End, NamedKey::ArrowDown] {
         send(&mut keyboard, &mut ui, key, plain);
     }
-    assert_eq!((editor.status().line, editor.status().column), (2, 2));
+    assert_eq!((*editor.status().line(), *editor.status().column()), (2, 2));
     send(&mut keyboard, &mut ui, NamedKey::ArrowDown, plain);
-    assert_eq!((editor.status().line, editor.status().column), (3, 4));
+    assert_eq!((*editor.status().line(), *editor.status().column()), (3, 4));
     send(&mut keyboard, &mut ui, NamedKey::PageDown, plain);
-    assert_eq!(editor.status().line, 6);
+    assert_eq!(*editor.status().line(), 6);
     send(&mut keyboard, &mut ui, NamedKey::PageUp, plain);
     send(&mut keyboard, &mut ui, NamedKey::Home, plain);
     send(&mut keyboard, &mut ui, NamedKey::Tab, plain);
@@ -1054,7 +1054,7 @@ fn code_editor_long_line_reveal_scroll_drag_and_theme_are_bounded() -> anyhow::R
     assert!(start > 64_000 && window.len() <= 1_025);
     let candidate = ui.ime_area().context("revealed caret")?;
     assert!(candidate.edges()[0] > 45.0 && candidate.edges()[2] <= 320.0);
-    assert_eq!(editor.status().column, 65_537);
+    assert_eq!(*editor.status().column(), 65_537);
     assert!(ui.edit_text(TextCommand::Insert("终")));
     assert!(editor.text().contains("x终\nmiddle\n"));
     ui.sync(&mut scene, size, 1.0)?;
@@ -1066,7 +1066,7 @@ fn code_editor_long_line_reveal_scroll_drag_and_theme_are_bounded() -> anyhow::R
     assert!(ui.pointer_input(PointerInput::Move, Some(Point::new(103.0, 11.0)))?);
     ui.pointer_input(PointerInput::Up, Some(Point::new(103.0, 11.0)))?;
     let selection = editor.status();
-    assert!(selection.head > selection.anchor && selection.head < before_drag.head);
+    assert!(*selection.head() > *selection.anchor() && *selection.head() < *before_drag.head());
     assert!(ui.clipboard_selection().is_some_and(|s| s.len() > 1));
     ui.sync(&mut scene, size, 1.0)?;
     assert!(ui.scroll_by(Point::new(112.0, 42.0), 22.0 * 10_000.0));
@@ -1254,5 +1254,75 @@ fn splash_keys_stay_inside_modal_and_restore_previous_focus() -> anyhow::Result<
             assert!(ui.focus_trap().is_none());
         }
     }
+    Ok(())
+}
+
+#[test]
+fn icon_button_keyboard_skips_blocked_controls_and_activates_once_per_key() -> anyhow::Result<()> {
+    use crate::UiConfig;
+    use crate::widgets::{BaseState, IconButtonShape, WidgetSize, icon_button_view};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let config = UiConfig::default();
+    let hits = Rc::new(Cell::new(0));
+    let base = BaseState::new();
+    let icon = |label: &str, state| {
+        let hits = hits.clone();
+        icon_button_view(
+            "X",
+            label,
+            WidgetSize::Md,
+            IconButtonShape::Circle,
+            state,
+            &config,
+            move || hits.set(hits.get() + 1),
+        )
+    };
+    ui.set_view(
+        &mut scene,
+        Element::row([
+            Element::button("Before", || {}),
+            icon("Open", base)?,
+            icon("Disabled", base.with_disabled(true))?,
+            icon("Loading", base.with_loading(true))?,
+            Element::button("After", || {}),
+        ]),
+    )?;
+    ui.sync(&mut scene, PhysicalSize::new(300, 80), 1.0)?;
+    let &[before, open, disabled, loading, after] = ui
+        .view()
+        .and_then(|root| ui.children(root))
+        .context("buttons")?
+    else {
+        anyhow::bail!("expected five controls");
+    };
+    assert!(!ui.can_focus(disabled));
+    assert!(!ui.can_focus(loading));
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let now = Instant::now();
+    let press = |keyboard: &mut Keyboard, ui: &mut Ui, key, modifiers, repeat| {
+        keyboard.press(ui, named_stroke(key, modifiers, repeat), now)
+    };
+    let none = ModifiersState::empty();
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Tab, none, false));
+    assert_eq!(ui.focused(), Some(before));
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Tab, none, false));
+    assert_eq!(ui.focused(), Some(open));
+    for key in [NamedKey::Enter, NamedKey::Space] {
+        assert!(press(&mut keyboard, &mut ui, key, none, false));
+        assert!(!press(&mut keyboard, &mut ui, key, none, true));
+    }
+    assert_eq!(hits.get(), 2);
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Tab, none, false));
+    assert_eq!(ui.focused(), Some(after));
+    assert!(press(
+        &mut keyboard,
+        &mut ui,
+        NamedKey::Tab,
+        ModifiersState::SHIFT,
+        false
+    ));
+    assert_eq!(ui.focused(), Some(open));
     Ok(())
 }

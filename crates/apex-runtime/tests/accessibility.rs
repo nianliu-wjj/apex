@@ -1083,3 +1083,63 @@ fn shared_element_projects_one_focused_target_then_snaps_under_reduced_motion() 
     assert_eq!(ui.bounds(open_ui), None);
     Ok(())
 }
+
+#[test]
+fn icon_button_requires_a_name_and_projects_controlled_loading() -> anyhow::Result<()> {
+    use apex_runtime::UiConfig;
+    use apex_runtime::accesskit::Toggled;
+    use apex_runtime::widgets::{BaseState, IconButtonShape, WidgetSize, icon_button_view};
+
+    let config = UiConfig::default();
+    let activations = Rc::new(Cell::new(0));
+    let button = |label: &str, state| {
+        let activations = activations.clone();
+        icon_button_view(
+            "X",
+            label,
+            WidgetSize::Md,
+            IconButtonShape::Square,
+            state,
+            &config,
+            move || activations.set(activations.get() + 1),
+        )
+    };
+    let base = BaseState::new();
+    assert!(button(" \t\u{3000}", base).is_err());
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let mut bridge = Accessibility::default();
+    let mut stable = None;
+    for (state, disabled, busy, selected) in [
+        (base, false, false, false),
+        (base.with_loading(true), true, true, false),
+        (base.with_disabled(true), true, false, false),
+        (base.with_selected(true), false, false, true),
+    ] {
+        ui.set_view(&mut scene, button("  Open file  ", state)?)?;
+        ui.sync(&mut scene, SIZE, 1.0)?;
+        let update = bridge
+            .update(&ui, "Apex", 1.0)
+            .context("icon state update")?;
+        let button = id(&update, "Open file")?;
+        assert_eq!(*stable.get_or_insert(button), button);
+        let (_, node) = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == button)
+            .context("icon node")?;
+        assert_eq!(node.role(), Role::Button);
+        assert!(node.children().is_empty());
+        assert!(node.value().is_none());
+        assert_eq!(node.is_disabled(), disabled);
+        assert_eq!(node.is_busy(), busy);
+        assert_eq!(node.toggled(), selected.then_some(Toggled::True));
+        assert_eq!(node.supports_action(Action::Click), !disabled);
+        assert_eq!(
+            bridge.perform(&mut ui, request(Action::Click, button, None)),
+            !disabled
+        );
+    }
+    assert_eq!(activations.get(), 2);
+    Ok(())
+}

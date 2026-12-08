@@ -87,6 +87,8 @@ pub enum Role {
 /// Value projected to assistive technology for a control with no text field.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AccessibilityState {
+    /// Work is in progress for this control.
+    Busy,
     /// Whether this control is selected in a group.
     Selected(bool),
     /// A pressed or checked state (`None` means mixed).
@@ -100,6 +102,12 @@ pub enum AccessibilityState {
         /// Current value.
         value: f64,
     },
+}
+
+#[derive(Default)]
+pub(crate) struct AccessibilityData {
+    pub(crate) label: Option<Rc<str>>,
+    pub(crate) state: Option<AccessibilityState>,
 }
 
 /// A typed description of one UI node. Rebuilding it need not replace the mounted node.
@@ -122,7 +130,7 @@ pub struct Element {
     pub(crate) field: Option<Field>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
-    pub(crate) accessibility_state: Option<Box<AccessibilityState>>,
+    pub(crate) accessibility: Option<Box<AccessibilityData>>,
     pub(crate) modal: Option<Box<crate::focus::Modal>>,
     pub(crate) shared_placement: Option<Box<crate::widgets::shared_element::Placement>>,
     pub(crate) handlers: Handlers,
@@ -157,6 +165,7 @@ pub(crate) struct PaintStyle {
     pub(crate) radius: f32,
     pub(crate) clip: bool,
     pub(crate) fixed_text: bool,
+    pub(crate) center_text: bool,
     pub(crate) text_decoration: crate::TextDecoration,
     pub(crate) elevation: Option<u8>,
     pub(crate) shadow: Option<(ShadowSpec, bool)>,
@@ -238,18 +247,21 @@ impl Element {
 
     /// Exposes a control's current state; non-finite or reversed ranges are ignored.
     pub fn accessibility_state(mut self, state: AccessibilityState) -> Self {
-        self.accessibility_state = match state {
+        let state = match state {
             AccessibilityState::Range { min, max, value } => {
                 (min.is_finite() && max.is_finite() && value.is_finite() && min <= max).then(|| {
-                    Box::new(AccessibilityState::Range {
+                    AccessibilityState::Range {
                         min,
                         max,
                         value: value.clamp(min, max),
-                    })
+                    }
                 })
             }
-            state => Some(Box::new(state)),
+            state => Some(state),
         };
+        if state.is_some() || self.accessibility.is_some() {
+            self.accessibility.get_or_insert_with(Box::default).state = state;
+        }
         self
     }
 
@@ -316,7 +328,7 @@ impl Element {
             field: None,
             editor_line: None,
             activate: None,
-            accessibility_state: None,
+            accessibility: None,
             modal: None,
             shared_placement: None,
             handlers: Handlers::default(),
@@ -341,6 +353,7 @@ impl Element {
                 radius: 0.0,
                 clip: false,
                 fixed_text: false,
+                center_text: false,
                 text_decoration: crate::TextDecoration::None,
                 elevation: None,
                 shadow: None,

@@ -273,6 +273,7 @@ fn project(
         node.set_live_atomic();
     }
     match ui.accessibility_state(id) {
+        Some(AccessibilityState::Busy) => node.set_busy(),
         Some(AccessibilityState::Selected(selected)) => node.set_selected(selected),
         Some(AccessibilityState::Toggled(checked)) => node.set_toggled(match checked {
             Some(true) => Toggled::True,
@@ -376,11 +377,15 @@ fn project(
         }
     }
     if let Some(status) = ui.code_editor_status(id) {
-        let lo = status.anchor.min(status.head);
-        let hi = status.anchor.max(status.head);
+        let (anchor_byte, focus_byte) = (*status.anchor(), *status.head());
+        let lo = anchor_byte.min(focus_byte);
+        let hi = anchor_byte.max(focus_byte);
         node.set_description(format!(
             "Line {}, column {}; selection bytes {}–{} (UTF-8)",
-            status.line, status.column, lo, hi
+            status.line(),
+            status.column(),
+            lo,
+            hi
         ));
         if ui.code_editor_read_only(id) == Some(true) {
             node.set_read_only();
@@ -404,7 +409,7 @@ fn project(
             let (mut run, boundaries) = text_run(&value, None, units);
             run.set_bounds(line_bounds);
             let end = start + value.len();
-            for (byte, position) in [(status.anchor, &mut anchor), (status.head, &mut focus)] {
+            for (byte, position) in [(anchor_byte, &mut anchor), (focus_byte, &mut focus)] {
                 if (start..=end).contains(&byte) {
                     *position = Some(TextPosition {
                         node: run_id,

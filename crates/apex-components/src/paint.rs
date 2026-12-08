@@ -628,8 +628,17 @@ fn paint(
                 display.visual_byte(range.start)..display.visual_byte(range.end),
             )
         } else {
-            (text.shape(label, style(node), Some(width))?, None, 0..0)
+            let wrap = (!node.paint.center_text).then_some(width);
+            (text.shape(label, style(node), wrap)?, None, 0..0)
         };
+        if node.paint.center_text {
+            let [ink_w, ink_h] = shaped.size();
+            let [w, h] = content.size();
+            origin = Point::new(
+                f64::from(left + (w - ink_w) * 0.5),
+                f64::from(top + (h - ink_h) * 0.5),
+            );
+        }
         let clip = (node.edit.is_some() || node.paint.fixed_text).then_some(content);
         let caret = if let Some(edit) = &mut node.edit {
             edit.update_character_geometry(&shaped);
@@ -673,7 +682,9 @@ fn paint(
         );
         if node.paint.text_decoration != TextDecoration::None {
             for rect in shaped.decoration_rects(node.paint.text_decoration) {
-                if let Some(rect) = project(rect, [-(*origin.x() as f32), -top], None) {
+                if let Some(rect) =
+                    project(rect, [-(*origin.x() as f32), -(*origin.y() as f32)], None)
+                {
                     ink.push(visual(Quad::new(rect, Fill::Solid(foreground)), clip));
                 }
             }

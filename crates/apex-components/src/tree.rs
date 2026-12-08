@@ -15,7 +15,7 @@ use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextSystem};
 use crate::component::{Scope, Updates};
 use crate::config::Direction;
 use crate::edit::{Edit, valid_text};
-use crate::element::PaintStyle;
+use crate::element::{AccessibilityData, PaintStyle};
 use crate::focus::{Modal, Trap};
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
@@ -176,7 +176,7 @@ pub(crate) struct Mounted {
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) handlers: Handlers,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
-    accessibility_state: Option<Box<AccessibilityState>>,
+    accessibility: Option<Box<AccessibilityData>>,
     pub(crate) children: Vec<NodeId>,
     pub(crate) parent: Option<NodeId>,
     pub(crate) scroll: Scroll,
@@ -425,13 +425,14 @@ impl Ui {
         Some(self.nodes.get(&id)?.disabled)
     }
 
-    /// The authored label or static text for a mounted identity.
+    /// The accessible name or static text for a mounted identity.
     #[must_use]
     pub fn label(&self, id: NodeId) -> Option<&str> {
         let node = self.nodes.get(&id)?;
         node.tree_item
             .as_ref()
             .map(|item| item.label.as_ref())
+            .or_else(|| node.accessibility.as_ref()?.label.as_deref())
             .or(node.label.as_deref())
             .or_else(|| {
                 (node.role == Role::Dialog)
@@ -676,7 +677,7 @@ impl Ui {
     /// Reads the current semantic value of a mounted control.
     #[must_use]
     pub fn accessibility_state(&self, id: NodeId) -> Option<AccessibilityState> {
-        self.nodes.get(&id)?.accessibility_state.as_deref().copied()
+        self.nodes.get(&id)?.accessibility.as_ref()?.state
     }
 
     /// Whether keyboard or assistive input can activate this visible control.
@@ -962,7 +963,7 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         node.activate = element.activate;
-        node.accessibility_state = element.accessibility_state;
+        node.accessibility = element.accessibility;
         node.tree_item = element.tree_item;
         node.logical_column = element.logical_column;
         node.table_column_count = element.table_column_count;
@@ -1124,7 +1125,7 @@ impl Mounted {
             editor_line: element.editor_line,
             handlers: element.handlers,
             activate: element.activate,
-            accessibility_state: element.accessibility_state,
+            accessibility: element.accessibility,
             children: Vec::new(),
             parent: None,
             scroll: Scroll::default(),

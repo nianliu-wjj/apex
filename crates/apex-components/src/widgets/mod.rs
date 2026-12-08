@@ -270,12 +270,13 @@ pub use display::{
 };
 pub use inputs::{
     AccordionItem, AccordionModel, CalendarDate, CalendarModel, CheckboxModel, ColorPickerModel,
-    ComboboxModel, DatePickerModel, NumberInputModel, PasswordBoxModel, RadioGroupModel,
-    RangeSliderModel, SelectModel, SelectOption, SliderModel, SwitchModel, TabItem, TabsModel,
-    TextareaModel, ToggleModel, accordion_view, button_view, calendar_view, checkbox_view,
-    collapsible_view, color_picker_view, combobox_view, date_picker_view, number_input_view,
-    password_box_view, radio_group_view, range_slider_view, select_view, slider_view, switch_view,
-    tabs_view, textarea_view, toggle_view,
+    ComboboxModel, DatePickerModel, IconButtonLabelError, IconButtonShape, NumberInputModel,
+    PasswordBoxModel, RadioGroupModel, RangeSliderModel, SelectModel, SelectOption, SliderModel,
+    SwitchModel, TabItem, TabsModel, TextareaModel, ToggleModel, accordion_view, button_view,
+    calendar_view, checkbox_view, collapsible_view, color_picker_view, combobox_view,
+    date_picker_view, icon_button_view, number_input_view, password_box_view, radio_group_view,
+    range_slider_view, select_view, slider_view, switch_view, tabs_view, textarea_view,
+    toggle_view,
 };
 pub use layout::{
     ResizableModel, ToastItem, ToastState, alert_dialog_view, available_width, backdrop,
