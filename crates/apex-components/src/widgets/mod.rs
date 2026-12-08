@@ -4,6 +4,8 @@ mod agenda;
 pub use agenda::{AgendaEntry, AgendaEvent, AgendaView};
 pub(crate) mod animated_container;
 pub use animated_container::AnimatedContainer;
+pub(crate) mod animated_layout;
+pub use animated_layout::AnimatedLayout;
 mod cell_grid;
 pub use cell_grid::CellGrid;
 pub mod catalog_v2;

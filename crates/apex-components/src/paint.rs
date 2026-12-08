@@ -13,6 +13,7 @@ use apex_text::{
 use crate::edit::Edit;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
+use crate::widgets::animated_layout::LayoutFlip;
 use crate::{ColorToken, Elevation, Role, TextDecoration, Theme, Ui, UiError};
 
 const SHIMMER_PERIOD: Duration = Duration::from_millis(1_200);
@@ -60,6 +61,8 @@ impl Ui {
             self.shared_deadline = None;
             self.number_deadline = None;
             self.container_deadline = None;
+            self.layout_deadline = None;
+            self.layout_flips.clear();
             return Ok(());
         }
         let extent = logical_size(size, scale);
@@ -71,20 +74,35 @@ impl Ui {
         let finished_containers = self.sample_animated_containers(now)?;
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
-        if full_geometry || !self.transform_dirty.is_empty() {
-            let started = Instant::now();
-            if reflow {
-                self.layout(scene, extent)?;
-            }
-            if full_geometry {
-                self.layout_virtual_lists(scene, extent, reflow)?;
-                self.refresh_geometry(self.root, false, [0.0; 2], scale as f32, scaled)?;
-                self.layout_dirty = false;
-                self.geometry_dirty = false;
-                self.transform_dirty.clear();
-            } else {
-                self.refresh_transformed_geometry(scale as f32)?;
-            }
+        let started =
+            (full_geometry || !self.transform_dirty.is_empty() || !self.layout_flips.is_empty())
+                .then(Instant::now);
+        if reflow {
+            self.layout(scene, extent)?;
+        }
+        if full_geometry {
+            self.layout_virtual_lists(scene, extent, reflow)?;
+            self.retarget_layout_animations(
+                now,
+                previous.is_some() && !self.preferences.reduced_motion(),
+            );
+        }
+        self.sample_layout_animations(now);
+        if full_geometry {
+            self.refresh_geometry(
+                self.root,
+                false,
+                Projection::default(),
+                scale as f32,
+                scaled,
+            )?;
+            self.layout_dirty = false;
+            self.geometry_dirty = false;
+            self.transform_dirty.clear();
+        } else if !self.transform_dirty.is_empty() {
+            self.refresh_transformed_geometry(scale as f32)?;
+        }
+        if let Some(started) = started {
             self.stats.set_last_layout_time(started.elapsed());
         }
         self.viewport = Some((size, scale));
@@ -149,6 +167,7 @@ impl Ui {
             .chain(self.shared_deadline)
             .chain(self.number_deadline)
             .chain(self.container_deadline)
+            .chain(self.layout_deadline)
             .min()
     }
 
@@ -203,19 +222,25 @@ impl Ui {
                 continue;
             }
             let mut hidden = false;
-            let mut offset = [0.0; 2];
+            let mut projection = Projection::default();
             for &(id, child) in ancestors.iter().rev() {
                 let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
                 hidden |= node.clips_children() && node.geometry.bounds.is_none();
-                let parent = visual_offset(node, offset);
-                offset = child_offset(node, parent);
-                if let Some((pinned, position)) = pinned_child(node, parent)
+                let flip = self.layout_flips.get(&id);
+                let rect = if flip.is_some() {
+                    self.layout.rect(id)
+                } else {
+                    None
+                };
+                let parent = projection.visual(node, flip.zip(rect));
+                projection = parent.scrolled(node);
+                if let Some((pinned, position)) = parent.pinned_child(node)
                     && pinned == child
                 {
-                    offset[1] = position;
+                    projection.offset[1] = position;
                 }
             }
-            self.refresh_geometry(id, hidden, offset, scale, false)?;
+            self.refresh_geometry(id, hidden, projection, scale, false)?;
         }
         Ok(())
     }
@@ -224,26 +249,28 @@ impl Ui {
         &mut self,
         root: NodeId,
         hidden: bool,
-        offset: [f32; 2],
+        projection: Projection,
         scale: f32,
         scaled: bool,
     ) -> Result<(), UiError> {
-        let mut stack = vec![(root, hidden, offset)];
+        let mut stack = vec![(root, hidden, projection)];
         let mut count = 0;
-        while let Some((id, hidden, offset)) = stack.pop() {
+        while let Some((id, hidden, projection)) = stack.pop() {
             count += 1;
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
-            let offset = visual_offset(node, offset);
-            let bounds = (!hidden)
-                .then(|| self.layout.rect(id))
-                .flatten()
-                .and_then(|rect| project(rect, offset, Some(scale)));
+            let rect = (!hidden).then(|| self.layout.rect(id)).flatten();
+            let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect));
+            let bounds = rect.and_then(|rect| projection.bounds(rect, Some(scale)));
             let content = if bounds.is_some()
                 && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
             {
-                self.layout
-                    .content_rect(id)
-                    .and_then(|rect| project(rect, offset, None))
+                self.layout.content_rect(id).and_then(|rect| {
+                    if node.role == Role::Image || node.paint.center_text {
+                        projection.bounds(rect, None)
+                    } else {
+                        projection.text(rect)
+                    }
+                })
             } else {
                 None
             };
@@ -278,16 +305,16 @@ impl Ui {
                 node.scroll.offset = node.scroll.offset.min(node.scroll.max);
             }
             let hide_children = hidden || node.clips_children() && bounds.is_none();
-            let pinned = pinned_child(node, offset);
-            let offset = child_offset(node, offset);
+            let pinned = projection.pinned_child(node);
+            let projection = projection.scrolled(node);
             stack.extend(node.children.iter().rev().map(|&id| {
-                let mut offset = offset;
+                let mut projection = projection;
                 if let Some((heading, position)) = pinned
                     && heading == id
                 {
-                    offset[1] = position;
+                    projection.offset[1] = position;
                 }
-                (id, hide_children, offset)
+                (id, hide_children, projection)
             }));
         }
         self.stats
@@ -324,34 +351,81 @@ impl Ui {
     }
 }
 
-fn visual_offset(node: &Mounted, [x, y]: [f32; 2]) -> [f32; 2] {
-    [
-        x - node.visual_translation[0],
-        y - node.visual_translation[1],
-    ]
+// Composes inherited FLIP scale and scroll/visual translation: axes * point - offset.
+#[derive(Clone, Copy)]
+struct Projection {
+    axes: [f32; 2],
+    offset: [f32; 2],
 }
 
-fn child_offset(node: &Mounted, offset: [f32; 2]) -> [f32; 2] {
-    let [x, y] = node
-        .rows
-        .as_ref()
-        .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
-    [
-        offset[0] + (node.scroll.x - x) as f32,
-        offset[1] + (node.scroll.offset - y) as f32,
-    ]
+impl Default for Projection {
+    fn default() -> Self {
+        Self {
+            axes: [1.0; 2],
+            offset: [0.0; 2],
+        }
+    }
 }
 
-fn pinned_child(node: &Mounted, parent_offset: [f32; 2]) -> Option<(NodeId, f32)> {
-    let push = node.rows.as_ref()?.pinned_translation()?;
-    Some((*node.children.last()?, parent_offset[1] + push))
-}
+impl Projection {
+    fn visual(mut self, node: &Mounted, flip: Option<(&LayoutFlip, Rect)>) -> Self {
+        for i in 0..2 {
+            self.offset[i] -= self.axes[i] * node.visual_translation[i];
+        }
+        if let Some((flip, rect)) = flip {
+            let (delta, scale) = flip.transform();
+            let anchor = rect.edges();
+            let axes = std::array::from_fn(|i| self.axes[i] * scale[i]);
+            let offset = std::array::from_fn(|i| {
+                self.offset[i] + (axes[i] - self.axes[i]) * anchor[i] - self.axes[i] * delta[i]
+            });
+            if axes.iter().all(|v| *v > 0.0 && v.is_normal())
+                && offset.iter().all(|v| v.is_finite())
+            {
+                return Self { axes, offset };
+            }
+        }
+        self
+    }
 
-fn project(rect: Rect, [x, y]: [f32; 2], scale: Option<f32>) -> Option<Rect> {
-    let [left, top, right, bottom] = rect.edges();
-    let [left, top, right, bottom] = [left - x, top - y, right - x, bottom - y]
-        .map(|edge| scale.map_or(edge, |scale| (edge * scale).round() / scale));
-    Rect::from_edges(left, top, right, bottom)
+    fn scrolled(mut self, node: &Mounted) -> Self {
+        let [x, y] = node
+            .rows
+            .as_ref()
+            .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
+        self.offset[0] += self.axes[0] * (node.scroll.x - x) as f32;
+        self.offset[1] += self.axes[1] * (node.scroll.offset - y) as f32;
+        self
+    }
+
+    fn pinned_child(self, node: &Mounted) -> Option<(NodeId, f32)> {
+        let push = node.rows.as_ref()?.pinned_translation()?;
+        Some((*node.children.last()?, self.offset[1] + self.axes[1] * push))
+    }
+
+    fn bounds(self, rect: Rect, dpi: Option<f32>) -> Option<Rect> {
+        let edges = rect.edges();
+        let [left, top, right, bottom] = std::array::from_fn(|i| {
+            let edge = self.axes[i % 2] * edges[i] - self.offset[i % 2];
+            dpi.map_or(edge, |scale| (edge * scale).round() / scale)
+        });
+        Rect::from_edges(left, top, right, bottom)
+    }
+
+    fn text(self, rect: Rect) -> Option<Rect> {
+        if self.axes == [1.0; 2] {
+            return self.bounds(rect, None);
+        }
+        // Keep shaping and caret coordinates in the destination text space; clips follow bounds.
+        let [x, y, ..] = rect.edges();
+        let [w, h] = rect.size();
+        Rect::from_xywh(
+            self.axes[0] * x - self.offset[0],
+            self.axes[1] * y - self.offset[1],
+            w,
+            h,
+        )
+    }
 }
 
 fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
@@ -713,9 +787,11 @@ fn paint(
         );
         if node.paint.text_decoration != TextDecoration::None {
             for rect in shaped.decoration_rects(node.paint.text_decoration) {
-                if let Some(rect) =
-                    project(rect, [-(*origin.x() as f32), -(*origin.y() as f32)], None)
-                {
+                let translation = Projection {
+                    offset: [-(*origin.x() as f32), -(*origin.y() as f32)],
+                    ..Projection::default()
+                };
+                if let Some(rect) = translation.bounds(rect, None) {
                     ink.push(visual(Quad::new(rect, Fill::Solid(foreground)), clip));
                 }
             }

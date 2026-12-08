@@ -21,7 +21,10 @@ use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
 use crate::widgets::{
-    animated_container::ContainerTrack, number_animation::NumberTrack, shared_element::SharedTrack,
+    animated_container::ContainerTrack,
+    animated_layout::{LayoutFlip, LayoutGroup},
+    number_animation::NumberTrack,
+    shared_element::SharedTrack,
 };
 use crate::{AccessibilityState, Element, Role, Theme, UiError};
 
@@ -151,6 +154,9 @@ pub struct Ui {
     pub(crate) shimmer_times: Option<(Instant, Instant)>,
     pub(crate) container_tracks: BTreeMap<NodeId, ContainerTrack>,
     pub(crate) container_deadline: Option<Instant>,
+    pub(crate) layout_groups: BTreeMap<NodeId, LayoutGroup>,
+    pub(crate) layout_flips: BTreeMap<NodeId, LayoutFlip>,
+    pub(crate) layout_deadline: Option<Instant>,
     pub(crate) number_tracks: BTreeMap<NodeId, NumberTrack>,
     pub(crate) number_deadline: Option<Instant>,
     pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
@@ -174,7 +180,7 @@ pub struct Ui {
 }
 
 pub(crate) struct Mounted {
-    key: Option<Rc<str>>,
+    pub(crate) key: Option<Rc<str>>,
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
@@ -298,6 +304,9 @@ impl Ui {
             shimmer_times: None,
             container_tracks: BTreeMap::new(),
             container_deadline: None,
+            layout_groups: BTreeMap::new(),
+            layout_flips: BTreeMap::new(),
+            layout_deadline: None,
             number_tracks: BTreeMap::new(),
             number_deadline: None,
             shared_tracks: BTreeMap::new(),
@@ -852,6 +861,9 @@ impl Ui {
         });
         let context = scope.as_ref().map_or(context, Rc::downgrade);
         let modal = element.modal.take();
+        if let Some(spec) = element.animated_layout.take() {
+            self.set_animated_layout(id, Some(*spec));
+        }
         if let Some(animation) = element.number_animation.take() {
             self.number_tracks.insert(id, NumberTrack::new(*animation));
         }
@@ -924,6 +936,9 @@ impl Ui {
             self.set_visual_translation(id, translation);
         } else if !self.container_tracks.is_empty() && self.container_tracks.remove(&id).is_some() {
             self.set_visual_translation(id, [0.0; 2]);
+        }
+        if element.animated_layout.is_some() || !self.layout_groups.is_empty() {
+            self.set_animated_layout(id, element.animated_layout.take().map(|spec| *spec));
         }
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
         if let Some(animation) = element.number_animation.take() {
@@ -1100,6 +1115,7 @@ impl Ui {
         self.shared_tracks.remove(&id);
         self.number_tracks.remove(&id);
         self.container_tracks.remove(&id);
+        self.remove_layout_child(id, node.parent);
         if node.role == Role::Dialog {
             self.modals.remove(&id);
         }

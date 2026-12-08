@@ -1638,3 +1638,107 @@ fn animated_container_keeps_focus_and_snaps_without_reflow_for_reduced_motion() 
     assert!(ui.animation_deadline().is_none());
     Ok(())
 }
+
+#[test]
+fn animated_layout_reflows_once_and_preserves_the_focused_semantic_node() -> anyhow::Result<()> {
+    use std::time::{Duration, Instant};
+
+    use apex_components::{CubicBezier, SystemPreferences, Theme, widgets::AnimatedLayout};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let mut bridge = Accessibility::default();
+    let start = Instant::now();
+    let half = start + Duration::from_millis(50);
+    let view = |reverse, animated| {
+        let target = Element::button("Retained", || {})
+            .width(if reverse { 100.0 } else { 60.0 })
+            .height(32.0)
+            .key("focus");
+        let other = Element::button("Sibling", || {})
+            .width(40.0)
+            .height(32.0)
+            .key("sibling");
+        let row = Element::row(if reverse {
+            [other, target]
+        } else {
+            [target, other]
+        })
+        .key("row")
+        .accessibility_label("Layout actions");
+        if animated {
+            AnimatedLayout::new()
+                .with_timing(
+                    Duration::from_millis(100),
+                    CubicBezier::new(0.0, 0.0, 1.0, 1.0),
+                )
+                .view(row)
+        } else {
+            row
+        }
+    };
+    ui.set_view(&mut scene, view(false, false))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    ui.set_view(&mut scene, view(false, true))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    assert!(ui.animation_deadline().is_none());
+    let initial = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("initial semantics")?;
+    let target = id(&initial, "Retained")?;
+    let group = id(&initial, "Layout actions")?;
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(id, n)| *id == group && n.role() == Role::Group)
+    );
+    assert!(bridge.perform(&mut ui, request(Action::Focus, target, None)));
+    let layouts = *ui.stats().layouts();
+
+    ui.set_view(&mut scene, view(true, true))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    assert!(ui.animation_deadline().is_some());
+    assert_eq!(*ui.stats().layouts(), layouts + 1);
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    assert_eq!(*ui.stats().layouts(), layouts + 1);
+    assert_eq!(*ui.stats().last_geometry_nodes(), 2);
+    let middle = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("midpoint semantics")?;
+    let horizontal = |update: &TreeUpdate| {
+        let rect = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == target)
+            .and_then(|(_, n)| n.bounds())
+            .context("focused bounds")?;
+        anyhow::Ok((rect.x0, rect.x1))
+    };
+    assert_eq!(horizontal(&middle)?, (20.0, 100.0));
+    assert_eq!(middle.focus, target);
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, true, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    let snapped = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("reduced motion semantics")?;
+    assert_eq!(horizontal(&snapped)?, (40.0, 140.0));
+    assert_eq!(snapped.focus, target);
+    assert_eq!(*ui.stats().layouts(), layouts + 1);
+    assert!(ui.animation_deadline().is_none());
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, false, false)));
+    ui.set_view(&mut scene, view(false, true))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    assert!(ui.animation_deadline().is_some());
+    ui.set_view(&mut scene, view(false, false))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    assert!(ui.animation_deadline().is_none());
+    let removed = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("unwrapped semantics")?;
+    assert_eq!(horizontal(&removed)?, (0.0, 60.0));
+    assert_eq!(removed.focus, target);
+    Ok(())
+}
