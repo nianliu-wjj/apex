@@ -98,3 +98,54 @@ fn editor() -> anyhow::Result<Ui> {
     assert!(ui.edit_text(TextCommand::SelectAll));
     Ok(ui)
 }
+
+#[test]
+fn password_allows_paste_but_never_copy_or_cut_even_while_revealed() -> anyhow::Result<()> {
+    use crate::{
+        UiConfig,
+        widgets::{PasswordBoxModel, password_box_view},
+    };
+    use std::{cell::RefCell, rc::Rc};
+
+    let model = Rc::new(RefCell::new(PasswordBoxModel::default()));
+    assert!(model.borrow_mut().set_value("private"));
+    let mut clipboard = TestClipboard {
+        value: "\u{4f60}\u{1f600}".into(),
+        ..Default::default()
+    };
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    for revealed in [false, true] {
+        model.borrow_mut().set_revealed(revealed);
+        let view = password_box_view(
+            &model.borrow(),
+            "Password",
+            &UiConfig::default(),
+            {
+                let model = model.clone();
+                move |value| {
+                    assert!(model.borrow_mut().set_value(value));
+                }
+            },
+            |_| {},
+            |_| {},
+        );
+        ui.set_view(&mut scene, view)?;
+        ui.sync(&mut scene, PhysicalSize::new(420, 100), 1.0)?;
+        let field = ui
+            .view()
+            .and_then(|root| ui.children(root))
+            .context("password field")?[0];
+        ui.focus(Some(field));
+        ui.edit_text(TextCommand::SelectAll);
+        assert!(!ClipboardEdit::Copy.apply(&mut ui, &mut clipboard)?);
+        assert!(!ClipboardEdit::Cut.apply(&mut ui, &mut clipboard)?);
+        assert_eq!(model.borrow().value(), "private");
+        assert_eq!(ui.input_value(field), None);
+        assert_eq!(ui.selected_text(), None);
+    }
+    assert!(ClipboardEdit::Paste.apply(&mut ui, &mut clipboard)?);
+    assert_eq!(model.borrow().value(), clipboard.value);
+    assert_eq!((clipboard.reads, clipboard.writes), (1, 0));
+    Ok(())
+}

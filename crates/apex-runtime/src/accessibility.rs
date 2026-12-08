@@ -189,6 +189,7 @@ fn project(
     let mut node = Node::new(match role {
         Role::Text => AccessRole::Label,
         Role::Button => AccessRole::Button,
+        Role::TextInput if ui.is_password_input(id) => AccessRole::PasswordInput,
         Role::TextInput => AccessRole::TextInput,
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
@@ -225,6 +226,9 @@ fn project(
         } else {
             node.set_label(label);
         }
+    }
+    if let Some(hint) = ui.input_hint(id) {
+        node.set_description(hint);
     }
     if matches!(role, Role::Alert | Role::Status) {
         node.set_live(if role == Role::Alert {
@@ -289,7 +293,9 @@ fn project(
         match role {
             Role::TextInput => {
                 node.add_action(Action::SetValue);
-                node.add_action(Action::SetTextSelection);
+                if !ui.is_password_input(id) {
+                    node.add_action(Action::SetTextSelection);
+                }
             }
             Role::TreeItem => {
                 if let Some((_, Some(expanded))) = tree_item

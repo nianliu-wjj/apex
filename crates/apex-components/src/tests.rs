@@ -7,10 +7,52 @@ mod edit {
     use std::rc::Rc;
 
     fn editor(value: &str, changes: Rc<RefCell<Vec<String>>>) -> Edit {
-        Edit::new(Field {
-            value: Rc::from(value),
-            on_change: Rc::new(move |value| changes.borrow_mut().push(value)),
-        })
+        Edit::new(Field::new(Rc::from(value), move |value| {
+            changes.borrow_mut().push(value);
+        }))
+    }
+
+    #[test]
+    fn password_mask_maps_graphemes_and_never_shapes_preedit_plaintext() {
+        let mut edit = editor("e\u{301}\u{1f469}\u{200d}\u{1f4bb}", Rc::default());
+        edit.field.obscured = Some(true);
+        let display = edit.display();
+        assert_eq!(display.text, "**");
+        assert_eq!(display.source_byte(0), 0);
+        assert_eq!(display.source_byte(1), 3);
+        assert_eq!(display.source_byte(2), edit.field.value.len());
+        assert_eq!(display.visual_byte(3), 1);
+        assert_eq!(display.visual_byte(1), 1);
+        assert!(edit.apply(TextCommand::SelectAll));
+        assert!(edit.apply(TextCommand::Preedit {
+            text: "\u{4f60}\u{597d}",
+            cursor: Some((3, 3))
+        }));
+        assert_eq!(edit.display().text, "**");
+        assert_eq!(
+            edit.displayed_cursor()
+                .map(|byte| edit.display().visual_byte(byte)),
+            Some(1)
+        );
+        assert!(edit.apply(TextCommand::Commit("\u{4f60}")));
+        assert_eq!(&*edit.field.value, "\u{4f60}");
+        assert_eq!(edit.display().text, "*");
+        assert!(edit.apply(TextCommand::SelectAll));
+        let mut revealed = Field::new(Rc::clone(&edit.field.value), |_| {});
+        revealed.obscured = Some(false);
+        assert!(edit.sync_field(revealed));
+        assert_eq!(edit.selection(), 0..3);
+        assert_eq!(edit.display().text, "\u{4f60}");
+        assert!(edit.apply(TextCommand::Backspace));
+        let mut masked = Field::new(Rc::clone(&edit.field.value), |_| {});
+        masked.obscured = Some(true);
+        assert!(edit.sync_field(masked));
+        assert_eq!(edit.display().text, "");
+        let limit = apex_text::MAX_TEXT_BYTES;
+        assert!(!edit.apply(TextCommand::Insert(&"a".repeat(limit + 1))));
+        assert!(edit.apply(TextCommand::Insert(&"a".repeat(limit))));
+        assert_eq!(edit.display().text.len(), limit);
+        assert!(!edit.apply(TextCommand::Insert("!")));
     }
 
     #[test]
@@ -52,7 +94,7 @@ mod edit {
         };
         assert!(edit.apply(preedit));
         assert!(!edit.apply(preedit));
-        assert_eq!(edit.displayed_text(), "中文");
+        assert_eq!(edit.display().text, "中文");
         assert_eq!(edit.displayed_cursor(), Some(6));
         assert_eq!(edit.decoration_range(), 0..6);
         assert!(edit.composing());
@@ -90,14 +132,8 @@ mod edit {
         let mut edit = editor("abcd", Rc::clone(&changes));
         assert!(edit.place_caret(1, false));
         assert!(edit.apply(TextCommand::Insert("x")));
-        assert!(!edit.sync_field(Field {
-            value: Rc::clone(&edit.field.value),
-            on_change: Rc::new(|_| {})
-        }));
-        assert!(edit.sync_field(Field {
-            value: Rc::from("中文"),
-            on_change: Rc::new(|_| {})
-        }));
+        assert!(!edit.sync_field(Field::new(Rc::clone(&edit.field.value), |_| {})));
+        assert!(edit.sync_field(Field::new(Rc::from("中文"), |_| {})));
         assert_eq!(edit.anchor_byte(), 3);
         assert_eq!(edit.caret_byte(), 3);
         assert!(!edit.apply(TextCommand::Undo));

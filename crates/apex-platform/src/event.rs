@@ -5,7 +5,34 @@ use winit::event::{
     ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase as WinitTouchPhase,
     WindowEvent,
 };
-use winit::keyboard::ModifiersState;
+use winit::keyboard::{Key, ModifiersState};
+use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+
+/// Infers Caps Lock only from a comparable, unmodified-layout ASCII letter.
+/// Other keys and modified/dead-key input do not provide an observation.
+#[must_use]
+pub fn caps_lock_observation(event: &KeyEvent, modifiers: ModifiersState) -> Option<bool> {
+    let (Key::Character(base), Key::Character(typed)) =
+        (event.key_without_modifiers(), &event.logical_key)
+    else {
+        return None;
+    };
+    observed_letter_case(&base, typed, modifiers)
+}
+
+fn observed_letter_case(base: &str, typed: &str, modifiers: ModifiersState) -> Option<bool> {
+    // shortcut: winit omits the lock bit; the host stays unknown until a comparable key arrives.
+    if modifiers.intersects(ModifiersState::CONTROL | ModifiersState::ALT | ModifiersState::SUPER)
+        || base.len() != 1
+        || !base.eq_ignore_ascii_case(typed)
+    {
+        return None;
+    }
+    let letter = typed.as_bytes()[0];
+    letter
+        .is_ascii_alphabetic()
+        .then(|| letter.is_ascii_uppercase() ^ modifiers.shift_key())
+}
 
 /// Lifecycle phase of a single touch contact.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -255,11 +255,17 @@ impl Element {
             .height(36.0)
             .padding(8.0)
             .radius(4.0);
-        element.field = Some(Field {
-            value: value.into(),
-            on_change: Rc::new(on_change),
-        });
+        element.field = Some(Field::new(value.into(), on_change));
         element
+    }
+
+    /// Invokes the handler with the committed value when a text field is submitted.
+    /// Has no effect on other elements or an active IME composition.
+    pub fn on_text_submit(mut self, on_submit: impl Fn(String) + 'static) -> Self {
+        if let Some(field) = &mut self.field {
+            field.on_submit = Some(Rc::new(on_submit));
+        }
+        self
     }
 
     /// Describes a retained component evaluated in its own reactive scope when mounted.

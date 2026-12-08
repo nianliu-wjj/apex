@@ -2,9 +2,10 @@ use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use apex_core::Rect;
-use apex_text::MAX_TEXT_BYTES;
+use apex_text::{MAX_TEXT_BYTES, ShapedText, TextError, TextStyle, TextSystem};
 use unicode_segmentation::UnicodeSegmentation;
 
 const HISTORY_LIMIT: usize = 32;
@@ -44,11 +45,46 @@ pub enum TextCommand<'a> {
     Commit(&'a str),
     /// Discards composition without changing the committed value or its selection.
     CancelComposition,
+    /// Submits the committed value if the field has a submit handler and is not composing.
+    Submit,
 }
 
 pub(crate) struct Field {
     pub(crate) value: Rc<str>,
     pub(crate) on_change: Rc<dyn Fn(String)>,
+    pub(crate) on_submit: Option<Rc<dyn Fn(String)>>,
+    // None is a plain input; Some(true/false) is a masked/revealed password.
+    pub(crate) obscured: Option<bool>,
+}
+
+impl Field {
+    pub(crate) fn new(value: Rc<str>, on_change: impl Fn(String) + 'static) -> Self {
+        Self {
+            value,
+            on_change: Rc::new(on_change),
+            on_submit: None,
+            obscured: None,
+        }
+    }
+}
+
+pub(crate) struct DisplayText<'a> {
+    pub(crate) text: Cow<'a, str>,
+    source_offsets: Option<Vec<usize>>,
+}
+
+impl DisplayText<'_> {
+    pub(crate) fn visual_byte(&self, byte: usize) -> usize {
+        self.source_offsets.as_ref().map_or(byte, |offsets| {
+            offsets.partition_point(|&offset| offset < byte)
+        })
+    }
+
+    pub(crate) fn source_byte(&self, byte: usize) -> usize {
+        self.source_offsets
+            .as_ref()
+            .map_or(byte, |offsets| offsets[byte.min(offsets.len() - 1)])
+    }
 }
 
 pub(crate) struct Edit {
@@ -105,7 +141,7 @@ impl Edit {
 
     /// 缓存已提交文本每个字素集群的真实整形 x 坐标与宽度（供 AccessKit 字符几何查询）。
     pub(crate) fn update_character_geometry(&mut self, shaped: &apex_text::ShapedText) {
-        if self.composing() {
+        if self.composing() || self.field.obscured.is_some() {
             return;
         }
         let text = &self.field.value;
@@ -139,7 +175,7 @@ impl Edit {
 
     /// 仅当缓存与当前已提交文本完全一致时返回各字符逻辑 x 坐标和宽度。
     pub(crate) fn character_geometry(&self) -> Option<(&[f32], &[f32])> {
-        if self.character_geometry_text == self.field.value {
+        if self.field.obscured.is_none() && self.character_geometry_text == self.field.value {
             Some((&self.character_positions, &self.character_widths))
         } else {
             None
@@ -147,16 +183,22 @@ impl Edit {
     }
 
     pub(crate) fn sync_field(&mut self, field: Field) -> bool {
-        let changed = self.field.value != field.value;
+        let kind_changed = self.field.obscured.is_some() != field.obscured.is_some();
+        let value_changed = self.field.value != field.value;
+        let appearance_changed = self.field.obscured != field.obscured;
         self.field = field;
-        if changed {
+        if kind_changed {
+            self.character_geometry_text = Rc::from("");
+            self.cursor_rect = None;
+        }
+        if value_changed || kind_changed {
             self.preedit = None;
             self.undo.clear();
             self.redo.clear();
             let caret = at_or_after(&self.field.value, self.caret);
             self.place_caret(caret, false);
         }
-        changed
+        value_changed || appearance_changed
     }
 
     pub(crate) fn cancel(&mut self) -> bool {
@@ -191,7 +233,41 @@ impl Edit {
         self.anchor.min(self.caret)..self.anchor.max(self.caret)
     }
 
-    pub(crate) fn displayed_text(&self) -> Cow<'_, str> {
+    pub(crate) fn shape_display(
+        &self,
+        text: &mut TextSystem,
+        style: TextStyle<'_>,
+    ) -> Result<(DisplayText<'_>, Arc<ShapedText>), TextError> {
+        let display = self.display();
+        let shaped = if self.field.obscured == Some(false) {
+            text.shape_uncached(&display.text, style, None)?
+        } else {
+            text.shape(&display.text, style, None)?
+        };
+        Ok((display, shaped))
+    }
+
+    pub(crate) fn display(&self) -> DisplayText<'_> {
+        let value = self.composed_text();
+        if self.field.obscured != Some(true) {
+            return DisplayText {
+                text: value,
+                source_offsets: None,
+            };
+        }
+        let source_offsets: Vec<usize> = value
+            .grapheme_indices(true)
+            .map(|(byte, _)| byte)
+            .chain([value.len()])
+            .collect();
+        // One byte per grapheme keeps masks within the same byte budget as the value.
+        DisplayText {
+            text: Cow::Owned("*".repeat(source_offsets.len() - 1)),
+            source_offsets: Some(source_offsets),
+        }
+    }
+
+    fn composed_text(&self) -> Cow<'_, str> {
         if let Some(preedit) = &self.preedit {
             let mut value = self.field.value.to_string();
             value.replace_range(self.selection(), &preedit.text);
@@ -239,6 +315,10 @@ impl Edit {
             }
             TextCommand::Commit(text) => self.cancel() | self.insert(range, text),
             _ if self.composing() => false,
+            TextCommand::Submit => self.field.on_submit.as_ref().is_some_and(|submit| {
+                submit(self.field.value.to_string());
+                true
+            }),
             TextCommand::Insert(text) => self.insert(range, text),
             TextCommand::Undo => self.restore(false),
             TextCommand::Redo => self.restore(true),

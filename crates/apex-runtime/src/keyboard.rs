@@ -257,6 +257,9 @@ impl Keyboard {
             };
         }
         let command = match key {
+            Key::Named(NamedKey::Enter) if modifiers.is_empty() && !stroke.repeat => {
+                TextCommand::Submit
+            }
             Key::Named(NamedKey::Backspace) => TextCommand::Backspace,
             Key::Named(NamedKey::Delete) => TextCommand::Delete,
             Key::Named(NamedKey::ArrowLeft) => TextCommand::Previous(shift),

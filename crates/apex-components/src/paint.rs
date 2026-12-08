@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
@@ -78,6 +79,7 @@ impl Ui {
                 focused: self.window_active && self.focused == Some(id),
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
+                input_hint: self.input_hint(id),
             };
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             paint(scene, &mut self.text, id, node, scale, appearance)?;
@@ -326,6 +328,7 @@ struct Appearance {
     focused: bool,
     hovered: bool,
     pressed: bool,
+    input_hint: Option<&'static str>,
 }
 
 impl Appearance {
@@ -500,15 +503,19 @@ fn paint(
         let [left, top, ..] = content.edges();
         let [width, _] = content.size();
         let mut origin = Point::new(left.into(), top.into());
-        let focused_caret = if let Some(edit) = &node.edit {
-            edit.displayed_cursor()
+        let (shaped, focused_caret, decoration) = if let Some(edit) = &node.edit {
+            let (display, shaped) = edit.shape_display(text, style(node))?;
+            let cursor = edit
+                .displayed_cursor()
+                .map(|byte| display.visual_byte(byte));
+            let range = edit.decoration_range();
+            (
+                shaped,
+                cursor,
+                display.visual_byte(range.start)..display.visual_byte(range.end),
+            )
         } else {
-            None
-        };
-        let shaped = if let Some(edit) = &node.edit {
-            text.shape(&edit.displayed_text(), style(node), None)?
-        } else {
-            text.shape(label, style(node), Some(width))?
+            (text.shape(label, style(node), Some(width))?, None, 0..0)
         };
         let clip = (node.edit.is_some() || node.paint.fixed_text).then_some(content);
         let caret = if let Some(edit) = &mut node.edit {
@@ -520,7 +527,9 @@ fn paint(
                         .then(|| Rect::from_xywh(0.0, 0.0, 1.0, node.font_size))
                         .flatten()
                 });
-            let position = field_decoration(edit, &shaped, content, cursor, appearance, &mut ink);
+            let position = field_decoration(
+                edit, &shaped, content, cursor, decoration, appearance, &mut ink,
+            );
             origin.set_x(f64::from(left - edit.horizontal_offset));
             position
         } else {
@@ -540,6 +549,15 @@ fn paint(
         }
         if let Some(caret) = caret {
             ink.push(visual(Quad::new(caret, Fill::Solid(foreground)), clip));
+        }
+        if let Some(hint) = appearance.input_hint {
+            let shaped = text.shape(hint, TextStyle::default().with_size(12.0), Some(width))?;
+            let origin = Point::new(left.into(), f64::from(top + 20.0));
+            ink.extend(
+                text.paint(&shaped, origin, scale, foreground)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
         }
     }
     if focused && let Some(bounds) = geometry.bounds {
@@ -630,6 +648,7 @@ fn field_decoration(
     shaped: &ShapedText,
     content: Rect,
     cursor: Option<Rect>,
+    range: Range<usize>,
     appearance: Appearance,
     ink: &mut Vec<Node>,
 ) -> Option<Rect> {
@@ -642,7 +661,6 @@ fn field_decoration(
     }
     let [left, top, ..] = content.edges();
     let origin_x = left - edit.horizontal_offset;
-    let range = edit.decoration_range();
     let composing = edit.composing();
     if appearance.focused && !range.is_empty() {
         for rect in shaped.selection(range) {

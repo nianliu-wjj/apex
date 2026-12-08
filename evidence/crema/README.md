@@ -1,0 +1,21 @@
+# Apex × Crema 按项验收
+
+分母 1766：L1 五维 650，L2 token 52 + 主题 4，L3 原生特征 1022，L4 平台 38。当前没有获批排除。Apex 证据在本目录；`crema_status` 和 Crema 基线不参与 Apex 判断，也不由本流程写入。
+
+Windows 工作区没有独立的 `ui-docs` checkout，使用 `D:/Crema/docs/crema/` 中的文档镜像。CSV 原地回写自有列；镜像受 Crema 仓库的 ignore 规则保护，不提交到 Apex。可复核命令（Python 3.10+）：
+
+```powershell
+python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/crema/CREMA-PARITY.md --output target/crema-parity/latest.json
+```
+
+`latest.json` 包括输入 SHA-256、状态分布、每个未解决 ID 和每个已验证证据路径。脚本检查证据格式和 ID；通过与否由各项的实际测试判定。向另一份共享 CSV 同步时，先核对初始状态并复跑验收，再用同一脚本的 `--record-function <组件> <证据路径>` 逐行回写，不复制整张表。
+
+2026-12-08 基线核对：原始计数符合协议；107 个组件功能格、21 个 token 的旧 ✅ 只有待补占位，按协议回退为 🟡。附录 B 的两套 Fluent 调色板标为 ✅，正文同时注明缺组件四主题黄金图；四主题仍判未解决。原本 12 格 `—` 均无批准，仍算未解决。原始审计 `target/crema-parity/2026-12-08-input.json`，未因此缩小分母。
+
+| 批次 | 游标 | Apex 证据 |
+| --- | --- | --- |
+| P0-001 | `L1/PasswordBox/function` | [PasswordBox 功能](P0-001-password-box-function.md) |
+
+下一游标：`P0-002 / L1/SearchBox/function`（附录 B §6.3 和正文 §8 的第一组缺失控件）。
+
+Winc 参考门禁另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口 时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

@@ -55,6 +55,7 @@ impl Ui {
         }
         self.window_active = active;
         if !active {
+            self.caps_lock = None;
             self.edit_text(TextCommand::CancelComposition);
         }
         self.paint_dirty.extend(self.focused);
@@ -207,8 +208,8 @@ impl Ui {
             *point.x() - f64::from(left - edit.horizontal_offset),
             *point.y() - f64::from(top),
         );
-        let shaped = self.text.shape(&edit.field.value, style(node), None)?;
-        if let Some(byte) = shaped.byte_at(local)
+        let (display, shaped) = edit.shape_display(&mut self.text, style(node))?;
+        if let Some(byte) = shaped.byte_at(local).map(|byte| display.source_byte(byte))
             && let Some(edit) = &mut node.edit
             && edit.place_caret(byte, extend && !changed)
         {
@@ -220,6 +221,9 @@ impl Ui {
 
     /// Applies a command to the focused text field, returning whether its visual state changed.
     pub fn edit_text(&mut self, command: TextCommand<'_>) -> bool {
+        if command == TextCommand::Submit && !self.accepts_text() {
+            return false;
+        }
         let Some(id) = self.focused else { return false };
         let edit = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut());
         if let Some(edit) = edit
@@ -231,10 +235,10 @@ impl Ui {
         false
     }
 
-    /// Returns nonempty committed text selected in the active field, never IME preedit.
+    /// Returns nonempty selected text, never a password or IME preedit.
     #[must_use]
     pub fn selected_text(&self) -> Option<&str> {
-        if !self.accepts_text() || self.is_composing() {
+        if !self.accepts_text() || self.is_composing() || self.is_password_input(self.focused?) {
             return None;
         }
         let edit = self.nodes.get(&self.focused?)?.edit.as_ref()?;
@@ -290,10 +294,45 @@ impl Ui {
         false
     }
 
-    /// Returns the committed input value of a mounted text field.
+    /// Returns the committed input value of a mounted plain text field, never a password.
     #[must_use]
     pub fn input_value(&self, id: NodeId) -> Option<&str> {
-        Some(&self.nodes.get(&id)?.edit.as_ref()?.field.value)
+        let field = &self.nodes.get(&id)?.edit.as_ref()?.field;
+        field.obscured.is_none().then_some(&field.value)
+    }
+
+    /// Whether this field is a password, including while it is intentionally revealed.
+    #[must_use]
+    pub fn is_password_input(&self, id: NodeId) -> bool {
+        self.nodes
+            .get(&id)
+            .and_then(|node| node.edit.as_ref())
+            .is_some_and(|edit| edit.field.obscured.is_some())
+    }
+
+    /// Updates the observed lock status; `None` means the host does not know it.
+    /// Returns whether a visible password hint changed.
+    pub fn set_caps_lock(&mut self, active: Option<bool>) -> bool {
+        let before = self.caps_lock == Some(true);
+        self.caps_lock = active;
+        if before != (active == Some(true))
+            && self.window_active
+            && let Some(id) = self.focused.filter(|&id| self.is_password_input(id))
+        {
+            self.paint_dirty.insert(id);
+            return true;
+        }
+        false
+    }
+
+    /// The lock hint for the currently active password field, if known.
+    #[must_use]
+    pub fn input_hint(&self, id: NodeId) -> Option<&'static str> {
+        (self.window_active
+            && self.focused == Some(id)
+            && self.caps_lock == Some(true)
+            && self.is_password_input(id))
+        .then_some("Caps Lock is on")
     }
 
     /// Whether the current focus accepts text composition.

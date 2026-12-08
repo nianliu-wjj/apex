@@ -231,3 +231,69 @@ fn undo_history_is_bounded_and_divergence_discards_redo() -> anyhow::Result<()> 
     assert_eq!(value.get(), "external");
     Ok(())
 }
+
+#[test]
+fn password_software_projection_masks_equal_grapheme_counts_and_preserves_rtl() -> anyhow::Result<()>
+{
+    use apex_runtime::{
+        ConfigOverrides, Direction, Ui, UiConfig,
+        widgets::{PasswordBoxModel, password_box_view},
+    };
+    use apex_text::TextSystem;
+
+    let size = PhysicalSize::new(460, 105);
+    let mut window = HeadlessWindow::new(size, Color::rgb(255, 255, 255));
+    let mut ui = window.update_scene(|scene| Ui::new(scene, TextSystem::new()))?;
+    let config = UiConfig::merge(
+        &UiConfig::default(),
+        &ConfigOverrides::default().direction(Direction::Rtl),
+    );
+    let mut model = PasswordBoxModel::default();
+    let render = |window: &mut HeadlessWindow,
+                  ui: &mut Ui,
+                  model: &PasswordBoxModel|
+     -> anyhow::Result<Vec<u32>> {
+        let view = password_box_view(model, "Password", &config, |_| {}, |_| {}, |_| {});
+        window.update_scene(|scene| {
+            ui.set_view(scene, view)?;
+            ui.sync(scene, size, 1.0)
+        })?;
+        window.render()?;
+        Ok(window.pixels().to_vec())
+    };
+    assert!(model.set_value("ab"));
+    let masked = render(&mut window, &mut ui, &model)?;
+    let &[field, toggle] = ui
+        .view()
+        .and_then(|root| ui.children(root))
+        .context("password children")?
+    else {
+        anyhow::bail!("expected a field and a reveal toggle");
+    };
+    let x = |id| {
+        ui.bounds(id)
+            .map(|bounds| bounds.edges()[0])
+            .context("mounted password control bounds")
+    };
+    assert!(x(field)? > x(toggle)?);
+    assert!(model.set_value("e\u{301}\u{1f469}\u{200d}\u{1f4bb}"));
+    assert_eq!(render(&mut window, &mut ui, &model)?, masked);
+    let value = model.value().to_owned();
+    assert!(!model.set_value("newline\n"));
+    assert!(!model.set_value("a".repeat(apex_text::MAX_TEXT_BYTES + 1)));
+    assert_eq!(model.value(), value);
+    model.set_revealed(true);
+    assert_ne!(render(&mut window, &mut ui, &model)?, masked);
+    model.set_revealed(false);
+    assert_eq!(render(&mut window, &mut ui, &model)?, masked);
+    assert!(ui.focus(Some(field)));
+    let focused = render(&mut window, &mut ui, &model)?;
+    assert!(ui.set_caps_lock(Some(true)));
+    assert_ne!(render(&mut window, &mut ui, &model)?, focused);
+    model = model.disabled(true);
+    render(&mut window, &mut ui, &model)?;
+    assert!(!ui.can_focus(field));
+    assert!(!ui.can_activate(toggle));
+    assert!(!ui.accepts_text());
+    Ok(())
+}

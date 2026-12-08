@@ -502,6 +502,28 @@ impl TextSystem {
         style: TextStyle<'_>,
         wrap: Option<f32>,
     ) -> Result<Arc<ShapedText>, TextError> {
+        self.shape_impl(text, style, wrap, true)
+    }
+
+    /// Shapes without keeping the supplied text in the layout cache.
+    /// # Errors
+    /// Returns the same errors as [`Self::shape`].
+    pub fn shape_uncached(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        self.shape_impl(text, style, wrap, false)
+    }
+
+    fn shape_impl(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+        cache: bool,
+    ) -> Result<Arc<ShapedText>, TextError> {
         let requested_family = style.family.unwrap_or("sans-serif");
         let family = self
             .font_aliases
@@ -529,17 +551,19 @@ impl TextSystem {
         } else {
             &mut self.long_shapes
         };
-        self.lookup.text.clear();
-        self.lookup.text.push_str(text);
-        self.lookup.family.clear();
-        self.lookup.family.push_str(family);
-        self.lookup.size = style.size.to_bits();
-        self.lookup.weight = style.weight;
-        self.lookup.tabular_numbers = style.tabular_numbers;
-        self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
-        if let Some(shaped) = shapes.get(&self.lookup) {
-            self.stats.shape_hits += 1;
-            return Ok(Arc::clone(shaped));
+        if cache {
+            self.lookup.text.clear();
+            self.lookup.text.push_str(text);
+            self.lookup.family.clear();
+            self.lookup.family.push_str(family);
+            self.lookup.size = style.size.to_bits();
+            self.lookup.weight = style.weight;
+            self.lookup.tabular_numbers = style.tabular_numbers;
+            self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
+            if let Some(shaped) = shapes.get(&self.lookup) {
+                self.stats.shape_hits += 1;
+                return Ok(Arc::clone(shaped));
+            }
         }
         let mut builder = self
             .context
@@ -555,7 +579,9 @@ impl TextSystem {
         let mut layout = builder.build(text);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
-        shapes.put(self.lookup.clone(), Arc::clone(&shaped));
+        if cache {
+            shapes.put(self.lookup.clone(), Arc::clone(&shaped));
+        }
         self.stats.shape_misses += 1;
         Ok(shaped)
     }

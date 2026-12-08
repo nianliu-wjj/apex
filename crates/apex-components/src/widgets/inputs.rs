@@ -1,6 +1,9 @@
 //! Interactive input and control widgets (Base state machines + Recipe renderers).
 
+use std::rc::Rc;
+
 use apex_core::Color;
+use apex_text::MAX_TEXT_BYTES;
 
 use crate::AccessibilityState;
 use crate::widgets::{BaseState, Variant, WidgetSize};
@@ -28,6 +31,87 @@ pub fn button_view(
         .theme(config.theme());
     button.paint.button_recipe = Some((variant, state));
     button
+}
+
+/// Controlled password value and visibility. The default value is empty and masked.
+#[derive(Clone, Default)]
+pub struct PasswordBoxModel {
+    value: Rc<str>,
+    revealed: bool,
+    disabled: bool,
+}
+
+impl PasswordBoxModel {
+    /// Returns the committed value to the owning application, not to clipboard or AT.
+    #[must_use]
+    pub fn value(&self) -> &str {
+        &self.value
+    }
+
+    /// Sets a single-line value or leaves it unchanged if it exceeds the edit budget.
+    pub fn set_value(&mut self, value: impl Into<Rc<str>>) -> bool {
+        let value = value.into();
+        if !crate::edit::valid_text(&value, MAX_TEXT_BYTES) {
+            return false;
+        }
+        self.value = value;
+        true
+    }
+
+    /// Whether the password is masked on screen.
+    #[must_use]
+    pub const fn obscured(&self) -> bool {
+        !self.revealed
+    }
+
+    /// Changes visibility without modifying the value.
+    pub const fn set_revealed(&mut self, revealed: bool) {
+        self.revealed = revealed;
+    }
+
+    /// Disables both editing and the reveal button.
+    #[must_use]
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// Renders a named password field and a focusable reveal toggle.
+/// Feed `on_change` and `on_reveal` back into the next view; `on_commit` runs on Enter.
+pub fn password_box_view(
+    model: &PasswordBoxModel,
+    label: &str,
+    config: &UiConfig,
+    on_change: impl Fn(String) + 'static,
+    on_reveal: impl Fn(bool) + 'static,
+    on_commit: impl Fn(String) + 'static,
+) -> Element {
+    let mut field = Element::text_input(label, Rc::clone(&model.value), on_change)
+        .height(52.0)
+        .disabled(model.disabled)
+        .theme(config.theme())
+        .on_text_submit(on_commit);
+    if let Some(edit) = &mut field.field {
+        edit.obscured = Some(model.obscured());
+    }
+    let revealed = model.revealed;
+    let toggle = button_view(
+        if revealed {
+            "Hide password"
+        } else {
+            "Show password"
+        },
+        Variant::Secondary,
+        WidgetSize::Md,
+        BaseState::new().with_disabled(model.disabled),
+        config,
+        move || on_reveal(!revealed),
+    )
+    .accessibility_state(AccessibilityState::Toggled(Some(revealed)));
+    Element::row([field, toggle])
+        .gap(4.0)
+        .direction(config.direction())
 }
 
 /// Base state for a two-state `Toggle` button.

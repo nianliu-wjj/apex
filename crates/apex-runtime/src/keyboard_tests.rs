@@ -560,3 +560,86 @@ fn button_activation_ignores_repeat_and_tab_moves_in_both_directions() -> anyhow
     assert!(!input.press(&mut ui, char_stroke("x"), now));
     Ok(())
 }
+
+#[test]
+fn password_submit_and_reveal_keep_the_controlled_value_and_focus() -> anyhow::Result<()> {
+    use crate::{
+        AccessibilityState, UiConfig,
+        widgets::{PasswordBoxModel, password_box_view},
+    };
+    use std::cell::RefCell;
+
+    let model = Rc::new(RefCell::new(PasswordBoxModel::default()));
+    let commits = Rc::new(RefCell::new(Vec::new()));
+    let render = || {
+        password_box_view(
+            &model.borrow(),
+            "Password",
+            &UiConfig::default(),
+            {
+                let model = model.clone();
+                move |value| {
+                    assert!(model.borrow_mut().set_value(value));
+                }
+            },
+            {
+                let model = model.clone();
+                move |reveal| model.borrow_mut().set_revealed(reveal)
+            },
+            {
+                let commits = commits.clone();
+                move |value| commits.borrow_mut().push(value)
+            },
+        )
+    };
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let size = PhysicalSize::new(440, 96);
+    ui.set_view(&mut scene, render())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let &[field, toggle] = ui
+        .view()
+        .and_then(|root| ui.children(root))
+        .context("password controls")?
+    else {
+        anyhow::bail!("expected a field and a reveal toggle");
+    };
+    let now = Instant::now();
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let press = |keyboard: &mut Keyboard, ui: &mut Ui, key, repeat| {
+        keyboard.press(ui, named_stroke(key, ModifiersState::empty(), repeat), now)
+    };
+    assert!(model.borrow().obscured());
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Tab, false));
+    assert_eq!(ui.focused(), Some(field));
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Enter, false));
+    assert_eq!(commits.borrow().as_slice(), [""]);
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "ni",
+        cursor: Some((2, 2))
+    }));
+    assert!(!press(&mut keyboard, &mut ui, NamedKey::Enter, false));
+    assert_eq!(model.borrow().value(), "");
+    assert!(ui.edit_text(TextCommand::Commit("\u{4f60}")));
+    ui.set_view(&mut scene, render())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    assert!(!press(&mut keyboard, &mut ui, NamedKey::Enter, true));
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Enter, false));
+    assert_eq!(commits.borrow().as_slice(), ["", "\u{4f60}"]);
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Tab, false));
+    assert_eq!(ui.focused(), Some(toggle));
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Space, false));
+    assert!(!model.borrow().obscured());
+    ui.set_view(&mut scene, render())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    assert_eq!(ui.focused(), Some(toggle));
+    assert_eq!(ui.label(toggle), Some("Hide password"));
+    assert_eq!(
+        ui.accessibility_state(toggle),
+        Some(AccessibilityState::Toggled(Some(true)))
+    );
+    assert!(press(&mut keyboard, &mut ui, NamedKey::Enter, false));
+    assert!(model.borrow().obscured());
+    assert_eq!(model.borrow().value(), "\u{4f60}");
+    Ok(())
+}

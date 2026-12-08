@@ -1,6 +1,8 @@
 use std::time::Instant;
 
-use apex_platform::{Ime, ModifiersState, PlatformTouchPhase};
+use apex_platform::{
+    Ime, Key, ModifiersState, NamedKey, PlatformTouchPhase, caps_lock_observation,
+};
 
 use crate::keyboard::{Keyboard, Stroke};
 
@@ -120,7 +122,8 @@ pub(crate) struct NativeInput {
     modifiers: ModifiersState,
     clicks: ClickTracker,
     keyboard: Keyboard,
-    ime_target: Option<NodeId>,
+    ime_target: Option<(NodeId, bool)>,
+    caps_lock: Option<bool>,
     ime_area: Option<Rect>,
 }
 
@@ -133,6 +136,7 @@ impl NativeInput {
             modifiers: ModifiersState::empty(),
             clicks: ClickTracker::default(),
             ime_target: None,
+            caps_lock: None,
             ime_area: None,
         }
     }
@@ -182,6 +186,7 @@ impl NativeInput {
                 self.coalescer.clear();
                 self.pointer = None;
                 self.modifiers = ModifiersState::empty();
+                self.caps_lock = None;
                 self.clicks.reset();
                 self.keyboard.cancel();
                 let left = ui.file_drag(FileDrag::Left, None);
@@ -257,8 +262,14 @@ impl NativeInput {
                 );
             }
             Event::Keyboard(event) if event.state == ElementState::Pressed => {
+                if event.logical_key == Key::Named(NamedKey::CapsLock) && !event.repeat {
+                    self.caps_lock = self.caps_lock.map(|known| !known);
+                } else if let Some(observed) = caps_lock_observation(&event, self.modifiers) {
+                    self.caps_lock = Some(observed);
+                }
+                let changed = ui.set_caps_lock(self.caps_lock);
                 let stroke = Stroke::new(event, self.modifiers);
-                return Ok(self.keyboard.press(ui, stroke, Instant::now()));
+                return Ok(changed | self.keyboard.press(ui, stroke, Instant::now()));
             }
             Event::Ime(ime) if ui.accepts_text() => {
                 let command = match &ime {
@@ -280,13 +291,17 @@ impl NativeInput {
     }
 
     pub(crate) fn refresh_ime(&mut self, ui: &Ui, window: &Window) {
-        let target = ui.focused().filter(|_| ui.accepts_text());
+        let target = ui
+            .focused()
+            .filter(|_| ui.accepts_text())
+            .map(|id| (id, ui.is_password_input(id)));
         let area = ui.ime_area();
         if self.ime_target != target {
             if self.ime_target.is_some() {
                 window.set_ime_allowed(false);
             }
-            if target.is_some() {
+            if let Some((_, password)) = target {
+                window.set_ime_password(password);
                 window.set_ime_allowed(true);
             }
             self.ime_target = target;

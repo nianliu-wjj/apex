@@ -253,6 +253,16 @@ impl Window {
         self.0.set_ime_allowed(allowed);
     }
 
+    /// Requests password IME behavior on backends that honor input purpose.
+    pub fn set_ime_password(&self, password: bool) {
+        use winit::window::ImePurpose;
+        self.0.set_ime_purpose(if password {
+            ImePurpose::Password
+        } else {
+            ImePurpose::Normal
+        });
+    }
+
     /// Positions the OS text composition popup using a logical client-area rectangle.
     pub fn set_ime_cursor_area(&self, area: Rect) {
         let [left, top, ..] = area.edges();

@@ -147,3 +147,17 @@ fn native_modifier_updates_preserve_combinations_and_release() {
         );
     }
 }
+
+#[test]
+fn password_caps_hint_observes_only_matching_ascii_letter_case() {
+    use super::observed_letter_case as observe;
+    use crate::ModifiersState as Mods;
+    assert_eq!(observe("a", "A", Mods::empty()), Some(true));
+    assert_eq!(observe("a", "a", Mods::empty()), Some(false));
+    assert_eq!(observe("a", "A", Mods::SHIFT), Some(false));
+    assert_eq!(observe("a", "a", Mods::SHIFT), Some(true));
+    assert_eq!(observe("a", "A", Mods::CONTROL), None);
+    assert_eq!(observe("a", "Z", Mods::empty()), None);
+    assert_eq!(observe("e", "\u{e9}", Mods::empty()), None);
+    assert_eq!(observe("1", "1", Mods::empty()), None);
+}

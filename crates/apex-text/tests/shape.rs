@@ -31,3 +31,17 @@ fn text_styles_and_font_registration_invalidate_only_cached_shapes() -> Result<(
     );
     Ok(())
 }
+
+#[test]
+fn password_reveal_shapes_do_not_read_or_populate_the_text_layout_cache() -> Result<(), TextError> {
+    let mut system = TextSystem::without_system_fonts();
+    let style = TextStyle::default();
+    let synthetic = "synthetic-secret";
+    let fresh = system.shape_uncached(synthetic, style, None)?;
+    let cached = system.shape(synthetic, style, None)?;
+    assert!(!Arc::ptr_eq(&fresh, &cached));
+    let fresh_again = system.shape_uncached(synthetic, style, None)?;
+    assert!(!Arc::ptr_eq(&fresh_again, &cached));
+    assert!(Arc::ptr_eq(&cached, &system.shape(synthetic, style, None)?));
+    Ok(())
+}

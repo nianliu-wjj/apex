@@ -347,3 +347,79 @@ fn accessibility_scrolls_the_shared_viewport_and_respects_modal_boundaries() -> 
     assert_eq!(ui.scroll_position(viewport), Some((12.0, 180.0)));
     Ok(())
 }
+
+#[test]
+fn password_role_caps_hint_and_toggle_never_publish_the_value() -> anyhow::Result<()> {
+    use apex_runtime::accesskit::Toggled;
+    use apex_runtime::{
+        UiConfig,
+        widgets::{PasswordBoxModel, password_box_view},
+    };
+
+    let mut model = PasswordBoxModel::default();
+    assert!(model.set_value("private"));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    for revealed in [false, true] {
+        model.set_revealed(revealed);
+        ui.set_view(
+            &mut scene,
+            password_box_view(
+                &model,
+                "Password",
+                &UiConfig::default(),
+                |_| {},
+                |_| {},
+                |_| {},
+            ),
+        )?;
+        ui.sync(&mut scene, PhysicalSize::new(420, 100), 1.0)?;
+        let field = ui
+            .view()
+            .and_then(|root| ui.children(root))
+            .context("password field")?[0];
+        ui.focus(Some(field));
+        assert_eq!(ui.input_hint(field), revealed.then_some("Caps Lock is on"));
+        assert_eq!(ui.set_caps_lock(Some(true)), !revealed);
+        assert!(ui.edit_text(TextCommand::Preedit {
+            text: "pending",
+            cursor: Some((7, 7))
+        }));
+        let mut bridge = Accessibility::default();
+        let tree = bridge.update(&ui, "Apex", 1.0).context("semantic tree")?;
+        let field_node = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == Role::PasswordInput)
+            .context("password role")?
+            .1
+            .clone();
+        assert_eq!(field_node.label(), Some("Password"));
+        assert_eq!(field_node.description(), Some("Caps Lock is on"));
+        assert!(field_node.value().is_none());
+        assert!(field_node.children().is_empty());
+        assert!(field_node.text_selection().is_none());
+        assert!(!field_node.supports_action(Action::SetTextSelection));
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.role() == Role::TextRun)
+        );
+        assert!(tree.nodes.iter().any(|(_, node)| node.toggled()
+            == Some(if revealed {
+                Toggled::True
+            } else {
+                Toggled::False
+            })));
+        assert!(ui.edit_text(TextCommand::CancelComposition));
+    }
+    let field = ui.focused().context("password focus")?;
+    assert!(ui.window_focus(false));
+    assert!(ui.window_focus(true));
+    assert_eq!(ui.input_hint(field), None);
+    assert!(ui.set_caps_lock(Some(true)));
+    assert!(ui.set_caps_lock(Some(false)));
+    assert_eq!(ui.input_hint(field), None);
+    Ok(())
+}
