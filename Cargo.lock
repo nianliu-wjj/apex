@@ -247,6 +247,7 @@ dependencies = [
  "apex-log",
  "apex-macros",
  "apex-runtime",
+ "apex-text",
  "thiserror 2.0.21",
 ]
 

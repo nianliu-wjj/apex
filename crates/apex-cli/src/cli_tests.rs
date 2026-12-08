@@ -66,7 +66,13 @@ fn every_command_parser_accepts_defaults_and_required_flags() -> Result<(), CliE
             out_dir: "docs".into()
         }
     );
-    assert_eq!(parse(&["bench", "--json"])?, Command::Bench { json: true });
+    assert_eq!(
+        parse(&["bench", "--json"])?,
+        Command::Bench {
+            json: true,
+            hello_bin: None
+        }
+    );
     for args in [
         &["unknown"][..],
         &["init"][..],

@@ -28,6 +28,6 @@ pub enum CliError {
     #[error("update rejected: {0}")]
     UpdateRejected(String),
     /// Performance regression gate failed one or more hard thresholds.
-    #[error("performance budget gate failed with {0} violation(s)")]
-    BudgetFailed(usize),
+    #[error("performance budget gate failed: {0}")]
+    BudgetFailed(String),
 }

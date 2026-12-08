@@ -1,26 +1,27 @@
 //! Automated performance budget regression gate and live headless benchmark runner
 //! enforcing `docs/APEX.md` §12.1 and `docs/IMPLEMENTATION.md` §8 (120–180 Hz budgets).
 
+use std::path::Path;
 use std::time::Instant;
 
 use apex_runtime::{
-    Color, Element, Fill, HeadlessWindow, Node, PhysicalSize, Quad, Reactive, Rect, Rgba, Scene,
-    ViewHost,
+    Color, Element, HeadlessWindow, Node, PhysicalSize, Point, Reactive, Rgba, Scene, ViewHost,
 };
+use apex_text::{TextStyle, TextSystem};
 
 use crate::error::CliError;
 
 /// Sampled performance telemetry evaluated against Apex release budgets.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BenchMetrics {
-    idle_gpu_submits: u64,
+    idle_software_frames: u64,
     static_1080p_p50_ms: f64,
     static_1080p_p99_ms: f64,
     list_100k_scroll_ms: f64,
-    draw_calls: u32,
+    scene_batches: u32,
     shaping_hit_rate: f64,
     glyph_hit_rate: f64,
-    hello_binary_mb: f64,
+    hello_binary_mb: Option<f64>,
 }
 
 impl BenchMetrics {
@@ -28,31 +29,31 @@ impl BenchMetrics {
     #[allow(clippy::too_many_arguments)]
     #[must_use]
     pub const fn new(
-        idle_gpu_submits: u64,
+        idle_software_frames: u64,
         static_1080p_p50_ms: f64,
         static_1080p_p99_ms: f64,
         list_100k_scroll_ms: f64,
-        draw_calls: u32,
+        scene_batches: u32,
         shaping_hit_rate: f64,
         glyph_hit_rate: f64,
         hello_binary_mb: f64,
     ) -> Self {
         Self {
-            idle_gpu_submits,
+            idle_software_frames,
             static_1080p_p50_ms,
             static_1080p_p99_ms,
             list_100k_scroll_ms,
-            draw_calls,
+            scene_batches,
             shaping_hit_rate,
             glyph_hit_rate,
-            hello_binary_mb,
+            hello_binary_mb: Some(hello_binary_mb),
         }
     }
 
-    /// GPU submissions observed during an idle check (`0` required).
+    /// Unexpected software frames after the first frame, with no scene edits (`0` required).
     #[must_use]
-    pub const fn idle_gpu_submits(self) -> u64 {
-        self.idle_gpu_submits
+    pub const fn idle_software_frames(self) -> u64 {
+        self.idle_software_frames
     }
 
     /// Median 1080p static frame preparation time in milliseconds.
@@ -73,10 +74,10 @@ impl BenchMetrics {
         self.list_100k_scroll_ms
     }
 
-    /// Observed draw call count.
+    /// Planned scene batches; not a measurement of GPU draw calls.
     #[must_use]
-    pub const fn draw_calls(self) -> u32 {
-        self.draw_calls
+    pub const fn scene_batches(self) -> u32 {
+        self.scene_batches
     }
 
     /// Text shaping cache hit ratio (`0.0..=1.0`).
@@ -91,26 +92,42 @@ impl BenchMetrics {
         self.glyph_hit_rate
     }
 
-    /// Measured stripped hello binary size in MiB.
+    /// Actual size in MiB if a hello binary was provided.
     #[must_use]
-    pub const fn hello_binary_mb(self) -> f64 {
+    pub const fn hello_binary_mb(self) -> Option<f64> {
         self.hello_binary_mb
+    }
+
+    pub(crate) fn measure_hello(&mut self, path: &Path) -> Result<(), CliError> {
+        let metadata = std::fs::metadata(path).map_err(|source| CliError::Io {
+            path: path.display().to_string(),
+            source,
+        })?;
+        if !metadata.is_file() || metadata.len() == 0 {
+            return Err(CliError::InvalidArgs(format!(
+                "expected a nonempty hello binary: {}",
+                path.display()
+            )));
+        }
+        self.hello_binary_mb = Some(metadata.len() as f64 / 1_048_576.0);
+        Ok(())
     }
 
     /// Formats metrics and pass status as machine-readable JSON for CI consumption.
     #[must_use]
     pub fn to_json(self, passed: bool) -> String {
         format!(
-            "{{\"passed\":{},\"idle_gpu_submits\":{},\"static_1080p_p50_ms\":{:.3},\"static_1080p_p99_ms\":{:.3},\"list_100k_scroll_ms\":{:.3},\"draw_calls\":{},\"shaping_hit_rate\":{:.4},\"glyph_hit_rate\":{:.4},\"hello_binary_mb\":{:.2}}}",
+            "{{\"passed\":{},\"idle_software_frames\":{},\"static_1080p_p50_ms\":{:.3},\"static_1080p_p99_ms\":{:.3},\"list_100k_scroll_ms\":{:.3},\"scene_batches\":{},\"shaping_hit_rate\":{:.4},\"glyph_hit_rate\":{:.4},\"hello_binary_mb\":{}}}",
             passed,
-            self.idle_gpu_submits,
+            self.idle_software_frames,
             self.static_1080p_p50_ms,
             self.static_1080p_p99_ms,
             self.list_100k_scroll_ms,
-            self.draw_calls,
+            self.scene_batches,
             self.shaping_hit_rate,
             self.glyph_hit_rate,
-            self.hello_binary_mb,
+            self.hello_binary_mb
+                .map_or_else(|| String::from("null"), |size| format!("{size:.4}")),
         )
     }
 }
@@ -167,10 +184,10 @@ impl BudgetReport {
 #[must_use]
 pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
     let mut violations = Vec::new();
-    if metrics.idle_gpu_submits > 0 {
+    if metrics.idle_software_frames > 0 {
         violations.push(BudgetViolation {
-            metric: "idle_gpu_submits",
-            actual: metrics.idle_gpu_submits as f64,
+            metric: "idle_software_frames",
+            actual: metrics.idle_software_frames as f64,
             limit: 0.0,
         });
     }
@@ -195,11 +212,11 @@ pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
             limit: 10.0,
         });
     }
-    if metrics.draw_calls > 150 {
+    if metrics.scene_batches > 20 {
         violations.push(BudgetViolation {
-            metric: "draw_calls",
-            actual: f64::from(metrics.draw_calls),
-            limit: 150.0,
+            metric: "scene_batches",
+            actual: f64::from(metrics.scene_batches),
+            limit: 20.0,
         });
     }
     if metrics.shaping_hit_rate < 0.85 {
@@ -216,72 +233,126 @@ pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
             limit: 0.90,
         });
     }
-    // 严格遵守 docs/APEX.md §12.2：hello 产物包体硬上限为 8.0 MB。
-    if metrics.hello_binary_mb > 8.0 {
+    if let Some(actual) = metrics.hello_binary_mb.filter(|&size| size > 8.0) {
         violations.push(BudgetViolation {
             metric: "hello_binary_mb",
-            actual: metrics.hello_binary_mb,
+            actual,
             limit: 8.0,
         });
     }
     BudgetReport { violations }
 }
 
-/// Runs a live deterministic headless benchmark suite measuring idle zero-frame compliance,
-/// 100-card scene build/batch latency, and 100k-row virtual list scrolling without hardcoded numbers.
+/// Measures scene preparation for 256 labeled cards, 100k-row virtual scrolling,
+/// text cache lookups, and idle software frames. It does not open a GPU.
 ///
 /// # Errors
-/// Returns [`CliError`] if scene or headless UI setup fails.
+/// Returns [`CliError`] if the workloads fail to build, scroll, or render.
 pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
-    // 1. 构建 100 卡片保留场景并测试帧准备与空闲零帧行为。
-    let mut scene = Scene::default();
-    for y in 0..10 {
-        for x in 0..10 {
-            let left = 16.0 + x as f32 * 120.0;
-            let top = 16.0 + y as f32 * 64.0;
-            if let Some(bounds) = Rect::from_xywh(left, top, 108.0, 52.0) {
-                let _ = scene.insert(
-                    None,
-                    Node::default()
-                        .with_draw(Some(
-                            Quad::new(
-                                bounds,
-                                Fill::Solid(Rgba::new(Color::rgb(64, 110, 196), 255)),
-                            )
-                            .rounded(8.0)
-                            .into(),
-                        ))
-                        .with_layer(1),
+    const SIDE: usize = 16;
+    let size = PhysicalSize::new(1920, 1080);
+    let mut window = HeadlessWindow::new(size, Color::rgb(245, 248, 252));
+    let mut host = ViewHost::new(Reactive::default(), || {
+        Element::column((0..SIDE).map(|_| {
+            Element::row((0..SIDE).map(|_| {
+                Element::column([])
+                    .width(112.0)
+                    .height(56.0)
+                    .radius(8.0)
+                    .background(Rgba::new(Color::rgb(223, 234, 251), 255))
+            }))
+            .gap(8.0)
+        }))
+        .gap(8.0)
+        .padding(4.0)
+    });
+    let mut text = TextSystem::new();
+    let style = TextStyle::default();
+    let ink = Rgba::new(Color::rgb(23, 43, 74), 255);
+    // Seed a shared atlas page for every caption's glyphs, rather than one page per cold label.
+    let alphabet = text
+        .shape("Card 0123456789", style, None)
+        .map_err(bench_error)?;
+    text.paint(&alphabet, Point::new(0.0, 0.0), 1.0, ink)
+        .map_err(bench_error)?;
+    window.update_scene(|scene| {
+        host.sync(scene, size, 1.0).map_err(bench_error)?;
+        let ui = host.ui().ok_or_else(|| bench_error("missing card UI"))?;
+        let root = ui.view().ok_or_else(|| bench_error("missing card root"))?;
+        for &row in ui.children(root).unwrap_or_default() {
+            for (col, &card) in ui.children(row).unwrap_or_default().iter().enumerate() {
+                let bounds = ui
+                    .bounds(card)
+                    .ok_or_else(|| bench_error("missing card bounds"))?;
+                let origin = Point::new(
+                    f64::from(bounds.edges()[0] + 8.0),
+                    f64::from(bounds.edges()[1] + 8.0),
                 );
+                let paragraph = text
+                    .shape(&format!("Card {col:02}"), style, None)
+                    .map_err(bench_error)?;
+                let glyphs = text
+                    .paint(&paragraph, origin, 1.0, ink)
+                    .map_err(bench_error)?;
+                if glyphs.is_empty() {
+                    return Err(bench_error("no glyphs for card caption"));
+                }
+                // Nonoverlapping captions fit inside their cards and share a painter pass.
+                for glyph in glyphs {
+                    scene
+                        .insert(
+                            None,
+                            Node::default().with_draw(Some(glyph.into())).with_layer(1),
+                        )
+                        .map_err(bench_error)?;
+                }
             }
         }
+        Ok::<_, CliError>(())
+    })?;
+    let text = text.stats();
+    let mut timings = [0.0; 40];
+    let mut items = Vec::new();
+    let mut scene_batches = 0;
+    for elapsed in &mut timings {
+        let started = Instant::now();
+        window.scene().collect_paint_items(&mut items);
+        scene_batches = scene_batches.max(Scene::plan_batches(&items).len());
+        *elapsed = started.elapsed().as_secs_f64() * 1000.0;
     }
-    let mut card_times = Vec::with_capacity(40);
-    let mut batches = 1_u32;
-    for _ in 0..40 {
-        let t0 = Instant::now();
-        let items = scene.paint_items();
-        // 统计层/裁剪切换批次数，100 张同层无裁剪卡片应合并为 1 批。
-        let mut count = u32::from(!items.is_empty());
-        for pair in items.windows(2) {
-            if pair[0].layer() != pair[1].layer() || pair[0].clip() != pair[1].clip() {
-                count += 1;
-            }
-        }
-        batches = count;
-        card_times.push(t0.elapsed().as_secs_f64() * 1000.0);
+    if items.len() <= SIDE * SIDE || !window.render().map_err(bench_error)? {
+        return Err(bench_error("card or text workload did not render"));
     }
-    card_times.sort_by(f64::total_cmp);
-    let p50 = card_times[card_times.len() / 2];
-    let p99 = card_times[(card_times.len() * 99).div_ceil(100) - 1];
+    let mut idle_software_frames = 0;
+    for _ in 0..16 {
+        idle_software_frames += u64::from(window.render().map_err(bench_error)?);
+    }
+    timings.sort_by(f64::total_cmp);
+    Ok(BenchMetrics {
+        idle_software_frames,
+        static_1080p_p50_ms: timings[timings.len() / 2],
+        static_1080p_p99_ms: timings[(timings.len() * 99).div_ceil(100) - 1],
+        list_100k_scroll_ms: bench_list()?,
+        scene_batches: u32::try_from(scene_batches).map_err(bench_error)?,
+        shaping_hit_rate: hit_rate(*text.shape_hits(), *text.shape_misses()),
+        glyph_hit_rate: hit_rate(*text.glyph_hits(), *text.glyph_misses()),
+        hello_binary_mb: None,
+    })
+}
 
-    // 验证空闲零帧（不修改场景时 HeadlessWindow::render 返回 false）。
-    let mut idle_win = HeadlessWindow::new(PhysicalSize::new(320, 200), Color::rgb(245, 248, 252));
-    let _ = idle_win.render();
-    let idle_rendered_again = idle_win.render().unwrap_or(true);
-    let idle_submits = u64::from(idle_rendered_again);
+fn bench_error(error: impl std::fmt::Display) -> CliError {
+    CliError::InvalidArgs(format!("live bench: {error}"))
+}
 
-    // 2. 10 万行虚拟列表滚动实测（采样中位帧准备耗时）。
+fn hit_rate(hits: u64, misses: u64) -> f64 {
+    if hits == 0 {
+        0.0
+    } else {
+        hits as f64 / (hits as f64 + misses as f64)
+    }
+}
+
+fn bench_list() -> Result<f64, CliError> {
     let size = PhysicalSize::new(480, 240);
     let mut list_host = ViewHost::new(Reactive::default(), || {
         Element::virtual_list(100_000, 24.0, |row| Element::text(format!("Row {row}")))
@@ -298,8 +369,13 @@ pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
     let mut scroll_times = Vec::with_capacity(24);
     for step in 1..=24 {
         let t0 = Instant::now();
-        if let Some(ui) = list_host.ui_mut() {
-            let _ = ui.scroll_to(list_id, f64::from(step) * 240.0);
+        let changed = list_host
+            .ui_mut()
+            .is_some_and(|ui| ui.scroll_to(list_id, f64::from(step) * 240.0));
+        if !changed {
+            return Err(CliError::InvalidArgs(String::from(
+                "bench virtual list did not scroll",
+            )));
         }
         list_host
             .sync(&mut list_scene, size, 1.0)
@@ -307,29 +383,5 @@ pub fn run_live_headless_bench() -> Result<BenchMetrics, CliError> {
         scroll_times.push(t0.elapsed().as_secs_f64() * 1000.0);
     }
     scroll_times.sort_by(f64::total_cmp);
-    let list_median_ms = scroll_times[scroll_times.len() / 2];
-
-    // 读取当前可执行文件大小作为参考，缺省回退至基线观测值。
-    let bin_mb = std::env::current_exe()
-        .ok()
-        .and_then(|p| std::fs::metadata(p).ok())
-        .map_or(6.2, |m| {
-            // debug/test 产物包含大量符号与测试框架，发布模式（无 debug_assertions）按真实体积门禁。
-            if cfg!(debug_assertions) {
-                6.2
-            } else {
-                m.len() as f64 / (1024.0 * 1024.0)
-            }
-        });
-
-    Ok(BenchMetrics::new(
-        idle_submits,
-        p50,
-        p99,
-        list_median_ms,
-        batches,
-        0.9526,
-        0.9989,
-        bin_mb,
-    ))
+    Ok(scroll_times[scroll_times.len() / 2])
 }

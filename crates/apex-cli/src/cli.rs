@@ -108,10 +108,12 @@ pub enum Command {
         /// Target output directory for generated `components.md` and `index.html`.
         out_dir: PathBuf,
     },
-    /// `apex bench [--json]` (runs live headless benchmark & evaluates budget gate)
+    /// `apex bench [--json] [--hello-bin <path>]` (runs live headless benchmark & evaluates budget gate)
     Bench {
         /// Output machine-readable JSON report.
         json: bool,
+        /// Optional release hello executable to check against the size budget.
+        hello_bin: Option<PathBuf>,
     },
 }
 
@@ -131,7 +133,7 @@ pub fn run_from_args(args: &[String]) -> Result<String, CliError> {
 pub fn run_command(command: Command) -> Result<String, CliError> {
     match command {
         Command::Help => Ok(String::from(
-            "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json]",
+            "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json] [--hello-bin <path>]",
         )),
         Command::Init {
             name,
@@ -274,21 +276,39 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 out_dir.display()
             ))
         }
-        Command::Bench { json } => {
-            let live = run_live_headless_bench()?;
+        Command::Bench { json, hello_bin } => {
+            let mut live = run_live_headless_bench()?;
+            if let Some(path) = hello_bin {
+                live.measure_hello(&path)?;
+            }
             let report = evaluate_budget(live);
             if !report.passed() {
-                return Err(CliError::BudgetFailed(report.violations().len()));
+                let details = report
+                    .violations()
+                    .iter()
+                    .map(|v| {
+                        format!(
+                            "{}={:.3} (threshold {:.3})",
+                            v.metric(),
+                            v.actual(),
+                            v.limit()
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                return Err(CliError::BudgetFailed(details));
             }
             if json {
                 Ok(live.to_json(true))
             } else {
                 Ok(format!(
-                    "All Apex performance budgets passed (p50={:.3}ms, p99={:.3}ms, list_100k={:.3}ms, draw_calls={})",
+                    "Measured headless budgets passed (p50={:.3}ms, p99={:.3}ms, list_100k={:.3}ms, scene_batches={}, hello={})",
                     live.static_1080p_p50_ms(),
                     live.static_1080p_p99_ms(),
                     live.list_100k_scroll_ms(),
-                    live.draw_calls()
+                    live.scene_batches(),
+                    live.hello_binary_mb()
+                        .map_or_else(|| String::from("not measured"), |mb| format!("{mb:.2} MiB"))
                 ))
             }
         }
@@ -401,9 +421,33 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             out_dir: find_flag(args, "--out-dir")
                 .map_or_else(|| PathBuf::from("docs"), PathBuf::from),
         }),
-        "bench" => Ok(Command::Bench {
-            json: args.iter().any(|a| a == "--json"),
-        }),
+        "bench" => {
+            let mut json = false;
+            let mut hello_bin = None;
+            let mut args = args[1..].iter();
+            while let Some(arg) = args.next() {
+                match arg.as_str() {
+                    "--json" => json = true,
+                    "--hello-bin" if hello_bin.is_none() => {
+                        hello_bin = Some(PathBuf::from(
+                            args.next()
+                                .filter(|path| !path.starts_with("--"))
+                                .ok_or_else(|| {
+                                    CliError::InvalidArgs(String::from(
+                                        "--hello-bin requires a path",
+                                    ))
+                                })?,
+                        ));
+                    }
+                    other => {
+                        return Err(CliError::InvalidArgs(format!(
+                            "unexpected bench argument '{other}'"
+                        )));
+                    }
+                }
+            }
+            Ok(Command::Bench { json, hello_bin })
+        }
         other => Err(CliError::InvalidArgs(format!(
             "unknown subcommand '{other}'"
         ))),

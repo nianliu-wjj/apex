@@ -17,4 +17,5 @@ anyhow.workspace = true
 apex-log.workspace = true
 apex-macros.workspace = true
 apex-runtime.workspace = true
+apex-text.workspace = true
 thiserror.workspace = true

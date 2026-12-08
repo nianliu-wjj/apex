@@ -211,13 +211,31 @@ fn cli_supports_verify_update_dev_docs_lsui_element_and_live_headless_bench()
 
     // 5. 真实无头基准采集 + 8MB hello 包体硬阈值校验。
     let live = run_live_headless_bench()?;
-    assert_eq!(live.idle_gpu_submits(), 0);
-    assert!(live.draw_calls() < 50);
+    assert_eq!(live.idle_software_frames(), 0);
+    assert!((2..=20).contains(&live.scene_batches()));
     assert!(evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 7.9)).passed());
     assert!(!evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 9.5)).passed());
 
     let bench_json = run_from_args(&["bench".into(), "--json".into()])?;
     assert!(bench_json.starts_with('{') && bench_json.contains("\"passed\":true"));
+    assert!(bench_json.contains("\"hello_binary_mb\":null"));
+    let hello = tmp.join("hello");
+    fs::File::create(&hello)?.set_len(6 * 1_048_576)?;
+    let with_hello = [
+        "bench".into(),
+        "--json".into(),
+        "--hello-bin".into(),
+        hello.display().to_string(),
+    ];
+    assert!(run_from_args(&with_hello)?.contains("\"hello_binary_mb\":6.0000"));
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&hello)?
+        .set_len(9 * 1_048_576)?;
+    assert!(
+        matches!(run_from_args(&with_hello), Err(apex_cli::CliError::BudgetFailed(details)) if details.contains("hello_binary_mb=9.000"))
+    );
+    assert!(run_from_args(&with_hello[..3]).is_err());
 
     let _ = fs::remove_dir_all(&tmp);
     Ok(())

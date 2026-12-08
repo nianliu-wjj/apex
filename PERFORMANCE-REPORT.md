@@ -76,7 +76,7 @@ cargo test -p apex-workbench --test workbench_visual
 ```
 
 - 工作区格式、默认与全特性 Clippy（`-D warnings`）、全目标全特性测试（210 个通过，2 个离屏 GPU 测试另行执行）、20 个 doctest、严格 rustdoc 均通过。
-- 工作台及 8 个示例无头冒烟通过；`apex bench --json` 返回通过、空闲 GPU 提交 0、软件静态 1080p p99 0.013 ms、十万行滚动探针 0.128 ms。该探针与原生表格 FPS 的口径不同。
+- 工作台及 8 个示例无头冒烟通过。当前 `cargo run --locked -p apex-cli -- bench --json` 使用真实保留式树、软件帧和文本缓存；Windows 256 卡片场景准备 p50/p99 为 0.072/0.088 ms，十万行滚动 p99 为 0.203 ms，空闲软件重绘 0、场景批次 2、整形/字形命中率 93.39%/99.17%。Ubuntu 26.04 WSL p50/p99 为 0.058/0.191 ms，滚动 p99 为 0.126 ms。此门禁不测 GPU draw call 或原生窗口 FPS；另传 `--hello-bin <文件>` 才计 release 产物尺寸（Windows 实测 6.03 MiB）。
 - `cargo deny` 的 advisories、bans、licenses、sources 四项通过。`cargo audit` 在 RustSec 快照 `7720381ba9643c278c87f0a39c94c5e129d1522d` 未报告漏洞，仍有 5 个传递依赖未维护警告。
 
 当前设备不能验证实体 180/240 Hz 或 4K@240 Hz 显示链路，也未在原生 macOS/Linux 上重测窗口外观。Windows 截图基线依赖同版系统字体，其他平台的 CI 比较增量渲染和首次渲染，不套用 Windows 基线。粒子、3D、QML/Studio 等参考实现不在本轮核心路线图内。
