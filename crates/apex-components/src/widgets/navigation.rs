@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use crate::widgets::inputs::TabsModel;
 use crate::widgets::{WidgetSize, flow};
-use crate::{ColorToken, Element, Material, UiConfig};
+use crate::{AccessibilityState, ColorToken, Element, Material, UiConfig};
 
 /// Selectable horizontal strip for tools, sections, or mutually exclusive options.
 pub fn selector_bar(
@@ -53,7 +53,8 @@ fn selection_buttons(
             .key(tab.id())
             .padding(padding)
             .disabled(tab.is_disabled())
-            .quiet_button(selected);
+            .quiet_button(selected)
+            .accessibility_state(AccessibilityState::Selected(selected));
         if underline {
             let mut indicator = Element::row([]).height(3.0).radius(1.5);
             if selected {

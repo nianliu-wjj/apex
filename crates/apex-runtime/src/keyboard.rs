@@ -224,6 +224,7 @@ impl Keyboard {
             }
             return !stroke.repeat
                 && matches!(key, Key::Named(NamedKey::Enter | NamedKey::Space))
+                && ui.can_activate(id)
                 && ui.activate(id);
         }
         let shortcut = if cfg!(target_os = "macos") {

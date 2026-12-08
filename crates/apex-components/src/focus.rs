@@ -335,6 +335,7 @@ impl Ui {
                 !node.disabled
                     && node.geometry.bounds.is_some()
                     && (matches!(node.role, Role::Button | Role::TextInput | Role::TreeItem)
+                        || node.activate.is_some()
                         || node.is_keyboard_viewport())
             })
     }

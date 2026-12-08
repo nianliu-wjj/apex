@@ -19,7 +19,7 @@ use crate::focus::Trap;
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
-use crate::{Element, Role, Theme, UiError};
+use crate::{AccessibilityState, Element, Role, Theme, UiError};
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -166,6 +166,7 @@ pub(crate) struct Mounted {
     pub(crate) edit: Option<Edit>,
     pub(crate) handlers: Handlers,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
+    accessibility_state: Option<Box<AccessibilityState>>,
     pub(crate) children: Vec<NodeId>,
     pub(crate) parent: Option<NodeId>,
     pub(crate) scroll: Scroll,
@@ -650,20 +651,40 @@ impl Ui {
         true
     }
 
-    /// Runs the action of a mounted, enabled button or toggles a visible tree branch. Returns whether an action ran.
+    /// Reads the current semantic value of a mounted control.
+    #[must_use]
+    pub fn accessibility_state(&self, id: NodeId) -> Option<AccessibilityState> {
+        self.nodes.get(&id)?.accessibility_state.as_deref().copied()
+    }
+
+    /// Whether keyboard or assistive input can activate this visible control.
+    #[must_use]
+    pub fn can_activate(&self, id: NodeId) -> bool {
+        self.can_focus(id)
+            && (self.activation(id).is_some()
+                || self
+                    .tree_item(id)
+                    .is_some_and(|(_, expanded)| expanded.is_some()))
+    }
+
+    /// Runs a mounted, enabled control's action or toggles a visible tree branch.
     pub fn activate(&self, id: NodeId) -> bool {
         if let Some((_, Some(expanded))) = self.tree_item(id) {
             return self.set_tree_item_expanded(id, !expanded);
         }
-        if self.allows_input(id)
-            && let Some(node) = self.nodes.get(&id)
-            && !node.disabled
-            && let Some(action) = &node.activate
-        {
+        if let Some(action) = self.activation(id) {
             action();
             return true;
         }
         false
+    }
+
+    fn activation(&self, id: NodeId) -> Option<&dyn Fn()> {
+        let node = self.nodes.get(&id)?;
+        if node.disabled || !self.allows_input(id) {
+            return None;
+        }
+        node.activate.as_deref()
     }
 
     /// Work done to synchronize this UI with its scene.
@@ -879,6 +900,7 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         node.activate = element.activate;
+        node.accessibility_state = element.accessibility_state;
         node.tree_item = element.tree_item;
         node.logical_column = element.logical_column;
         node.table_column_count = element.table_column_count;
@@ -1010,6 +1032,7 @@ impl Mounted {
             edit: element.field.map(Edit::new),
             handlers: element.handlers,
             activate: element.activate,
+            accessibility_state: element.accessibility_state,
             children: Vec::new(),
             parent: None,
             scroll: Scroll::default(),

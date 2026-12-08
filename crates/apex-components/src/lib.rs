@@ -55,7 +55,7 @@ pub use directives::{
 };
 pub use drag::FileDrag;
 pub use edit::TextCommand;
-pub use element::{Element, Role};
+pub use element::{AccessibilityState, Element, Role};
 pub use error::UiError;
 pub use form::{
     AsyncFieldRule, FieldRule, FieldState, FormModel, FormValidationReport, ValidationIssue,

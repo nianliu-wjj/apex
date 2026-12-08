@@ -76,6 +76,24 @@ pub enum Role {
     Tooltip,
 }
 
+/// Value projected to assistive technology for a control with no text field.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AccessibilityState {
+    /// Whether this control is selected in a group.
+    Selected(bool),
+    /// A pressed or checked state (`None` means mixed).
+    Toggled(Option<bool>),
+    /// A finite, read-only numeric range.
+    Range {
+        /// Inclusive lower limit.
+        min: f64,
+        /// Inclusive upper limit.
+        max: f64,
+        /// Current value.
+        value: f64,
+    },
+}
+
 /// A typed description of one UI node. Rebuilding it need not replace the mounted node.
 ///
 /// ```
@@ -95,6 +113,7 @@ pub struct Element {
     pub(crate) disabled: bool,
     pub(crate) field: Option<Field>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
+    pub(crate) accessibility_state: Option<Box<AccessibilityState>>,
     pub(crate) handlers: Handlers,
     pub(crate) on_mount: Option<Mount>,
     pub(crate) children: Vec<Self>,
@@ -193,11 +212,33 @@ impl Element {
 
     /// Creates a labeled button that invokes `activate` when enabled.
     pub fn button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
-        let mut element = Self::leaf(Role::Button, Some(label.into()))
+        Self::leaf(Role::Button, Some(label.into()))
             .padding(8.0)
-            .radius(6.0);
-        element.activate = Some(Rc::new(activate));
-        element
+            .radius(6.0)
+            .on_activate(activate)
+    }
+
+    /// Makes a semantic control such as a link or tab activatable by pointer, keyboard or AT.
+    pub fn on_activate(mut self, activate: impl Fn() + 'static) -> Self {
+        self.activate = Some(Rc::new(activate));
+        self
+    }
+
+    /// Exposes a control's current state; non-finite or reversed ranges are ignored.
+    pub fn accessibility_state(mut self, state: AccessibilityState) -> Self {
+        self.accessibility_state = match state {
+            AccessibilityState::Range { min, max, value } => {
+                (min.is_finite() && max.is_finite() && value.is_finite() && min <= max).then(|| {
+                    Box::new(AccessibilityState::Range {
+                        min,
+                        max,
+                        value: value.clamp(min, max),
+                    })
+                })
+            }
+            state => Some(Box::new(state)),
+        };
+        self
     }
 
     /// Creates a controlled single-line text input with an accessible name.
@@ -256,6 +297,7 @@ impl Element {
             disabled: false,
             field: None,
             activate: None,
+            accessibility_state: None,
             handlers: Handlers::default(),
             on_mount: None,
             children: Vec::new(),

@@ -108,6 +108,11 @@ pub fn upload_view(model: &UploadModel, config: &UiConfig) -> Element {
         rows.push(
             Element::text(format!("{} ({pct}%)", file.name))
                 .with_role(Role::ProgressBar)
+                .accessibility_state(crate::AccessibilityState::Range {
+                    min: 0.0,
+                    max: 100.0,
+                    value: f64::from(file.progress) * 100.0,
+                })
                 .foreground(theme.color(ColorToken::Text).into()),
         );
     }

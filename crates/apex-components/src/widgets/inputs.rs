@@ -2,6 +2,7 @@
 
 use apex_core::Color;
 
+use crate::AccessibilityState;
 use crate::widgets::{BaseState, Variant, WidgetSize};
 use crate::{ColorToken, Element, UiConfig};
 
@@ -90,6 +91,7 @@ pub fn toggle_view(
         config,
         on_toggle,
     )
+    .accessibility_state(AccessibilityState::Toggled(Some(model.pressed)))
 }
 
 /// Base state for a tri-state `Checkbox` (unchecked, checked, indeterminate).
@@ -175,6 +177,9 @@ pub fn checkbox_view(
         config,
         on_toggle,
     )
+    .accessibility_state(AccessibilityState::Toggled(
+        (!model.indeterminate).then_some(model.checked),
+    ))
 }
 
 /// Base state for a boolean `Switch` control.
@@ -238,6 +243,7 @@ pub fn switch_view(
         config,
         on_toggle,
     )
+    .accessibility_state(AccessibilityState::Toggled(Some(model.on)))
 }
 
 /// Base state for mutually exclusive `Radio` options with keyboard wrapping navigation.

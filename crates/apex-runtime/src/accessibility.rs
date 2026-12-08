@@ -3,9 +3,12 @@ use std::collections::BTreeMap;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::accesskit::{
-    Action, ActionData, ActionRequest, Node, NodeId as AccessId, Rect as AccessRect,
-    Role as AccessRole, ScrollUnit, TextPosition, TextSelection, TreeId, TreeInfo, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, Node, NodeId as AccessId, Rect as AccessRect,
+    Role as AccessRole, ScrollUnit, TextPosition, TextSelection, Toggled, TreeId, TreeInfo,
+    TreeUpdate,
 };
+use apex_components::AccessibilityState;
+
 use crate::{NodeId, Rect, Role, ScrollStep, Ui};
 
 const ROOT: AccessId = AccessId(0);
@@ -88,7 +91,7 @@ impl Accessibility {
         }
         match (request.action, request.data) {
             (Action::Focus, _) => ui.focus(Some(id)),
-            (Action::Click, _) => ui.activate(id),
+            (Action::Click, _) => ui.can_activate(id) && ui.activate(id),
             (action @ (Action::Expand | Action::Collapse), _) => {
                 ui.set_tree_item_expanded(id, action == Action::Expand)
             }
@@ -223,6 +226,29 @@ fn project(
             node.set_label(label);
         }
     }
+    if matches!(role, Role::Alert | Role::Status) {
+        node.set_live(if role == Role::Alert {
+            Live::Assertive
+        } else {
+            Live::Polite
+        });
+        node.set_live_atomic();
+    }
+    match ui.accessibility_state(id) {
+        Some(AccessibilityState::Selected(selected)) => node.set_selected(selected),
+        Some(AccessibilityState::Toggled(checked)) => node.set_toggled(match checked {
+            Some(true) => Toggled::True,
+            Some(false) => Toggled::False,
+            None => Toggled::Mixed,
+        }),
+        Some(AccessibilityState::Range { min, max, value }) => {
+            node.set_min_numeric_value(min);
+            node.set_max_numeric_value(max);
+            node.set_numeric_value(value);
+            node.set_read_only();
+        }
+        None => {}
+    }
     if role == Role::VirtualList
         && let Some(total) = ui.list_size(id)
     {
@@ -257,17 +283,18 @@ fn project(
         if ui.can_focus(id) {
             node.add_action(Action::Focus);
         }
+        if ui.can_activate(id) {
+            node.add_action(Action::Click);
+        }
         match role {
-            Role::Button => {
-                node.add_action(Action::Click);
-            }
             Role::TextInput => {
                 node.add_action(Action::SetValue);
                 node.add_action(Action::SetTextSelection);
             }
             Role::TreeItem => {
-                if let Some((_, Some(expanded))) = tree_item {
-                    node.add_action(Action::Click);
+                if let Some((_, Some(expanded))) = tree_item
+                    && ui.can_focus(id)
+                {
                     node.add_action(if expanded {
                         Action::Collapse
                     } else {

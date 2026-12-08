@@ -4,9 +4,11 @@
 //! H1-H6/P/List/Blockquote/Hr, CodeBlock, Equation, GradientText, IconWrapper, FloatButton,
 //! Marquee, SplitPane, Popselect, DiscreteSlider).
 
-use crate::{ColorToken, Element, Role, TextDecoration, TokenSet, TypeRole, UiConfig};
+use crate::{
+    AccessibilityState, ColorToken, Element, Role, TextDecoration, TokenSet, TypeRole, UiConfig,
+};
 
-/// Renders a navigable accessible Link element.
+/// Styles an accessible Link. Attach the host navigation action with [`Element::on_activate`].
 pub fn link_view(label: &str, _href: &str, active: bool, _config: &UiConfig) -> Element {
     let token = if active {
         ColorToken::Action
@@ -233,6 +235,11 @@ pub fn loading_bar_view(model: &LoadingBarModel, _config: &UiConfig) -> Element 
     let pct = (model.progress * 100.0).round() as u32;
     Element::text(format!("Loading {pct}%"))
         .with_role(Role::ProgressBar)
+        .accessibility_state(AccessibilityState::Range {
+            min: 0.0,
+            max: 100.0,
+            value: f64::from(model.progress) * 100.0,
+        })
         .background_token(ColorToken::Action)
         .foreground_token(ColorToken::OnAction)
 }
