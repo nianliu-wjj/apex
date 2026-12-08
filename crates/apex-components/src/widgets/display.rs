@@ -1,5 +1,7 @@
 //! Display and feedback widgets: Text, Icon, Image, Avatar, Badge, Alert, Kbd, Skeleton, Spinner, Progress, Empty.
 
+use std::rc::Rc;
+
 use apex_core::Rgba;
 
 use crate::widgets::{BaseState, ResolvedRecipe, Variant, WidgetSize};
@@ -232,18 +234,110 @@ pub fn list_item(
     subtitle: impl Into<String>,
     config: &UiConfig,
 ) -> Element {
-    Element::column([
-        Element::text(title.into())
-            .font_size(config.tokens().font_size_md())
-            .foreground_token(ColorToken::Text),
-        Element::text(subtitle.into())
-            .font_size(config.tokens().font_size_sm())
-            .foreground_token(ColorToken::OnDisabled),
-    ])
-    .padding(config.tokens().spacing(0.75, config.density()))
-    .gap(2.0)
-    .radius(config.tokens().radius_sm())
-    .background_token(ColorToken::Surface)
+    item_surface(
+        [
+            Element::text(title.into())
+                .font_size(config.tokens().font_size_md())
+                .foreground_token(ColorToken::Text),
+            Element::text(subtitle.into())
+                .font_size(config.tokens().font_size_sm())
+                .foreground_token(ColorToken::OnDisabled),
+        ],
+        config,
+    )
+}
+
+/// Composes a heading, an optional description and a content element as a detail row.
+/// The row itself is not an action; interactive content keeps its own semantics.
+///
+/// ```
+/// use apex_components::{UiConfig, widgets::{Thing, key_value}};
+///
+/// let config = UiConfig::default();
+/// let row = Thing::new("Display")
+///     .with_description("Active monitor")
+///     .with_content(key_value("Refresh rate", "180 Hz", &config), false)
+///     .view(&config);
+/// ```
+pub struct Thing {
+    title: Rc<str>,
+    description: Option<Rc<str>>,
+    leading: Option<Element>,
+    content: Option<Element>,
+    content_indented: bool,
+}
+
+impl Thing {
+    /// Creates a detail row with a heading. Other sections are initially absent.
+    #[must_use]
+    pub fn new(title: impl Into<Rc<str>>) -> Self {
+        Self {
+            title: title.into(),
+            description: None,
+            leading: None,
+            content: None,
+            content_indented: false,
+        }
+    }
+
+    /// Sets secondary text. A blank description is omitted from layout and semantics.
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<Rc<str>>) -> Self {
+        let description = description.into();
+        self.description = (!description.trim().is_empty()).then_some(description);
+        self
+    }
+
+    /// Sets a leading element. Use [`Role::Presentation`] for decorative content.
+    #[must_use]
+    pub fn with_leading(mut self, leading: Element) -> Self {
+        self.leading = Some(leading);
+        self
+    }
+
+    /// Sets the content. When indented it aligns with the heading, not the leading element.
+    #[must_use]
+    pub fn with_content(mut self, content: Element, indented: bool) -> Self {
+        self.content = Some(content);
+        self.content_indented = indented;
+        self
+    }
+
+    /// Renders the detail row with the existing list-item surface.
+    pub fn view(self, config: &UiConfig) -> Element {
+        let tokens = config.tokens();
+        let title = Element::text(self.title)
+            .with_role(Role::Heading)
+            .font_size(tokens.font_size_md())
+            .foreground_token(ColorToken::Text);
+        let description = self.description.map(|text| {
+            Element::text(text)
+                .font_size(tokens.font_size_sm())
+                .foreground_token(ColorToken::TextSecondary)
+        });
+        let (indented, full_width) = if self.content_indented {
+            (self.content, None)
+        } else {
+            (None, self.content)
+        };
+        let header =
+            Element::column([title].into_iter().chain(description).chain(indented)).gap(2.0);
+        let header = if let Some(mut leading) = self.leading {
+            leading.style.flex_shrink = 0.0;
+            Element::row([leading, header]).gap(tokens.spacing(1.0, config.density()))
+        } else {
+            header
+        };
+        item_surface([header].into_iter().chain(full_width), config).theme(config.theme())
+    }
+}
+
+fn item_surface(children: impl IntoIterator<Item = Element>, config: &UiConfig) -> Element {
+    Element::column(children)
+        .padding(config.tokens().spacing(0.75, config.density()))
+        .gap(2.0)
+        .radius(config.tokens().radius_sm())
+        .background_token(ColorToken::Surface)
 }
 
 /// Renders a horizontal key-value summary row (`KeyValue`).

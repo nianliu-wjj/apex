@@ -1275,3 +1275,85 @@ fn panel_accesskit_reports_named_disclosure_and_removes_collapsed_content() -> a
     }
     Ok(())
 }
+
+#[test]
+fn thing_accesskit_keeps_reading_order_and_only_nested_controls_in_tab_order() -> anyhow::Result<()>
+{
+    use apex_components::{
+        UiConfig,
+        widgets::{Thing, key_value},
+    };
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let config = UiConfig::default();
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Thing::new("Empty details")
+                .with_description(" ")
+                .view(&config),
+            Thing::new("Network")
+                .with_description("Connected")
+                .with_leading(
+                    Element::text("Decorative star").with_role(apex_runtime::Role::Presentation),
+                )
+                .with_content(
+                    Element::column([
+                        key_value("Mode", "Wired", &config),
+                        Element::button("Inspect", || {}),
+                    ]),
+                    false,
+                )
+                .view(&config),
+            Element::button("Next", || {}),
+        ]),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let update = bridge.update(&ui, "Apex", 1.0).context("thing tree")?;
+    let empty = id(&update, "Empty details")?;
+    let heading = id(&update, "Network")?;
+    let inspect = id(&update, "Inspect")?;
+    let next = id(&update, "Next")?;
+    let nodes: std::collections::BTreeMap<_, _> =
+        update.nodes.iter().map(|(id, node)| (*id, node)).collect();
+    let mut pending = vec![update.tree.as_ref().context("tree root")?.root];
+    let mut order = Vec::new();
+    while let Some(id) = pending.pop() {
+        let node = nodes.get(&id).context("child in tree")?;
+        if id == empty || id == heading {
+            assert_eq!(node.role(), Role::Heading);
+            assert!(!node.supports_action(Action::Focus));
+        }
+        order.extend(node.label().or_else(|| node.value()));
+        pending.extend(node.children().iter().rev().copied());
+    }
+    assert_eq!(
+        order,
+        [
+            "Apex",
+            "Empty details",
+            "Network",
+            "Connected",
+            "Mode",
+            "Wired",
+            "Inspect",
+            "Next"
+        ]
+    );
+    assert!(ui.focus_next(false));
+    assert_eq!(
+        bridge
+            .update(&ui, "Apex", 1.0)
+            .context("inspect focus")?
+            .focus,
+        inspect
+    );
+    assert!(ui.focus_next(false));
+    assert_eq!(
+        bridge.update(&ui, "Apex", 1.0).context("next focus")?.focus,
+        next
+    );
+    Ok(())
+}
