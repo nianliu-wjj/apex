@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::{Rc, Weak};
+use std::time::Instant;
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::style::FlexDirection;
@@ -142,6 +143,9 @@ pub struct Ui {
     pub(crate) geometry_dirty: bool,
     pub(crate) transform_dirty: BTreeSet<NodeId>,
     pub(crate) paint_dirty: BTreeSet<NodeId>,
+    pub(crate) shimmers: BTreeSet<NodeId>,
+    // The animation epoch and last sampled instant for visible placeholders.
+    pub(crate) shimmer_times: Option<(Instant, Instant)>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
@@ -278,6 +282,8 @@ impl Ui {
             geometry_dirty: false,
             transform_dirty: BTreeSet::new(),
             paint_dirty: BTreeSet::new(),
+            shimmers: BTreeSet::new(),
+            shimmer_times: None,
             viewport: None,
             stats: UiStats::default(),
             focused: None,
@@ -810,6 +816,9 @@ impl Ui {
         if mounted.rows.is_some() {
             self.virtual_lists.insert(id);
         }
+        if mounted.paint.shimmer_phase.is_some() {
+            self.shimmers.insert(id);
+        }
         self.nodes.insert(id, mounted);
         self.layout_dirty = true;
         self.paint_dirty.insert(id);
@@ -879,6 +888,13 @@ impl Ui {
         }
         if node.paint != element.paint || node.classes != element.classes {
             self.geometry_dirty |= node.paint.clip != element.paint.clip;
+            if node.paint.shimmer_phase.is_some() != element.paint.shimmer_phase.is_some() {
+                if element.paint.shimmer_phase.is_some() {
+                    self.shimmers.insert(id);
+                } else {
+                    self.shimmers.remove(&id);
+                }
+            }
             node.paint = element.paint;
             node.classes = element.classes;
             self.paint_dirty.insert(id);
@@ -963,6 +979,9 @@ impl Ui {
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
         if node.rows.is_some() {
             self.virtual_lists.remove(&id);
+        }
+        if node.paint.shimmer_phase.is_some() {
+            self.shimmers.remove(&id);
         }
         for child in node.children {
             self.forget(child)?;

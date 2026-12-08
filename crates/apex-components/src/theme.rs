@@ -791,6 +791,10 @@ impl Ui {
         let theme_changed = self.theme != preferences.theme();
         let transparency_changed =
             self.preferences.reduced_transparency() != preferences.reduced_transparency();
+        if self.preferences.reduced_motion() != preferences.reduced_motion() {
+            self.paint_dirty.extend(self.shimmers.iter().copied());
+            self.shimmer_times = None;
+        }
         self.preferences = preferences;
         if transparency_changed {
             self.paint_dirty.extend(

@@ -177,6 +177,9 @@ fn project(
     projection: &mut Accessibility,
 ) -> Option<AccessId> {
     let role = ui.role(id)?;
+    if role == Role::Presentation {
+        return None;
+    }
     let bounds = ui
         .visible_bounds(id)
         .and_then(|bounds| scaled(bounds, units));

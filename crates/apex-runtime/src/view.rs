@@ -69,7 +69,21 @@ impl ViewHost {
         size: PhysicalSize,
         scale: f64,
     ) -> Result<(), UiError> {
-        let has_more = self.sync_budgeted(scene, size, scale, EFFECT_BUDGET, Duration::MAX)?;
+        self.sync_at(scene, size, scale, Instant::now())
+    }
+
+    /// Like [`Self::sync`], with an explicit monotonic timestamp for animations.
+    /// # Errors
+    /// Returns an error if callbacks exceed the turn budget or the view cannot be laid out or painted.
+    pub fn sync_at(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+        now: Instant,
+    ) -> Result<(), UiError> {
+        let has_more =
+            self.sync_budgeted_at(scene, size, scale, EFFECT_BUDGET, Duration::MAX, now)?;
         if has_more {
             #[cfg(feature = "logging")]
             apex_log::warn!(target: "apex.frame", "reactive effect turn budget exhausted");
@@ -91,6 +105,25 @@ impl ViewHost {
         scale: f64,
         max_callbacks: usize,
         time_budget: Duration,
+    ) -> Result<bool, UiError> {
+        self.sync_budgeted_at(
+            scene,
+            size,
+            scale,
+            max_callbacks,
+            time_budget,
+            Instant::now(),
+        )
+    }
+
+    fn sync_budgeted_at(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+        max_callbacks: usize,
+        time_budget: Duration,
+        now: Instant,
     ) -> Result<bool, UiError> {
         #[cfg(feature = "logging")]
         let _frame_span = apex_log::span!(
@@ -144,7 +177,7 @@ impl ViewHost {
                 {
                     #[cfg(feature = "logging")]
                     let _layout = apex_log::span!(apex_log::Level::Debug, "apex.layout").enter();
-                    ui.sync(scene, size, scale)?;
+                    ui.sync_at(scene, size, scale, now)?;
                     self.last_sync.layout += *ui.stats().last_layout_time();
                     self.last_sync.paint += *ui.stats().last_paint_time();
                 }
@@ -339,7 +372,15 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                         observer.animate_view(ui)?;
                         host.pending_sync.reconcile += started.elapsed();
                     }
-                    pointer_flushed || timed_out || observer_dirty || host.has_pending_work()
+                    let animation_due = host
+                        .ui()
+                        .and_then(Ui::animation_deadline)
+                        .is_some_and(|at| at <= frame_now);
+                    pointer_flushed
+                        || timed_out
+                        || observer_dirty
+                        || animation_due
+                        || host.has_pending_work()
                 }
                 AppEvent::Presented(presented_backend, mut stats) => {
                     last_sync = std::mem::take(&mut host.pending_sync);
@@ -356,7 +397,9 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     let reactive_deadline = if host.has_pending_work() {
                         Some(now)
                     } else {
-                        host.ui().and_then(|ui| input.deadline(ui))
+                        host.ui().and_then(|ui| {
+                            combine_deadlines(input.deadline(ui), ui.animation_deadline())
+                        })
                     };
                     observer_deadline = observer.next_frame_deadline(now);
                     window
@@ -412,7 +455,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                 let host_deadline = if host.has_pending_work() {
                     Some(Instant::now())
                 } else {
-                    input_deadline
+                    combine_deadlines(input_deadline, ui.animation_deadline())
                 };
                 window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
                 if !sync {

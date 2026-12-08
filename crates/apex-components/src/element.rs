@@ -20,6 +20,8 @@ use crate::{ColorToken, Cx, IntoView, Material, ShadowSpec, Theme};
 pub enum Role {
     /// A grouping or layout node.
     Group,
+    /// A decorative subtree omitted from accessibility projection.
+    Presentation,
     /// A vertical scrolling viewport.
     Scroll,
     /// A scrolling list that mounts only a window of its rows.
@@ -143,6 +145,7 @@ pub(crate) struct PaintStyle {
     pub(crate) foreground: Option<ColorSource>,
     pub(crate) material: Option<Material>,
     pub(crate) quiet_button: Option<bool>,
+    pub(crate) shimmer_phase: Option<f32>,
     pub(crate) button_recipe: Option<(crate::widgets::Variant, crate::widgets::BaseState)>,
     pub(crate) radius: f32,
     pub(crate) clip: bool,
@@ -322,6 +325,7 @@ impl Element {
                 background: None,
                 material: None,
                 quiet_button: None,
+                shimmer_phase: None,
                 button_recipe: None,
                 foreground: None,
                 radius: 0.0,

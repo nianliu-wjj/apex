@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use apex_components::{Element, PointerInput, TextCommand, UiError};
 use apex_core::{Color, PhysicalSize, Point};
 use apex_reactive::Reactive;
-use apex_runtime::{FrameStats, HeadlessWindow, ManualClock, ViewHost};
+use apex_runtime::{Clock, FrameStats, HeadlessWindow, ManualClock, ViewHost};
 use thiserror::Error;
 
 use crate::query::SceneQuery;
@@ -69,9 +69,10 @@ impl Harness {
     pub fn run_frame(&mut self) -> Result<bool, HarnessError> {
         let size = self.size;
         let scale = self.scale;
+        let now = self.clock.now();
         let host = &mut self.host;
         self.window
-            .update_scene(|scene| host.sync(scene, size, scale))?;
+            .update_scene(|scene| host.sync_at(scene, size, scale, now))?;
         self.window
             .render()
             .map_err(|e| HarnessError::Render(e.to_string()))

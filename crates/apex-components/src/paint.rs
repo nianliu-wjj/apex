@@ -15,6 +15,9 @@ use crate::edit::Edit;
 use crate::tree::{Mounted, compute_scrollbar_geometry};
 use crate::{ColorToken, Elevation, Role, TextDecoration, Theme, Ui, UiError};
 
+const SHIMMER_PERIOD: Duration = Duration::from_millis(1_200);
+const SHIMMER_STEP: Duration = Duration::from_nanos(16_666_667);
+
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct Geometry {
     pub(crate) bounds: Option<Rect>,
@@ -23,7 +26,7 @@ pub(crate) struct Geometry {
 
 impl Ui {
     /// Projects dirty layout and paint to the existing scene at the specified monitor scale.
-    /// An unchanged view and viewport do not mutate the scene.
+    /// An unchanged view and viewport do not mutate the scene unless animation is due.
     /// # Errors
     /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
     pub fn sync(
@@ -31,6 +34,19 @@ impl Ui {
         scene: &mut Scene,
         size: PhysicalSize,
         scale: f64,
+    ) -> Result<(), UiError> {
+        self.sync_at(scene, size, scale, Instant::now())
+    }
+
+    /// Like [`Self::sync`], using a timestamp from the host's monotonic clock for animations.
+    /// # Errors
+    /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
+    pub fn sync_at(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+        now: Instant,
     ) -> Result<(), UiError> {
         if !scale.is_finite() || scale <= 0.0 || !(scale as f32).is_normal() {
             return Err(UiError::Scale(scale));
@@ -40,6 +56,7 @@ impl Ui {
         self.stats.set_last_geometry_nodes(0);
         if !size.is_drawable() {
             self.viewport = None;
+            self.shimmer_times = None;
             return Ok(());
         }
         let extent = logical_size(size, scale);
@@ -69,6 +86,7 @@ impl Ui {
         self.finish_tree_focus();
         self.reset_outside_press();
         self.refresh_pointer_style();
+        let shimmer_progress = self.sample_shimmer(now);
         let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
         while let Some(id) = self.paint_dirty.first().copied() {
             let appearance = Appearance {
@@ -80,6 +98,7 @@ impl Ui {
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
                 input_hint: self.input_hint(id),
+                shimmer_progress,
             };
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             paint(scene, &mut self.text, id, node, scale, appearance)?;
@@ -90,6 +109,41 @@ impl Ui {
             self.stats.set_last_paint_time(started.elapsed());
         }
         Ok(())
+    }
+
+    /// Next time-based repaint, or `None` when no visible animation needs another frame.
+    #[must_use]
+    pub fn animation_deadline(&self) -> Option<Instant> {
+        self.shimmer_times
+            .and_then(|(_, sample)| sample.checked_add(SHIMMER_STEP))
+    }
+
+    fn sample_shimmer(&mut self, now: Instant) -> Option<f64> {
+        if self.preferences.reduced_motion() {
+            return None;
+        }
+        let due = self.animation_deadline().is_none_or(|at| now >= at);
+        let mut visible = false;
+        for id in self.shimmers.iter().copied() {
+            if self.visible_bounds(id).is_some() {
+                visible = true;
+                if due {
+                    self.paint_dirty.insert(id);
+                }
+            }
+        }
+        if !visible {
+            self.shimmer_times = None;
+            return None;
+        }
+        let (epoch, last) = self.shimmer_times.get_or_insert((now, now));
+        if due {
+            *last = now.max(*last);
+        }
+        // Sample elapsed time rather than iterating missed frames after a stall.
+        let period = SHIMMER_PERIOD.as_nanos();
+        let phase = last.duration_since(*epoch).as_nanos() % period;
+        Some(phase as f64 / period as f64)
     }
 
     fn refresh_transformed_geometry(&mut self, scale: f32) -> Result<(), UiError> {
@@ -345,6 +399,7 @@ struct Appearance {
     hovered: bool,
     pressed: bool,
     input_hint: Option<&'static str>,
+    shimmer_progress: Option<f64>,
 }
 
 impl Appearance {
@@ -375,7 +430,20 @@ impl Appearance {
             || token.map(|token| self.theme.color(token).into()),
             |source| Some(source.resolve(self.theme)),
         );
-        color.map(Fill::Solid)
+        let base = color?;
+        if let (Some(phase), Some(progress)) = (node.paint.shimmer_phase, self.shimmer_progress) {
+            let highlight = self.theme.color(ColorToken::OnDisabled);
+            let tint_at = |offset: f64| {
+                let angle = std::f64::consts::TAU * (progress + f64::from(phase) - offset);
+                let opacity = 0.09 * (1.0 + angle.cos());
+                Rgba::new(base.color().mix_oklab(highlight, opacity), *base.alpha())
+            };
+            return Some(Fill::Vertical {
+                top: tint_at(0.0),
+                bottom: tint_at(0.25),
+            });
+        }
+        Some(Fill::Solid(base))
     }
 
     fn foreground(self, node: &Mounted, recipe: Option<ColorToken>) -> Rgba {

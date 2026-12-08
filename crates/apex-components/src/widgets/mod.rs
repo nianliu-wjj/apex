@@ -257,8 +257,8 @@ impl ResolvedRecipe {
 
 pub use date_time::{DateTimeFormat, DateTimePickerModel, DateTimeValue, date_time_picker_view};
 pub use display::{
-    alert, avatar, badge, chip, empty_state, icon, image_box, kbd, key_value, list_item, progress,
-    skeleton, spinner, text_view,
+    Shimmer, alert, avatar, badge, chip, empty_state, icon, image_box, kbd, key_value, list_item,
+    progress, skeleton, spinner, text_view,
 };
 pub use inputs::{
     AccordionItem, AccordionModel, CalendarDate, CalendarModel, CheckboxModel, ColorPickerModel,

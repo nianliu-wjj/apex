@@ -704,3 +704,66 @@ fn log_accesskit_scroll_and_live_errors_keep_a_stable_announcement_node() -> any
     );
     Ok(())
 }
+
+#[test]
+fn shimmer_visible_only_deadline_and_reduced_motion_preserve_accessibility_tree()
+-> anyhow::Result<()> {
+    use std::time::{Duration, Instant};
+
+    use apex_runtime::widgets::Shimmer;
+    use apex_runtime::{Role as UiRole, SystemPreferences, Theme, UiConfig};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Shimmer::new(true, 0.0).view(96.0, 32.0, &UiConfig::new()),
+            Element::button("Cancel loading", || {}),
+        ]),
+    )?;
+    let start = Instant::now();
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    let shimmer = ui
+        .view()
+        .and_then(|root| ui.children(root))
+        .and_then(|children| children.first())
+        .copied()
+        .context("mounted shimmer")?;
+    assert_eq!(ui.role(shimmer), Some(UiRole::Presentation));
+    assert!(ui.visible_bounds(shimmer).is_some() && !ui.can_focus(shimmer));
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Loading", 1.0).context("initial tree")?;
+    assert_eq!(initial.nodes.len(), 3); // Window, group and Cancel loading button.
+    let button = id(&initial, "Cancel loading")?;
+    assert!(bridge.perform(&mut ui, request(Action::Focus, button, None)));
+
+    let tick = ui
+        .animation_deadline()
+        .context("first animation deadline")?;
+    assert_eq!(tick - start, Duration::from_nanos(16_666_667));
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    let update = bridge.update(&ui, "Loading", 1.0).context("focus update")?;
+    assert_eq!(update.focus, button);
+    assert!(update.nodes.is_empty());
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, true, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    assert_eq!(ui.animation_deadline(), None);
+    assert!(bridge.update(&ui, "Loading", 1.0).is_none());
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, false, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    assert!(ui.animation_deadline().is_some());
+
+    assert!(ui.set_visual_translation(shimmer, [0.0, 500.0]));
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    assert!(ui.visible_bounds(shimmer).is_none());
+    assert_eq!(ui.animation_deadline(), None);
+    assert!(ui.set_visual_translation(shimmer, [0.0, 0.0]));
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    assert!(ui.animation_deadline().is_some());
+    ui.set_view(&mut scene, Element::button("Done", || {}))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, tick)?;
+    assert_eq!(ui.animation_deadline(), None);
+    Ok(())
+}

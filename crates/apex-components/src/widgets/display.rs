@@ -3,7 +3,7 @@
 use apex_core::Rgba;
 
 use crate::widgets::{BaseState, ResolvedRecipe, Variant, WidgetSize};
-use crate::{ColorToken, Element, UiConfig};
+use crate::{ColorToken, Element, Role, UiConfig};
 
 /// Renders themed body or heading text (`Text`).
 pub fn text_view(content: impl Into<String>, size: WidgetSize, config: &UiConfig) -> Element {
@@ -111,6 +111,34 @@ pub fn skeleton(width: f32, height: f32, config: &UiConfig) -> Element {
         .height(height.max(8.0))
         .radius(config.tokens().radius_sm())
         .background_token(ColorToken::Disabled)
+}
+
+/// A decorative loading placeholder with an optional, time-based highlight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shimmer {
+    active: bool,
+    phase: f32,
+}
+
+impl Shimmer {
+    /// Starts with a phase offset in turns. Finite offsets wrap; non-finite offsets are zero.
+    #[must_use]
+    pub fn new(active: bool, phase: f32) -> Self {
+        let phase = if phase.is_finite() {
+            phase.rem_euclid(1.0)
+        } else {
+            0.0
+        };
+        Self { active, phase }
+    }
+
+    /// Renders a themed skeleton. Inactive and reduced-motion placeholders stay static.
+    pub fn view(self, width: f32, height: f32, config: &UiConfig) -> Element {
+        let mut element = skeleton(width, height, config).with_role(Role::Presentation);
+        element.paint.shimmer_phase =
+            (self.active && !config.reduced_motion()).then_some(self.phase);
+        element
+    }
 }
 
 /// Renders an activity indicator (`Spinner`) respecting reduced-motion settings.
