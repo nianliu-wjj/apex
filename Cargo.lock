@@ -257,6 +257,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "apex-core",
+ "apex-editor",
  "apex-layout",
  "apex-log",
  "apex-macros",
@@ -284,6 +285,7 @@ dependencies = [
  "apex-log",
  "apex-virtual",
  "thiserror 2.0.21",
+ "unicode-segmentation",
 ]
 
 [[package]]

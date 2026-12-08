@@ -95,6 +95,11 @@ impl Ui {
                 reduced_transparency: self.preferences.reduced_transparency(),
                 viewport_width: extent.width,
                 focused: self.window_active && self.focused == Some(id),
+                editor_focused: self.window_active
+                    && self.focused.is_some()
+                    && self.nodes.get(&id).is_some_and(|node| {
+                        node.editor_line.is_some() && node.parent == self.focused
+                    }),
                 hovered: self.pointer.hovered == Some(id),
                 pressed: self.pointer.pressed == Some(id),
                 input_hint: self.input_hint(id),
@@ -199,13 +204,14 @@ impl Ui {
                 .then(|| self.layout.rect(id))
                 .flatten()
                 .and_then(|rect| project(rect, offset, Some(scale)));
-            let content = if bounds.is_some() && node.label.is_some() {
-                self.layout
-                    .content_rect(id)
-                    .and_then(|rect| project(rect, offset, None))
-            } else {
-                None
-            };
+            let content =
+                if bounds.is_some() && (node.label.is_some() || node.editor_line.is_some()) {
+                    self.layout
+                        .content_rect(id)
+                        .and_then(|rect| project(rect, offset, None))
+                } else {
+                    None
+                };
             let geometry = Geometry { bounds, content };
             let visual = node.label.is_some()
                 || node.paint.background.is_some()
@@ -396,6 +402,7 @@ struct Appearance {
     reduced_transparency: bool,
     viewport_width: f32,
     focused: bool,
+    editor_focused: bool,
     hovered: bool,
     pressed: bool,
     input_hint: Option<&'static str>,
@@ -588,8 +595,14 @@ fn paint(
             }
         }
     }
-    if let Some(content) = geometry.content
+    if let Some(line) = &mut node.editor_line {
+        line.candidate = None;
+        if let Some(content) = geometry.content {
+            paint_editor_line(text, line, content, scale, appearance, &mut ink)?;
+        }
+    } else if let Some(content) = geometry.content
         && let Some(label) = &node.label
+        && node.role != Role::CodeEditor
     {
         let [left, top, ..] = content.edges();
         let [width, _] = content.size();
@@ -747,6 +760,114 @@ fn paint(
             scene.update(id, item)?;
         } else {
             node.ink.push(scene.insert(Some(id), item)?);
+        }
+    }
+    Ok(())
+}
+
+fn paint_editor_line(
+    text: &mut TextSystem,
+    line: &mut crate::widgets::code_editor::EditorLine,
+    row: Rect,
+    scale: f64,
+    appearance: Appearance,
+    ink: &mut Vec<Node>,
+) -> Result<(), UiError> {
+    use crate::widgets::code_editor::{gutter, shape};
+    let [left, top, right, bottom] = row.edges();
+    let gutter_end = (left + gutter(line.model.line_count())).min(right);
+    let fill = |token| Fill::Solid(appearance.theme.color(token).into());
+    let window = line.model.visual(line.index);
+    if window.current {
+        ink.push(visual(Quad::new(row, fill(ColorToken::Subtle)), None));
+    }
+    if let Some(gutter) = Rect::from_edges(left, top, gutter_end, bottom) {
+        ink.push(visual(Quad::new(gutter, fill(ColorToken::Layer)), None));
+        let number = shape(text, &(line.index + 1).to_string())?;
+        let origin = Point::new(
+            f64::from(gutter_end - 6.0 - number.size()[0]),
+            f64::from(top + 2.0),
+        );
+        let shade = if window.current {
+            ColorToken::Text
+        } else {
+            ColorToken::TextSecondary
+        };
+        ink.extend(
+            text.paint(&number, origin, scale, appearance.theme.color(shade).into())?
+                .into_iter()
+                .map(|glyph| visual(glyph, Some(gutter))),
+        );
+    }
+    let start = gutter_end + 6.0;
+    let Some(code) = Rect::from_edges(gutter_end, top, (right - 6.0).max(gutter_end), bottom)
+    else {
+        return Ok(());
+    };
+    let y = top + 2.0;
+    let shape = shape(text, &window.text)?;
+    let place = |rect: Rect| {
+        let [l, t, r, b] = rect.edges();
+        Rect::from_edges(start + l, y + t, start + r, y + b)
+    };
+    if !window.selection.is_empty() && appearance.editor_focused {
+        for rect in shape
+            .selection(window.selection)
+            .into_iter()
+            .filter_map(place)
+        {
+            ink.push(visual(
+                Quad::new(rect, fill(ColorToken::Selection)),
+                Some(code),
+            ));
+        }
+    }
+    if window.selects_newline && appearance.editor_focused {
+        let x = shape
+            .caret(window.text.len())
+            .map_or(0.0, |rect| rect.edges()[0]);
+        if let Some(rect) = Rect::from_edges(start + x, y, start + x + 5.0, bottom - 2.0) {
+            ink.push(visual(
+                Quad::new(rect, fill(ColorToken::Selection)),
+                Some(code),
+            ));
+        }
+    }
+    ink.extend(
+        text.paint(
+            &shape,
+            Point::new(f64::from(start), f64::from(y)),
+            scale,
+            appearance.theme.color(ColorToken::Text).into(),
+        )?
+        .into_iter()
+        .map(|glyph| visual(glyph, Some(code))),
+    );
+    if !window.preedit.is_empty() {
+        for rect in shape
+            .selection(window.preedit)
+            .into_iter()
+            .filter_map(place)
+        {
+            let [l, _, r, b] = rect.edges();
+            if let Some(underline) = Rect::from_edges(l, b - 1.0, r, b) {
+                ink.push(visual(
+                    Quad::new(underline, fill(ColorToken::Focus)),
+                    Some(code),
+                ));
+            }
+        }
+    }
+    if appearance.editor_focused
+        && let Some(byte) = window.caret
+    {
+        let caret = shape
+            .caret(byte)
+            .and_then(place)
+            .or_else(|| Rect::from_xywh(start, y, 1.0, 16.0));
+        line.candidate = caret.and_then(|rect| rect.intersect(code));
+        if let Some(caret) = line.candidate {
+            ink.push(visual(Quad::new(caret, fill(ColorToken::Text)), Some(code)));
         }
     }
     Ok(())

@@ -11,6 +11,7 @@ logging = ["dep:apex-log"]
 
 [dependencies]
 apex-core.workspace = true
+apex-editor.workspace = true
 apex-layout.workspace = true
 apex-log = { workspace = true, optional = true }
 apex-macros = { workspace = true, features = ["ui"] }

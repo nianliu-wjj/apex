@@ -169,6 +169,7 @@ pub(crate) struct Mounted {
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
     pub(crate) edit: Option<Edit>,
+    pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) handlers: Handlers,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     accessibility_state: Option<Box<AccessibilityState>>,
@@ -904,6 +905,10 @@ impl Ui {
         {
             self.paint_dirty.insert(id);
         }
+        if let Some(line) = element.editor_line {
+            node.editor_line = Some(line);
+            self.paint_dirty.insert(id);
+        }
         if node.disabled != element.disabled {
             node.disabled = element.disabled;
             self.paint_dirty.insert(id);
@@ -926,6 +931,16 @@ impl Ui {
         if let Some(mut rows) = element.rows {
             if let Some(previous) = node.rows.as_mut() {
                 rows.reuse_measurements(previous);
+                if let Some(editor) = &mut rows.editor
+                    && let Some(old) = &previous.editor
+                {
+                    let replaced = !editor.model.same(&old.model);
+                    editor.reveal = old.reveal || replaced;
+                    if editor.read_only || node.disabled || replaced {
+                        old.model
+                            .command(crate::TextCommand::CancelComposition, 1, old.read_only);
+                    }
+                }
                 node.scroll.offset = rows.restore_section_anchor(previous, node.scroll.offset);
             }
             node.rows = Some(rows);
@@ -1016,17 +1031,22 @@ impl Mounted {
     }
 
     pub(crate) fn is_keyboard_viewport(&self) -> bool {
-        (matches!(
-            self.role,
-            Role::VirtualList | Role::TableBody | Role::VirtualGrid
-        ) || (self.role == Role::Scroll && self.keyboard_scroll))
-            && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
+        self.role == Role::CodeEditor
+            || (matches!(
+                self.role,
+                Role::VirtualList | Role::TableBody | Role::VirtualGrid
+            ) || (self.role == Role::Scroll && self.keyboard_scroll))
+                && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
             || !self.children.is_empty()
                 && (self.role == Role::VirtualTree
                     || self
                         .rows
                         .as_ref()
                         .is_some_and(|rows| rows.sections.is_some()))
+    }
+
+    pub(crate) fn editor(&self) -> Option<&crate::widgets::code_editor::EditorView> {
+        self.rows.as_ref()?.editor.as_ref()
     }
 
     fn scrolls_x(&self) -> bool {
@@ -1038,6 +1058,7 @@ impl Mounted {
             self.role,
             Role::Scroll
                 | Role::VirtualList
+                | Role::CodeEditor
                 | Role::VirtualTree
                 | Role::TableBody
                 | Role::VirtualGrid
@@ -1057,6 +1078,7 @@ impl Mounted {
             label: element.label,
             disabled: element.disabled,
             edit: element.field.map(Edit::new),
+            editor_line: element.editor_line,
             handlers: element.handlers,
             activate: element.activate,
             accessibility_state: element.accessibility_state,

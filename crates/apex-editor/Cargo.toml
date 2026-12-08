@@ -16,3 +16,4 @@ logging = ["dep:apex-log"]
 apex-log = { workspace = true, optional = true }
 apex-virtual.workspace = true
 thiserror.workspace = true
+unicode-segmentation.workspace = true

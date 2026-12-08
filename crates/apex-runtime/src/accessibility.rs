@@ -100,6 +100,25 @@ impl Accessibility {
             }
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
             (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {
+                if ui.role(id) == Some(Role::CodeEditor) {
+                    let offset = |position: TextPosition| {
+                        let (run, Some(line)) = self.previous.get(&position.node)? else {
+                            return None;
+                        };
+                        if !ui.children(id)?.contains(line) {
+                            return None;
+                        }
+                        let (start, value) = ui.code_editor_line(*line)?;
+                        if run.value()? != value {
+                            return None;
+                        }
+                        let bytes = run.character_lengths().get(..position.character_index)?;
+                        Some(start + bytes.iter().map(|&len| usize::from(len)).sum::<usize>())
+                    };
+                    return offset(selection.anchor)
+                        .zip(offset(selection.focus))
+                        .is_some_and(|(anchor, focus)| ui.set_input_selection(id, anchor, focus));
+                }
                 let run_id = AccessId(request.target_node.0 + 1);
                 if selection.anchor.node != run_id || selection.focus.node != run_id {
                     return false;
@@ -197,6 +216,7 @@ fn project(
         Role::Button => AccessRole::Button,
         Role::TextInput if ui.is_password_input(id) => AccessRole::PasswordInput,
         Role::TextInput => AccessRole::TextInput,
+        Role::CodeEditor => AccessRole::MultilineTextInput,
         Role::SearchInput => AccessRole::SearchInput,
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
@@ -325,6 +345,7 @@ fn project(
                 node.add_action(Action::SetTextSelection);
             }
             Role::Scroll
+            | Role::CodeEditor
             | Role::VirtualList
             | Role::VirtualTree
             | Role::TableBody
@@ -348,6 +369,50 @@ fn project(
                 }
             }
             _ => {}
+        }
+    }
+    if let Some(status) = ui.code_editor_status(id) {
+        let lo = status.anchor.min(status.head);
+        let hi = status.anchor.max(status.head);
+        node.set_description(format!(
+            "Line {}, column {}; selection bytes {}–{} (UTF-8)",
+            status.line, status.column, lo, hi
+        ));
+        if ui.code_editor_read_only(id) == Some(true) {
+            node.set_read_only();
+        } else if !node.is_disabled() && bounds.is_some() {
+            node.add_action(Action::SetValue);
+        }
+        if !node.is_disabled() && bounds.is_some() {
+            node.add_action(Action::SetTextSelection);
+        }
+        let mut anchor = None;
+        let mut focus = None;
+        for &line in ui.children(id)? {
+            let Some((line_bounds, (start, value))) = ui
+                .visible_bounds(line)
+                .and_then(|rect| scaled(rect, units))
+                .zip(ui.code_editor_line(line))
+            else {
+                continue;
+            };
+            let run_id = AccessId(projection.id(line)?.0 + 1);
+            let (mut run, boundaries) = text_run(&value, None, units);
+            run.set_bounds(line_bounds);
+            let end = start + value.len();
+            for (byte, position) in [(status.anchor, &mut anchor), (status.head, &mut focus)] {
+                if (start..=end).contains(&byte) {
+                    *position = Some(TextPosition {
+                        node: run_id,
+                        character_index: byte_offset_to_char_index(&boundaries, byte - start),
+                    });
+                }
+            }
+            children.push(run_id);
+            projected.insert(run_id, (run, Some(line)));
+        }
+        if let Some((anchor, focus)) = anchor.zip(focus) {
+            node.set_text_selection(TextSelection { anchor, focus });
         }
     }
     if let Some(value) = ui.input_value(id) {

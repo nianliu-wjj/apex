@@ -1,6 +1,9 @@
+use std::borrow::Cow;
+
 use apex_core::{NodeId, Point, Rect};
 
 use crate::paint::style;
+use crate::widgets::{CodeEditorStatus, code_editor::LINE_HEIGHT};
 use crate::{Role, TextCommand, Ui, UiError};
 
 pub(crate) struct Trap {
@@ -59,6 +62,9 @@ impl Ui {
             self.edit_text(TextCommand::CancelComposition);
         }
         self.paint_dirty.extend(self.focused);
+        if let Some(id) = self.focused {
+            self.invalidate_editor(id, false);
+        }
         self.focused.is_some()
     }
 
@@ -126,10 +132,19 @@ impl Ui {
             if let Some(edit) = &mut node.edit {
                 edit.cancel();
             }
+            if let Some(editor) = node.editor() {
+                editor
+                    .model
+                    .command(TextCommand::CancelComposition, 1, editor.read_only);
+                self.invalidate_editor(old, false);
+            }
             self.paint_dirty.insert(old);
         }
         self.focused = target;
         self.paint_dirty.extend(target);
+        if let Some(id) = target {
+            self.invalidate_editor(id, true);
+        }
         true
     }
 
@@ -198,6 +213,9 @@ impl Ui {
         let Some((id, point)) = id.zip(point) else {
             return Ok(changed);
         };
+        if self.role(id) == Some(Role::CodeEditor) {
+            return Ok(self.place_editor_caret(id, point, extend && !changed)? || changed);
+        }
         let Some(node) = self.nodes.get_mut(&id) else {
             return Ok(changed);
         };
@@ -223,7 +241,51 @@ impl Ui {
         Ok(changed)
     }
 
-    /// Applies a command to the focused text field, returning whether its visual state changed.
+    pub(crate) fn place_editor_caret(
+        &mut self,
+        id: NodeId,
+        point: Point,
+        extend: bool,
+    ) -> Result<bool, UiError> {
+        let Some(node) = self.nodes.get(&id) else {
+            return Ok(false);
+        };
+        let (Some(editor), Some(content)) = (node.editor(), node.geometry.content) else {
+            return Ok(false);
+        };
+        if editor.model.composing() || !content.contains(point) {
+            return Ok(false);
+        }
+        let [left, top, ..] = content.edges();
+        let line =
+            (((point.y() - f64::from(top)) + node.scroll.offset) / f64::from(LINE_HEIGHT)) as usize;
+        let line = line.min(editor.model.line_count() - 1);
+        let byte = editor
+            .model
+            .point_byte(&mut self.text, line, point.x() - f64::from(left))?;
+        let anchor = if extend {
+            editor.model.selection().anchor()
+        } else {
+            byte
+        };
+        let changed = editor.model.select(anchor, byte);
+        if changed {
+            self.invalidate_editor(id, true);
+        }
+        Ok(changed)
+    }
+
+    pub(crate) fn invalidate_editor(&mut self, id: NodeId, reveal: bool) {
+        if let Some(node) = self.nodes.get_mut(&id)
+            && let Some(editor) = node.rows.as_mut().and_then(|rows| rows.editor.as_mut())
+        {
+            editor.reveal |= reveal;
+            self.geometry_dirty |= reveal;
+            self.paint_dirty.extend(node.children.iter().copied());
+        }
+    }
+
+    /// Applies a command to the focused text input, returning whether its visual state changed.
     pub fn edit_text(&mut self, command: TextCommand<'_>) -> bool {
         if matches!(
             command,
@@ -249,6 +311,21 @@ impl Ui {
     }
 
     fn edit_at(&mut self, id: NodeId, command: TextCommand<'_>) -> bool {
+        if let Some(node) = self.nodes.get(&id)
+            && let Some(editor) = node.editor()
+        {
+            let page = node
+                .geometry
+                .content
+                .map_or(1, |rect| ((rect.size()[1] / LINE_HEIGHT) as usize).max(1));
+            let changed = editor
+                .model
+                .command(command, page, editor.read_only || node.disabled);
+            if changed {
+                self.invalidate_editor(id, !matches!(command, TextCommand::CancelComposition));
+            }
+            return changed;
+        }
         let edit = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut());
         if let Some(edit) = edit
             && edit.apply(command)
@@ -272,12 +349,63 @@ impl Ui {
             .flatten()
     }
 
+    /// Whether the focus has a nonempty copyable selection. Does not allocate or expose passwords.
+    #[must_use]
+    pub fn has_copy_selection(&self) -> bool {
+        if !self.window_active || self.is_composing() {
+            return false;
+        }
+        self.focused
+            .and_then(|id| self.nodes.get(&id))
+            .and_then(crate::tree::Mounted::editor)
+            .map_or_else(
+                || self.selected_text().is_some(),
+                |editor| !editor.model.selection().is_empty(),
+            )
+    }
+
+    /// Borrows a field selection or copies just the selected portion of a rope-backed editor.
+    #[must_use]
+    pub fn clipboard_selection(&self) -> Option<Cow<'_, str>> {
+        if !self.has_copy_selection() {
+            return None;
+        }
+        if let Some(editor) = self.nodes.get(&self.focused?)?.editor() {
+            return editor.model.copy_selection().map(Cow::Owned);
+        }
+        self.selected_text().map(Cow::Borrowed)
+    }
+
+    /// Caret and selection status for the mounted multiline editor.
+    #[must_use]
+    pub fn code_editor_status(&self, id: NodeId) -> Option<CodeEditorStatus> {
+        Some(self.nodes.get(&id)?.editor()?.model.status())
+    }
+
+    /// Whether a multiline editor rejects edits but still allows navigation and selection.
+    #[must_use]
+    pub fn code_editor_read_only(&self, id: NodeId) -> Option<bool> {
+        Some(self.nodes.get(&id)?.editor()?.read_only)
+    }
+
+    /// Committed UTF-8 window of a mounted editor line and its document byte origin.
+    #[must_use]
+    pub fn code_editor_line(&self, id: NodeId) -> Option<(usize, String)> {
+        let row = self.nodes.get(&id)?.editor_line.as_ref()?;
+        Some(row.model.committed_window(row.index))
+    }
+
     /// Returns committed text selection `(anchor_byte, caret_byte)` for a text input node.
     /// During IME composition, this continues returning the committed selection unchanged so
     /// uncommitted preedit state never leaks into assistive technologies.
     #[must_use]
     pub fn input_selection(&self, id: NodeId) -> Option<(usize, usize)> {
-        let edit = self.nodes.get(&id)?.edit.as_ref()?;
+        let node = self.nodes.get(&id)?;
+        if let Some(editor) = node.editor() {
+            let selection = editor.model.selection();
+            return Some((selection.anchor(), selection.head()));
+        }
+        let edit = node.edit.as_ref()?;
         Some((edit.anchor_byte(), edit.caret_byte()))
     }
 
@@ -294,6 +422,14 @@ impl Ui {
         if !self.can_focus(id) {
             return false;
         }
+        if let Some(editor) = self.nodes.get(&id).and_then(crate::tree::Mounted::editor) {
+            let changed =
+                !editor.read_only && !editor.model.composing() && editor.model.set_value(value);
+            if changed {
+                self.invalidate_editor(id, true);
+            }
+            return changed;
+        }
         if let Some(edit) = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut())
             && edit.set_value(value)
         {
@@ -308,6 +444,13 @@ impl Ui {
     pub fn set_input_selection(&mut self, id: NodeId, anchor: usize, caret: usize) -> bool {
         if !self.can_focus(id) {
             return false;
+        }
+        if let Some(editor) = self.nodes.get(&id).and_then(crate::tree::Mounted::editor) {
+            let changed = editor.model.select(anchor, caret);
+            if changed {
+                self.invalidate_editor(id, true);
+            }
+            return changed;
         }
         if let Some(edit) = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut())
             && edit.set_selection(anchor, caret)
@@ -393,11 +536,12 @@ impl Ui {
                 .and_then(|id| self.nodes.get(&id))
                 .is_some_and(|node| {
                     !node.disabled
-                        && node.edit.is_some()
-                        && matches!(
-                            node.role,
-                            Role::TextInput | Role::SearchInput | Role::SpinButton
-                        )
+                        && (node.editor().is_some_and(|editor| !editor.read_only)
+                            || node.edit.is_some()
+                                && matches!(
+                                    node.role,
+                                    Role::TextInput | Role::SearchInput | Role::SpinButton
+                                ))
                 })
     }
 
@@ -406,8 +550,10 @@ impl Ui {
     pub fn is_composing(&self) -> bool {
         self.focused
             .and_then(|id| self.nodes.get(&id))
-            .and_then(|node| node.edit.as_ref())
-            .is_some_and(crate::edit::Edit::composing)
+            .is_some_and(|node| {
+                node.edit.as_ref().is_some_and(crate::edit::Edit::composing)
+                    || node.editor().is_some_and(|editor| editor.model.composing())
+            })
     }
 
     /// Candidate window anchor in logical window coordinates after projection.
@@ -418,7 +564,17 @@ impl Ui {
         }
         let id = self.focused?;
         let bounds = self.visible_bounds(id)?;
-        let caret = self.nodes.get(&id)?.edit.as_ref()?.cursor_rect?;
+        let node = self.nodes.get(&id)?;
+        let caret = if let Some(editor) = node.editor() {
+            if editor.read_only {
+                return None;
+            }
+            node.children
+                .iter()
+                .find_map(|child| self.nodes.get(child)?.editor_line.as_ref()?.candidate)?
+        } else {
+            node.edit.as_ref()?.cursor_rect?
+        };
         bounds.intersect(caret)
     }
 

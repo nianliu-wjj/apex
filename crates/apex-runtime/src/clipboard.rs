@@ -23,7 +23,8 @@ impl ClipboardEdit {
     pub(crate) fn can_apply(self, ui: &Ui) -> bool {
         match self {
             Self::Paste => ui.accepts_text() && !ui.is_composing(),
-            Self::Copy | Self::Cut => ui.selected_text().is_some(),
+            Self::Copy => ui.has_copy_selection(),
+            Self::Cut => ui.accepts_text() && ui.has_copy_selection(),
         }
     }
 
@@ -38,8 +39,8 @@ impl ClipboardEdit {
         match self {
             Self::Paste => Ok(ui.edit_text(TextCommand::Insert(&clipboard.read_text()?))),
             Self::Copy | Self::Cut => {
-                if let Some(text) = ui.selected_text() {
-                    clipboard.write_text(text)?;
+                if let Some(text) = ui.clipboard_selection() {
+                    clipboard.write_text(&text)?;
                     return Ok(matches!(self, Self::Cut) && ui.edit_text(TextCommand::Delete));
                 }
                 Ok(false)

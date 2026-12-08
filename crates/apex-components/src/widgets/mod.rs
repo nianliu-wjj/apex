@@ -1,6 +1,8 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
 pub mod catalog_v2;
+pub(crate) mod code_editor;
+pub use code_editor::{CodeEditor, CodeEditorStatus};
 mod date_time;
 pub mod display;
 pub mod inputs;

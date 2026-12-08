@@ -13,6 +13,8 @@ use crate::section_list::SectionRows;
 use crate::tree::validate;
 use crate::{Element, Role, Ui, UiError};
 
+use crate::widgets::code_editor::{CodeEditor, EditorLine, EditorView, LINE_HEIGHT};
+
 pub(crate) const MAX_ROWS: usize = 10_000_000;
 const MAX_MOUNTED: usize = 1024;
 const MAX_CELLS: usize = 8192;
@@ -46,6 +48,7 @@ pub(crate) struct Rows {
     pub(crate) sections: Option<Rc<SectionRows>>,
     pub(crate) end_revision: Option<Rc<()>>,
     pub(crate) scroll_to_end: bool,
+    pub(crate) editor: Option<EditorView>,
     pinned: Option<usize>,
     pinned_push: f32,
 }
@@ -286,6 +289,47 @@ impl Element {
         if count > MAX_ROWS || !(1.0..=1_000_000.0).contains(&row_height) {
             return Err(UiError::VirtualDimensions { count, row_height });
         }
+        Ok(Self::windowed_rows(
+            count, row_height, dynamic, columns, row,
+        ))
+    }
+
+    pub(crate) fn code_editor_view(model: CodeEditor, label: Rc<str>, read_only: bool) -> Self {
+        let for_row = model.clone();
+        let mut view = Self::windowed_rows(
+            model.line_count(),
+            LINE_HEIGHT,
+            false,
+            None,
+            move |index, _| {
+                let mut row = Self::column([]);
+                row.editor_line = Some(Box::new(EditorLine {
+                    model: for_row.clone(),
+                    index,
+                    candidate: None,
+                }));
+                row
+            },
+        );
+        view.role = Role::CodeEditor;
+        view.label = Some(label);
+        if let Some(rows) = &mut view.rows {
+            rows.editor = Some(EditorView {
+                model,
+                read_only,
+                reveal: true,
+            });
+        }
+        view
+    }
+
+    fn windowed_rows(
+        count: usize,
+        row_height: f32,
+        dynamic: bool,
+        columns: Option<Columns>,
+        row: impl Fn(usize, Range<usize>) -> Element + 'static,
+    ) -> Self {
         let mut viewport = Self::column([]);
         viewport.role = if columns.is_some() {
             viewport.style.overflow.x = Overflow::Scroll;
@@ -305,10 +349,11 @@ impl Element {
             sections: None,
             end_revision: None,
             scroll_to_end: false,
+            editor: None,
             pinned: None,
             pinned_push: 0.0,
         }));
-        Ok(viewport)
+        viewport
     }
 }
 
@@ -417,6 +462,19 @@ impl Ui {
                 node.scroll.offset = offset;
             }
         }
+        if let Some(editor) = &mut rows.editor {
+            rows.count = editor.model.line_count();
+            if viewport > 0.0 && width > 0.0 && std::mem::take(&mut editor.reveal) {
+                let line_top = editor.model.caret_line() as f64 * f64::from(LINE_HEIGHT);
+                let line_bottom = line_top + f64::from(LINE_HEIGHT);
+                if line_top < node.scroll.offset {
+                    node.scroll.offset = line_top;
+                } else if line_bottom > node.scroll.offset + viewport {
+                    node.scroll.offset = (line_bottom - viewport).min(line_top);
+                }
+                editor.model.reveal_horizontal(width, &mut self.text)?;
+            }
+        }
         node.scroll.max = (rows.edge(rows.count) - viewport).max(0.0);
         let follow = viewport > 0.0 && std::mem::take(&mut rows.scroll_to_end);
         node.scroll.offset = if follow || at_end && rows.dynamic {
@@ -498,6 +556,7 @@ impl Ui {
         let role = match node.role {
             Role::TableBody | Role::VirtualGrid => Role::TableRow,
             Role::VirtualTree => Role::TreeItem,
+            Role::CodeEditor => Role::Presentation,
             _ => Role::ListItem,
         };
         let grouped = rows.sections.is_some();

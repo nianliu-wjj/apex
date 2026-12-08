@@ -50,6 +50,8 @@ pub enum Role {
     Button,
     /// An editable single-line text field.
     TextInput,
+    /// A multiline code input with a virtual scrolling viewport.
+    CodeEditor,
     /// A single-line search field.
     SearchInput,
     /// A navigable hyperlink.
@@ -116,6 +118,7 @@ pub struct Element {
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
     pub(crate) field: Option<Field>,
+    pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) accessibility_state: Option<Box<AccessibilityState>>,
     pub(crate) handlers: Handlers,
@@ -307,6 +310,7 @@ impl Element {
             build: None,
             disabled: false,
             field: None,
+            editor_line: None,
             activate: None,
             accessibility_state: None,
             handlers: Handlers::default(),

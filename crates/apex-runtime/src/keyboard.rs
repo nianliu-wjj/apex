@@ -183,10 +183,14 @@ impl Keyboard {
             return *key == Key::Named(NamedKey::Escape)
                 && ui.edit_text(TextCommand::CancelComposition);
         }
+        let editor = ui.focused().and_then(|id| ui.code_editor_read_only(id));
         if *key == Key::Named(NamedKey::Tab) {
+            if editor == Some(false) && (modifiers - ModifiersState::SHIFT).is_empty() {
+                return ui.edit_text(TextCommand::Indent(shift));
+            }
             return ui.focus_next(shift);
         }
-        if !ui.accepts_text() {
+        if !ui.accepts_text() && editor.is_none() {
             let Some(id) = ui.focused() else {
                 return false;
             };
@@ -257,7 +261,25 @@ impl Keyboard {
         let spin = modifiers.is_empty()
             && ui.focused().and_then(|id| ui.role(id)) == Some(Role::SpinButton);
         let command = match key {
-            Key::Named(NamedKey::Enter) if modifiers.is_empty() && !stroke.repeat => {
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) if editor.is_some() => {
+                TextCommand::MoveLines {
+                    lines: if *key == Key::Named(NamedKey::ArrowUp) {
+                        -1
+                    } else {
+                        1
+                    },
+                    extend: shift,
+                }
+            }
+            Key::Named(NamedKey::PageUp | NamedKey::PageDown) if editor.is_some() => {
+                TextCommand::MovePage {
+                    backward: *key == Key::Named(NamedKey::PageUp),
+                    extend: shift,
+                }
+            }
+            Key::Named(NamedKey::Enter)
+                if modifiers.is_empty() && (editor.is_some() || !stroke.repeat) =>
+            {
                 TextCommand::Submit
             }
             Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) if spin => TextCommand::SpinStep {
@@ -296,7 +318,7 @@ impl Keyboard {
                 }
             }
             Key::Character(character)
-                if !cfg!(target_os = "macos")
+                if (!cfg!(target_os = "macos") || editor.is_some())
                     && shortcut
                     && !shift
                     && !modifiers.alt_key()

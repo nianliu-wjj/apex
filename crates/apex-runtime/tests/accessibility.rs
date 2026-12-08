@@ -767,3 +767,91 @@ fn shimmer_visible_only_deadline_and_reduced_motion_preserve_accessibility_tree(
     assert_eq!(ui.animation_deadline(), None);
     Ok(())
 }
+
+#[test]
+fn code_editor_accesskit_selection_uses_committed_multiline_runs() -> anyhow::Result<()> {
+    use apex_runtime::accesskit::{TextPosition, TextSelection};
+    use apex_runtime::widgets::CodeEditor;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let editor = CodeEditor::new("ab\n界末");
+    ui.set_view(&mut scene, editor.view("Source", false).height(110.0))?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let tree = bridge.update(&ui, "Apex", 1.0).context("tree")?;
+    let field = id(&tree, "Source")?;
+    let (_, input) = tree
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .context("editor")?;
+    assert_eq!(input.role(), Role::MultilineTextInput);
+    let run = |value| {
+        tree.nodes
+            .iter()
+            .find(|(_, node)| node.role() == Role::TextRun && node.value() == Some(value))
+            .map(|(id, _)| *id)
+            .context("line run")
+    };
+    let select = request(
+        Action::SetTextSelection,
+        field,
+        Some(ActionData::SetTextSelection(TextSelection {
+            anchor: TextPosition {
+                node: run("ab\n")?,
+                character_index: 1,
+            },
+            focus: TextPosition {
+                node: run("界末")?,
+                character_index: 1,
+            },
+        })),
+    );
+    assert!(bridge.perform(&mut ui, request(Action::Focus, field, None)));
+    assert!(bridge.perform(&mut ui, select.clone()));
+    assert_eq!(ui.clipboard_selection().as_deref(), Some("b\n界"));
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "uncommitted",
+        cursor: Some((0, 2))
+    }));
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    assert!(!bridge.perform(&mut ui, select));
+    let delta = bridge.update(&ui, "Apex", 1.0).context("selection delta")?;
+    let input = delta
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .map(|(_, node)| node)
+        .context("updated editor")?;
+    assert_eq!(
+        input.description(),
+        Some("Line 2, column 2; selection bytes 1–6 (UTF-8)")
+    );
+    let selection = input.text_selection().context("selection")?;
+    assert_eq!(selection.anchor.node, run("ab\n")?);
+    assert_eq!(selection.focus.node, run("界末")?);
+    assert!(!delta.nodes.iter().any(|(_, node)| {
+        node.value()
+            .is_some_and(|value| value.contains("uncommitted"))
+    }));
+    assert!(ui.ime_area().is_some());
+    ui.set_view(&mut scene, editor.view("Source", true).height(110.0))?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let delta = bridge.update(&ui, "Apex", 1.0).context("readonly delta")?;
+    let input = delta
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .map(|(_, node)| node)
+        .context("readonly editor")?;
+    assert!(input.is_read_only());
+    let write = request(
+        Action::SetValue,
+        field,
+        Some(ActionData::Value("overwrite".into())),
+    );
+    assert!(!bridge.perform(&mut ui, write));
+    assert_eq!(editor.text(), "ab\n界末");
+    Ok(())
+}

@@ -3,6 +3,8 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use unicode_segmentation::{GraphemeCursor, GraphemeIncomplete};
+
 use crate::error::EditorError;
 
 const CHUNK_TARGET_BYTES: usize = 4096;
@@ -125,6 +127,121 @@ impl Rope {
         let chunk_idx = self.chunk_index_for_byte(offset);
         let local = offset - self.byte_prefix[chunk_idx];
         self.chunks[chunk_idx].text.is_char_boundary(local)
+    }
+
+    /// Finds the preceding or following Unicode grapheme boundary without flattening the rope.
+    /// Returns `None` at the respective document edge or for an invalid UTF-8 cursor.
+    #[must_use]
+    pub fn adjacent_grapheme(&self, offset: usize, backward: bool) -> Option<usize> {
+        let len = self.len_bytes();
+        if !self.is_char_boundary(offset)
+            || (backward && offset == 0)
+            || (!backward && offset == len)
+        {
+            return None;
+        }
+        let index = self.chunk_index_for_byte(if backward { offset - 1 } else { offset });
+        self.grapheme_query(offset, index, |cursor, chunk, start| {
+            if backward {
+                cursor.prev_boundary(chunk, start)
+            } else {
+                cursor.next_boundary(chunk, start)
+            }
+        })
+    }
+
+    /// Snaps a valid UTF-8 offset to the first byte of its Unicode grapheme.
+    #[must_use]
+    pub fn floor_grapheme_boundary(&self, offset: usize) -> Option<usize> {
+        if !self.is_char_boundary(offset) {
+            return None;
+        }
+        if offset == 0 || offset == self.len_bytes() {
+            return Some(offset);
+        }
+        self.grapheme_query(
+            offset,
+            self.chunk_index_for_byte(offset),
+            |cursor, chunk, start| {
+                cursor
+                    .is_boundary(chunk, start)
+                    .map(|yes| yes.then_some(offset))
+            },
+        )
+        .or_else(|| self.adjacent_grapheme(offset, true))
+    }
+
+    fn grapheme_query(
+        &self,
+        offset: usize,
+        mut index: usize,
+        mut query: impl FnMut(
+            &mut GraphemeCursor,
+            &str,
+            usize,
+        ) -> Result<Option<usize>, GraphemeIncomplete>,
+    ) -> Option<usize> {
+        let mut cursor = GraphemeCursor::new(offset, self.len_bytes(), true);
+        loop {
+            let chunk = &self.chunks[index].text;
+            let start = self.byte_prefix[index];
+            match query(&mut cursor, chunk, start) {
+                Ok(boundary) => return boundary,
+                Err(GraphemeIncomplete::PrevChunk) => index = index.checked_sub(1)?,
+                Err(GraphemeIncomplete::NextChunk) => index += 1,
+                Err(GraphemeIncomplete::PreContext(end)) => {
+                    let i = self.chunk_index_for_byte(end.checked_sub(1)?);
+                    let from = self.byte_prefix[i];
+                    cursor.provide_context(self.chunks[i].text.get(..end - from)?, from);
+                }
+                Err(GraphemeIncomplete::InvalidOffset) => return None,
+            }
+        }
+    }
+
+    /// Counts Unicode scalar values in a checked UTF-8 range without copying it.
+    #[must_use]
+    pub fn char_count(&self, range: Range<usize>) -> Option<usize> {
+        Some(
+            self.text_fragments(range)?
+                .map(|fragment| fragment.chars().count())
+                .sum(),
+        )
+    }
+
+    /// Locates a Unicode scalar column within a checked UTF-8 range, clamped to its end.
+    #[must_use]
+    pub fn byte_at_char(&self, range: Range<usize>, mut column: usize) -> Option<usize> {
+        let mut byte = range.start;
+        for fragment in self.text_fragments(range.clone())? {
+            if let Some((offset, _)) = fragment.char_indices().nth(column) {
+                return Some(byte + offset);
+            }
+            column -= fragment.chars().count();
+            byte += fragment.len();
+        }
+        Some(range.end)
+    }
+
+    fn text_fragments(&self, range: Range<usize>) -> Option<impl Iterator<Item = &str>> {
+        if range.start > range.end
+            || !self.is_char_boundary(range.start)
+            || !self.is_char_boundary(range.end)
+        {
+            return None;
+        }
+        let first = self.chunk_index_for_byte(range.start);
+        let last = self.chunk_index_for_byte(range.end.saturating_sub(1)) + 1;
+        let chunks = if range.is_empty() {
+            &[]
+        } else {
+            &self.chunks[first..last]
+        };
+        Some(chunks.iter().enumerate().map(move |(index, chunk)| {
+            let start = self.byte_prefix[first + index];
+            &chunk.text
+                [range.start.saturating_sub(start)..(range.end - start).min(chunk.text.len())]
+        }))
     }
 
     /// Returns the zero-based line index containing `byte_offset`.

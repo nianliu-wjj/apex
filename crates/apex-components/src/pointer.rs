@@ -242,6 +242,26 @@ impl Ui {
                 !prevented && position.is_some_and(|point| self.scroll_by_axes(point, delta))
             }
             PointerInput::Move
+                if self.press.is_some_and(|press| press.allow_activation) && !prevented =>
+            {
+                if let Some((id, point)) = self
+                    .focused
+                    .filter(|&id| {
+                        self.role(id) == Some(crate::Role::CodeEditor)
+                            && captured.is_some_and(|target| {
+                                target == id
+                                    || self.nodes.get(&target).and_then(|node| node.parent)
+                                        == Some(id)
+                            })
+                    })
+                    .zip(position)
+                {
+                    self.place_editor_caret(id, point, true)?
+                } else {
+                    false
+                }
+            }
+            PointerInput::Move
             | PointerInput::SecondaryDown
             | PointerInput::SecondaryUp
             | PointerInput::MiddleDown

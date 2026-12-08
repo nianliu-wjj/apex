@@ -53,3 +53,25 @@ fn chunk_crossing_edits_match_string_and_preserve_snapshot() -> Result<(), Edito
     }
     Ok(())
 }
+
+#[test]
+fn unicode_clusters_cross_rope_chunk_boundaries() {
+    for (prefix, cluster) in [(4095, "e\u{301}"), (4091, "👩‍💻"), (4092, "🇨🇳")] {
+        let text = format!("{}{cluster}界", "x".repeat(prefix));
+        let doc = Rope::from_str(&text);
+        let end = prefix + cluster.len();
+        assert_eq!(doc.adjacent_grapheme(prefix, false), Some(end), "{cluster}");
+        assert_eq!(doc.adjacent_grapheme(end, true), Some(prefix), "{cluster}");
+        assert_eq!(doc.floor_grapheme_boundary(end), Some(end));
+        for (byte, _) in cluster.char_indices() {
+            assert_eq!(doc.floor_grapheme_boundary(prefix + byte), Some(prefix));
+        }
+        assert_eq!(doc.adjacent_grapheme(0, true), None);
+        assert_eq!(doc.adjacent_grapheme(text.len(), false), None);
+        let span = prefix - 1..text.len();
+        let count = 2 + cluster.chars().count();
+        assert_eq!(doc.char_count(span.clone()), Some(count));
+        assert_eq!(doc.byte_at_char(span.clone(), count - 1), Some(end));
+        assert_eq!(doc.byte_at_char(span, usize::MAX), Some(text.len()));
+    }
+}

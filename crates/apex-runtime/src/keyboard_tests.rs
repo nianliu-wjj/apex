@@ -945,3 +945,143 @@ fn log_viewport_tab_and_home_end_page_keys_scroll_the_mounted_rows() -> anyhow::
     assert_eq!(ui.focused(), Some(after));
     Ok(())
 }
+
+#[test]
+fn code_editor_host_keys_indent_navigate_and_respect_read_only() -> anyhow::Result<()> {
+    use crate::widgets::CodeEditor;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let editor = CodeEditor::new("abcd\nx\nxyz\nthird\nfourth\nfifth\nsixth");
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let plain = ModifiersState::empty();
+    let shift = ModifiersState::SHIFT;
+    let shortcut = if cfg!(target_os = "macos") {
+        ModifiersState::SUPER
+    } else {
+        ModifiersState::CONTROL
+    };
+    let now = Instant::now();
+    let view = |read_only| {
+        Element::column([
+            editor.view("Source", read_only).height(66.0),
+            Element::button("After", || {}),
+        ])
+    };
+    ui.set_view(&mut scene, view(false))?;
+    ui.sync(&mut scene, PhysicalSize::new(300, 170), 1.0)?;
+    let root = ui.view().context("root")?;
+    let [id, after] = ui.children(root).context("view children")? else {
+        anyhow::bail!("expected editor and next button");
+    };
+    let (id, after) = (*id, *after);
+    assert!(ui.focus(Some(id)));
+    let send = |keyboard: &mut Keyboard, ui: &mut Ui, key, mods| {
+        assert!(
+            keyboard.press(ui, named_stroke(key, mods, false), now),
+            "{key:?}"
+        );
+    };
+    for key in [NamedKey::End, NamedKey::ArrowDown] {
+        send(&mut keyboard, &mut ui, key, plain);
+    }
+    assert_eq!((editor.status().line, editor.status().column), (2, 2));
+    send(&mut keyboard, &mut ui, NamedKey::ArrowDown, plain);
+    assert_eq!((editor.status().line, editor.status().column), (3, 4));
+    send(&mut keyboard, &mut ui, NamedKey::PageDown, plain);
+    assert_eq!(editor.status().line, 6);
+    send(&mut keyboard, &mut ui, NamedKey::PageUp, plain);
+    send(&mut keyboard, &mut ui, NamedKey::Home, plain);
+    send(&mut keyboard, &mut ui, NamedKey::Tab, plain);
+    assert!(editor.text().contains("\n    xyz\n"));
+    send(&mut keyboard, &mut ui, NamedKey::Tab, shift);
+    assert!(editor.text().contains("\nxyz\n"));
+    for (key, expected) in [("z", "\n    xyz\n"), ("y", "\nxyz\n")] {
+        let mut stroke = char_stroke(key);
+        stroke.chord = KeyChord::new(Key::Character(key.into()), shortcut);
+        assert!(keyboard.press(&mut ui, stroke, now));
+        assert!(editor.text().contains(expected));
+    }
+    send(&mut keyboard, &mut ui, NamedKey::End, plain);
+    send(&mut keyboard, &mut ui, NamedKey::ArrowLeft, shift);
+    assert_eq!(ui.clipboard_selection().as_deref(), Some("z"));
+    send(
+        &mut keyboard,
+        &mut ui,
+        NamedKey::Tab,
+        ModifiersState::CONTROL,
+    );
+    assert_eq!(ui.focused(), Some(after));
+    ui.set_view(&mut scene, view(true))?;
+    ui.sync(&mut scene, PhysicalSize::new(300, 170), 1.0)?;
+    assert!(ui.focus(Some(id)));
+    assert!(!ui.accepts_text());
+    assert!(ui.ime_area().is_none());
+    let unchanged = editor.text();
+    for key in [NamedKey::Enter, NamedKey::Backspace, NamedKey::Delete] {
+        assert!(!keyboard.press(&mut ui, named_stroke(key, plain, false), now));
+    }
+    assert!(!keyboard.press(&mut ui, char_stroke("x"), now));
+    send(&mut keyboard, &mut ui, NamedKey::Home, plain);
+    send(&mut keyboard, &mut ui, NamedKey::ArrowRight, shift);
+    assert_eq!(ui.clipboard_selection().as_deref(), Some("x"));
+    assert_eq!(editor.text(), unchanged);
+    send(&mut keyboard, &mut ui, NamedKey::Tab, plain);
+    assert_eq!(ui.focused(), Some(after));
+    Ok(())
+}
+
+#[test]
+fn code_editor_long_line_reveal_scroll_drag_and_theme_are_bounded() -> anyhow::Result<()> {
+    use crate::widgets::CodeEditor;
+    use crate::{PointerInput, Theme};
+    use apex_core::Point;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let text = format!("{}\n{}", "x".repeat(65_536), "middle\n".repeat(20_000));
+    let editor = CodeEditor::new(&text);
+    let size = PhysicalSize::new(320, 120);
+    ui.set_view(&mut scene, editor.view("Source", false).height(110.0))?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let field = ui.view().context("editor")?;
+    assert!(ui.focus(Some(field)));
+    assert!(ui.edit_text(TextCommand::End(false)));
+    ui.sync(&mut scene, size, 1.0)?;
+    let rows = ui.children(field).context("visible rows")?;
+    assert!(rows.len() <= 9, "{} retained rows", rows.len());
+    let (start, window) = ui.code_editor_line(rows[0]).context("long line")?;
+    assert!(start > 64_000 && window.len() <= 1_025);
+    let candidate = ui.ime_area().context("revealed caret")?;
+    assert!(candidate.edges()[0] > 45.0 && candidate.edges()[2] <= 320.0);
+    assert_eq!(editor.status().column, 65_537);
+    assert!(ui.edit_text(TextCommand::Insert("终")));
+    assert!(editor.text().contains("x终\nmiddle\n"));
+    ui.sync(&mut scene, size, 1.0)?;
+    let before_drag = editor.status();
+    ui.pointer_input(
+        PointerInput::Down { extend: false },
+        Some(Point::new(64.0, 11.0)),
+    )?;
+    assert!(ui.pointer_input(PointerInput::Move, Some(Point::new(103.0, 11.0)))?);
+    ui.pointer_input(PointerInput::Up, Some(Point::new(103.0, 11.0)))?;
+    let selection = editor.status();
+    assert!(selection.head > selection.anchor && selection.head < before_drag.head);
+    assert!(ui.clipboard_selection().is_some_and(|s| s.len() > 1));
+    ui.sync(&mut scene, size, 1.0)?;
+    assert!(ui.scroll_by(Point::new(112.0, 42.0), 22.0 * 10_000.0));
+    ui.sync(&mut scene, size, 1.0)?;
+    let rows = ui.children(field).context("window after wheel")?;
+    assert!(rows.len() <= 14, "{} retained rows", rows.len());
+    assert!(ui.code_editor_line(rows[0]).context("scrolled line")?.0 > 100_000);
+    assert_eq!(editor.status(), selection);
+    assert!(ui.ime_area().is_none());
+    ui.set_theme(Theme::DARK);
+    ui.sync(&mut scene, size, 1.0)?;
+    assert_eq!(ui.code_editor_status(field), Some(selection));
+    assert_eq!(editor.text(), text.replacen("x\n", "x终\n", 1));
+    assert!(ui.edit_text(TextCommand::Start(false)));
+    ui.sync(&mut scene, size, 1.0)?;
+    assert!(ui.ime_area().is_some());
+    Ok(())
+}

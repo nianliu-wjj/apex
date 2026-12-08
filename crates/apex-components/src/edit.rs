@@ -10,7 +10,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 const HISTORY_LIMIT: usize = 32;
 
-/// A text editing action for the focused single-line input.
+/// A text editing action for the focused text input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TextCommand<'a> {
@@ -28,6 +28,22 @@ pub enum TextCommand<'a> {
     Start(bool),
     /// Moves to the end. `true` extends the selection.
     End(bool),
+    /// Moves by a signed number of lines in a multiline editor, optionally extending selection.
+    MoveLines {
+        /// Negative for up, positive for down.
+        lines: isize,
+        /// Retains the selection anchor.
+        extend: bool,
+    },
+    /// Moves by one viewport in a multiline editor.
+    MovePage {
+        /// `true` moves up.
+        backward: bool,
+        /// Retains the selection anchor.
+        extend: bool,
+    },
+    /// Indents a multiline editor, or removes one indentation unit when `true`.
+    Indent(bool),
     /// Selects all committed text.
     SelectAll,
     /// Restores the previous committed value and its selection.
@@ -395,6 +411,9 @@ impl Edit {
             ),
             TextCommand::Start(extend) => self.place_caret(0, extend),
             TextCommand::End(extend) => self.place_caret(self.field.value.len(), extend),
+            TextCommand::MoveLines { .. }
+            | TextCommand::MovePage { .. }
+            | TextCommand::Indent(_) => false,
             TextCommand::SelectAll => {
                 let old = (self.anchor, self.caret);
                 self.anchor = 0;
