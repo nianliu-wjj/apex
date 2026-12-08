@@ -293,6 +293,12 @@ fn project(
     {
         node.set_size_of_set(total);
     }
+    if ui.is_multiselectable(id) {
+        node.set_multiselectable();
+    }
+    if ui.is_tree_item_loading(id) {
+        node.set_busy();
+    }
     let tree_item = ui.tree_item(id);
     if let Some((level, expanded)) = tree_item {
         if role == Role::TreeItem {

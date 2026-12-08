@@ -30,6 +30,7 @@ mod theme_editor;
 mod tokens;
 mod traits;
 mod tree;
+mod tree_view;
 mod virtual_list;
 mod virtual_tree;
 pub mod widgets;
@@ -94,4 +95,5 @@ pub use traits::{
     Changeable, Disableable, ParentElement, Selectable, Sizable, WidgetSize, WidgetStateAdapter,
 };
 pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
+pub use tree_view::{TreeView, TreeViewEvent};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

@@ -1326,3 +1326,95 @@ fn icon_button_keyboard_skips_blocked_controls_and_activates_once_per_key() -> a
     assert_eq!(ui.focused(), Some(open));
     Ok(())
 }
+
+#[test]
+fn tree_view_keyboard_navigates_pending_and_selected_rows_independently() -> anyhow::Result<()> {
+    use std::cell::RefCell;
+
+    use crate::{Reactive, TreeEntry, TreeView, TreeViewEvent, ViewHost};
+
+    let graph = Reactive::default();
+    let model = TreeView::new(
+        &graph,
+        vec![
+            TreeEntry::new("folder", "Folder", 0).with_lazy_children(),
+            TreeEntry::new("peer", "Peer", 0),
+        ],
+        true,
+    )?;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut host = ViewHost::new(graph, {
+        let (model, events) = (model.clone(), Rc::clone(&events));
+        move || {
+            let (model, events) = (model.clone(), Rc::clone(&events));
+            Element::column([
+                Element::button("Before", || {}),
+                Element::component(move |_| {
+                    let events = Rc::clone(&events);
+                    Ok(model
+                        .view("Files", 24.0, move |event| events.borrow_mut().push(event))?
+                        .height(96.0))
+                }),
+                Element::button("After", || {}),
+            ])
+        }
+    });
+    let size = PhysicalSize::new(240, 240);
+    let mut scene = Scene::default();
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let mut key = |named, mods, repeat, changed, label| -> anyhow::Result<()> {
+        host.sync(&mut scene, size, 1.0)?;
+        let ui = host.ui_mut().context("tree")?;
+        assert_eq!(
+            keyboard.press(ui, named_stroke(named, mods, repeat), Instant::now()),
+            changed,
+            "{named:?}"
+        );
+        let focused = ui.focused().context("focused tree item")?;
+        assert_eq!(ui.label(focused), Some(label), "{named:?}");
+        assert!(ui.visible_bounds(focused).is_some());
+        Ok(())
+    };
+    let none = ModifiersState::empty();
+    key(NamedKey::Tab, none, false, true, "Before")?;
+    key(NamedKey::Tab, none, false, true, "Files")?;
+    key(NamedKey::ArrowDown, none, false, true, "Folder")?;
+    key(NamedKey::Space, none, false, true, "Folder")?;
+    key(NamedKey::Space, none, true, false, "Folder")?;
+    assert!(model.is_selected("folder"));
+    assert!(!model.is_expanded("folder"));
+    key(NamedKey::Enter, none, false, true, "Folder")?;
+    assert_eq!(
+        events.borrow_mut().pop(),
+        Some(TreeViewEvent::Activate("folder".into()))
+    );
+    key(NamedKey::ArrowRight, none, false, true, "Folder")?;
+    key(NamedKey::ArrowRight, none, false, false, "Folder")?;
+    let Some(TreeViewEvent::Load {
+        key: folder,
+        request,
+    }) = events.borrow_mut().pop()
+    else {
+        anyhow::bail!("expected one lazy request");
+    };
+    assert_eq!(folder.as_ref(), "folder");
+    assert!(events.borrow().is_empty());
+    assert!(model.complete_load(
+        "folder",
+        request,
+        Some(vec![TreeEntry::new("leaf", "Leaf", 0)])
+    )?);
+    key(NamedKey::ArrowRight, none, false, true, "Leaf")?;
+    key(NamedKey::Space, none, false, true, "Leaf")?;
+    assert!(model.is_selected("folder") && model.is_selected("leaf"));
+    key(NamedKey::End, none, false, true, "Peer")?;
+    key(NamedKey::ArrowUp, none, false, true, "Leaf")?;
+    key(NamedKey::ArrowLeft, none, false, true, "Folder")?;
+    key(NamedKey::ArrowLeft, none, false, true, "Folder")?;
+    assert!(!model.is_expanded("folder") && model.is_selected("leaf"));
+    key(NamedKey::Tab, none, false, true, "After")?;
+    key(NamedKey::Tab, ModifiersState::SHIFT, false, true, "Files")?;
+    key(NamedKey::Home, none, false, true, "Folder")?;
+    key(NamedKey::Tab, ModifiersState::SHIFT, false, true, "Before")?;
+    Ok(())
+}

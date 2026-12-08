@@ -10,9 +10,10 @@ use crate::{Element, Role, Ui, UiError};
 /// A labeled record in a virtual tree's preorder source.
 #[derive(Clone)]
 pub struct TreeEntry {
-    key: Rc<str>,
-    label: Rc<str>,
-    level: u8,
+    pub(crate) key: Rc<str>,
+    pub(crate) label: Rc<str>,
+    pub(crate) level: u8,
+    pub(crate) deferred: bool,
 }
 
 impl TreeEntry {
@@ -23,15 +24,25 @@ impl TreeEntry {
             key: key.into(),
             label: label.into(),
             level,
+            deferred: false,
         }
+    }
+
+    /// Declares a branch whose children will be requested by [`crate::TreeView`] if none
+    /// are present in the preorder source. [`VirtualTree`] ignores the deferred flag.
+    #[must_use]
+    pub const fn with_lazy_children(mut self) -> Self {
+        self.deferred = true;
+        self
     }
 }
 
 #[derive(Clone)]
-struct Source {
-    entries: Vec<TreeEntry>,
-    ends: Vec<usize>,
-    branches: HashMap<Rc<str>, usize>,
+pub(crate) struct Source {
+    pub(crate) entries: Vec<TreeEntry>,
+    pub(crate) ends: Vec<usize>,
+    pub(crate) branches: HashMap<Rc<str>, usize>,
+    pub(crate) keys: Option<HashSet<Rc<str>>>,
 }
 
 impl PartialEq for Source {
@@ -44,8 +55,8 @@ impl PartialEq for Source {
 /// A reactive preorder tree source with key-stable expansion state across in-place refreshes.
 #[derive(Clone)]
 pub struct VirtualTree {
-    source: Signal<Rc<Source>>,
-    expanded: Signal<HashSet<Rc<str>>>,
+    pub(crate) source: Signal<Rc<Source>>,
+    pub(crate) expanded: Signal<HashSet<Rc<str>>>,
 }
 
 pub(crate) struct TreeItem {
@@ -54,6 +65,8 @@ pub(crate) struct TreeItem {
     pub(crate) parent: Option<usize>,
     pub(crate) expanded: Option<bool>,
     pub(crate) change: Option<Box<dyn Fn(bool) -> bool>>,
+    pub(crate) select: Option<Box<dyn Fn() -> bool>>,
+    pub(crate) loading: bool,
 }
 
 impl TreeItem {
@@ -106,11 +119,14 @@ impl VirtualTree {
     /// Rejects repeated keys, more than ten million entries, or an invalid level
     /// (roots are zero; depth increases by at most one and levels are below 64).
     pub fn new(graph: &Reactive, entries: Vec<TreeEntry>) -> Result<Self, UiError> {
-        let source = build_source(entries)?;
-        Ok(Self {
+        Ok(Self::from_source(graph, build_source(entries, false)?))
+    }
+
+    pub(crate) fn from_source(graph: &Reactive, source: Source) -> Self {
+        Self {
             source: graph.signal(Rc::new(source)),
             expanded: graph.signal(HashSet::new()),
-        })
+        }
     }
 
     /// Replaces or reorders the tree source in place while preserving expanded state for every
@@ -119,12 +135,14 @@ impl VirtualTree {
     /// # Errors
     /// Rejects invalid preorder levels, duplicate keys, or oversized sources without modifying state.
     pub fn replace_entries(&self, entries: Vec<TreeEntry>) -> Result<(), UiError> {
-        let next = build_source(entries)?;
-        // 清理已不存在于新数据源中的过期展开键，保留所有仍存在的分支展开态。
+        self.replace_source(build_source(entries, false)?);
+        Ok(())
+    }
+
+    pub(crate) fn replace_source(&self, next: Source) {
         self.expanded
             .update(|open| open.retain(|key| next.branches.contains_key(key)));
         self.source.set(Rc::new(next));
-        Ok(())
     }
 
     /// Returns whether the branch identified by `key` is currently expanded.
@@ -144,7 +162,7 @@ impl VirtualTree {
         self.set_branch(Rc::clone(branch_key), expanded)
     }
 
-    fn set_branch(&self, key: Rc<str>, expanded: bool) -> bool {
+    pub(crate) fn set_branch(&self, key: Rc<str>, expanded: bool) -> bool {
         let mut changed = false;
         self.expanded.update(|open| {
             changed = if expanded {
@@ -161,6 +179,14 @@ impl VirtualTree {
     /// # Errors
     /// Returns an error for invalid row heights, as in [`Element::virtual_list`].
     pub fn view(&self, height: f32) -> Result<Element, UiError> {
+        self.projected_view(height, |item, _| item)
+    }
+
+    pub(crate) fn projected_view(
+        &self,
+        height: f32,
+        present: impl Fn(Element, &TreeEntry) -> Element + 'static,
+    ) -> Result<Element, UiError> {
         let source = self.source.get();
         let expanded = self.expanded.get();
         let mut visible = Vec::new();
@@ -172,7 +198,7 @@ impl VirtualTree {
             let parent = level.checked_sub(1).map(|level| parents[level]);
             parents[level] = visible.len();
             let end = source.ends[index];
-            let branch = end > index + 1;
+            let branch = end > index + 1 || source.keys.is_some() && entry.deferred;
             let open = branch.then(|| expanded.contains(&entry.key));
             visible.push((index, parent, open));
             index = if open == Some(false) { end } else { index + 1 };
@@ -195,15 +221,17 @@ impl VirtualTree {
                     let (model, key) = (model.clone(), Rc::clone(&entry.key));
                     Box::new(move |open| model.set_branch(Rc::clone(&key), open))
                 }),
+                select: None,
+                loading: false,
             }));
-            item
+            present(item, entry)
         })?;
         tree.role = Role::VirtualTree;
         Ok(tree)
     }
 }
 
-fn build_source(entries: Vec<TreeEntry>) -> Result<Source, UiError> {
+pub(crate) fn build_source(entries: Vec<TreeEntry>, tree_view: bool) -> Result<Source, UiError> {
     let len = entries.len();
     if len > crate::virtual_list::MAX_ROWS {
         return Err(UiError::TreeSize(len));
@@ -217,7 +245,7 @@ fn build_source(entries: Vec<TreeEntry>) -> Result<Source, UiError> {
         if level > parents.len() || level >= 64 {
             return Err(UiError::TreeLevel { index, level });
         }
-        if !keys.insert(entry.key.as_ref()) {
+        if !keys.insert(Rc::clone(&entry.key)) {
             return Err(UiError::DuplicateKey(entry.key.to_string()));
         }
         while parents.len() > level {
@@ -225,9 +253,10 @@ fn build_source(entries: Vec<TreeEntry>) -> Result<Source, UiError> {
                 ends[previous] = index;
             }
         }
-        if entries
-            .get(index + 1)
-            .is_some_and(|next| next.level == entry.level + 1)
+        if tree_view && entry.deferred
+            || entries
+                .get(index + 1)
+                .is_some_and(|next| next.level == entry.level + 1)
         {
             branches.insert(Rc::clone(&entry.key), index);
         }
@@ -237,6 +266,7 @@ fn build_source(entries: Vec<TreeEntry>) -> Result<Source, UiError> {
         entries,
         ends,
         branches,
+        keys: tree_view.then_some(keys),
     })
 }
 
@@ -246,6 +276,21 @@ impl Ui {
     pub fn tree_item(&self, id: NodeId) -> Option<(usize, Option<bool>)> {
         let item = self.nodes.get(&id)?.tree_item.as_ref()?;
         Some((item.level, item.expanded))
+    }
+
+    /// Whether an open tree item is awaiting its deferred children.
+    #[must_use]
+    pub fn is_tree_item_loading(&self, id: NodeId) -> bool {
+        self.nodes
+            .get(&id)
+            .and_then(|node| node.tree_item.as_ref())
+            .is_some_and(|item| item.loading)
+    }
+
+    /// Toggles selection on a mounted TreeView row; `None` leaves other controls untouched.
+    pub fn toggle_tree_item_selection(&self, id: NodeId) -> Option<bool> {
+        let select = self.nodes.get(&id)?.tree_item.as_ref()?.select.as_ref()?;
+        Some(self.can_focus(id) && select())
     }
 
     /// Opens or closes a visible branch through the same route as pointer and keyboard input.
@@ -314,7 +359,7 @@ impl Ui {
                     (TreeStep::Child, Some(false)) => {
                         return self.set_tree_item_expanded(focused, true);
                     }
-                    (TreeStep::Child, Some(true)) => (index + 1).min(last),
+                    (TreeStep::Child, Some(true)) if !item.loading => (index + 1).min(last),
                     (TreeStep::Parent, _) => item.parent.unwrap_or(index),
                     _ => return false,
                 }

@@ -108,6 +108,7 @@ pub enum AccessibilityState {
 pub(crate) struct AccessibilityData {
     pub(crate) label: Option<Rc<str>>,
     pub(crate) state: Option<AccessibilityState>,
+    pub(crate) multiselectable: bool,
 }
 
 /// A typed description of one UI node. Rebuilding it need not replace the mounted node.

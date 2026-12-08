@@ -228,7 +228,10 @@ impl Ui {
                     && press.is_some_and(|press| {
                         press.allow_activation
                             && hit == Some(press.target)
-                            && self.activate(press.target)
+                            && self.toggle_tree_item_selection(press.target).map_or_else(
+                                || self.activate(press.target),
+                                |selected| selected | self.toggle_tree_branch(press.target),
+                            )
                     })
             }
             PointerInput::Cancel => {

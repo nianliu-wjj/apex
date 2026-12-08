@@ -244,6 +244,8 @@ impl SectionList {
                                 true
                             })
                         }),
+                        select: None,
+                        loading: false,
                     }));
                     heading
                 }
@@ -274,6 +276,8 @@ impl SectionList {
                         parent: Some(header),
                         expanded: None,
                         change: None,
+                        select: None,
+                        loading: false,
                     }));
                     item
                 }

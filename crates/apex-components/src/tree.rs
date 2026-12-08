@@ -680,6 +680,15 @@ impl Ui {
         self.nodes.get(&id)?.accessibility.as_ref()?.state
     }
 
+    /// Whether the mounted control exposes multi-selection to assistive technology.
+    #[must_use]
+    pub fn is_multiselectable(&self, id: NodeId) -> bool {
+        self.nodes
+            .get(&id)
+            .and_then(|node| node.accessibility.as_ref())
+            .is_some_and(|accessibility| accessibility.multiselectable)
+    }
+
     /// Whether keyboard or assistive input can activate this visible control.
     #[must_use]
     pub fn can_activate(&self, id: NodeId) -> bool {
@@ -692,14 +701,17 @@ impl Ui {
 
     /// Runs a mounted, enabled control's action or toggles a visible tree branch.
     pub fn activate(&self, id: NodeId) -> bool {
-        if let Some((_, Some(expanded))) = self.tree_item(id) {
-            return self.set_tree_item_expanded(id, !expanded);
-        }
         if let Some(action) = self.activation(id) {
             action();
             return true;
         }
-        false
+        self.toggle_tree_branch(id)
+    }
+
+    pub(crate) fn toggle_tree_branch(&self, id: NodeId) -> bool {
+        self.tree_item(id)
+            .and_then(|(_, expanded)| expanded)
+            .is_some_and(|expanded| self.set_tree_item_expanded(id, !expanded))
     }
 
     fn activation(&self, id: NodeId) -> Option<&dyn Fn()> {

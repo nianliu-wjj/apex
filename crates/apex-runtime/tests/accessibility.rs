@@ -1143,3 +1143,86 @@ fn icon_button_requires_a_name_and_projects_controlled_loading() -> anyhow::Resu
     assert_eq!(activations.get(), 2);
     Ok(())
 }
+
+#[test]
+fn tree_view_accesskit_exposes_multi_selection_loading_and_actions() -> anyhow::Result<()> {
+    use apex_runtime::{Reactive, TreeEntry, TreeView, TreeViewEvent};
+
+    let graph = Reactive::default();
+    let model = TreeView::new(
+        &graph,
+        vec![TreeEntry::new("root", "Remote", 0).with_lazy_children()],
+        true,
+    )?;
+    assert!(model.set_selected("root", true));
+    let events = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || {
+        let events = Rc::clone(&events);
+        Ok::<_, apex_runtime::UiError>(
+            model
+                .view("Documents", 24.0, move |event| {
+                    events.borrow_mut().push(event)
+                })?
+                .height(96.0),
+        )
+    };
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.0).context("tree")?;
+    let tree = id(&initial, "Documents")?;
+    let branch = id(&initial, "Remote")?;
+    assert!(
+        initial.nodes.iter().any(|(id, node)| *id == tree
+            && node.role() == Role::Tree
+            && node.is_multiselectable())
+    );
+    assert!(initial.nodes.iter().any(|(id, node)| *id == branch
+        && node.role() == Role::TreeItem
+        && node.level() == Some(0)
+        && node.is_selected() == Some(true)
+        && node.is_expanded() == Some(false)
+        && !node.is_busy()
+        && node.supports_action(Action::Expand)));
+    assert!(bridge.perform(&mut ui, request(Action::Expand, branch, None)));
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let loading = bridge.update(&ui, "Apex", 1.0).context("loading")?;
+    assert!(loading.nodes.iter().any(|(id, node)| *id == branch
+        && node.is_busy()
+        && node.is_selected() == Some(true)
+        && node.is_expanded() == Some(true)
+        && node.supports_action(Action::Collapse)));
+    let Some(TreeViewEvent::Load { request: load, .. }) = events.borrow_mut().pop() else {
+        anyhow::bail!("expected deferred children event");
+    };
+    assert!(model.complete_load(
+        "root",
+        load,
+        Some(vec![TreeEntry::new("doc", "Document", 0)])
+    )?);
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let loaded = bridge.update(&ui, "Apex", 1.0).context("loaded")?;
+    let child = id(&loaded, "Document")?;
+    assert!(
+        loaded
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == branch && !node.is_busy())
+    );
+    assert!(loaded.nodes.iter().any(|(id, node)| *id == child
+        && node.role() == Role::TreeItem
+        && node.level() == Some(1)
+        && node.is_selected() == Some(false)
+        && node.is_expanded().is_none()));
+    assert!(bridge.perform(&mut ui, request(Action::Focus, child, None)));
+    assert!(bridge.perform(&mut ui, request(Action::Click, child, None)));
+    assert_eq!(
+        events.borrow().as_slice(),
+        &[TreeViewEvent::Activate("doc".into())]
+    );
+    Ok(())
+}

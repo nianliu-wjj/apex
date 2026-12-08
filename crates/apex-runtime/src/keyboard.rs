@@ -223,6 +223,12 @@ impl Keyboard {
                     if let Some(step) = tree {
                         return ui.tree_step(step);
                     }
+                    if !stroke.repeat
+                        && *key == Key::Named(NamedKey::Space)
+                        && let Some(changed) = ui.toggle_tree_item_selection(id)
+                    {
+                        return changed;
+                    }
                 }
                 let step = match key {
                     Key::Named(NamedKey::ArrowLeft) => Some(ScrollStep::Left),
