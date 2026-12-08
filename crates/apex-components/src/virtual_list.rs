@@ -44,6 +44,8 @@ pub(crate) struct Rows {
     build: Rc<BuildRow>,
     range: Option<Range<usize>>,
     pub(crate) sections: Option<Rc<SectionRows>>,
+    pub(crate) end_revision: Option<Rc<()>>,
+    pub(crate) scroll_to_end: bool,
     pinned: Option<usize>,
     pinned_push: f32,
 }
@@ -68,6 +70,11 @@ impl Rows {
     pub(crate) fn reuse_measurements(&mut self, previous: &mut Self) {
         if self.dynamic && self.count == previous.count && self.height == previous.height {
             self.sizes = previous.sizes.take();
+        }
+        if let (Some(new), Some(old)) = (&self.end_revision, &previous.end_revision)
+            && Rc::ptr_eq(new, old)
+        {
+            self.scroll_to_end = previous.scroll_to_end;
         }
     }
 
@@ -296,6 +303,8 @@ impl Element {
             build: Rc::new(row),
             range: None,
             sections: None,
+            end_revision: None,
+            scroll_to_end: false,
             pinned: None,
             pinned_push: 0.0,
         }));
@@ -409,7 +418,8 @@ impl Ui {
             }
         }
         node.scroll.max = (rows.edge(rows.count) - viewport).max(0.0);
-        node.scroll.offset = if at_end && rows.dynamic {
+        let follow = viewport > 0.0 && std::mem::take(&mut rows.scroll_to_end);
+        node.scroll.offset = if follow || at_end && rows.dynamic {
             node.scroll.max
         } else {
             node.scroll.offset.min(node.scroll.max)

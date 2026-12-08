@@ -884,3 +884,64 @@ fn date_time_picker_keyboard_edits_commits_and_cancels_without_losing_focus() ->
     assert_eq!(ui.focused(), Some(field));
     Ok(())
 }
+
+#[test]
+fn log_viewport_tab_and_home_end_page_keys_scroll_the_mounted_rows() -> anyhow::Result<()> {
+    use crate::{Log, LogEntry, LogLevel, Reactive, Role};
+
+    let graph = Reactive::default();
+    let log = Log::new(&graph, 100);
+    log.set_auto_scroll(false);
+    log.extend((0..80).map(|i| LogEntry::new(LogLevel::Info, i.to_string())));
+    let size = PhysicalSize::new(280, 240);
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::column([
+            Element::button("Before", || {}),
+            log.view(20.0)?.height(100.0),
+            Element::button("After", || {}),
+        ]),
+    )?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let &[before, panel, after] = ui
+        .children(ui.view().context("view")?)
+        .context("controls")?
+    else {
+        anyhow::bail!("expected three controls");
+    };
+    let viewport = ui.children(panel).context("log panel")?[0];
+    assert_eq!(ui.role(viewport), Some(Role::Scroll));
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let mut press = |ui: &mut Ui, key| {
+        keyboard.press(
+            ui,
+            named_stroke(key, ModifiersState::empty(), false),
+            Instant::now(),
+        )
+    };
+    assert!(ui.focus(Some(before)));
+    assert!(press(&mut ui, NamedKey::Tab));
+    assert_eq!(ui.focused(), Some(viewport));
+    assert!(press(&mut ui, NamedKey::PageDown));
+    assert_eq!(ui.scroll_position(viewport), Some((80.0, 1520.0)));
+    assert!(press(&mut ui, NamedKey::PageUp));
+    assert_eq!(ui.scroll_position(viewport), Some((0.0, 1520.0)));
+    assert!(press(&mut ui, NamedKey::End));
+    ui.sync(&mut scene, size, 1.0)?;
+    let last = *ui
+        .children(viewport)
+        .context("rows")?
+        .last()
+        .context("last row")?;
+    let text = ui.children(last).context("last row text")?[0];
+    assert_eq!(ui.label(text), Some("Info: 79"));
+    assert!(ui.visible_bounds(text).is_some());
+    assert_eq!(ui.focused(), Some(viewport));
+    assert!(press(&mut ui, NamedKey::Home));
+    assert_eq!(ui.scroll_position(viewport), Some((0.0, 1520.0)));
+    assert!(press(&mut ui, NamedKey::Tab));
+    assert_eq!(ui.focused(), Some(after));
+    Ok(())
+}

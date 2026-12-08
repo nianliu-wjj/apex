@@ -14,6 +14,7 @@ mod element;
 mod error;
 mod focus;
 mod form;
+mod log;
 mod macros;
 mod overlay;
 mod paint;
@@ -62,6 +63,7 @@ pub use form::{
     AsyncFieldRule, FieldRule, FieldState, FormModel, FormValidationReport, ValidationIssue,
     ValidationSeverity, ValidationTrigger, form_item,
 };
+pub use log::{Log, LogEntry, LogEvent, LogLevel};
 pub use overlay::{
     OverlayEntry, OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement,
     compute_overlay_rect, overlay_surface,

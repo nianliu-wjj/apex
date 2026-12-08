@@ -18,7 +18,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-002 | `L1/SearchBox/function` | [SearchBox 功能](P0-002-search-box-function.md) |
 | P0-003 | `L1/DateTimePicker/function` | [DateTimePicker 功能](P0-003-date-time-picker-function.md) |
 | P0-004 | `L1/SectionList/function` | [SectionList 功能](P0-004-section-list-function.md) |
+| P0-005 | `L1/Log/function` | [Log 功能](P0-005-log-function.md) |
 
-下一游标：`P0-005 / L1/Log/function`（附录 B §6.3 和正文 §8 的第一组缺失控件）。
+下一游标：`P0-006 / L1/Shimmer/function`（附录 B §6.3 和正文 §8 的第一组缺失控件）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

@@ -166,7 +166,7 @@ impl Ui {
                 self.paint_dirty.insert(id);
             }
             node.geometry = geometry;
-            if node.role == Role::Scroll {
+            if node.role == Role::Scroll && node.rows.is_none() {
                 let content = node
                     .children
                     .first()

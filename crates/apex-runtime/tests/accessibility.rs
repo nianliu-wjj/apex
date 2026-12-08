@@ -623,3 +623,84 @@ fn section_list_accesskit_exposes_group_expansion_and_leaf_selection() -> anyhow
     );
     Ok(())
 }
+
+#[test]
+fn log_accesskit_scroll_and_live_errors_keep_a_stable_announcement_node() -> anyhow::Result<()> {
+    use apex_runtime::accesskit::{Live, ScrollUnit};
+    use apex_runtime::{Log, LogEntry, LogLevel, Reactive};
+
+    let graph = Reactive::default();
+    let log = Log::new(&graph, 100);
+    log.extend((0..8).map(|i| LogEntry::new(LogLevel::Info, i.to_string())));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let sync = |ui: &mut Ui, scene: &mut Scene| -> anyhow::Result<()> {
+        ui.set_view(scene, log.view(20.0)?.height(100.0))?;
+        ui.sync(scene, SIZE, 1.0)?;
+        Ok(())
+    };
+    sync(&mut ui, &mut scene)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Log", 1.0).context("initial tree")?;
+    let (scroll, viewport) = initial
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::ScrollView)
+        .context("log viewport")?;
+    assert!(viewport.supports_action(Action::Focus));
+    assert!(bridge.perform(
+        &mut ui,
+        request(
+            Action::ScrollUp,
+            *scroll,
+            Some(ActionData::ScrollUnit(ScrollUnit::Page))
+        )
+    ));
+    let (alert, blank) = initial
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::Alert)
+        .context("stable region")?;
+    assert_eq!(blank.live(), Some(Live::Assertive));
+    assert!(blank.is_live_atomic());
+    assert_eq!(blank.label(), Some(""));
+
+    log.extend([
+        LogEntry::new(LogLevel::Error, "earlier"),
+        LogEntry::new(LogLevel::Error, "broken"),
+    ]);
+    sync(&mut ui, &mut scene)?;
+    let update = bridge.update(&ui, "Log", 1.0).context("new error update")?;
+    assert!(
+        update
+            .nodes
+            .iter()
+            .any(|(id, node)| id == alert && node.label() == Some("Error #10: broken"))
+    );
+    assert!(bridge.update(&ui, "Log", 1.0).is_none());
+    log.append(LogLevel::Error, "broken");
+    sync(&mut ui, &mut scene)?;
+    let update = bridge
+        .update(&ui, "Log", 1.0)
+        .context("same message is a new error")?;
+    assert!(
+        update
+            .nodes
+            .iter()
+            .any(|(id, node)| id == alert && node.label() == Some("Error #11: broken"))
+    );
+    log.set_min_level(LogLevel::Warn);
+    sync(&mut ui, &mut scene)?;
+    let update = bridge.update(&ui, "Log", 1.0).context("filtered scroll")?;
+    assert!(update.nodes.iter().all(|(id, _)| id != alert));
+    log.clear();
+    sync(&mut ui, &mut scene)?;
+    let update = bridge.update(&ui, "Log", 1.0).context("cleared error")?;
+    assert!(
+        update
+            .nodes
+            .iter()
+            .any(|(id, node)| id == alert && node.label() == Some(""))
+    );
+    Ok(())
+}

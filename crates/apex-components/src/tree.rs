@@ -642,7 +642,7 @@ impl Ui {
             return false;
         }
         *current = offset;
-        if node.role == Role::Scroll {
+        if node.role == Role::Scroll && node.rows.is_none() {
             self.transform_dirty.insert(id);
         } else {
             self.geometry_dirty = true;
