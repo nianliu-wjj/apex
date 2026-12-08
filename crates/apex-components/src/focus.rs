@@ -223,12 +223,28 @@ impl Ui {
     pub fn edit_text(&mut self, command: TextCommand<'_>) -> bool {
         if matches!(
             command,
-            TextCommand::Submit | TextCommand::SearchStep { .. } | TextCommand::SearchClear
+            TextCommand::Submit
+                | TextCommand::SearchStep { .. }
+                | TextCommand::SearchClear
+                | TextCommand::SpinStep { .. }
+                | TextCommand::SpinBoundary { .. }
+                | TextCommand::SpinCancel
         ) && !self.accepts_text()
         {
             return false;
         }
         let Some(id) = self.focused else { return false };
+        self.edit_at(id, command)
+    }
+
+    /// Steps a visible editable spin button, without stealing keyboard focus or interrupting IME.
+    pub fn step_spin_input(&mut self, id: NodeId, backward: bool) -> bool {
+        self.role(id) == Some(Role::SpinButton)
+            && self.can_focus(id)
+            && self.edit_at(id, TextCommand::SpinStep { backward })
+    }
+
+    fn edit_at(&mut self, id: NodeId, command: TextCommand<'_>) -> bool {
         let edit = self.nodes.get_mut(&id).and_then(|node| node.edit.as_mut());
         if let Some(edit) = edit
             && edit.apply(command)
@@ -351,14 +367,34 @@ impl Ui {
         .then_some("Caps Lock is on")
     }
 
+    /// Accessible instructions for an input, or its transient password hint.
+    #[must_use]
+    pub fn input_description(&self, id: NodeId) -> Option<&str> {
+        self.nodes
+            .get(&id)?
+            .edit
+            .as_ref()?
+            .field
+            .description
+            .as_deref()
+            .or_else(|| self.input_hint(id))
+    }
+
     /// Whether the current focus accepts text composition.
     #[must_use]
     pub fn accepts_text(&self) -> bool {
         self.window_active
-            && matches!(
-                self.focused.and_then(|id| self.role(id)),
-                Some(Role::TextInput | Role::SearchInput)
-            )
+            && self
+                .focused
+                .and_then(|id| self.nodes.get(&id))
+                .is_some_and(|node| {
+                    !node.disabled
+                        && node.edit.is_some()
+                        && matches!(
+                            node.role,
+                            Role::TextInput | Role::SearchInput | Role::SpinButton
+                        )
+                })
     }
 
     /// Whether the focused field has an active composition overlay.
@@ -396,7 +432,8 @@ impl Ui {
                     && (matches!(
                         node.role,
                         Role::Button | Role::TextInput | Role::SearchInput | Role::TreeItem
-                    ) || node.activate.is_some()
+                    ) || (node.role == Role::SpinButton && node.edit.is_some())
+                        || node.activate.is_some()
                         || node.is_keyboard_viewport())
             })
     }

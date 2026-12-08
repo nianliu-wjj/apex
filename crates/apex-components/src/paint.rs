@@ -340,6 +340,7 @@ impl Appearance {
             Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
                 Some(ColorToken::Disabled)
             }
+            Role::SpinButton if node.disabled && node.edit.is_some() => Some(ColorToken::Disabled),
             Role::Button if recipe.is_some() => recipe,
             Role::Button if let Some(selected) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
@@ -351,6 +352,7 @@ impl Appearance {
             Role::Button | Role::TreeItem if self.hovered => Some(ColorToken::Hover),
             Role::Button => Some(ColorToken::Action),
             Role::TextInput | Role::SearchInput => Some(ColorToken::Surface),
+            Role::SpinButton if node.edit.is_some() => Some(ColorToken::Surface),
             _ => None,
         };
         let color = node.paint.background.map_or_else(
@@ -365,6 +367,7 @@ impl Appearance {
             Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
                 ColorToken::OnDisabled
             }
+            Role::SpinButton if node.disabled && node.edit.is_some() => ColorToken::OnDisabled,
             Role::Button if let Some(token) = recipe => token,
             Role::Button
                 if node.paint.quiet_button == Some(true) && !self.hovered && !self.pressed =>

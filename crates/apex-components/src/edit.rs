@@ -54,16 +54,29 @@ pub enum TextCommand<'a> {
     },
     /// Clears a search field, or cancels the preedit if composition is active.
     SearchClear,
+    /// Changes the draft of an editable spin button by one step.
+    SpinStep {
+        /// `true` decrements the value.
+        backward: bool,
+    },
+    /// Moves an editable spin button to the start or end of its current range.
+    SpinBoundary {
+        /// `true` selects the end of the range.
+        end: bool,
+    },
+    /// Discards a spin button draft, or cancels the active preedit first.
+    SpinCancel,
 }
 
-type SearchHandler = Rc<dyn Fn(TextCommand<'_>) -> bool>;
+type CommandHandler = Rc<dyn Fn(TextCommand<'_>) -> bool>;
 
 pub(crate) struct Field {
     pub(crate) value: Rc<str>,
     pub(crate) on_change: Rc<dyn Fn(String)>,
     pub(crate) on_submit: Option<Rc<dyn Fn(String)>>,
     pub(crate) placeholder: Option<Rc<str>>,
-    pub(crate) on_search: Option<SearchHandler>,
+    pub(crate) description: Option<Rc<str>>,
+    pub(crate) on_command: Option<CommandHandler>,
     // None is a plain input; Some(true/false) is a masked/revealed password.
     pub(crate) obscured: Option<bool>,
 }
@@ -75,7 +88,8 @@ impl Field {
             on_change: Rc::new(on_change),
             on_submit: None,
             placeholder: None,
-            on_search: None,
+            description: None,
+            on_command: None,
             obscured: None,
         }
     }
@@ -309,7 +323,7 @@ impl Edit {
         let range = self.selection();
         match command {
             TextCommand::CancelComposition | TextCommand::Preedit { text: "", .. } => self.cancel(),
-            TextCommand::SearchClear if self.composing() => self.cancel(),
+            TextCommand::SearchClear | TextCommand::SpinCancel if self.composing() => self.cancel(),
             TextCommand::Preedit { text, cursor } => {
                 if !valid_text(text, self.insertion_budget(&range)) {
                     return false;
@@ -330,11 +344,15 @@ impl Edit {
             }
             TextCommand::Commit(text) => self.cancel() | self.insert(range, text),
             _ if self.composing() => false,
-            TextCommand::SearchStep { .. } | TextCommand::SearchClear => self
+            TextCommand::SearchStep { .. }
+            | TextCommand::SearchClear
+            | TextCommand::SpinStep { .. }
+            | TextCommand::SpinBoundary { .. }
+            | TextCommand::SpinCancel => self
                 .field
-                .on_search
+                .on_command
                 .as_ref()
-                .is_some_and(|search| search(command)),
+                .is_some_and(|apply| apply(command)),
             TextCommand::Submit => self.field.on_submit.as_ref().is_some_and(|submit| {
                 submit(self.field.value.to_string());
                 true

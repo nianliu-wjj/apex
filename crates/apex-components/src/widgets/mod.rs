@@ -1,6 +1,7 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
 pub mod catalog_v2;
+mod date_time;
 pub mod display;
 pub mod inputs;
 pub mod layout;
@@ -254,6 +255,7 @@ impl ResolvedRecipe {
     }
 }
 
+pub use date_time::{DateTimeFormat, DateTimePickerModel, DateTimeValue, date_time_picker_view};
 pub use display::{
     alert, avatar, badge, chip, empty_state, icon, image_box, kbd, key_value, list_item, progress,
     skeleton, spinner, text_view,

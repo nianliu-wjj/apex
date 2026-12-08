@@ -95,6 +95,9 @@ impl Accessibility {
             (action @ (Action::Expand | Action::Collapse), _) => {
                 ui.set_tree_item_expanded(id, action == Action::Expand)
             }
+            (action @ (Action::Increment | Action::Decrement), _) => {
+                ui.step_spin_input(id, action == Action::Decrement)
+            }
             (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),
             (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {
                 let run_id = AccessId(request.target_node.0 + 1);
@@ -231,8 +234,8 @@ fn project(
     if let Some(placeholder) = ui.input_placeholder(id) {
         node.set_placeholder(placeholder);
     }
-    if let Some(hint) = ui.input_hint(id) {
-        node.set_description(hint);
+    if let Some(description) = ui.input_description(id) {
+        node.set_description(description);
     }
     if matches!(role, Role::Alert | Role::Status) {
         node.set_live(if role == Role::Alert {
@@ -300,6 +303,12 @@ fn project(
                 if !ui.is_password_input(id) {
                     node.add_action(Action::SetTextSelection);
                 }
+            }
+            Role::SpinButton if ui.input_value(id).is_some() => {
+                node.add_action(Action::Increment);
+                node.add_action(Action::Decrement);
+                node.add_action(Action::SetValue);
+                node.add_action(Action::SetTextSelection);
             }
             Role::TreeItem => {
                 if let Some((_, Some(expanded))) = tree_item

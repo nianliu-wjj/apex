@@ -5,7 +5,8 @@ use apex_platform::{KeyEvent, SystemClipboard};
 use crate::clipboard::ClipboardEdit;
 use crate::keymap::Resolution;
 use crate::{
-    Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, ScrollStep, TextCommand, TreeStep, Ui,
+    Key, KeyChord, Keymap, ModifiersState, NamedKey, NodeId, Role, ScrollStep, TextCommand,
+    TreeStep, Ui,
 };
 
 const WAIT: Duration = Duration::from_millis(750);
@@ -256,10 +257,19 @@ impl Keyboard {
                 }
             };
         }
+        let spin = modifiers.is_empty()
+            && ui.focused().and_then(|id| ui.role(id)) == Some(Role::SpinButton);
         let command = match key {
             Key::Named(NamedKey::Enter) if modifiers.is_empty() && !stroke.repeat => {
                 TextCommand::Submit
             }
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) if spin => TextCommand::SpinStep {
+                backward: *key == Key::Named(NamedKey::ArrowDown),
+            },
+            Key::Named(NamedKey::Home | NamedKey::End) if spin => TextCommand::SpinBoundary {
+                end: *key == Key::Named(NamedKey::End),
+            },
+            Key::Named(NamedKey::Escape) if spin && !stroke.repeat => TextCommand::SpinCancel,
             Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) if modifiers.is_empty() => {
                 TextCommand::SearchStep {
                     backward: *key == Key::Named(NamedKey::ArrowUp),

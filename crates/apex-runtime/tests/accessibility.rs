@@ -494,3 +494,60 @@ fn search_box_accessibility_names_cursor_and_result_state() -> anyhow::Result<()
     );
     Ok(())
 }
+
+#[test]
+fn date_time_picker_accesskit_projects_name_timezone_value_and_step() -> anyhow::Result<()> {
+    use apex_components::UiConfig;
+    use apex_components::widgets::{
+        CalendarDate, DateTimeFormat, DateTimePickerModel, DateTimeValue, date_time_picker_view,
+    };
+    use apex_reactive::Reactive;
+
+    let date = CalendarDate::new(2025, 1, 1).context("date")?;
+    let value = DateTimeValue::new(date, 0, 0, 0).context("time")?;
+    let graph = Reactive::default();
+    let state = graph
+        .signal(DateTimePickerModel::new(value, DateTimeFormat::Hour12, 345, 5).context("config")?);
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || date_time_picker_view(&state, "Appointment", &UiConfig::default(), |_| {});
+    let size = PhysicalSize::new(640, 380);
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let tree = bridge.update(&ui, "Apex", 1.0).context("initial tree")?;
+    let field = id(&tree, "Appointment")?;
+    let node = &tree
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .context("spin button")?
+        .1;
+    assert_eq!(node.role(), Role::SpinButton);
+    assert_eq!(
+        node.description(),
+        Some("YYYY-MM-DD HH:MM:SS AM/PM (UTC+05:45)")
+    );
+    assert_eq!(node.value(), Some("2025-01-01 12:00:00 AM"));
+    for action in [
+        Action::Focus,
+        Action::Increment,
+        Action::Decrement,
+        Action::SetValue,
+    ] {
+        assert!(node.supports_action(action));
+    }
+    assert!(bridge.perform(&mut ui, request(Action::Decrement, field, None)));
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let delta = bridge.update(&ui, "Apex", 1.0).context("step delta")?;
+    assert!(
+        delta
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == field && node.value() == Some("2024-12-31 11:55:00 PM"))
+    );
+    assert_eq!(ui.focused(), None);
+    assert_eq!(state.get().value(), value);
+    Ok(())
+}

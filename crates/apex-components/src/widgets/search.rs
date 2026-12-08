@@ -222,7 +222,7 @@ pub fn search_box_view(
         field.placeholder = (!placeholder.is_empty() && valid_text(placeholder, MAX_TEXT_BYTES))
             .then(|| Rc::from(placeholder));
         let (state, on_event, clear) = (state.clone(), Rc::clone(&on_event), clear.clone());
-        field.on_search = Some(Rc::new(move |command| match command {
+        field.on_command = Some(Rc::new(move |command| match command {
             TextCommand::SearchClear => clear(),
             TextCommand::SearchStep { backward } => apply(&state, &*on_event, |model| {
                 model.step(backward);

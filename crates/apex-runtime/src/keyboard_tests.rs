@@ -735,3 +735,85 @@ fn search_box_keyboard_rejects_blank_and_repeat_and_keeps_focus_for_ime() -> any
     assert_eq!(events.borrow().last(), Some(&SearchBoxEvent::Clear));
     Ok(())
 }
+
+#[test]
+fn date_time_picker_keyboard_edits_commits_and_cancels_without_losing_focus() -> anyhow::Result<()>
+{
+    use std::cell::RefCell;
+
+    use apex_components::UiConfig;
+    use apex_components::widgets::{
+        CalendarDate, DateTimeFormat, DateTimePickerModel, DateTimeValue, date_time_picker_view,
+    };
+    use apex_reactive::Reactive;
+
+    let date = CalendarDate::new(2024, 2, 29).context("date")?;
+    let initial = DateTimeValue::new(date, 23, 59, 58).context("time")?;
+    let graph = Reactive::default();
+    let state = graph
+        .signal(DateTimePickerModel::new(initial, DateTimeFormat::Hour24, 0, 1).context("config")?);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || {
+        date_time_picker_view(&state, "Start", &UiConfig::default(), {
+            let events = Rc::clone(&events);
+            move |value| events.borrow_mut().push(value)
+        })
+    };
+    let sync = |ui: &mut Ui, scene: &mut Scene| -> anyhow::Result<()> {
+        ui.set_view(scene, build())?;
+        ui.sync(scene, PhysicalSize::new(640, 380), 1.0)?;
+        Ok(())
+    };
+    sync(&mut ui, &mut scene)?;
+    let field = ui
+        .find_by_key("date-time-input")
+        .context("date/time input")?;
+    assert_eq!(ui.role(field), Some(Role::SpinButton));
+    assert!(ui.focus(Some(field)));
+    assert!(ui.accepts_text());
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let mut press = |ui: &mut Ui, key| {
+        keyboard.press(
+            ui,
+            named_stroke(key, ModifiersState::empty(), false),
+            Instant::now(),
+        )
+    };
+    for (key, draft) in [
+        (NamedKey::ArrowUp, "2024-03-01 00:00:58"),
+        (NamedKey::ArrowDown, "2024-02-29 23:59:58"),
+        (NamedKey::Home, "2024-02-29 00:00:00"),
+        (NamedKey::End, "2024-02-29 23:59:59"),
+    ] {
+        assert!(press(&mut ui, key));
+        sync(&mut ui, &mut scene)?;
+        assert_eq!(ui.input_value(field), Some(draft));
+        assert_eq!(ui.focused(), Some(field));
+        assert_eq!(state.get().value(), initial);
+    }
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "文",
+        cursor: None
+    }));
+    assert!(!press(&mut ui, NamedKey::Enter));
+    assert!(!press(&mut ui, NamedKey::ArrowDown));
+    assert!(press(&mut ui, NamedKey::Escape));
+    assert_eq!(ui.input_value(field), Some("2024-02-29 23:59:59"));
+    assert!(events.borrow().is_empty());
+    assert!(press(&mut ui, NamedKey::Enter));
+    let committed = DateTimeValue::new(date, 23, 59, 59).context("time")?;
+    assert_eq!(events.borrow().as_slice(), [committed]);
+    assert_eq!(state.get().value(), committed);
+    assert!(ui.set_input_value(field, "2023-02-29 23:59:59"));
+    assert!(press(&mut ui, NamedKey::Enter));
+    sync(&mut ui, &mut scene)?;
+    assert_eq!(ui.input_value(field), Some("2023-02-29 23:59:59"));
+    assert_eq!(events.borrow().as_slice(), [committed]);
+    assert!(press(&mut ui, NamedKey::Escape));
+    sync(&mut ui, &mut scene)?;
+    assert_eq!(ui.input_value(field), Some("2024-02-29 23:59:59"));
+    assert_eq!(ui.focused(), Some(field));
+    Ok(())
+}
