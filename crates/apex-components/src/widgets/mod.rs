@@ -1,5 +1,7 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
+mod agenda;
+pub use agenda::{AgendaEntry, AgendaEvent, AgendaView};
 pub mod catalog_v2;
 pub(crate) mod code_editor;
 pub use code_editor::{CodeEditor, CodeEditorStatus};

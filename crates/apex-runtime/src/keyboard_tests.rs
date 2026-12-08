@@ -1085,3 +1085,76 @@ fn code_editor_long_line_reveal_scroll_drag_and_theme_are_bounded() -> anyhow::R
     assert!(ui.ime_area().is_some());
     Ok(())
 }
+
+#[test]
+fn agenda_host_keys_reveal_dates_entries_and_leave_on_tab() -> anyhow::Result<()> {
+    use std::cell::RefCell;
+
+    use apex_components::widgets::{AgendaEntry, AgendaEvent, AgendaView, CalendarDate};
+
+    use crate::{Reactive, ViewHost};
+
+    let first = CalendarDate::new(2025, 12, 31).context("first day")?;
+    let last = CalendarDate::new(2026, 1, 1).context("last day")?;
+    let graph = Reactive::default();
+    let model = AgendaView::new(
+        &graph,
+        (0..300)
+            .map(|index| AgendaEntry::new(first, format!("Row {index}")))
+            .chain([AgendaEntry::new(last, "New year")]),
+        None,
+    );
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut host = ViewHost::new(graph, {
+        let (model, events) = (model.clone(), Rc::clone(&events));
+        move || {
+            let (model, events) = (model.clone(), Rc::clone(&events));
+            Element::component(move |_| {
+                let events = Rc::clone(&events);
+                model.view(move |event| events.borrow_mut().push(event))
+            })
+        }
+    });
+    let mut keyboard = Keyboard::new(Keymap::default());
+    let mut scene = Scene::default();
+    let size = PhysicalSize::new(300, 240);
+    host.sync(&mut scene, size, 1.0)?;
+    for (key, expected, selected) in [
+        (NamedKey::Tab, None, None),
+        (NamedKey::Home, Some("2025-12-31"), None),
+        (NamedKey::ArrowDown, Some("Row 0"), None),
+        (NamedKey::Enter, Some("Row 0"), Some(first)),
+        (NamedKey::End, Some("New year"), Some(first)),
+        (NamedKey::ArrowUp, Some("2026-01-01"), Some(first)),
+        (NamedKey::Enter, Some("2026-01-01"), Some(last)),
+        (NamedKey::Tab, Some("Add event"), Some(last)),
+        (NamedKey::Enter, Some("Add event"), Some(last)),
+    ] {
+        assert!(
+            keyboard.press(
+                host.ui_mut().context("agenda")?,
+                named_stroke(key, ModifiersState::empty(), false),
+                Instant::now()
+            ),
+            "{key:?}"
+        );
+        host.sync(&mut scene, size, 1.0)?;
+        let ui = host.ui().context("synced agenda")?;
+        let focused = ui.focused().context("focused agenda row")?;
+        assert_eq!(ui.label(focused), expected, "{key:?}");
+        assert!(ui.visible_bounds(focused).is_some());
+        assert_eq!(model.selected_date(), selected);
+        if expected.is_none() {
+            assert_eq!(ui.role(focused), Some(Role::VirtualList));
+        }
+    }
+    assert_eq!(
+        *events.borrow(),
+        [
+            AgendaEvent::Select(first),
+            AgendaEvent::Select(last),
+            AgendaEvent::Add(last)
+        ]
+    );
+    Ok(())
+}

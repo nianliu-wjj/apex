@@ -34,6 +34,8 @@ pub enum Role {
     TreeItem,
     /// A logical row within a virtual list.
     ListItem,
+    /// A section heading, with its text as the accessible name.
+    Heading,
     /// A data table with a header and virtualized rows.
     Table,
     /// The scrolling row group of a data table.

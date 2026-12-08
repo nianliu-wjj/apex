@@ -855,3 +855,93 @@ fn code_editor_accesskit_selection_uses_committed_multiline_runs() -> anyhow::Re
     assert_eq!(editor.text(), "ab\n界末");
     Ok(())
 }
+
+#[test]
+fn agenda_accesskit_exposes_selected_days_and_add_actions() -> anyhow::Result<()> {
+    use std::cell::RefCell;
+
+    use apex_components::widgets::{AgendaEntry, AgendaEvent, AgendaView, CalendarDate};
+    use apex_runtime::{Reactive, ViewHost};
+
+    let graph = Reactive::default();
+    let day = CalendarDate::new(2024, 12, 31).context("day")?;
+    let next = CalendarDate::new(2025, 1, 1).context("next")?;
+    let agenda = AgendaView::new(
+        &graph,
+        [
+            AgendaEntry::new(day, "Review"),
+            AgendaEntry::new(next, "Release"),
+        ],
+        None,
+    );
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut host = ViewHost::new(graph, {
+        let events = Rc::clone(&events);
+        move || {
+            let (agenda, events) = (agenda.clone(), Rc::clone(&events));
+            Element::component(move |_| {
+                let events = Rc::clone(&events);
+                agenda.view(move |event| events.borrow_mut().push(event))
+            })
+        }
+    });
+    let mut scene = Scene::default();
+    host.sync(&mut scene, SIZE, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge
+        .update(host.ui().context("agenda ui")?, "Apex", 1.0)
+        .context("agenda tree")?;
+    let heading = id(&initial, "2025-01-01")?;
+    let entry = id(&initial, "Release")?;
+    let add = id(&initial, "Add event")?;
+    let find = |id| {
+        initial
+            .nodes
+            .iter()
+            .find(|(child, _)| *child == id)
+            .map(|(_, node)| node)
+            .context("node")
+    };
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(_, node)| node.role() == Role::List
+                && node.children().contains(&heading)
+                && node.children().contains(&entry))
+    );
+    assert_eq!(find(heading)?.role(), Role::Heading);
+    assert_eq!(find(heading)?.level(), Some(1));
+    assert_eq!(find(entry)?.role(), Role::ListItem);
+    assert_eq!(find(heading)?.is_selected(), Some(false));
+    assert!(find(add)?.is_disabled());
+    assert!(!bridge.perform(
+        host.ui_mut().context("agenda")?,
+        request(Action::Click, add, None)
+    ));
+    assert!(bridge.perform(
+        host.ui_mut().context("agenda")?,
+        request(Action::Click, heading, None)
+    ));
+    host.sync(&mut scene, SIZE, 1.0)?;
+    let delta = bridge
+        .update(host.ui().context("agenda ui")?, "Apex", 1.0)
+        .context("selection update")?;
+    for expected in [heading, entry] {
+        assert!(
+            delta
+                .nodes
+                .iter()
+                .any(|(id, node)| *id == expected && node.is_selected() == Some(true))
+        );
+    }
+    assert!(bridge.perform(
+        host.ui_mut().context("agenda")?,
+        request(Action::Click, add, None)
+    ));
+    assert_eq!(
+        *events.borrow(),
+        [AgendaEvent::Select(next), AgendaEvent::Add(next)]
+    );
+    Ok(())
+}

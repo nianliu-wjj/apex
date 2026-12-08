@@ -222,6 +222,7 @@ fn project(
         Role::VirtualList => AccessRole::List,
         Role::VirtualGrid => AccessRole::Grid,
         Role::ListItem => AccessRole::ListItem,
+        Role::Heading => AccessRole::Heading,
         Role::VirtualTree => AccessRole::Tree,
         Role::TreeItem => AccessRole::TreeItem,
         Role::Table => AccessRole::Table,
@@ -253,6 +254,9 @@ fn project(
         } else {
             node.set_label(label);
         }
+    }
+    if role == Role::Heading {
+        node.set_level(1);
     }
     if let Some(placeholder) = ui.input_placeholder(id) {
         node.set_placeholder(placeholder);

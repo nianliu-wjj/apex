@@ -267,7 +267,12 @@ impl Ui {
             Role::VirtualTree => Some(id),
             Role::VirtualList if node.rows.as_ref()?.sections.is_some() => Some(id),
             Role::TreeItem => node.parent,
-            Role::Group | Role::ListItem if node.tree_item.is_some() => node.parent,
+            Role::Group | Role::Heading | Role::ListItem => node.parent.filter(|parent| {
+                self.nodes
+                    .get(parent)
+                    .and_then(|node| node.rows.as_ref())
+                    .is_some_and(|rows| rows.sections.is_some())
+            }),
             _ => None,
         }
     }

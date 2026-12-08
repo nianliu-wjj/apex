@@ -11,7 +11,7 @@ use crate::{AccessibilityState, ColorToken, Element, Role, UiError};
 #[derive(Clone)]
 pub struct ListSection {
     key: Rc<str>,
-    label: Rc<str>,
+    pub(crate) label: Rc<str>,
     count: usize,
 }
 
@@ -61,6 +61,54 @@ pub(crate) struct SectionRows {
 }
 
 impl SectionRows {
+    pub(crate) fn new(
+        sections: Rc<[ListSection]>,
+        sticky: bool,
+        is_collapsed: impl Fn(&str) -> bool,
+    ) -> Self {
+        let mut starts = Vec::with_capacity(sections.len() + 1);
+        let mut count = 0_usize;
+        for section in &*sections {
+            starts.push(count);
+            count = count.saturating_add(1);
+            if !is_collapsed(&section.key) {
+                count = count.saturating_add(section.count);
+            }
+        }
+        starts.push(count);
+        Self {
+            sections,
+            starts,
+            sticky,
+        }
+    }
+
+    pub(crate) fn view(
+        self,
+        row_height: f32,
+        build: impl Fn(&ListSection, usize, usize, Option<usize>) -> Element + 'static,
+    ) -> Result<Element, UiError> {
+        let count = self.starts[self.sections.len()];
+        let source = Rc::new(self);
+        let builder = Rc::clone(&source);
+        let mut view = Element::virtual_list(count, row_height, move |row| {
+            let Some(group) = builder.group_at(row) else {
+                return Element::text("");
+            };
+            let header = builder.starts[group];
+            build(
+                &builder.sections[group],
+                group,
+                header,
+                (row - header).checked_sub(1),
+            )
+        })?;
+        if let Some(rows) = &mut view.rows {
+            rows.sections = Some(source);
+        }
+        Ok(view)
+    }
+
     pub(crate) fn group_at(&self, row: usize) -> Option<usize> {
         self.starts[..self.sections.len()]
             .partition_point(|&start| start <= row)
@@ -162,35 +210,16 @@ impl SectionList {
     ) -> Result<Element, UiError> {
         let collapsed = self.collapsed.get();
         let selected = self.selected();
-        let mut starts = Vec::with_capacity(self.sections.len() + 1);
-        let mut count = 0;
-        for section in self.sections.iter() {
-            starts.push(count);
-            count += 1 + if collapsed.contains(&section.key) {
-                0
-            } else {
-                section.count
-            };
-        }
-        starts.push(count);
-        let source = Rc::new(SectionRows {
-            sections: Rc::clone(&self.sections),
-            starts,
-            sticky,
+        let rows = SectionRows::new(Rc::clone(&self.sections), sticky, |key| {
+            collapsed.contains(key)
         });
         let event = Rc::new(on_event);
         let model = self.clone();
-        let mut viewport = Element::virtual_list(count, row_height, {
-            let source = Rc::clone(&source);
-            move |row| {
-                let Some(group) = source.group_at(row) else {
-                    return Element::text("");
-                };
-                let section = &source.sections[group];
-                let header = source.starts[group];
-                let key = Rc::clone(&section.key);
-                let event = Rc::clone(&event);
-                if row == header {
+        rows.view(row_height, move |section, group, header, index| {
+            let key = Rc::clone(&section.key);
+            let event = Rc::clone(&event);
+            match index {
+                None => {
                     let expanded = (section.count != 0).then(|| !collapsed.contains(&key));
                     let model = model.clone();
                     let mut heading =
@@ -217,8 +246,8 @@ impl SectionList {
                         }),
                     }));
                     heading
-                } else {
-                    let index = row - header - 1;
+                }
+                Some(index) => {
                     let is_selected = selected
                         .as_ref()
                         .is_some_and(|(section, current)| *section == key && *current == index);
@@ -249,10 +278,6 @@ impl SectionList {
                     item
                 }
             }
-        })?;
-        if let Some(rows) = &mut viewport.rows {
-            rows.sections = Some(source);
-        }
-        Ok(viewport)
+        })
     }
 }
