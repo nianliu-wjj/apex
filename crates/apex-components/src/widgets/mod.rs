@@ -2,6 +2,8 @@
 
 mod agenda;
 pub use agenda::{AgendaEntry, AgendaEvent, AgendaView};
+mod cell_grid;
+pub use cell_grid::CellGrid;
 pub mod catalog_v2;
 pub(crate) mod code_editor;
 pub use code_editor::{CodeEditor, CodeEditorStatus};

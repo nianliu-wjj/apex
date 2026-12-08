@@ -144,3 +144,47 @@ fn validates_dimensions_and_bounds_dense_windows_before_building_cells() {
     ));
     assert!(!built.get());
 }
+
+#[test]
+fn cell_grid_exposes_named_grid_rows_and_cell_content() -> anyhow::Result<()> {
+    use apex_runtime::widgets::CellGrid;
+
+    let mut cells = CellGrid::new(2, 3);
+    assert!(cells.set(1, 2, 'X'));
+    let mut host = ViewHost::new(Reactive::default(), move || {
+        let cells = cells.clone();
+        Element::component(move |_| {
+            Ok(cells
+                .view("Character map", [20.0, 20.0])?
+                .width(60.0)
+                .height(40.0))
+        })
+    });
+    let mut window = HeadlessWindow::new(SIZE, Color::rgb(255, 255, 255));
+    window.update_scene(|scene| host.sync(scene, SIZE, 1.0))?;
+    let update = Accessibility::default()
+        .update(host.ui().context("UI")?, "Apex", 1.0)
+        .context("initial AccessKit update")?;
+    let node = |id| {
+        update
+            .nodes
+            .iter()
+            .find_map(|(key, node)| (*key == id).then_some(node))
+    };
+    let (_, grid) = update
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some("Character map"))
+        .context("named grid")?;
+    assert_eq!(grid.role(), Role::Grid);
+    assert_eq!((grid.row_count(), grid.column_count()), (Some(2), Some(3)));
+    let row = node(grid.children()[1]).context("row")?;
+    let cell = node(row.children()[2]).context("cell")?;
+    assert_eq!((row.role(), row.row_index()), (Role::Row, Some(1)));
+    assert_eq!((cell.role(), cell.column_index()), (Role::Cell, Some(2)));
+    assert_eq!(
+        node(cell.children()[0]).context("character label")?.value(),
+        Some("X")
+    );
+    Ok(())
+}
