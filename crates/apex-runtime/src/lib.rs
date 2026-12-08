@@ -40,12 +40,13 @@ pub use animation_v2::{
     SvgDrawable, SvgMorph, TextScramble, TimelineDsl, WaveFrame, compose_property_values,
     split_text,
 };
+pub use apex_components::widgets::SharedElement;
 pub use apex_components::{
     AccessibilityState, AsyncFieldRule, Binding, ClickOutsideDirective, ClickTracker, ColorToken,
     ColumnResizeState, ComponentFailure, ConfigOverrides, ConfigProvider, ContentPresenter,
-    ControlTemplate, Cx, Density, DesignTokens, Direction, Element, Event as Emit, FieldRule,
-    FieldState, FileDrag, FocusRingSpec, FormModel, FormValidationReport, IntoView, ListSection,
-    Log, LogEntry, LogEvent, LogLevel, Material, MaterialBackend, MaterialFidelity,
+    ControlTemplate, CubicBezier, Cx, Density, DesignTokens, Direction, Element, Event as Emit,
+    FieldRule, FieldState, FileDrag, FocusRingSpec, FormModel, FormValidationReport, IntoView,
+    ListSection, Log, LogEntry, LogEvent, LogLevel, Material, MaterialBackend, MaterialFidelity,
     MaterialTreatment, MousewheelDirective, NormalizedWheel, OverlayEntry, OverlayId, OverlayKind,
     OverlayRequest, OverlayRoot, Placement, PointerEvent, PointerInput, PressOutcome,
     PressableState, Property, PropertyKey, PropertySlot, Props, RepeatClickDirective,

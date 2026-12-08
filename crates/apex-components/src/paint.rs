@@ -57,12 +57,14 @@ impl Ui {
         if !size.is_drawable() {
             self.viewport = None;
             self.shimmer_times = None;
+            self.shared_deadline = None;
             return Ok(());
         }
         let extent = logical_size(size, scale);
         let previous = self.viewport;
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
+        self.sample_shared_elements(now)?;
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
         if full_geometry || !self.transform_dirty.is_empty() {
@@ -119,6 +121,13 @@ impl Ui {
     /// Next time-based repaint, or `None` when no visible animation needs another frame.
     #[must_use]
     pub fn animation_deadline(&self) -> Option<Instant> {
+        self.shimmer_deadline()
+            .into_iter()
+            .chain(self.shared_deadline)
+            .min()
+    }
+
+    fn shimmer_deadline(&self) -> Option<Instant> {
         self.shimmer_times
             .and_then(|(_, sample)| sample.checked_add(SHIMMER_STEP))
     }
@@ -127,7 +136,7 @@ impl Ui {
         if self.preferences.reduced_motion() {
             return None;
         }
-        let due = self.animation_deadline().is_none_or(|at| now >= at);
+        let due = self.shimmer_deadline().is_none_or(|at| now >= at);
         let mut visible = false;
         for id in self.shimmers.iter().copied() {
             if self.visible_bounds(id).is_some() {

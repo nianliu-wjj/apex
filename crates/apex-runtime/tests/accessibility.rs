@@ -999,3 +999,87 @@ fn splash_projects_named_modal_and_progress_without_background_actions() -> anyh
     assert!(id(&revealed, "Apex launch").is_err());
     Ok(())
 }
+
+#[test]
+fn shared_element_projects_one_focused_target_then_snaps_under_reduced_motion() -> anyhow::Result<()>
+{
+    use std::time::{Duration, Instant};
+
+    use apex_runtime::{
+        Clock, CubicBezier, ManualClock, Rect, SharedElement, SystemPreferences, Theme,
+    };
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let from = Rect::from_xywh(12.0, 24.0, 72.0, 32.0).context("from rect")?;
+    let to = Rect::from_xywh(112.0, 44.0, 96.0, 40.0).context("to rect")?;
+    let mut clock = ManualClock::new(Instant::now());
+    let half = Duration::from_millis(50);
+    let build = |destination| {
+        Element::column([SharedElement::new("open", from, destination)
+            .with_timing(2 * half, CubicBezier::new(0.0, 0.0, 1.0, 1.0))
+            .view(Element::button("Open", || {}))])
+    };
+    ui.set_view(&mut scene, build(to))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    assert!(
+        ui.animation_deadline()
+            .is_some_and(|at| at > clock.now() && at < clock.now() + half)
+    );
+    let mut bridge = Accessibility::default();
+    let initial = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("initial projection")?;
+    let open = id(&initial, "Open")?;
+    assert!(bridge.perform(&mut ui, request(Action::Focus, open, None)));
+
+    clock.advance(half)?;
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    bridge.reset();
+    let projection = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("mid-transition projection")?;
+    let buttons: Vec<_> = projection
+        .nodes
+        .iter()
+        .filter(|(_, node)| node.role() == Role::Button)
+        .collect();
+    assert_eq!(buttons.len(), 1);
+    assert_eq!(buttons[0].0, open);
+    assert_eq!(buttons[0].1.label(), Some("Open"));
+    assert_eq!(
+        buttons[0].1.bounds(),
+        Some(apex_runtime::accesskit::Rect {
+            x0: 62.0,
+            y0: 34.0,
+            x1: 146.0,
+            y1: 70.0
+        })
+    );
+    assert_eq!(projection.focus, open);
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::default(), true, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    let open_ui = ui.find_by_key("open").context("mounted control")?;
+    assert_eq!(ui.bounds(open_ui), Some(to));
+    assert_eq!(ui.animation_deadline(), None);
+    let projection = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("snapped projection")?;
+    assert_eq!(id(&projection, "Open")?, open);
+    assert_eq!(projection.focus, open);
+    ui.set_view(&mut scene, build(from))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    assert_eq!(ui.bounds(open_ui), Some(from));
+    assert_eq!(ui.animation_deadline(), None);
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::default(), false, false)));
+    ui.set_view(&mut scene, build(to))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    assert!(ui.animation_deadline().is_some());
+    ui.set_view(&mut scene, Element::column([]))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, clock.now())?;
+    assert_eq!(ui.animation_deadline(), None);
+    assert_eq!(ui.bounds(open_ui), None);
+    Ok(())
+}

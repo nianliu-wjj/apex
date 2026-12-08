@@ -12,6 +12,8 @@ pub mod layout;
 pub mod navigation;
 pub mod primitives_v2;
 mod search;
+pub(crate) mod shared_element;
+pub use shared_element::SharedElement;
 mod splash;
 pub use splash::{SplashEvent, SplashScreen};
 pub mod views_v2;

@@ -20,6 +20,7 @@ use crate::focus::{Modal, Trap};
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
+use crate::widgets::shared_element::SharedTrack;
 use crate::{AccessibilityState, Element, Role, Theme, UiError};
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
@@ -146,6 +147,8 @@ pub struct Ui {
     pub(crate) shimmers: BTreeSet<NodeId>,
     // The animation epoch and last sampled instant for visible placeholders.
     pub(crate) shimmer_times: Option<(Instant, Instant)>,
+    pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
+    pub(crate) shared_deadline: Option<Instant>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
@@ -185,7 +188,7 @@ pub(crate) struct Mounted {
     pub(crate) depth: usize,
     pub(crate) scope: Option<Rc<Scope>>,
     context: Weak<Scope>,
-    style: Style,
+    pub(crate) style: Style,
     pub(crate) paint: PaintStyle,
     pub(crate) theme: Option<Theme>,
     pub(crate) explicit_direction: Option<Direction>,
@@ -286,6 +289,8 @@ impl Ui {
             paint_dirty: BTreeSet::new(),
             shimmers: BTreeSet::new(),
             shimmer_times: None,
+            shared_tracks: BTreeMap::new(),
+            shared_deadline: None,
             viewport: None,
             stats: UiStats::default(),
             focused: None,
@@ -793,6 +798,11 @@ impl Ui {
             .explicit_direction
             .unwrap_or(parent_node.effective_direction);
         element.style.direction = to_taffy_direction(effective_direction);
+        let shared_track = element.shared_placement.take().map(|placement| {
+            let track = SharedTrack::new(*placement);
+            track.apply(&mut element.style);
+            track
+        });
         let id = scene.insert(Some(parent), Node::default())?;
         if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
             scene.remove(id)?;
@@ -830,6 +840,9 @@ impl Ui {
             self.shimmers.insert(id);
         }
         self.nodes.insert(id, mounted);
+        if let Some(track) = shared_track {
+            self.shared_tracks.insert(id, track);
+        }
         if let Some(modal) = modal {
             self.modals.insert(id, modal);
         }
@@ -854,6 +867,15 @@ impl Ui {
         let effective_direction = element.explicit_direction.unwrap_or(parent_direction);
         element.style.direction = to_taffy_direction(effective_direction);
 
+        if let Some(placement) = element.shared_placement.take() {
+            self.shared_tracks
+                .entry(id)
+                .and_modify(|track| track.stage(*placement))
+                .or_insert_with(|| SharedTrack::new(*placement))
+                .apply(&mut element.style);
+        } else if !self.shared_tracks.is_empty() {
+            self.shared_tracks.remove(&id);
+        }
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
         if let Some(modal) = element.modal.take() {
             self.modals.insert(id, modal);
@@ -1009,6 +1031,7 @@ impl Ui {
             );
         }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
+        self.shared_tracks.remove(&id);
         if node.role == Role::Dialog {
             self.modals.remove(&id);
         }
