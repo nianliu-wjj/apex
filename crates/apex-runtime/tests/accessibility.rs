@@ -945,3 +945,57 @@ fn agenda_accesskit_exposes_selected_days_and_add_actions() -> anyhow::Result<()
     );
     Ok(())
 }
+
+#[test]
+fn splash_projects_named_modal_and_progress_without_background_actions() -> anyhow::Result<()> {
+    use apex_components::UiConfig;
+    use apex_components::widgets::SplashScreen;
+    use apex_reactive::Reactive;
+
+    let graph = Reactive::default();
+    let splash = SplashScreen::new(&graph, "Apex launch", "Loading workspace", false, |_| {});
+    let mut host = apex_runtime::ViewHost::new(graph, {
+        let splash = splash.clone();
+        move || {
+            splash.view(
+                Element::button("Open document", || {}),
+                &UiConfig::default(),
+            )
+        }
+    });
+    splash.set_progress(0.375);
+    let mut scene = Scene::default();
+    let now = std::time::Instant::now();
+    host.sync_at(&mut scene, SIZE, 1.0, now)?;
+    let mut bridge = Accessibility::default();
+    let mounted = bridge
+        .update(host.ui().context("modal UI")?, "Apex", 1.0)
+        .context("initial semantics")?;
+    let (dialog_id, dialog) = mounted
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::Dialog)
+        .context("dialog")?;
+    assert!(dialog.is_modal());
+    assert_eq!(dialog.label(), Some("Apex launch"));
+    assert_eq!(mounted.focus, *dialog_id);
+    assert!(id(&mounted, "Open document").is_err());
+    let (_, progress) = mounted
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::ProgressIndicator)
+        .context("progress")?;
+    assert_eq!(progress.label(), Some("Loading 37%"));
+    assert_eq!(progress.numeric_value(), Some(0.375));
+    assert_eq!(progress.min_numeric_value(), Some(0.0));
+    assert_eq!(progress.max_numeric_value(), Some(1.0));
+    assert!(progress.is_read_only());
+    splash.set_progress(1.0);
+    host.sync_at(&mut scene, SIZE, 1.0, now)?;
+    let revealed = bridge
+        .update(host.ui().context("revealed UI")?, "Apex", 1.0)
+        .context("reveal semantics")?;
+    assert!(id(&revealed, "Open document").is_ok());
+    assert!(id(&revealed, "Apex launch").is_err());
+    Ok(())
+}

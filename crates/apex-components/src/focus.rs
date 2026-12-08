@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use apex_core::{NodeId, Point, Rect};
 
@@ -9,6 +10,12 @@ use crate::{Role, TextCommand, Ui, UiError};
 pub(crate) struct Trap {
     root: NodeId,
     previous: Option<NodeId>,
+    declared: bool,
+}
+
+pub(crate) struct Modal {
+    pub(crate) title: Rc<str>,
+    pub(crate) dismiss: Option<Rc<dyn Fn() -> bool>>,
 }
 
 impl Ui {
@@ -21,6 +28,10 @@ impl Ui {
     /// Confines input to a visible subtree and focuses its first enabled control.
     /// A nested trap must be inside the current one. Returns whether the trap was pushed.
     pub fn push_focus_trap(&mut self, root: NodeId) -> bool {
+        self.push_trap(root, false)
+    }
+
+    fn push_trap(&mut self, root: NodeId, declared: bool) -> bool {
         if self.focus_trap() == Some(root)
             || !self.allows_input(root)
             || self.visible_bounds(root).is_none()
@@ -30,6 +41,7 @@ impl Ui {
         self.traps.push(Trap {
             root,
             previous: self.focused,
+            declared,
         });
         self.reset_outside_press();
         self.focus(None);
@@ -48,6 +60,22 @@ impl Ui {
         self.restore_focus(trap.previous);
         self.refresh_pointer_style();
         true
+    }
+
+    /// Whether the active trap is an authored, keyboard-modal dialog.
+    #[must_use]
+    pub fn modal_active(&self) -> bool {
+        self.traps.last().is_some_and(|trap| trap.declared)
+    }
+
+    /// Invokes the active authored dialog's cancel action, if it allows cancellation.
+    pub fn dismiss_modal(&self) -> bool {
+        self.traps
+            .last()
+            .filter(|trap| trap.declared)
+            .and_then(|trap| self.modals.get(&trap.root))
+            .and_then(|modal| modal.dismiss.as_ref())
+            .is_some_and(|dismiss| dismiss())
     }
 
     /// Sets OS keyboard focus independently from the retained control focus. Losing
@@ -69,11 +97,10 @@ impl Ui {
     }
 
     pub(crate) fn refresh_focus(&mut self) {
-        if let Some(index) = self
-            .traps
-            .iter()
-            .position(|trap| self.visible_bounds(trap.root).is_none())
-            && let Some(trap) = self.traps.get(index)
+        if let Some(index) = self.traps.iter().position(|trap| {
+            self.visible_bounds(trap.root).is_none()
+                || trap.declared && !self.modals.contains_key(&trap.root)
+        }) && let Some(trap) = self.traps.get(index)
         {
             let previous = trap.previous;
             self.traps.truncate(index);
@@ -90,6 +117,13 @@ impl Ui {
             self.restore_focus(tree);
         } else if self.focused.is_none() && self.focus_trap().is_some() {
             self.focus_next(false);
+        }
+        if let Some(root) = self.modals.keys().copied().find(|&id| {
+            self.focus_trap() != Some(id)
+                && self.allows_input(id)
+                && self.visible_bounds(id).is_some()
+        }) {
+            self.push_trap(root, true);
         }
     }
 
@@ -152,9 +186,11 @@ impl Ui {
     /// Set `reverse` for Shift+Tab. Returns whether focus changed.
     pub fn focus_next(&mut self, reverse: bool) -> bool {
         let mut order = Vec::new();
+        let modal = self.focus_trap().filter(|_| self.modal_active());
         let mut pending = vec![self.focus_trap().unwrap_or(self.root)];
         while let Some(id) = pending.pop() {
-            if self.role(id) != Some(Role::TreeItem)
+            if Some(id) != modal
+                && self.role(id) != Some(Role::TreeItem)
                 && self.tree_viewport(id).is_none_or(|view| view == id)
                 && self.can_focus(id)
             {
@@ -174,7 +210,8 @@ impl Ui {
                 let index = order.iter().position(|&candidate| candidate == tab_stop)?;
                 order.get(index + 1).copied()
             })
-            .or_else(|| order.first().copied());
+            .or_else(|| order.first().copied())
+            .or(modal);
         self.focus(next)
     }
 
@@ -186,7 +223,7 @@ impl Ui {
         let id = point
             .and_then(|point| self.hit_test(point))
             .and_then(|hit| {
-                if self.can_focus(hit) {
+                if self.can_focus(hit) && !(self.modal_active() && self.focus_trap() == Some(hit)) {
                     return Some(hit);
                 }
                 let mut id = hit;
@@ -593,6 +630,7 @@ impl Ui {
                         node.role,
                         Role::Button | Role::TextInput | Role::SearchInput | Role::TreeItem
                     ) || (node.role == Role::SpinButton && node.edit.is_some())
+                        || node.role == Role::Dialog && self.modals.contains_key(&id)
                         || node.activate.is_some()
                         || node.tree_item.is_some()
                         || node.is_keyboard_viewport())

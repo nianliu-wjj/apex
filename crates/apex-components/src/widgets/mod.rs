@@ -12,6 +12,8 @@ pub mod layout;
 pub mod navigation;
 pub mod primitives_v2;
 mod search;
+mod splash;
+pub use splash::{SplashEvent, SplashScreen};
 pub mod views_v2;
 pub mod window;
 

@@ -121,11 +121,26 @@ impl Keyboard {
         ) {
             return changed;
         }
+        let mods = stroke.chord.modifiers();
+        if ui.modal_active() {
+            match key {
+                Key::Named(NamedKey::Escape | NamedKey::Enter | NamedKey::Space)
+                    if mods.is_empty() =>
+                {
+                    self.cancel();
+                    return changed | (!stroke.repeat && ui.dismiss_modal());
+                }
+                Key::Named(NamedKey::Tab) if mods.is_empty() || mods == ModifiersState::SHIFT => {
+                    self.cancel();
+                    return changed | ui.focus_next(mods.shift_key());
+                }
+                _ => {}
+            }
+        }
         if *key == Key::Named(NamedKey::Escape) && self.pending.is_some() {
             self.cancel();
             return changed;
         }
-        let mods = stroke.chord.modifiers();
         // A dead key or printable AltGr text must not start an application command.
         if matches!(key, Key::Dead(_))
             || (ui.accepts_text()

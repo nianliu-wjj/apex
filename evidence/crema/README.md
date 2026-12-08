@@ -22,7 +22,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-006 | `L1/Shimmer/function` | [Shimmer 功能](P0-006-shimmer-function.md) |
 | P0-007 | `L1/CodeEditor/function` | [CodeEditor 功能](P0-007-code-editor-function.md) |
 | P0-008 | `L1/AgendaView/function` | [AgendaView 功能](P0-008-agenda-view-function.md) |
+| P0-009 | `L1/SplashScreen/function` | [SplashScreen 功能](P0-009-splash-screen-function.md) |
 
-下一游标：`P0-009 / L1/SplashScreen/function`（附录 B §6.3 和正文 §8 的第一组缺失控件）。
+下一游标：`P0-010 / L1/SharedElement/function`（附录 B §6.3 和正文 §8 的最后一项缺失控件）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

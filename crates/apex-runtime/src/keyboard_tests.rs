@@ -1158,3 +1158,101 @@ fn agenda_host_keys_reveal_dates_entries_and_leave_on_tab() -> anyhow::Result<()
     );
     Ok(())
 }
+
+#[test]
+fn splash_keys_stay_inside_modal_and_restore_previous_focus() -> anyhow::Result<()> {
+    use apex_components::UiConfig;
+    use apex_components::widgets::{SplashEvent, SplashScreen};
+    use apex_reactive::Reactive;
+
+    for key in [NamedKey::Escape, NamedKey::Enter, NamedKey::Space] {
+        for skippable in [true, false] {
+            let graph = Reactive::default();
+            let event = Rc::new(Cell::new(None));
+            let finish = event.clone();
+            let model = SplashScreen::new(&graph, "Apex", "", skippable, move |value| {
+                assert!(finish.replace(Some(value)).is_none());
+            });
+            let show = graph.signal(false);
+            let mut host = crate::ViewHost::new(graph, {
+                let (show, model, event) = (show.clone(), model.clone(), event.clone());
+                move || {
+                    let event = event.clone();
+                    let content = Element::button("Open", move || {
+                        event.set(Some(SplashEvent::Finish));
+                    })
+                    .key("open");
+                    if show.get() {
+                        model.view(content, &UiConfig::default())
+                    } else {
+                        Element::stack([content]).width(240.0).height(180.0)
+                    }
+                }
+            });
+            let now = Instant::now();
+            let size = PhysicalSize::new(240, 180);
+            let mut scene = Scene::default();
+            host.sync_at(&mut scene, size, 1.0, now)?;
+            let ui = host.ui_mut().context("initial UI")?;
+            let previous = ui.find_by_key("open").context("opener")?;
+            assert!(ui.focus(Some(previous)));
+            show.set(true);
+            host.sync_at(&mut scene, size, 1.0, now)?;
+            let ui = host.ui_mut().context("modal UI")?;
+            let focus = ui.focused().context("modal focus")?;
+            let dialog = ui.focus_trap().context("modal trap")?;
+            assert_ne!(focus, previous);
+            assert!(!ui.can_focus(previous));
+            if skippable {
+                assert_eq!(ui.label(focus), Some("Skip"));
+            } else {
+                assert_eq!(focus, dialog);
+            }
+
+            let mut map = Keymap::default();
+            let mapped = Rc::new(Cell::new(0));
+            let count = mapped.clone();
+            map.register(action(CONTENT), move |_| count.set(count.get() + 1))?;
+            map.bind(
+                KeyContext::Window,
+                [named_stroke(key, ModifiersState::empty(), false).chord],
+                CONTENT,
+            )?;
+            let mut keys = Keyboard::new(map);
+            for modifiers in [ModifiersState::empty(), ModifiersState::SHIFT] {
+                keys.press(ui, named_stroke(NamedKey::Tab, modifiers, false), now);
+                assert_eq!(ui.focused(), Some(focus));
+            }
+            // A screen reader can focus the dialog itself; the shortcuts still work.
+            if skippable {
+                assert!(ui.focus(Some(dialog)));
+            }
+            assert!(!keys.press(ui, named_stroke(key, ModifiersState::empty(), true), now));
+            assert!(event.get().is_none());
+            assert_eq!(
+                keys.press(ui, named_stroke(key, ModifiersState::empty(), false), now),
+                skippable
+            );
+            if skippable {
+                assert_eq!(event.get(), Some(SplashEvent::Skip));
+            } else {
+                assert!(event.get().is_none());
+                assert_eq!(model.progress(), Some(0.0));
+                model.set_progress(f32::NAN);
+                model.set_progress(f32::INFINITY);
+                model.set_progress(-1.0);
+                assert_eq!(model.progress(), Some(0.0));
+                model.set_progress(1.0);
+                assert_eq!(event.get(), Some(SplashEvent::Finish));
+            }
+            assert_eq!(mapped.get(), 0);
+            model.set_progress(0.2);
+            assert_eq!(model.progress(), None);
+            host.sync_at(&mut scene, size, 1.0, now)?;
+            let ui = host.ui().context("revealed UI")?;
+            assert_eq!(ui.focused(), Some(previous));
+            assert!(ui.focus_trap().is_none());
+        }
+    }
+    Ok(())
+}

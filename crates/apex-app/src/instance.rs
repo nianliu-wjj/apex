@@ -5,7 +5,10 @@
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use apex_components::widgets::SplashScreen;
+use apex_runtime::ViewObserver;
 
 use thiserror::Error;
 
@@ -282,5 +285,36 @@ impl StartupFlags {
     #[must_use]
     pub const fn reveal_budget(&self) -> Duration {
         self.reveal_budget
+    }
+
+    /// Supplies a one-shot observer for [`apex_runtime::run_view_with_observer`]. The same
+    /// splash should wrap the main view. At the budget deadline the observer reveals that
+    /// content even if it is not ready, so the host must handle its own loading state.
+    /// `started` is the monotonic application startup time.
+    pub fn splash_observer(
+        &self,
+        splash: SplashScreen,
+        started: Instant,
+    ) -> impl ViewObserver + use<> {
+        StartupSplash {
+            splash,
+            // If a configured budget cannot be represented, reveal instead of hanging.
+            deadline: started.checked_add(self.reveal_budget).unwrap_or(started),
+        }
+    }
+}
+
+struct StartupSplash {
+    splash: SplashScreen,
+    deadline: Instant,
+}
+
+impl ViewObserver for StartupSplash {
+    fn on_frame(&mut self, now: Instant) -> bool {
+        now >= self.deadline && self.splash.finish()
+    }
+
+    fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
+        self.splash.progress().map(|_| self.deadline)
     }
 }

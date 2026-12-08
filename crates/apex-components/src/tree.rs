@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 
@@ -16,7 +16,7 @@ use crate::component::{Scope, Updates};
 use crate::config::Direction;
 use crate::edit::{Edit, valid_text};
 use crate::element::PaintStyle;
-use crate::focus::Trap;
+use crate::focus::{Modal, Trap};
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
@@ -150,6 +150,7 @@ pub struct Ui {
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
     pub(crate) traps: Vec<Trap>,
+    pub(crate) modals: BTreeMap<NodeId, Box<Modal>>,
     pub(crate) window_active: bool,
     pub(crate) caps_lock: Option<bool>,
     pub(crate) theme: Theme,
@@ -289,6 +290,7 @@ impl Ui {
             stats: UiStats::default(),
             focused: None,
             traps: Vec::new(),
+            modals: BTreeMap::new(),
             window_active: true,
             caps_lock: None,
             theme: Theme::default(),
@@ -426,6 +428,12 @@ impl Ui {
             .as_ref()
             .map(|item| item.label.as_ref())
             .or(node.label.as_deref())
+            .or_else(|| {
+                (node.role == Role::Dialog)
+                    .then(|| self.modals.get(&id))
+                    .flatten()
+                    .map(|modal| modal.title.as_ref())
+            })
     }
 
     /// Finds the first mounted element with this authored key, in tree order.
@@ -805,6 +813,7 @@ impl Ui {
             )
         });
         let context = scope.as_ref().map_or(context, Rc::downgrade);
+        let modal = element.modal.take();
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
@@ -821,6 +830,9 @@ impl Ui {
             self.shimmers.insert(id);
         }
         self.nodes.insert(id, mounted);
+        if let Some(modal) = modal {
+            self.modals.insert(id, modal);
+        }
         self.layout_dirty = true;
         self.paint_dirty.insert(id);
         self.reconcile(scene, id, children)?;
@@ -843,6 +855,11 @@ impl Ui {
         element.style.direction = to_taffy_direction(effective_direction);
 
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+        if let Some(modal) = element.modal.take() {
+            self.modals.insert(id, modal);
+        } else if node.role == Role::Dialog {
+            self.modals.remove(&id);
+        }
         let direction_changed = node.effective_direction != effective_direction;
         node.explicit_direction = element.explicit_direction;
         node.effective_direction = effective_direction;
@@ -992,6 +1009,9 @@ impl Ui {
             );
         }
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
+        if node.role == Role::Dialog {
+            self.modals.remove(&id);
+        }
         if node.rows.is_some() {
             self.virtual_lists.remove(&id);
         }
