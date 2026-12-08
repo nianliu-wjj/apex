@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::ops::Range;
 use std::sync::Arc;
 
 use crate::cell::{Cell, CellFlags, ExtendedCell};
-use crate::grid::{Grid, TerminalImeOverlay};
+use crate::grid::{Grid, LineShift, TerminalImeOverlay};
 
 /// Semantic shell integration marker parsed from OSC 133 (`A` / `B` / `C` / `D`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,6 +101,7 @@ pub struct TerminalModel {
     last_written_cell: Option<(usize, usize)>,
     wrap_pending: bool,
     saved_cursor: (usize, usize, bool),
+    margins: [Range<usize>; 2],
     fg: u32,
     bg: u32,
     flags: CellFlags,
@@ -144,6 +146,7 @@ impl TerminalModel {
             last_written_cell: None,
             wrap_pending: false,
             saved_cursor: (0, 0, false),
+            margins: std::array::from_fn(|_| 0..rows.max(1)),
             fg: DEFAULT_FG,
             bg: DEFAULT_BG,
             flags: CellFlags::NONE,
@@ -355,6 +358,12 @@ impl TerminalModel {
                 ']' => {
                     self.state = ParseState::Osc { buf: String::new() };
                 }
+                'D' => self.newline(),
+                'E' => {
+                    self.cursor_col = 0;
+                    self.newline();
+                }
+                'M' => self.reverse_index(),
                 _ => self.state = ParseState::Ground,
             },
             ParseState::Csi {
@@ -399,15 +408,15 @@ impl TerminalModel {
             '\x1b' => self.state = ParseState::Escape,
             '\r' => {
                 self.cursor_col = 0;
-                self.wrap_pending = false;
+                self.clear_pending_text();
             }
             '\n' => self.newline(),
             '\x08' => {
                 self.cursor_col = self.cursor_col.saturating_sub(1);
-                self.wrap_pending = false;
+                self.clear_pending_text();
             }
             '\t' => {
-                self.wrap_pending = false;
+                self.clear_pending_text();
                 let cols = self.active_grid().cols();
                 self.cursor_col = ((self.cursor_col / 8 + 1) * 8).min(cols - 1);
             }
@@ -462,13 +471,32 @@ impl TerminalModel {
         self.cursor_col = end.min(cols - 1);
     }
 
-    fn newline(&mut self) {
+    fn clear_pending_text(&mut self) {
         self.wrap_pending = false;
-        let rows = self.active_grid().rows();
-        if self.cursor_row + 1 < rows {
-            self.cursor_row += 1;
+        self.last_written_cell = None;
+    }
+
+    fn newline(&mut self) {
+        self.clear_pending_text();
+        let margins = self.margins[usize::from(self.in_alt)].clone();
+        if self.cursor_row == margins.end - 1 {
+            let bg = self.bg;
+            self.active_grid_mut()
+                .shift_lines(margins, LineShift::Scroll, bg);
         } else {
-            self.active_grid_mut().scroll_up();
+            self.cursor_row = (self.cursor_row + 1).min(self.active_grid().rows() - 1);
+        }
+    }
+
+    fn reverse_index(&mut self) {
+        self.clear_pending_text();
+        let margins = self.margins[usize::from(self.in_alt)].clone();
+        if self.cursor_row == margins.start {
+            let bg = self.bg;
+            self.active_grid_mut()
+                .shift_lines(margins, LineShift::Insert(1), bg);
+        } else {
+            self.cursor_row = self.cursor_row.saturating_sub(1);
         }
     }
 
@@ -477,80 +505,109 @@ impl TerminalModel {
             self.apply_sgr(params);
             return;
         }
-        let nums: Vec<usize> = params
-            .split(';')
-            .filter(|s| !s.is_empty())
-            .filter_map(|s| s.parse::<usize>().ok())
-            .collect();
+        let mut fields = params.split(';').map(|s| {
+            if s.is_empty() {
+                Ok(0)
+            } else {
+                s.parse::<usize>()
+            }
+        });
+        let (Some(Ok(p1)), Ok(p2)) = (fields.next(), fields.next().unwrap_or(Ok(0))) else {
+            return;
+        };
 
+        let rows = self.active_grid().rows();
         if private {
-            match nums.first().copied() {
-                Some(1049) => match final_ch {
-                    'h' if !self.in_alt => {
-                        self.saved_cursor = (self.cursor_row, self.cursor_col, self.wrap_pending);
-                        self.in_alt = true;
-                        self.alt.clear_screen();
-                        self.cursor_row = 0;
-                        self.cursor_col = 0;
-                        self.wrap_pending = false;
-                    }
-                    'l' if self.in_alt => {
-                        self.in_alt = false;
-                        (self.cursor_row, self.cursor_col, self.wrap_pending) = self.saved_cursor;
-                    }
-                    _ => {}
-                },
-                // DEC 2026 同步更新模式：h 开启缓冲抑制中途撕裂，l 结束并释放合并脏行。
-                Some(2026) => match final_ch {
-                    'h' => self.sync_update = true,
-                    'l' => self.sync_update = false,
-                    _ => {}
-                },
+            match (p1, final_ch) {
+                (1049, 'h') if !self.in_alt => {
+                    self.saved_cursor = (self.cursor_row, self.cursor_col, self.wrap_pending);
+                    self.in_alt = true;
+                    self.margins[1] = 0..rows;
+                    self.alt.clear_screen();
+                    self.cursor_row = 0;
+                    self.cursor_col = 0;
+                    self.clear_pending_text();
+                }
+                (1049, 'l') if self.in_alt => {
+                    self.in_alt = false;
+                    self.last_written_cell = None;
+                    (self.cursor_row, self.cursor_col, self.wrap_pending) = self.saved_cursor;
+                    self.primary.invalidate();
+                }
+                (2026, 'h') => self.sync_update = true,
+                (2026, 'l') => self.sync_update = false,
                 _ => {}
             }
             return;
         }
-
-        let rows = self.active_grid().rows();
-        let cols = self.active_grid().cols();
-        if matches!(final_ch, 'H' | 'f' | 'A' | 'B' | 'C' | 'D') {
-            self.wrap_pending = false;
+        if fields.next().is_some() {
+            return;
         }
+
+        let cols = self.active_grid().cols();
+        let (row, col, bg) = (self.cursor_row, self.cursor_col, self.bg);
+        let count = p1.max(1);
         match final_ch {
             'H' | 'f' => {
-                let r = nums.first().copied().unwrap_or(1).saturating_sub(1);
-                let c = nums.get(1).copied().unwrap_or(1).saturating_sub(1);
-                self.cursor_row = r.min(rows - 1);
-                self.cursor_col = c.min(cols - 1);
+                self.cursor_row = p1.saturating_sub(1).min(rows - 1);
+                self.cursor_col = p2.saturating_sub(1).min(cols - 1);
             }
-            'A' => {
-                let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_row = self.cursor_row.saturating_sub(n);
+            'A' => self.cursor_row = row.saturating_sub(count),
+            'B' => self.cursor_row = row.saturating_add(count).min(rows - 1),
+            'C' => self.cursor_col = col.saturating_add(count).min(cols - 1),
+            'D' => self.cursor_col = col.saturating_sub(count),
+            'G' => self.cursor_col = p1.saturating_sub(1).min(cols - 1),
+            'd' => self.cursor_row = p1.saturating_sub(1).min(rows - 1),
+            'r' => {
+                let top = p1.saturating_sub(1);
+                let bottom = if p2 == 0 { rows } else { p2 };
+                if bottom > rows || (top + 1 >= bottom && !(rows == 1 && top == 0 && bottom == 1)) {
+                    return;
+                }
+                self.margins[usize::from(self.in_alt)] = top..bottom;
+                self.cursor_row = 0;
+                self.cursor_col = 0;
             }
-            'B' => {
-                let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_row = self.cursor_row.saturating_add(n).min(rows - 1);
-            }
-            'C' => {
-                let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_col = self.cursor_col.saturating_add(n).min(cols - 1);
-            }
-            'D' => {
-                let n = nums.first().copied().unwrap_or(1).max(1);
-                self.cursor_col = self.cursor_col.saturating_sub(n);
+            'L' | 'M' => {
+                let margins = &self.margins[usize::from(self.in_alt)];
+                if !margins.contains(&row) {
+                    return;
+                }
+                let end = margins.end;
+                let shift = if final_ch == 'L' {
+                    LineShift::Insert(count)
+                } else {
+                    LineShift::Delete(count)
+                };
+                self.active_grid_mut().shift_lines(row..end, shift, bg);
             }
             'J' => {
-                if nums.first().copied().unwrap_or(0) == 2 {
-                    self.active_grid_mut().clear_screen();
+                let grid = self.active_grid_mut();
+                match p1 {
+                    0 => {
+                        grid.erase_line(row, col..cols, bg);
+                        grid.erase_rows(row + 1..rows, bg);
+                    }
+                    1 => {
+                        grid.erase_rows(0..row, bg);
+                        grid.erase_line(row, 0..col + 1, bg);
+                    }
+                    2 => grid.erase_rows(0..rows, bg),
+                    _ => return,
                 }
             }
             'K' => {
-                let row = self.cursor_row;
-                let col = self.cursor_col;
-                self.active_grid_mut().clear_line_from(row, col);
+                let range = match p1 {
+                    0 => col..cols,
+                    1 => 0..col + 1,
+                    2 => 0..cols,
+                    _ => return,
+                };
+                self.active_grid_mut().erase_line(row, range, bg);
             }
-            _ => {}
+            _ => return,
         }
+        self.clear_pending_text();
     }
 
     fn apply_sgr(&mut self, params: &str) {

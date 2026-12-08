@@ -12,6 +12,9 @@
 - **脏行合并（`DirtyRows`）**：将帧内多次屏幕变更合并为 `[min_row..=max_row]` 脏区间。
 - **输入编码与 IME 隔离**：独立 `encode_key` / `encode_mouse_sgr` 编解码以及不污染单元格的 `TerminalImeOverlay`。
 
+- **VT 视口编辑**：`CSI r` 设置纵向滚动区，`CSI L/M` 插入/删除行，`CSI J/K` 支持 0/1/2 模式（含当前列），`CSI G/d` 移动到绝对列/行；`ESC D/E/M` 执行索引、下一行或反向索引。局部滚动不进历史，保留移动行的链接和图像锚点。尚未实现 DEC 原点模式。
+- **会话边界**：`PipeSession` 使用标准进程管道，不提供 TTY；`MockPtySession` 是测试适配器，`SshSessionModel` 不是 SSH 传输实现。
+
 ## 快速使用
 
 ```rust

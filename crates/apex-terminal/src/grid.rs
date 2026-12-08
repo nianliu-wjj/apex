@@ -2,6 +2,7 @@
 //! image anchors, scrollback search, and IME preedit overlay.
 
 use std::collections::HashMap;
+use std::ops::Range;
 
 use crate::cell::{Cell, ExtendedCell};
 use crate::circular::CircularList;
@@ -189,6 +190,12 @@ impl TerminalImeOverlay {
     }
 }
 
+pub(crate) enum LineShift {
+    Scroll,
+    Insert(usize),
+    Delete(usize),
+}
+
 /// Active screen cell matrix paired with bounded scrollback ring buffer, stable line IDs,
 /// sparse extended side table, and inline image anchors.
 #[derive(Debug, Clone)]
@@ -199,7 +206,7 @@ pub struct Grid {
     screen_ids: Vec<BufferLineId>,
     scrollback: CircularList<(BufferLineId, Vec<Cell>)>,
     next_line_id: u64,
-    extended: HashMap<(usize, usize), ExtendedCell>,
+    extended: HashMap<(BufferLineId, usize), ExtendedCell>,
     image_anchors: Vec<ImageAnchor>,
     next_anchor_id: u64,
     dirty: DirtyRows,
@@ -312,7 +319,7 @@ impl Grid {
             self.dirty.mark(row);
         }
         if !cell.has_extended() {
-            self.extended.remove(&(row, col));
+            self.extended.remove(&(self.screen_ids[row], col));
         }
     }
 
@@ -320,8 +327,9 @@ impl Grid {
     pub fn set_extended(&mut self, row: usize, col: usize, ext: ExtendedCell) {
         if let Some(cell) = self.cell(row, col) {
             self.write_cell(row, col, cell.with_extended());
-            if self.extended.get(&(row, col)) != Some(&ext) {
-                self.extended.insert((row, col), ext);
+            let key = (self.screen_ids[row], col);
+            if self.extended.get(&key) != Some(&ext) {
+                self.extended.insert(key, ext);
                 self.dirty.mark(row);
             }
         }
@@ -330,7 +338,7 @@ impl Grid {
     /// Looks up sparse extended data for `(row, col)`.
     #[must_use]
     pub fn extended(&self, row: usize, col: usize) -> Option<&ExtendedCell> {
-        self.extended.get(&(row, col))
+        self.extended.get(&(self.line_id(row)?, col))
     }
 
     /// Anchors an inline terminal image to the stable [`BufferLineId`] at `(row, col)`.
@@ -363,69 +371,113 @@ impl Grid {
         &self.image_anchors
     }
 
-    /// Scrolls the viewport up by one line, pushing the top line into bounded scrollback and
-    /// shifting sparse extended metadata up by one row without losing active links or graphemes.
+    /// Scrolls the viewport up by one line into bounded scrollback.
     pub fn scroll_up(&mut self) {
-        if self.screen.is_empty() {
+        self.shift_lines(0..self.rows, LineShift::Scroll, self.default_bg);
+    }
+
+    pub(crate) fn shift_lines(&mut self, rows: Range<usize>, shift: LineShift, bg: u32) {
+        let (insert, count) = match shift {
+            LineShift::Scroll => (false, 1),
+            LineShift::Insert(count) => (true, count),
+            LineShift::Delete(count) => (false, count),
+        };
+        let count = count.min(rows.len());
+        if count == 0 {
             return;
         }
-        let evicted_cells = self.screen.remove(0);
-        let evicted_id = self.screen_ids.remove(0);
-        self.scrollback.push((evicted_id, evicted_cells));
-
-        let next_id = BufferLineId(self.next_line_id);
-        self.next_line_id = self.next_line_id.saturating_add(1);
-        self.screen.push(vec![
-            Cell::blank(self.default_fg, self.default_bg);
-            self.cols
-        ]);
-        self.screen_ids.push(next_id);
-
-        // 将仍在视口内的稀疏扩展旁表项向上平移一行，仅淘汰滚出顶行的 row == 0。
-        let old_extended = std::mem::take(&mut self.extended);
-        for ((row, col), ext) in old_extended {
-            if row > 0 {
-                self.extended.insert((row - 1, col), ext);
+        let cleared = if insert {
+            self.screen[rows.clone()].rotate_right(count);
+            self.screen_ids[rows.clone()].rotate_right(count);
+            rows.start..rows.start + count
+        } else {
+            self.screen[rows.clone()].rotate_left(count);
+            self.screen_ids[rows.clone()].rotate_left(count);
+            rows.end - count..rows.end
+        };
+        if matches!(shift, LineShift::Scroll) && rows == (0..self.rows) {
+            let row = cleared.start;
+            let mut line = Vec::new();
+            if let Some((id, evicted)) = self
+                .scrollback
+                .push((self.screen_ids[row], std::mem::take(&mut self.screen[row])))
+            {
+                for (col, cell) in evicted.iter().enumerate() {
+                    if cell.has_extended() {
+                        self.extended.remove(&(id, col));
+                    }
+                }
+                self.image_anchors.retain(|anchor| anchor.line_id != id);
+                line = evicted;
+            }
+            let blank = Cell::blank(self.default_fg, bg);
+            line.fill(blank);
+            line.resize(self.cols, blank);
+            self.screen[row] = line;
+            self.screen_ids[row] = self.next_id();
+        } else {
+            for row in cleared {
+                self.erase_line(row, 0..self.cols, bg);
+                self.screen_ids[row] = self.next_id();
             }
         }
+        self.dirty.mark(rows.start);
+        self.dirty.mark(rows.end - 1);
+    }
 
-        // 仅清理已经从 scrollback 彻底淘汰的最老行对应的图片锚点。
-        let oldest_retained = self
-            .scrollback
-            .get(0)
-            .map(|(id, _)| *id)
-            .or_else(|| self.screen_ids.first().copied());
-        if let Some(oldest) = oldest_retained {
-            self.image_anchors.retain(|anchor| anchor.line_id >= oldest);
-        }
-        self.dirty.mark_all(self.rows);
+    fn next_id(&mut self) -> BufferLineId {
+        let id = BufferLineId(self.next_line_id);
+        self.next_line_id = self.next_line_id.saturating_add(1);
+        id
     }
 
     /// Clears all cells in `row` from `start_col..cols`, including any intersecting wide cell.
     pub fn clear_line_from(&mut self, row: usize, start_col: usize) {
-        if let Some(line) = self.screen.get_mut(row) {
-            let start_col = if line.get(start_col).is_some_and(|cell| cell.width() == 0) {
-                start_col.saturating_sub(1)
-            } else {
-                start_col
-            };
-            let blank = Cell::blank(self.default_fg, self.default_bg);
-            for cell in line.iter_mut().skip(start_col) {
-                *cell = blank;
+        self.erase_line(row, start_col..self.cols, self.default_bg);
+    }
+
+    pub(crate) fn erase_line(&mut self, row: usize, mut cols: Range<usize>, bg: u32) {
+        let Some(line) = self.screen.get_mut(row) else {
+            return;
+        };
+        if cols.is_empty() {
+            return;
+        }
+        if line[cols.start].width() == 0 {
+            cols.start = cols.start.saturating_sub(1);
+        }
+        if line[cols.end - 1].width() == 2 {
+            cols.end += 1;
+        }
+        let id = self.screen_ids[row];
+        let blank = Cell::blank(self.default_fg, bg);
+        for col in cols.clone() {
+            if line[col].has_extended() {
+                self.extended.remove(&(id, col));
             }
-            self.extended.retain(|&(r, c), _| r != row || c < start_col);
-            self.dirty.mark(row);
+            line[col] = blank;
+        }
+        self.image_anchors.retain(|anchor| {
+            anchor.line_id != id
+                || anchor.col >= cols.end
+                || anchor.col.saturating_add(anchor.width_cells) <= cols.start
+        });
+        self.dirty.mark(row);
+    }
+
+    pub(crate) fn erase_rows(&mut self, rows: Range<usize>, bg: u32) {
+        for row in rows {
+            self.erase_line(row, 0..self.cols, bg);
         }
     }
 
-    /// Clears the entire viewport screen.
-    pub fn clear_screen(&mut self) {
-        let blank = Cell::blank(self.default_fg, self.default_bg);
-        for row in &mut self.screen {
-            row.fill(blank);
-        }
-        self.extended.clear();
+    pub(crate) fn invalidate(&mut self) {
         self.dirty.mark_all(self.rows);
+    }
+
+    /// Clears the entire viewport screen, leaving scrollback untouched.
+    pub fn clear_screen(&mut self) {
+        self.erase_rows(0..self.rows, self.default_bg);
     }
 
     /// Extracts trimmed UTF-8 text for visible `row`, including combining graphemes from the
@@ -439,7 +491,7 @@ impl Grid {
         for (col, &cell) in cells.iter().enumerate() {
             if cell.width() > 0 {
                 if cell.has_extended()
-                    && let Some(ext) = self.extended.get(&(row, col))
+                    && let Some(ext) = self.extended(row, col)
                     && !ext.grapheme().is_empty()
                 {
                     out.push_str(ext.grapheme());
@@ -475,7 +527,7 @@ impl Grid {
             for (col, &cell) in cells.iter().enumerate().take(c1).skip(c0) {
                 if cell.width() > 0 {
                     if cell.has_extended()
-                        && let Some(ext) = self.extended.get(&(row, col))
+                        && let Some(ext) = self.extended(row, col)
                         && !ext.grapheme().is_empty()
                     {
                         buf.push_str(ext.grapheme());

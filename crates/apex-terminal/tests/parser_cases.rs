@@ -146,3 +146,109 @@ fn delayed_wrap_preserves_last_column_and_respects_cursor_commands() {
     assert_eq!(narrow.active_grid().row_text(0), "界");
     assert_eq!(narrow.active_grid().row_text(1), "字");
 }
+
+fn screen(model: &TerminalModel) -> Vec<String> {
+    let grid = model.active_grid();
+    (0..grid.rows()).map(|row| grid.row_text(row)).collect()
+}
+
+#[test]
+fn margins_insert_delete_and_index_keep_outside_rows_and_metadata() {
+    let mut term = TerminalModel::new(5, 6, 1);
+    term.feed(b"top\r\nB\r\n\x1b]8;;https://example.org\x07C\x1b]8;;\x07\r\nD\r\nend");
+    term.feed(b"\x1b[3d\x1b[G");
+    term.attach_image_at_cursor(17, 1, 1);
+    let c = term.active_grid().line_id(2);
+    term.feed(b"\x1b[2;4r");
+    assert_eq!(term.cursor(), (0, 0));
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 4)));
+    term.feed(b"\x1b[0L\x1b[4;2r");
+    assert_eq!(term.take_presentable_dirty_rows(), None);
+
+    term.feed(b"\x1b[2d\x1b[2G\x1b[42m\x1b[0L");
+    assert_eq!(term.cursor(), (1, 1));
+    assert_eq!(screen(&term), ["top", "", "B", "C", "end"]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((1, 3)));
+    assert_eq!(term.active_grid().line_id(3), c);
+    assert_eq!(
+        term.active_grid().cell(1, 0).map(|cell| *cell.bg()),
+        Some(0x3FB9_50FF)
+    );
+    assert_eq!(
+        term.active_grid()
+            .extended(3, 0)
+            .and_then(|ext| ext.hyperlink()),
+        Some("https://example.org")
+    );
+    assert_eq!(term.active_grid().image_anchors().len(), 1);
+
+    term.feed(b"\x1b[4d\x1bD");
+    assert_eq!(screen(&term), ["top", "B", "C", "", "end"]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((1, 3)));
+    assert_eq!(term.active_grid().scrollback_len(), 0);
+    term.feed(b"\x1b[2d\x1bM\x1b[M");
+    assert_eq!(screen(&term), ["top", "B", "C", "", "end"]);
+    assert_eq!(term.active_grid().line_id(2), c);
+    assert_eq!(term.active_grid().image_anchors().len(), 1);
+
+    term.feed(b"\x1b[r\x1b[5d\n\n");
+    assert_eq!(term.active_grid().scrollback_len(), 1);
+    assert_eq!(term.active_grid().line_id(0), c);
+    assert_eq!(term.active_grid().image_anchors().len(), 1);
+    term.feed(b"\n");
+    assert_eq!(term.active_grid().scrollback_line_id(0), c);
+    assert_eq!(term.active_grid().image_anchors().len(), 1);
+    term.feed(b"\n");
+    assert!(term.active_grid().image_anchors().is_empty());
+}
+
+#[test]
+fn erase_modes_preserve_cursor_and_clear_both_halves_of_wide_cells() {
+    let mut term = TerminalModel::new(3, 6, 0);
+    term.feed("a界d\r\nb中x\r\nc字z".as_bytes());
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 2)));
+    term.feed(b"\x1b[2;2H\x1b[41m\x1b[1J");
+    assert_eq!(term.cursor(), (1, 1));
+    assert_eq!(screen(&term), ["", "   x", "c字z"]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 1)));
+    assert_eq!(
+        term.active_grid().cell(1, 2).map(|cell| *cell.bg()),
+        Some(0xF851_49FF)
+    );
+
+    term.feed(b"\x1b[3;3H\x1b[1K");
+    assert_eq!(screen(&term), ["", "   x", "   z"]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((2, 2)));
+    term.feed(b"\x1b[39:0J\x1b[9K");
+    assert_eq!(term.take_presentable_dirty_rows(), None);
+    term.feed(b"\x1b[2;4H\x1b[0J");
+    assert_eq!(screen(&term), ["", "", ""]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((1, 2)));
+    term.feed(b"x\x1b[2K");
+    assert_eq!(term.active_grid().row_text(1), "");
+    term.feed(b"\x1b[;5H");
+    assert_eq!(term.cursor(), (0, 4));
+}
+
+#[test]
+fn alternate_screen_resets_its_margins_and_invalidates_the_restored_view() {
+    let mut term = TerminalModel::new(4, 3, 1);
+    term.feed(b"head\x1b[2;3r\x1b[3dxyz");
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 3)));
+    term.feed(b"\x1b[?1049h\x1b[3dALT!");
+    assert_eq!(term.cursor(), (3, 1));
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 3)));
+    term.feed(b"\x1b[?1049l");
+    assert_eq!(term.cursor(), (2, 2));
+    assert_eq!(term.take_presentable_dirty_rows(), Some((0, 3)));
+    term.feed(b"!");
+    assert_eq!(screen(&term), ["hea", "xyz", "!", ""]);
+    assert_eq!(term.take_presentable_dirty_rows(), Some((1, 2)));
+    assert_eq!(term.active_grid().scrollback_len(), 0);
+
+    let mut single = TerminalModel::new(1, 3, 0);
+    single.feed(b"abc\x1b[r\n\x1b[2G*\x1b[999M");
+    assert_eq!(single.cursor(), (0, 2));
+    assert_eq!(screen(&single), [""]);
+    assert_eq!(single.active_grid().scrollback_len(), 0);
+}
