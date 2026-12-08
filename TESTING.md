@@ -41,6 +41,17 @@
 
 文件系统和子进程用例使用独立临时目录；需要改变环境变量或只允许初始化一次的全局状态时，用子进程隔离。CLI 编译夹具使用独立 `CARGO_TARGET_DIR`，减少与外层 Cargo 的目录锁竞争。黄金图只在确认 UI 的预期行为改变后更新，并检查实际图像及差异。
 
+## Windows 原生启动内存回归
+
+在 Windows 交互式桌面上运行，测量期间不要操作测试窗口：
+
+```powershell
+cargo build --release --locked -p apex-workbench -p apex-runtime --bin apex-workbench --example hello
+pwsh -NoProfile -File scripts/check-startup-memory.ps1
+```
+
+脚本不传后端参数。两个程序分别打开原生窗口，预热 3 秒后按 PID 采样 5 次，报告总工作集、私有工作集和私有提交量的各自最大值。按 Windows 任务管理器口径，私有工作集须低于 50 MiB；总工作集和私有提交只作诊断。脚本同时验证至少呈现一帧、零 GPU 提交且正常退出。该门禁覆盖默认窗口与启动负载，不代表最大化、压力测试或长期运行的峰值。原生 GPU 冒烟另跑 `cargo run --release --locked -p apex-runtime --example hello -- --gpu --idle-check`。
+
 ## 常用验证命令
 
 在仓库根目录运行完整工作区检查：

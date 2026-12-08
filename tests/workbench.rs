@@ -21,6 +21,7 @@ use apex_workbench::telemetry::{
 fn cli_argument_parsing_supports_all_modes_and_rejects_invalid_flags() -> anyhow::Result<()> {
     let default_cfg = parse_args(std::iter::empty::<&str>())?;
     assert_eq!(default_cfg, AppConfig::default());
+    assert_eq!(default_cfg.backend(), Backend::Auto);
     assert_eq!(default_cfg.initial_mode(), SamplingMode::Continuous);
     assert_eq!(default_cfg.target_rate(), TargetRefreshRate::Hz120);
     assert!(default_cfg.vsync());

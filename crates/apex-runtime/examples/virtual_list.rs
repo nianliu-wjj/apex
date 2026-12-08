@@ -20,9 +20,14 @@ fn main() -> anyhow::Result<()> {
             .gap(10.0))
         })
     });
+    let backend = if std::env::args().any(|argument| argument == "--gpu") {
+        Backend::Gpu
+    } else {
+        Backend::Auto
+    };
     run_view(
         WindowOptions::new("Apex virtual list", 480, 480),
-        Backend::Auto,
+        backend,
         Color::rgb(235, 241, 248),
         host,
     )

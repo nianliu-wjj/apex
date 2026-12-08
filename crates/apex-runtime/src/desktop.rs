@@ -245,7 +245,6 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 match presenter.draw(
                     window,
                     *context.background,
-                    self.backend,
                     &self.items,
                     context.scene.damage(),
                 )? {

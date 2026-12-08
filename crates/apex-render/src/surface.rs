@@ -9,7 +9,7 @@ use wgpu::{CompositeAlphaMode, PresentMode, SurfaceError, TextureFormat};
 
 use crate::batch_v5::AtlasDirtyRegion;
 use crate::compositor::GpuCompositor;
-use crate::frame_gate::{FrameGate, MAX_IN_FLIGHT};
+use crate::frame_gate::FrameGate;
 use crate::paths::PathRenderer;
 use crate::quads::QuadRenderer;
 use crate::recovery::{GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions};
@@ -154,14 +154,30 @@ impl GpuSurface {
         window: impl Into<wgpu::SurfaceTarget<'static>>,
         options: SurfaceOptions,
     ) -> Result<Self, GpuError> {
+        // 默认关闭重量级图形驱动校验层（如 D3D12SDKLayers，仅在显式配置 WGPU_VALIDATION=1 时开启），
+        // 避免在开发构建中平白增加 150–300 MB 驱动调试内存占用。
+        let flags = if std::env::var("WGPU_VALIDATION")
+            .ok()
+            .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        {
+            wgpu::InstanceFlags::VALIDATION
+        } else {
+            wgpu::InstanceFlags::empty()
+        };
         let descriptor = wgpu::InstanceDescriptor {
-            backends: desktop_backends(),
+            backends: wgpu::Backends::from_env().unwrap_or_else(desktop_backends),
+            flags,
             ..Default::default()
         };
         let instance = wgpu::Instance::new(&descriptor);
         let surface = instance.create_surface(window)?;
+        // 默认优先选择低功耗集成 GPU（可通过 WGPU_POWER_PREF=high 覆盖），避免双显卡设备上因加载大型独显编译器 DLL
+        // 而产生数百 MB 常驻内存，同时满足桌面 2D UI 高刷渲染需求。
+        let power_preference =
+            wgpu::PowerPreference::from_env().unwrap_or(wgpu::PowerPreference::LowPower);
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference,
                 compatible_surface: Some(&surface),
                 ..Default::default()
             })
@@ -169,7 +185,10 @@ impl GpuSurface {
         let mut config = surface
             .get_default_config(&adapter, 1, 1)
             .ok_or(GpuError::UnsupportedSurface)?;
-        config.desired_maximum_frame_latency = MAX_IN_FLIGHT;
+        // DX12 交换链缓冲数 = maximum_frame_latency + 1；桌面 2D UI 取 1 即双缓冲，
+        // 相比默认 2（三缓冲）在 1080×740 下再省约 3.2 MB 常驻显存与驱动提交，
+        // 同时降低一帧输入到呈现延迟。
+        config.desired_maximum_frame_latency = 1;
         let capabilities = surface.get_capabilities(&adapter);
         config.format = capabilities
             .formats
@@ -213,11 +232,21 @@ impl GpuSurface {
         } else {
             wgpu::Features::empty()
         };
+        // 桌面 2D UI 仅需数千个着色器绑定槽；显式收敛 max_non_sampler_bindings=4096 避免 DX12
+        // 按默认 1,000,000 预分配 32–64 MB 常驻描述符堆，同时以 Manual 4MiB 块控制 gpu-allocator 堆体积。
+        let adapter_limits = adapter.limits();
+        let mut required_limits = wgpu::Limits::default().using_resolution(adapter_limits.clone());
+        required_limits.max_non_sampler_bindings =
+            4096_u32.min(adapter_limits.max_non_sampler_bindings);
+        const MB: u64 = 1024 * 1024;
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("Apex device"),
                 required_features,
-                required_limits: wgpu::Limits::default().using_resolution(adapter.limits()),
+                required_limits,
+                memory_hints: wgpu::MemoryHints::Manual {
+                    suballocated_device_memory_block_size: (4 * MB)..(8 * MB),
+                },
                 ..Default::default()
             })
             .await?;

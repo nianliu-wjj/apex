@@ -6,7 +6,7 @@ use thiserror::Error;
 
 use crate::raster;
 
-/// Why a software framebuffer could not be resized.
+/// Why a software framebuffer could not be prepared or drawn.
 #[derive(Debug, Error)]
 pub enum FramebufferError {
     /// The requested extent exceeds the maximum supported number of pixels.
@@ -18,6 +18,14 @@ pub enum FramebufferError {
     /// The allocation failed; the previous framebuffer remains intact.
     #[error("Could not allocate a software framebuffer.")]
     Allocation(#[from] TryReserveError),
+    /// The caller's pixel buffer does not match the requested extent.
+    #[error("Software framebuffer has {actual} pixels, expected {expected}.")]
+    BufferLength {
+        /// Length of the caller's pixel buffer.
+        actual: usize,
+        /// Pixel count required by the extent.
+        expected: usize,
+    },
 }
 
 /// A reusable opaque software framebuffer, stored as row-major `0x00RRGGBB` pixels.
@@ -34,19 +42,32 @@ impl Framebuffer {
     /// # Errors
     /// Returns an error if the resize exceeds the pixel budget or allocation fails.
     pub fn clear(&mut self, size: PhysicalSize, color: Color) -> Result<(), FramebufferError> {
+        self.resize(size)?;
+        self.pixels.fill(color.rgb32());
+        self.raster_state = None;
+        Ok(())
+    }
+
+    /// Returns the number of pixels in a supported extent, before allocating a buffer.
+    ///
+    /// # Errors
+    /// Returns an error if the extent exceeds the 16,777,216-pixel limit.
+    pub fn pixel_count(size: PhysicalSize) -> Result<usize, FramebufferError> {
         const MAX_PIXELS: u64 = 16_777_216;
         let count = u64::from(*size.width()) * u64::from(*size.height());
         if count > MAX_PIXELS {
             return Err(FramebufferError::Extent(size));
         }
-        let count = usize::try_from(count).map_err(|_| FramebufferError::Extent(size))?;
+        usize::try_from(count).map_err(|_| FramebufferError::Extent(size))
+    }
+
+    fn resize(&mut self, size: PhysicalSize) -> Result<(), FramebufferError> {
+        let count = Self::pixel_count(size)?;
         if count > self.pixels.len() {
             self.pixels.try_reserve(count - self.pixels.len())?;
         }
         self.pixels.resize(count, 0);
-        self.pixels.fill(color.rgb32());
         self.size = size;
-        self.raster_state = None;
         Ok(())
     }
 
@@ -92,19 +113,9 @@ impl Framebuffer {
         scale: f32,
         items: &[PaintItem],
     ) -> Result<(), FramebufferError> {
-        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
-            return Err(FramebufferError::Scale(scale));
-        }
-        self.clear(size, background)?;
-        if size.is_drawable() {
-            raster::draw(
-                &mut self.pixels,
-                size,
-                scale,
-                items,
-                [0, 0, *size.width() as usize, *size.height() as usize],
-            );
-        }
+        validate_scale(scale)?;
+        self.resize(size)?;
+        draw_opaque(&mut self.pixels, size, background, scale, items, None);
         self.raster_state = Some((background, scale));
         Ok(())
     }
@@ -130,9 +141,7 @@ impl Framebuffer {
         if workers == 1 || has_callback || *size.height() < (workers as u32 * 8) {
             return self.draw(size, background, scale, items);
         }
-        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
-            return Err(FramebufferError::Scale(scale));
-        }
+        validate_scale(scale)?;
         self.clear(size, background)?;
         if size.is_drawable() {
             let width = *size.width() as usize;
@@ -172,27 +181,41 @@ impl Framebuffer {
         {
             return self.draw(size, background, scale, items);
         }
-        if !size.is_drawable() {
-            return Ok(());
+        draw_opaque(
+            &mut self.pixels,
+            size,
+            background,
+            scale,
+            items,
+            Some(damage),
+        );
+        Ok(())
+    }
+
+    /// Draws into an existing native `0x00RRGGBB` buffer with no intermediate allocation.
+    ///
+    /// Pass damage only if `pixels` contains the immediately preceding frame at the same
+    /// extent, scale, and background. Otherwise the entire buffer is repainted.
+    ///
+    /// # Errors
+    /// Returns an error for an invalid scale, extent, or buffer length without touching `pixels`.
+    pub fn draw_to(
+        pixels: &mut [u32],
+        size: PhysicalSize,
+        background: Color,
+        scale: f32,
+        items: &[PaintItem],
+        damage: Option<&DamageTracker>,
+    ) -> Result<(), FramebufferError> {
+        validate_scale(scale)?;
+        let expected = Self::pixel_count(size)?;
+        if pixels.len() != expected {
+            return Err(FramebufferError::BufferLength {
+                actual: pixels.len(),
+                expected,
+            });
         }
-        let stride = *size.width() as usize;
-        let pixel = |edge: f32, round: fn(f32) -> f32, pad: f32, limit: u32| {
-            (round(edge * scale) + pad).clamp(0.0, limit as f32) as usize
-        };
-        for rect in damage.rects() {
-            let [l, t, r, b] = rect.edges();
-            // A quad can cover pixels outside its logical bounds due to analytic antialiasing.
-            let x0 = pixel(l, f32::floor, -1.0, *size.width());
-            let y0 = pixel(t, f32::floor, -1.0, *size.height());
-            let x1 = pixel(r, f32::ceil, 1.0, *size.width());
-            let y1 = pixel(b, f32::ceil, 1.0, *size.height());
-            if x0 < x1 && y0 < y1 {
-                for y in y0..y1 {
-                    self.pixels[y * stride + x0..y * stride + x1].fill(background.rgb32());
-                }
-                raster::draw(&mut self.pixels, size, scale, items, [x0, y0, x1, y1]);
-            }
-        }
+        draw_opaque(pixels, size, background, scale, items, damage);
         Ok(())
     }
 
@@ -207,15 +230,8 @@ impl Framebuffer {
         scale: f32,
         items: &[PaintItem],
     ) -> Result<Vec<u8>, FramebufferError> {
-        if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
-            return Err(FramebufferError::Scale(scale));
-        }
-        const MAX_PIXELS: u64 = 16_777_216;
-        let count = u64::from(*size.width()) * u64::from(*size.height());
-        if count > MAX_PIXELS {
-            return Err(FramebufferError::Extent(size));
-        }
-        let count = usize::try_from(count).map_err(|_| FramebufferError::Extent(size))?;
+        validate_scale(scale)?;
+        let count = Self::pixel_count(size)?;
         let mut rgba = Vec::new();
         rgba.try_reserve_exact(count * 4)?;
         rgba.resize(count * 4, 0);
@@ -235,5 +251,54 @@ impl Framebuffer {
     #[must_use]
     pub fn pixels(&self) -> &[u32] {
         &self.pixels
+    }
+}
+
+fn validate_scale(scale: f32) -> Result<(), FramebufferError> {
+    if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
+        return Err(FramebufferError::Scale(scale));
+    }
+    Ok(())
+}
+
+fn draw_opaque(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    background: Color,
+    scale: f32,
+    items: &[PaintItem],
+    damage: Option<&DamageTracker>,
+) {
+    if !size.is_drawable() {
+        return;
+    }
+    let Some(damage) = damage.filter(|damage| !damage.is_full_redraw()) else {
+        pixels.fill(background.rgb32());
+        raster::draw(
+            pixels,
+            size,
+            scale,
+            items,
+            [0, 0, *size.width() as usize, *size.height() as usize],
+        );
+        return;
+    };
+    let stride = *size.width() as usize;
+    let pixel = |edge: f32, round: fn(f32) -> f32, pad: f32, limit: u32| {
+        (round(edge * scale) + pad).clamp(0.0, limit as f32) as usize
+    };
+    for rect in damage.rects() {
+        let [l, t, r, b] = rect.edges();
+        // A quad can cover pixels outside its logical bounds due to analytic antialiasing.
+        let x0 = pixel(l, f32::floor, -1.0, *size.width());
+        let y0 = pixel(t, f32::floor, -1.0, *size.height());
+        let x1 = pixel(r, f32::ceil, 1.0, *size.width());
+        let y1 = pixel(b, f32::ceil, 1.0, *size.height());
+        if x0 < x1 && y0 < y1 {
+            for y in y0..y1 {
+                pixels[y * stride + x0..y * stride + x1].fill(background.rgb32());
+            }
+            raster::draw(pixels, size, scale, items, [x0, y0, x1, y1]);
+        }
     }
 }

@@ -14,6 +14,7 @@ pub(crate) fn run(argument: Option<&str>) -> Result<()> {
     let backend = match argument {
         None => Backend::Auto,
         Some("--software") => Backend::Software,
+        Some("--gpu") => Backend::Gpu,
         Some("--headless") => return headless(),
         Some(arg) => bail!("Unknown responsive argument: {arg}"),
     };

@@ -109,6 +109,8 @@ fn main() -> anyhow::Result<()> {
 
     let backend = if software {
         Backend::Software
+    } else if std::env::args().any(|a| a == "--gpu") {
+        Backend::Gpu
     } else {
         Backend::Auto
     };

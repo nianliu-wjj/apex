@@ -11,7 +11,7 @@ cargo run --locked -p apex-runtime --example hello -- --software --idle-check
 cargo run --locked -p apex-runtime --example hello -- --headless
 ```
 
-默认打开原生窗口，优先使用 GPU，初始化或绘制发生不可恢复错误时改用软件呈现。`--gpu` 和 `--software` 将后端对照实验固定在指定路径。鼠标左键或空格键切换背景，Esc 或关闭按钮退出。调整窗口大小或移动到不同缩放比例的屏幕可检查尺寸与 DPI 处理。`--idle-check` 运行期间请不要操作窗口；它在首帧之后先等 1 秒让窗口完成映射，再测量 10 秒；若测量期间帧计数或 GPU 提交次数增长则退出失败。无头示例不要求窗口服务器或 GPU。
+默认打开原生窗口并使用软件呈现，不初始化 GPU 设备。`--gpu` 显式启用硬件加速，不会静默切回软件；`--software` 显式选择与默认相同的路径。鼠标左键或空格键切换背景，Esc 或关闭按钮退出。调整窗口大小或移动到不同缩放比例的屏幕可检查尺寸与 DPI 处理。`--idle-check` 运行期间请不要操作窗口；它在首帧之后先等 1 秒让窗口完成映射，再测量 10 秒；若测量期间帧计数或 GPU 提交次数增长则退出失败。无头示例不要求窗口服务器或 GPU。
 
 ```sh
 cargo fmt --all --check

@@ -8,12 +8,12 @@ use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
 use thiserror::Error;
 
-use crate::Color;
+use crate::{Color, PhysicalSize};
 
 /// Preferred renderer for a native window.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
-    /// Use the GPU when available, falling back to opaque software presentation.
+    /// Default to software presentation without loading a GPU device.
     #[default]
     Auto,
     /// Require wgpu; return GPU failures instead of switching renderers.
@@ -61,26 +61,13 @@ pub(crate) enum Draw {
 
 impl Presenter {
     pub(crate) fn new(window: &Window, backend: Backend, vsync: bool) -> Result<Self, RenderError> {
-        if backend != Backend::Software {
+        if backend == Backend::Gpu {
             let options = SurfaceOptions::default().with_vsync(vsync);
-            match pollster::block_on(GpuSurface::new_with_options(window.clone(), options)) {
-                Ok(surface) => {
-                    #[cfg(feature = "logging")]
-                    apex_log::info!(target: "apex.render", "GPU presenter initialized");
-                    return Ok(Self::Gpu(Box::new(surface)));
-                }
-                Err(error) if backend == Backend::Gpu => return Err(error.into()),
-                Err(error) => {
-                    #[cfg(feature = "logging")]
-                    apex_log::warn!(
-                        target: "apex.render",
-                        error = ?error,
-                        "GPU initialization failed; switching to software"
-                    );
-                    #[cfg(not(feature = "logging"))]
-                    let _ = error;
-                }
-            }
+            let surface =
+                pollster::block_on(GpuSurface::new_with_options(window.clone(), options))?;
+            #[cfg(feature = "logging")]
+            apex_log::info!(target: "apex.render", "GPU presenter initialized");
+            return Ok(Self::Gpu(Box::new(surface)));
         }
         Self::software(window)
     }
@@ -92,7 +79,7 @@ impl Presenter {
         apex_log::info!(target: "apex.render", "Apex software presenter ready");
         Ok(Self::Software(SoftwarePresenter {
             surface,
-            framebuffer: Framebuffer::default(),
+            previous_frame: None,
         }))
     }
 
@@ -100,52 +87,41 @@ impl Presenter {
         &mut self,
         window: &Window,
         color: Color,
-        backend: Backend,
         items: &[PaintItem],
         damage: &DamageTracker,
     ) -> Result<Draw, RenderError> {
         #[cfg(feature = "logging")]
         let _submit_span = apex_log::span!(apex_log::Level::Debug, "apex.render.submit").enter();
         if let Self::Gpu(surface) = self {
-            match surface.draw_with_damage(
-                window.physical_size(),
-                color,
-                window.scale_factor() as f32,
-                items,
-                Some(damage),
-                || window.pre_present_notify(),
-            ) {
-                Ok(GpuDraw::Presented(frame)) => {
-                    #[cfg(feature = "logging")]
-                    apex_log::debug!(
-                        target: "apex.render",
-                        draw_calls = *frame.draw_calls(),
-                        instance_upload_bytes = *frame.instance_upload_bytes(),
-                        texture_upload_bytes = *frame.texture_upload_bytes(),
-                        "GPU frame presented"
-                    );
-                    return Ok(Draw::Presented(
-                        Backend::Gpu,
-                        Some(frame),
-                        *frame.prepare_time(),
-                        *frame.present_time(),
-                    ));
-                }
-                Ok(GpuDraw::Retry) => return Ok(Draw::Retry),
-                Ok(GpuDraw::Idle) => return Ok(Draw::Idle),
-                Err(error) if backend == Backend::Gpu => return Err(error.into()),
-                Err(error) => {
-                    #[cfg(feature = "logging")]
-                    apex_log::warn!(
-                        target: "apex.render",
-                        error = ?error,
-                        "GPU presentation failed; switching to software"
-                    );
-                    #[cfg(not(feature = "logging"))]
-                    let _ = error;
-                    *self = Self::software(window)?;
-                }
-            }
+            return Ok(
+                match surface.draw_with_damage(
+                    window.physical_size(),
+                    color,
+                    window.scale_factor() as f32,
+                    items,
+                    Some(damage),
+                    || window.pre_present_notify(),
+                )? {
+                    GpuDraw::Presented(frame) => {
+                        #[cfg(feature = "logging")]
+                        apex_log::debug!(
+                            target: "apex.render",
+                            draw_calls = *frame.draw_calls(),
+                            instance_upload_bytes = *frame.instance_upload_bytes(),
+                            texture_upload_bytes = *frame.texture_upload_bytes(),
+                            "GPU frame presented"
+                        );
+                        Draw::Presented(
+                            Backend::Gpu,
+                            Some(frame),
+                            *frame.prepare_time(),
+                            *frame.present_time(),
+                        )
+                    }
+                    GpuDraw::Retry => Draw::Retry,
+                    GpuDraw::Idle => Draw::Idle,
+                },
+            );
         }
         if let Self::Software(presenter) = self
             && let Some((prepare, present)) = presenter.draw(window, color, items, damage)?
@@ -158,7 +134,7 @@ impl Presenter {
 
 pub(crate) struct SoftwarePresenter {
     surface: Surface<Window, Window>,
-    framebuffer: Framebuffer,
+    previous_frame: Option<(PhysicalSize, Color, f32)>,
 }
 
 impl SoftwarePresenter {
@@ -170,6 +146,7 @@ impl SoftwarePresenter {
         damage: &DamageTracker,
     ) -> Result<Option<(Duration, Duration)>, RenderError> {
         let size = window.physical_size();
+        let previous = self.previous_frame.take();
         let (Some(width), Some(height)) = (
             NonZeroU32::new(*size.width()),
             NonZeroU32::new(*size.height()),
@@ -177,21 +154,25 @@ impl SoftwarePresenter {
             return Ok(None);
         };
         let started = Instant::now();
-        self.framebuffer
-            .draw_damage(size, color, window.scale_factor() as f32, items, damage)?;
-        let prepared = Instant::now();
+        Framebuffer::pixel_count(size)?;
         self.surface.resize(width, height)?;
         let mut buffer = self.surface.buffer_mut()?;
-        let pixels = self.framebuffer.pixels();
-        if buffer.len() != pixels.len() {
-            return Err(RenderError::BufferLength {
-                actual: buffer.len(),
-                expected: pixels.len(),
-            });
-        }
-        buffer.copy_from_slice(pixels);
+        let scale = window.scale_factor() as f32;
+        let state = (size, color, scale);
+        // Damage is relative to the last frame, not an arbitrary compositor back buffer.
+        let damage = (buffer.age() == 1 && previous == Some(state)).then_some(damage);
+        Framebuffer::draw_to(&mut buffer, size, color, scale, items, damage).map_err(|error| {
+            match error {
+                FramebufferError::BufferLength { actual, expected } => {
+                    RenderError::BufferLength { actual, expected }
+                }
+                error => error.into(),
+            }
+        })?;
+        let prepared = Instant::now();
         window.pre_present_notify();
         buffer.present()?;
+        self.previous_frame = Some(state);
         Ok(Some((prepared - started, prepared.elapsed())))
     }
 }

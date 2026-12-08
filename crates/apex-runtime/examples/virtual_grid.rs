@@ -22,6 +22,8 @@ fn main() -> anyhow::Result<()> {
     });
     let backend = if std::env::args().any(|arg| arg == "--software") {
         Backend::Software
+    } else if std::env::args().any(|arg| arg == "--gpu") {
+        Backend::Gpu
     } else {
         Backend::Auto
     };

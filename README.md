@@ -98,6 +98,8 @@ cargo doc --workspace --no-deps --all-features
 
 ### 运行示例与真实应用
 
+桌面工作台和窗口示例默认使用软件渲染，不初始化 GPU 设备；需要硬件加速时传入 `--gpu`。
+
 ```sh
 # 1. 基础窗口与空闲零帧检查（支持 --gpu / --software / --headless / --idle-check）
 cargo run -p apex-runtime --example hello -- --headless

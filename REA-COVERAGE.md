@@ -28,7 +28,7 @@
 | 06. Qt | 693–698（6） | 701–705（5） | 覆盖 wgpu+软件双栈与 CompositorBridge 解耦、局部损伤与脏边界、49 Token+Contrast 与 Event::ThemeChanged OS 主题跟随、RichLineLayout 装饰/链接/等宽数字、统一 Clock+SpringState+FLIP 与无障碍动作。 |
 | 07. Flutter | 796–801（6） | 804–809（6） | 覆盖同型+key 复用保留状态、relayout boundary 子树独立重排、MultiWindowOrchestrator 单帧编排、AccessKit 增量语义树与 AutomationPeer、静态内嵌 WGSL 管线复用与 OKLab 全量 token 插值。 |
 | 08. egui | 896–901（6） | 904–909（6） | 覆盖单帧多趟收敛 compute_convergent、交错合批与并行光栅、CallbackPrimitive 自定义保序绘制、多视口分区文本缓存与 AtlasDirtyRect/TextureDelta 局部上传、HiddenWindowHeartbeat 逻辑心跳与 SceneQuery/UiSimulator。 |
-| 09. iced | 996–1001（6） | 1004–1009（6） | 覆盖 Backend::Auto 自动降级、CallbackPrimitive 自定义管线、TimeTravelMachine 时间旅行、UiSimulator+Harness 黄金测试壳、RetainedLayerCache、多窗口、分级 DirtyFlags、单一时钟 FramePacer 与核心 a11y/IME 契约。 |
+| 09. iced | 996–1001（6） | 1004–1009（6） | 覆盖可显式选择的 GPU/软件后端（`Backend::Auto` 默认软件，不初始化 GPU）、CallbackPrimitive 自定义管线、TimeTravelMachine 时间旅行、UiSimulator+Harness 黄金测试壳、RetainedLayerCache、多窗口、分级 DirtyFlags、单一时钟 FramePacer 与核心 a11y/IME 契约。 |
 | 10. Slint | 1098–1103（6） | 1106–1110（5） | 覆盖渲染器无关局部损伤、双向绑定 link_two_way 与保速弹簧、view! 宏常量折叠与零值属性裁剪、49 Token+Contrast 零硬编码主题、以及 SetValue/SetTextSelection 无障碍闭环。 |
 | 11. cpui | 1196–1201（6） | 1204–1209（6） | 覆盖 16x16 损伤区 3 矩形预算与像素等价、视口裁剪 collect_paint_items_culled、空闲零帧与缓冲复用、49 语义色+双环焦点+MotionPolicy、并行软件光栅 draw_parallel 与 AccessKit 动作闭环。 |
 | 12. floem | 1291–1295（5） | 1298–1302（5） | 覆盖作用域化反应式子树与深度批处理、Relayout Boundary 增量布局、VirtualExtent 三档百万行虚拟栈、软件兜底/Inspector/Harness、单次推进与遮挡停帧、CSS 动画与 Presence 退出转场。 |

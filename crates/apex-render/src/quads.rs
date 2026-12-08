@@ -185,7 +185,7 @@ impl QuadRenderer {
             ordered: Vec::new(),
             batches: Vec::new(),
             planner: BatchPlannerV2::new(),
-            staging_belt: StagingRingBelt::default(),
+            staging_belt: StagingRingBelt::with_slot_capacity(8 * 1024),
             last_viewport: None,
             frame_seq: 0,
         }

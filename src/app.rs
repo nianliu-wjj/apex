@@ -105,7 +105,7 @@ impl AppConfig {
 /// Returns concise CLI usage instructions logged when `--help` / `-h` is supplied.
 #[must_use]
 pub const fn usage_text() -> &'static str {
-    "Usage: apex-workbench [--headless | --benchmark | --benchmark-table] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180|240>] [--help]"
+    "Usage: apex-workbench [--headless | --benchmark | --benchmark-table] [--software | --gpu] [--no-vsync] [--idle] [--target-fps <60|120|144|165|180|240>] [--help]\nSoftware rendering is the default; pass --gpu to enable GPU rendering."
 }
 
 /// Parses CLI arguments (excluding `argv[0]`) into an [`AppConfig`].

@@ -28,6 +28,8 @@ fn main() -> anyhow::Result<()> {
     let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
     let backend = if std::env::args().any(|argument| argument == "--software") {
         Backend::Software
+    } else if std::env::args().any(|argument| argument == "--gpu") {
+        Backend::Gpu
     } else {
         Backend::Auto
     };

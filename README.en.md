@@ -98,6 +98,8 @@ cargo doc --workspace --no-deps --all-features
 
 ### Running Examples & Full Applications
 
+The desktop Workbench and window examples default to software rendering without initializing a GPU device. Pass `--gpu` to use hardware acceleration.
+
 ```sh
 # 1. Core window & zero-idle verification (--gpu / --software / --headless / --idle-check)
 cargo run -p apex-runtime --example hello -- --headless

@@ -22,7 +22,18 @@ fn damage_erases_moved_content_and_falls_back_after_clear() -> Result<(), Box<dy
     let background = Color::rgb(10, 20, 30);
     let mut incremental = Framebuffer::default();
     let mut reference = Framebuffer::default();
-    incremental.draw(size, background, 1.25, &scene.paint_items())?;
+    let first_paint = scene.paint_items();
+    incremental.draw(size, background, 1.25, &first_paint)?;
+    let mut native_pixels = vec![u32::MAX; Framebuffer::pixel_count(size)?];
+    Framebuffer::draw_to(
+        &mut native_pixels,
+        size,
+        background,
+        1.25,
+        &first_paint,
+        None,
+    )?;
+    assert_eq!(native_pixels, incremental.pixels());
     scene.update(node, quad(new))?;
     let paint = scene.paint_items();
     let mut damage = DamageTracker::default();
@@ -30,6 +41,25 @@ fn damage_erases_moved_content_and_falls_back_after_clear() -> Result<(), Box<dy
     incremental.draw_damage(size, background, 1.25, &paint, &damage)?;
     reference.draw(size, background, 1.25, &paint)?;
     assert_eq!(incremental.pixels(), reference.pixels());
+
+    Framebuffer::draw_to(
+        &mut native_pixels,
+        size,
+        background,
+        1.25,
+        &paint,
+        Some(&damage),
+    )?;
+    assert_eq!(native_pixels, reference.pixels());
+    let mut wrong_size = [u32::MAX; 1];
+    assert!(matches!(
+        Framebuffer::draw_to(&mut wrong_size, size, background, 1.25, &paint, None),
+        Err(FramebufferError::BufferLength {
+            actual: 1,
+            expected: 2800
+        })
+    ));
+    assert_eq!(wrong_size, [u32::MAX]);
 
     incremental.clear(size, background)?;
     damage.clear();

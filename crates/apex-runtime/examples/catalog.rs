@@ -154,6 +154,8 @@ fn main() -> anyhow::Result<()> {
     let headless = args.iter().any(|arg| arg == "--headless");
     let backend = if args.iter().any(|arg| arg == "--software") {
         Backend::Software
+    } else if args.iter().any(|arg| arg == "--gpu") {
+        Backend::Gpu
     } else {
         Backend::Auto
     };
