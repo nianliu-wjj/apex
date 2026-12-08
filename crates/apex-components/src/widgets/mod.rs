@@ -24,6 +24,8 @@ mod spatial_scene;
 pub use spatial_scene::SpatialScene;
 mod splash;
 pub use splash::{SplashEvent, SplashScreen};
+mod surface;
+pub use surface::Surface;
 pub mod views_v2;
 pub mod window;
 

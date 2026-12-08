@@ -213,6 +213,7 @@ fn project(
     let access_id = projection.id(id)?;
     let mut node = Node::new(match role {
         Role::Text => AccessRole::Label,
+        Role::Image => AccessRole::Image,
         Role::Button => AccessRole::Button,
         Role::TextInput if ui.is_password_input(id) => AccessRole::PasswordInput,
         Role::TextInput => AccessRole::TextInput,

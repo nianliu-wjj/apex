@@ -5,7 +5,7 @@ use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
 use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
-use apex_scene::{BlendMode, LayerSpec};
+use apex_scene::{Bitmap, BlendMode, LayerSpec};
 
 use crate::component::{Build, ComponentFailure};
 use crate::config::Direction;
@@ -48,6 +48,8 @@ pub enum Role {
     TableCell,
     /// Static text.
     Text,
+    /// Named visual media that is not itself an interactive control.
+    Image,
     /// A control that invokes an action.
     Button,
     /// An editable single-line text field.
@@ -132,6 +134,7 @@ pub struct Element {
     pub(crate) disabled: bool,
     pub(crate) field: Option<Field>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
+    pub(crate) bitmap: Option<Bitmap>,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) accessibility: Option<Box<AccessibilityData>>,
     pub(crate) modal: Option<Box<crate::focus::Modal>>,
@@ -337,6 +340,7 @@ impl Element {
             disabled: false,
             field: None,
             editor_line: None,
+            bitmap: None,
             activate: None,
             accessibility: None,
             modal: None,

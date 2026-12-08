@@ -9,7 +9,7 @@ use apex_layout::{
     LayoutDomainKind, LayoutDomainManager, LayoutTree, Size, Style, has_definite_box,
 };
 use apex_reactive::{Owner, Reactive};
-use apex_scene::{DirtyBoundary, Node, Scene};
+use apex_scene::{Bitmap, DirtyBoundary, Node, Scene};
 use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextSystem};
 
 use crate::component::{Scope, Updates};
@@ -176,6 +176,7 @@ pub(crate) struct Mounted {
     pub(crate) disabled: bool,
     pub(crate) edit: Option<Edit>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
+    pub(crate) bitmap: Option<Bitmap>,
     pub(crate) handlers: Handlers,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     accessibility: Option<Box<AccessibilityData>>,
@@ -981,6 +982,10 @@ impl Ui {
             node.editor_line = Some(line);
             self.paint_dirty.insert(id);
         }
+        if node.bitmap != element.bitmap {
+            node.bitmap = element.bitmap;
+            self.paint_dirty.insert(id);
+        }
         if node.disabled != element.disabled {
             node.disabled = element.disabled;
             self.paint_dirty.insert(id);
@@ -1156,6 +1161,7 @@ impl Mounted {
             disabled: element.disabled,
             edit: element.field.map(Edit::new),
             editor_line: element.editor_line,
+            bitmap: element.bitmap,
             handlers: element.handlers,
             activate: element.activate,
             accessibility: element.accessibility,

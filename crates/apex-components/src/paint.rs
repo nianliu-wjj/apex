@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::{AvailableSpace, Measurement, Size};
-use apex_scene::{Fill, Node, Primitive, Quad, Scene, ShadowQuad};
+use apex_scene::{Fill, ImageQuad, Node, Primitive, Quad, Scene, ShadowQuad};
 use apex_text::{
     AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ShapedText,
     TextStyle, TextSystem,
@@ -225,14 +225,15 @@ impl Ui {
                 .then(|| self.layout.rect(id))
                 .flatten()
                 .and_then(|rect| project(rect, offset, Some(scale)));
-            let content =
-                if bounds.is_some() && (node.label.is_some() || node.editor_line.is_some()) {
-                    self.layout
-                        .content_rect(id)
-                        .and_then(|rect| project(rect, offset, None))
-                } else {
-                    None
-                };
+            let content = if bounds.is_some()
+                && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
+            {
+                self.layout
+                    .content_rect(id)
+                    .and_then(|rect| project(rect, offset, None))
+            } else {
+                None
+            };
             let geometry = Geometry { bounds, content };
             let visual = node.label.is_some()
                 || node.paint.background.is_some()
@@ -615,6 +616,11 @@ fn paint(
                 }
             }
         }
+    }
+    if let Some(bounds) = geometry.content
+        && let Some(bitmap) = &node.bitmap
+    {
+        ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
     }
     if let Some(line) = &mut node.editor_line {
         line.candidate = None;

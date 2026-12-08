@@ -1473,3 +1473,58 @@ fn spatial_scene_exposes_named_group_with_only_visible_cards() -> anyhow::Result
     );
     Ok(())
 }
+
+#[test]
+fn surface_exposes_one_noninteractive_image_across_frame_updates() -> anyhow::Result<()> {
+    use apex_components::widgets::Surface;
+    use apex_scene::{Bitmap, BitmapFormat};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let mut surface = Surface::default();
+    let view = |surface: &Surface| surface.view("Weather radar", [120.0, 48.0]).key("radar");
+    ui.set_view(&mut scene, view(&surface))?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.5).context("image tree")?;
+    let (image, node) = initial
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::Image)
+        .context("semantic image")?;
+    assert_eq!(node.label(), Some("Weather radar"));
+    assert!(node.value().is_none());
+    assert!(node.children().is_empty());
+    let bounds = node.bounds().context("physical image bounds")?;
+    assert_eq!(
+        [bounds.x0, bounds.y0, bounds.x1, bounds.y1],
+        [0.0, 0.0, 180.0, 72.0]
+    );
+    assert!(!bridge.perform(&mut ui, request(Action::Focus, *image, None)));
+
+    let frame = Bitmap::new(
+        PhysicalSize::new(2, 1),
+        BitmapFormat::Rgba8Srgb,
+        vec![255; 8],
+    )?;
+    surface.set_frame(Some(frame));
+    ui.set_view(&mut scene, view(&surface))?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    assert!(bridge.update(&ui, "Apex", 1.5).is_none());
+
+    // Collapsing an axis does not expose an image or paint a region with stale dimensions.
+    ui.set_view(
+        &mut scene,
+        surface.view("Weather radar", [0.0, 48.0]).key("radar"),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.5)?;
+    let delta = bridge.update(&ui, "Apex", 1.5).context("image removed")?;
+    assert!(
+        delta
+            .nodes
+            .iter()
+            .all(|(_, node)| node.role() != Role::Image)
+    );
+    assert!(scene.paint_items().is_empty());
+    Ok(())
+}
