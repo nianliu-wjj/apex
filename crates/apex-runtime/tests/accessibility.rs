@@ -1528,3 +1528,113 @@ fn surface_exposes_one_noninteractive_image_across_frame_updates() -> anyhow::Re
     assert!(scene.paint_items().is_empty());
     Ok(())
 }
+
+#[test]
+fn animated_container_keeps_focus_and_snaps_without_reflow_for_reduced_motion() -> anyhow::Result<()>
+{
+    use std::time::{Duration, Instant};
+
+    use apex_components::{
+        CubicBezier, Event, SystemPreferences, Theme, widgets::AnimatedContainer,
+    };
+    use apex_core::Color;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let mut bridge = Accessibility::default();
+    let start = Instant::now();
+    let half = start + Duration::from_millis(50);
+    let finished = Rc::new(Cell::new(0));
+    let view = |x, color, opacity| {
+        let finished = finished.clone();
+        AnimatedContainer::new([100.0, 80.0], color)
+            .with_translation([x, 0.0])
+            .with_opacity(opacity)
+            .with_timing(
+                Duration::from_millis(100),
+                CubicBezier::new(0.0, 0.0, 1.0, 1.0),
+            )
+            .on_finish(Event::new(move |()| finished.set(finished.get() + 1)))
+            .view([Element::button("Inside", || {}).width(60.0).height(36.0)])
+            .key("pane")
+            .accessibility_label("Pane")
+    };
+    let dark = Color::rgb(0, 0, 0);
+    let light = Color::rgb(255, 255, 255);
+    ui.set_view(&mut scene, view(0.0, dark, 1.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    let initial = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("initial semantics")?;
+    let button = id(&initial, "Inside")?;
+    let group = id(&initial, "Pane")?;
+    let entry = initial
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == group)
+        .context("named group")?;
+    assert_eq!(entry.1.role(), Role::Group);
+    assert_eq!(entry.1.children(), &[button]);
+    assert!(!entry.1.supports_action(Action::Focus));
+    assert!(bridge.perform(&mut ui, request(Action::Focus, button, None)));
+    let layouts = *ui.stats().layouts();
+
+    ui.set_view(&mut scene, view(60.0, light, 0.3))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    assert!(ui.animation_deadline().is_some());
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    let middle = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("moving semantics")?;
+    let x = |update: &TreeUpdate| {
+        update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == button)
+            .and_then(|(_, node)| node.bounds())
+            .map(|rect| rect.x0)
+            .context("button bounds")
+    };
+    assert_eq!(x(&middle)? - x(&initial)?, 30.0);
+    assert_eq!(middle.focus, button);
+    assert_eq!(finished.get(), 0);
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, true, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, half)?;
+    let snapped = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("snapped semantics")?;
+    assert_eq!(x(&snapped)? - x(&initial)?, 60.0);
+    assert_eq!(snapped.focus, button);
+    assert_eq!(*ui.stats().layouts(), layouts);
+    assert_eq!(finished.get(), 1);
+    assert!(ui.animation_deadline().is_none());
+    ui.sync_at(&mut scene, SIZE, 1.0, half + Duration::from_secs(1))?;
+    assert_eq!(finished.get(), 1);
+    assert!(bridge.update(&ui, "Apex", 1.0).is_none());
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, false, false)));
+    let later = half + Duration::from_secs(2);
+    ui.set_view(&mut scene, view(0.0, dark, 1.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later)?;
+    assert!(ui.animation_deadline().is_some());
+    ui.sync_at(&mut scene, PhysicalSize::new(0, 0), 1.0, later)?;
+    assert!(ui.animation_deadline().is_none());
+    assert_eq!(finished.get(), 1);
+    ui.set_view(&mut scene, Element::text("Gone"))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later + Duration::from_secs(1))?;
+    assert!(ui.animation_deadline().is_none());
+    assert_eq!(finished.get(), 1);
+
+    ui.set_view(
+        &mut scene,
+        AnimatedContainer::new([f32::NAN, -1.0], dark)
+            .with_translation([f32::INFINITY, f32::NAN])
+            .with_opacity(f32::NAN)
+            .view([]),
+    )?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later + Duration::from_secs(1))?;
+    let collapsed = ui.view().context("collapsed group")?;
+    assert!(ui.visible_bounds(collapsed).is_none());
+    assert!(ui.animation_deadline().is_none());
+    Ok(())
+}

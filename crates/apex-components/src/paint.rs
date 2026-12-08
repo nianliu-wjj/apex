@@ -59,6 +59,7 @@ impl Ui {
             self.shimmer_times = None;
             self.shared_deadline = None;
             self.number_deadline = None;
+            self.container_deadline = None;
             return Ok(());
         }
         let extent = logical_size(size, scale);
@@ -67,6 +68,7 @@ impl Ui {
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
         self.sample_shared_elements(now)?;
         let completions = self.sample_number_animations(now)?;
+        let finished_containers = self.sample_animated_containers(now)?;
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
         if full_geometry || !self.transform_dirty.is_empty() {
@@ -123,6 +125,16 @@ impl Ui {
             .values()
             .filter_map(|track| track.deadline(now))
             .min();
+        self.container_deadline = self
+            .container_tracks
+            .values()
+            .filter_map(|track| track.deadline(now))
+            .min();
+        for (id, event) in finished_containers {
+            if self.container_tracks.contains_key(&id) {
+                event.emit(());
+            }
+        }
         for (event, value) in completions {
             event.emit(value);
         }
@@ -136,6 +148,7 @@ impl Ui {
             .into_iter()
             .chain(self.shared_deadline)
             .chain(self.number_deadline)
+            .chain(self.container_deadline)
             .min()
     }
 

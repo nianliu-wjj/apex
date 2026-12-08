@@ -20,7 +20,9 @@ use crate::focus::{Modal, Trap};
 use crate::paint::Geometry;
 use crate::pointer::{Handlers, Press};
 use crate::theme::{ColorSource, PointerStyle, SystemPreferences};
-use crate::widgets::{number_animation::NumberTrack, shared_element::SharedTrack};
+use crate::widgets::{
+    animated_container::ContainerTrack, number_animation::NumberTrack, shared_element::SharedTrack,
+};
 use crate::{AccessibilityState, Element, Role, Theme, UiError};
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
@@ -147,6 +149,8 @@ pub struct Ui {
     pub(crate) shimmers: BTreeSet<NodeId>,
     // The animation epoch and last sampled instant for visible placeholders.
     pub(crate) shimmer_times: Option<(Instant, Instant)>,
+    pub(crate) container_tracks: BTreeMap<NodeId, ContainerTrack>,
+    pub(crate) container_deadline: Option<Instant>,
     pub(crate) number_tracks: BTreeMap<NodeId, NumberTrack>,
     pub(crate) number_deadline: Option<Instant>,
     pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
@@ -292,6 +296,8 @@ impl Ui {
             paint_dirty: BTreeSet::new(),
             shimmers: BTreeSet::new(),
             shimmer_times: None,
+            container_tracks: BTreeMap::new(),
+            container_deadline: None,
             number_tracks: BTreeMap::new(),
             number_deadline: None,
             shared_tracks: BTreeMap::new(),
@@ -821,6 +827,10 @@ impl Ui {
             track.apply(&mut element.style);
             track
         });
+        let container = element.animated_container.take().map(ContainerTrack::new);
+        let translation = container
+            .as_ref()
+            .map_or([0.0; 2], |track| track.apply(&mut element));
         let id = scene.insert(Some(parent), Node::default())?;
         if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
             scene.remove(id)?;
@@ -848,6 +858,10 @@ impl Ui {
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
+        mounted.visual_translation = translation;
+        if let Some(track) = container {
+            self.container_tracks.insert(id, track);
+        }
         if let Some(domain_kind) = layout_domain_kind_for(mounted.role, &mounted.style) {
             mounted.dirty_boundary = DirtyBoundary::with_all(true, true);
             self.layout.set_relayout_boundary(id, true)?;
@@ -896,6 +910,20 @@ impl Ui {
                 .apply(&mut element.style);
         } else if !self.shared_tracks.is_empty() {
             self.shared_tracks.remove(&id);
+        }
+        if let Some(spec) = element.animated_container.take() {
+            use std::collections::btree_map::Entry;
+            let track = match self.container_tracks.entry(id) {
+                Entry::Occupied(mut entry) => {
+                    entry.get_mut().stage(spec);
+                    entry.into_mut()
+                }
+                Entry::Vacant(entry) => entry.insert(ContainerTrack::new(spec)),
+            };
+            let translation = track.apply(&mut element);
+            self.set_visual_translation(id, translation);
+        } else if !self.container_tracks.is_empty() && self.container_tracks.remove(&id).is_some() {
+            self.set_visual_translation(id, [0.0; 2]);
         }
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
         if let Some(animation) = element.number_animation.take() {
@@ -1071,6 +1099,7 @@ impl Ui {
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
         self.shared_tracks.remove(&id);
         self.number_tracks.remove(&id);
+        self.container_tracks.remove(&id);
         if node.role == Role::Dialog {
             self.modals.remove(&id);
         }
