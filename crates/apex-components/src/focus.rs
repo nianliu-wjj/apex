@@ -74,7 +74,8 @@ impl Ui {
             self.clear_press();
             self.restore_focus(previous);
         } else if self.focused.is_some_and(|id| {
-            !self.is_focusable(id) || self.role(id) == Some(Role::TreeItem) && !self.can_focus(id)
+            !self.is_focusable(id)
+                || self.tree_viewport(id).is_some_and(|view| view != id) && !self.can_focus(id)
         }) {
             let tree = self
                 .focused
@@ -138,7 +139,10 @@ impl Ui {
         let mut order = Vec::new();
         let mut pending = vec![self.focus_trap().unwrap_or(self.root)];
         while let Some(id) = pending.pop() {
-            if self.role(id) != Some(Role::TreeItem) && self.can_focus(id) {
+            if self.role(id) != Some(Role::TreeItem)
+                && self.tree_viewport(id).is_none_or(|view| view == id)
+                && self.can_focus(id)
+            {
                 order.push(id);
             }
             if let Some(children) = self.children(id) {
@@ -434,6 +438,7 @@ impl Ui {
                         Role::Button | Role::TextInput | Role::SearchInput | Role::TreeItem
                     ) || (node.role == Role::SpinButton && node.edit.is_some())
                         || node.activate.is_some()
+                        || node.tree_item.is_some()
                         || node.is_keyboard_viewport())
             })
     }

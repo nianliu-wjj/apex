@@ -50,11 +50,20 @@ pub struct VirtualTree {
 
 pub(crate) struct TreeItem {
     pub(crate) label: Rc<str>,
-    level: usize,
-    parent: Option<usize>,
-    expanded: Option<bool>,
-    model: VirtualTree,
-    key: Rc<str>,
+    pub(crate) level: usize,
+    pub(crate) parent: Option<usize>,
+    pub(crate) expanded: Option<bool>,
+    pub(crate) change: Option<Box<dyn Fn(bool) -> bool>>,
+}
+
+impl TreeItem {
+    pub(crate) fn marker(expanded: Option<bool>) -> &'static str {
+        match expanded {
+            Some(true) => "▾ ",
+            Some(false) => "▸ ",
+            None => "",
+        }
+    }
 }
 
 /// Navigation within the open projection of a virtual tree.
@@ -173,11 +182,7 @@ impl VirtualTree {
             let (index, parent, expanded) = visible[row];
             let entry = &source.entries[index];
             let level = usize::from(entry.level);
-            let marker = match expanded {
-                Some(true) => "▾ ",
-                Some(false) => "▸ ",
-                None => "",
-            };
+            let marker = TreeItem::marker(expanded);
             let mut item =
                 Element::text(format!("{marker}{}", entry.label)).key(Rc::clone(&entry.key));
             item.style.padding.left = length(8.0 + 16.0 * level as f32);
@@ -186,8 +191,10 @@ impl VirtualTree {
                 level,
                 parent,
                 expanded,
-                model: model.clone(),
-                key: Rc::clone(&entry.key),
+                change: expanded.map(|_| -> Box<dyn Fn(bool) -> bool> {
+                    let (model, key) = (model.clone(), Rc::clone(&entry.key));
+                    Box::new(move |open| model.set_branch(Rc::clone(&key), open))
+                }),
             }));
             item
         })?;
@@ -248,16 +255,19 @@ impl Ui {
                 .nodes
                 .get(&id)
                 .and_then(|node| node.tree_item.as_ref())
-                .is_some_and(|item| {
-                    item.expanded.is_some() && item.model.set_branch(Rc::clone(&item.key), expanded)
-                })
+                .and_then(|item| item.change.as_ref())
+                .is_some_and(|change| change(expanded))
     }
 
-    pub(crate) fn tree_viewport(&self, id: NodeId) -> Option<NodeId> {
+    /// Returns the keyboard navigation viewport for a virtual tree or section list row.
+    #[must_use]
+    pub fn tree_viewport(&self, id: NodeId) -> Option<NodeId> {
         let node = self.nodes.get(&id)?;
         match node.role {
             Role::VirtualTree => Some(id),
+            Role::VirtualList if node.rows.as_ref()?.sections.is_some() => Some(id),
             Role::TreeItem => node.parent,
+            Role::Group | Role::ListItem if node.tree_item.is_some() => node.parent,
             _ => None,
         }
     }
@@ -315,7 +325,9 @@ impl Ui {
             .layout
             .content_rect(tree)
             .map_or(0.0, |rect| f64::from(rect.size()[1]));
-        let next_offset = offset.max(end - window).min(start);
+        let next_offset = offset
+            .max(end - window)
+            .min(start - rows.heading_reserve(index, window));
         if self.scroll_to(tree, next_offset) {
             self.pending_tree_focus = Some((tree, index));
             true
@@ -336,8 +348,8 @@ impl Ui {
         self.nodes
             .get(&tree)
             .and_then(|node| {
-                let start = node.rows.as_ref()?.range.as_ref()?.start;
-                node.children.get(index.checked_sub(start)?).copied()
+                let slot = node.rows.as_ref()?.slot_for_row(index)?;
+                node.children.get(slot).copied()
             })
             .is_some_and(|row| self.focus(Some(row)))
     }

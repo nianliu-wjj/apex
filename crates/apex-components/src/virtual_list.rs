@@ -4,11 +4,12 @@ use std::rc::Rc;
 
 use apex_core::NodeId;
 use apex_layout::Size;
-use apex_layout::style::Overflow;
+use apex_layout::style::{Overflow, Position};
 use apex_layout::style_helpers::length;
 use apex_scene::Scene;
 use apex_virtual::SizeTable;
 
+use crate::section_list::SectionRows;
 use crate::tree::validate;
 use crate::{Element, Role, Ui, UiError};
 
@@ -23,6 +24,7 @@ type BuildRow = dyn Fn(usize, Range<usize>) -> Element;
 struct Window {
     id: NodeId,
     range: Range<usize>,
+    pinned: Option<usize>,
     columns: Range<usize>,
     build: Rc<BuildRow>,
 }
@@ -40,7 +42,10 @@ pub(crate) struct Rows {
     columns: Option<Columns>,
     sizes: Option<SizeTable>,
     build: Rc<BuildRow>,
-    pub(crate) range: Option<Range<usize>>,
+    range: Option<Range<usize>>,
+    pub(crate) sections: Option<Rc<SectionRows>>,
+    pinned: Option<usize>,
+    pinned_push: f32,
 }
 
 impl Rows {
@@ -63,6 +68,78 @@ impl Rows {
     pub(crate) fn reuse_measurements(&mut self, previous: &mut Self) {
         if self.dynamic && self.count == previous.count && self.height == previous.height {
             self.sizes = previous.sizes.take();
+        }
+    }
+
+    pub(crate) fn restore_section_anchor(&self, previous: &Self, offset: f64) -> f64 {
+        if let (Some(new), Some(old)) = (&self.sections, &previous.sections)
+            && Rc::ptr_eq(&new.sections, &old.sections)
+            && let Some(group) = old.group_at((offset / f64::from(previous.height)) as usize)
+        {
+            let local = (offset - previous.edge(old.starts[group])) / f64::from(previous.height);
+            let new_header = new.starts[group];
+            let row = if local < (new.starts[group + 1] - new_header) as f64 {
+                local
+            } else {
+                0.0
+            };
+            return self.edge(new_header) + row * f64::from(self.height);
+        }
+        offset
+    }
+
+    fn sticky_sections(&self, viewport: f64) -> Option<&SectionRows> {
+        self.sections
+            .as_deref()
+            .filter(|sections| sections.sticky && viewport >= 2.0 * f64::from(self.height))
+    }
+
+    pub(crate) fn heading_reserve(&self, row: usize, viewport: f64) -> f64 {
+        self.sticky_sections(viewport)
+            .and_then(|s| s.group_at(row).map(|group| s.starts[group]))
+            .filter(|header| *header != row)
+            .map_or(0.0, |_| f64::from(self.height))
+    }
+
+    fn pinned_at(&self, offset: f64, viewport: f64) -> Option<(usize, f32)> {
+        let sections = self.sticky_sections(viewport)?;
+        let group = sections.group_at((offset / f64::from(self.height)) as usize)?;
+        let header = sections.starts[group];
+        (self.edge(header) < offset).then(|| {
+            let push = if group + 1 < sections.sections.len() {
+                (offset + f64::from(self.height) - self.edge(sections.starts[group + 1])).max(0.0)
+            } else {
+                0.0
+            };
+            (header, push as f32)
+        })
+    }
+
+    pub(crate) fn pinned_translation(&self) -> Option<f32> {
+        self.pinned.map(|_| self.pinned_push)
+    }
+
+    fn row_for_slot(&self, slot: usize) -> Option<usize> {
+        let range = self.range.as_ref()?;
+        let omitted = self.pinned.filter(|row| range.contains(row));
+        let flowing = range.len() - usize::from(omitted.is_some());
+        if slot < flowing {
+            let index = range.start + slot;
+            Some(index + usize::from(omitted.is_some_and(|row| row <= index)))
+        } else {
+            self.pinned.filter(|_| slot == flowing)
+        }
+    }
+
+    pub(crate) fn slot_for_row(&self, row: usize) -> Option<usize> {
+        let range = self.range.as_ref()?;
+        let omitted = self.pinned.filter(|index| range.contains(index));
+        if self.pinned == Some(row) {
+            Some(range.len() - usize::from(omitted.is_some()))
+        } else {
+            range
+                .contains(&row)
+                .then(|| row - range.start - usize::from(omitted.is_some_and(|index| index < row)))
         }
     }
 
@@ -218,6 +295,9 @@ impl Element {
             sizes: None,
             build: Rc::new(row),
             range: None,
+            sections: None,
+            pinned: None,
+            pinned_push: 0.0,
         }));
         Ok(viewport)
     }
@@ -251,7 +331,7 @@ impl Ui {
         let list = self.nodes.get(&self.nodes.get(&id)?.parent?)?;
         let rows = list.rows.as_ref()?;
         let slot = list.children.iter().position(|child| *child == id)?;
-        Some((rows.range.as_ref()?.start + slot + 1, rows.count))
+        Some((rows.row_for_slot(slot)? + 1, rows.count))
     }
 
     pub(crate) fn layout_virtual_lists(
@@ -349,17 +429,26 @@ impl Ui {
         } else {
             rows.visible(node.scroll.offset, viewport)
         };
+        let (pinned, push) = rows
+            .pinned_at(node.scroll.offset, viewport)
+            .map_or((None, 0.0), |(row, push)| (Some(row), push));
+        rows.pinned_push = push;
         if rows.range.as_ref() == Some(&range)
+            && rows.pinned == pinned
             && rows.columns.as_ref().is_none_or(|old| old.range == columns)
         {
             return Ok(None);
         }
-        if range.len() > MAX_MOUNTED || range.len().saturating_mul(columns.len()) > MAX_CELLS {
+        let extra = usize::from(pinned.is_some_and(|row| !range.contains(&row)));
+        if range.len() + extra > MAX_MOUNTED
+            || range.len().saturating_mul(columns.len()) > MAX_CELLS
+        {
             return Err(UiError::VirtualWindowLimit);
         }
         Ok(Some(Window {
             id,
             range,
+            pinned,
             columns,
             build: Rc::clone(&rows.build),
         }))
@@ -381,6 +470,7 @@ impl Ui {
         let Window {
             id,
             range,
+            pinned,
             columns,
             build,
         } = window;
@@ -400,9 +490,20 @@ impl Ui {
             Role::VirtualTree => Role::TreeItem,
             _ => Role::ListItem,
         };
-        let mut children = Vec::with_capacity(range.len());
-        let mut keys = HashSet::with_capacity(range.len());
-        for index in range.clone() {
+        let grouped = rows.sections.is_some();
+        let absolute = rows
+            .sections
+            .as_ref()
+            .is_some_and(|sections| sections.sticky);
+        let capacity = range.len() + usize::from(pinned.is_some_and(|row| !range.contains(&row)));
+        let mut children = Vec::with_capacity(capacity);
+        let mut keys = HashSet::with_capacity(capacity);
+        // The same keyed heading is relocated above the flowing rows for paint and input.
+        for index in range
+            .clone()
+            .filter(|row| Some(*row) != pinned)
+            .chain(pinned)
+        {
             let mut row = build(index, columns.clone());
             let key = row
                 .key
@@ -411,7 +512,7 @@ impl Ui {
             if !keys.insert(key.clone()) {
                 return Err(UiError::DuplicateKey(key));
             }
-            let mut wrapper = if role != Role::ListItem {
+            let mut wrapper = if role != Role::ListItem || grouped {
                 row
             } else {
                 Element::column([row])
@@ -423,7 +524,19 @@ impl Ui {
             } else {
                 wrapper = wrapper.height(height);
             }
-            wrapper.role = role;
+            if !grouped {
+                wrapper.role = role;
+            }
+            if absolute {
+                wrapper.style.position = Position::Absolute;
+                wrapper.style.inset.left = length(0.0);
+                wrapper.style.inset.right = length(0.0);
+                wrapper.style.inset.top = length(if pinned == Some(index) {
+                    0.0
+                } else {
+                    (index - range.start) as f32 * height
+                });
+            }
             wrapper.style.flex_shrink = 0.0;
             validate(&wrapper, depth)?;
             children.push(wrapper);
@@ -431,6 +544,7 @@ impl Ui {
         self.reconcile(scene, id, children)?;
         if let Some(rows) = self.nodes.get_mut(&id).and_then(|node| node.rows.as_mut()) {
             rows.range = Some(range);
+            rows.pinned = pinned;
             if let Some(state) = &mut rows.columns {
                 state.range = columns;
             }

@@ -362,6 +362,73 @@ fn tree_arrows_take_precedence_over_scroll_fallback() -> anyhow::Result<()> {
 }
 
 #[test]
+fn section_list_keys_reveal_the_focused_row_and_leave_on_tab() -> anyhow::Result<()> {
+    use crate::{ListSection, Reactive, SectionList, ViewHost};
+
+    let graph = Reactive::default();
+    let model = SectionList::new(
+        &graph,
+        vec![
+            ListSection::new("a", "Alpha", 300),
+            ListSection::new("empty", "Empty", 0),
+        ],
+    )?;
+    let mut host = ViewHost::new(graph, {
+        let model = model.clone();
+        move || {
+            let model = model.clone();
+            Element::component(move |_| {
+                Ok(Element::column([
+                    model
+                        .view(20.0, true, |_, row| format!("Row {row}"), |_| {})?
+                        .height(80.0),
+                    Element::button("After", || {}),
+                ]))
+            })
+        }
+    });
+    let size = PhysicalSize::new(200, 140);
+    let mut scene = Scene::default();
+    let mut keyboard = Keyboard::new(Keymap::default());
+    host.sync(&mut scene, size, 1.0)?;
+    for (key, shift, expected, collapsed) in [
+        (NamedKey::Tab, false, None, false),
+        (NamedKey::ArrowDown, false, Some("Alpha"), false),
+        (NamedKey::Enter, false, Some("Alpha"), true),
+        (NamedKey::ArrowRight, false, Some("Alpha"), false),
+        (NamedKey::ArrowRight, false, Some("Row 0"), false),
+        (NamedKey::End, false, Some("Empty"), false),
+        (NamedKey::ArrowUp, false, Some("Row 299"), false),
+        (NamedKey::ArrowLeft, false, Some("Alpha"), false),
+        (NamedKey::ArrowLeft, false, Some("Alpha"), true),
+        (NamedKey::Tab, false, Some("After"), true),
+        (NamedKey::Tab, true, None, true),
+        (NamedKey::Home, false, Some("Alpha"), true),
+    ] {
+        let ui = host.ui_mut().context("section list")?;
+        let modifiers = if shift {
+            ModifiersState::SHIFT
+        } else {
+            ModifiersState::empty()
+        };
+        assert!(
+            keyboard.press(ui, named_stroke(key, modifiers, false), Instant::now()),
+            "{key:?} (shift={shift}) to {expected:?}"
+        );
+        host.sync(&mut scene, size, 1.0)?;
+        let ui = host.ui().context("synced section list")?;
+        let focused = ui.focused().context("focused element")?;
+        assert_eq!(ui.label(focused), expected, "{key:?}");
+        assert!(ui.visible_bounds(focused).is_some());
+        if expected.is_none() {
+            assert_eq!(ui.role(focused), Some(crate::Role::VirtualList));
+        }
+        assert_eq!(model.is_collapsed("a"), collapsed, "{key:?}");
+    }
+    Ok(())
+}
+
+#[test]
 fn modifier_dead_escape_and_repeat_keys_preserve_command_sequence_rules() -> anyhow::Result<()> {
     let hits = Rc::new(Cell::new(0));
     let mut map = Keymap::default();

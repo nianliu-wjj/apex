@@ -191,10 +191,7 @@ impl Keyboard {
                 return false;
             };
             if modifiers.is_empty() {
-                if matches!(
-                    ui.role(id),
-                    Some(crate::Role::TreeItem | crate::Role::VirtualTree)
-                ) {
+                if ui.tree_viewport(id).is_some() {
                     let tree = match key {
                         Key::Named(NamedKey::ArrowUp) => Some(TreeStep::Previous),
                         Key::Named(NamedKey::ArrowDown) => Some(TreeStep::Next),

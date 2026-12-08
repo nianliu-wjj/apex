@@ -100,20 +100,27 @@ impl Ui {
                 continue;
             };
             ancestors.clear();
-            let mut parent = node.parent;
+            let (mut parent, mut child) = (node.parent, id);
             while let Some(id) = parent {
-                ancestors.push(id);
+                ancestors.push((id, child));
+                child = id;
                 parent = self.nodes.get(&id).and_then(|node| node.parent);
             }
-            if ancestors.iter().any(|parent| dirty.contains(parent)) {
+            if ancestors.iter().any(|(parent, _)| dirty.contains(parent)) {
                 continue;
             }
             let mut hidden = false;
             let mut offset = [0.0; 2];
-            for &id in ancestors.iter().rev() {
+            for &(id, child) in ancestors.iter().rev() {
                 let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
                 hidden |= node.clips_children() && node.geometry.bounds.is_none();
-                offset = child_offset(node, visual_offset(node, offset));
+                let parent = visual_offset(node, offset);
+                offset = child_offset(node, parent);
+                if let Some((pinned, position)) = pinned_child(node, parent)
+                    && pinned == child
+                {
+                    offset[1] = position;
+                }
             }
             self.refresh_geometry(id, hidden, offset, scale, false)?;
         }
@@ -176,13 +183,17 @@ impl Ui {
                 node.scroll.offset = node.scroll.offset.min(node.scroll.max);
             }
             let hide_children = hidden || node.clips_children() && bounds.is_none();
+            let pinned = pinned_child(node, offset);
             let offset = child_offset(node, offset);
-            stack.extend(
-                node.children
-                    .iter()
-                    .rev()
-                    .map(|id| (*id, hide_children, offset)),
-            );
+            stack.extend(node.children.iter().rev().map(|&id| {
+                let mut offset = offset;
+                if let Some((heading, position)) = pinned
+                    && heading == id
+                {
+                    offset[1] = position;
+                }
+                (id, hide_children, offset)
+            }));
         }
         self.stats
             .set_last_geometry_nodes(*self.stats.last_geometry_nodes() + count);
@@ -234,6 +245,11 @@ fn child_offset(node: &Mounted, offset: [f32; 2]) -> [f32; 2] {
         offset[0] + (node.scroll.x - x) as f32,
         offset[1] + (node.scroll.offset - y) as f32,
     ]
+}
+
+fn pinned_child(node: &Mounted, parent_offset: [f32; 2]) -> Option<(NodeId, f32)> {
+    let push = node.rows.as_ref()?.pinned_translation()?;
+    Some((*node.children.last()?, parent_offset[1] + push))
 }
 
 fn project(rect: Rect, [x, y]: [f32; 2], scale: Option<f32>) -> Option<Rect> {

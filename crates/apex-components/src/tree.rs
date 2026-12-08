@@ -910,6 +910,7 @@ impl Ui {
         if let Some(mut rows) = element.rows {
             if let Some(previous) = node.rows.as_mut() {
                 rows.reuse_measurements(previous);
+                node.scroll.offset = rows.restore_section_anchor(previous, node.scroll.offset);
             }
             node.rows = Some(rows);
             self.geometry_dirty = true;
@@ -1001,7 +1002,12 @@ impl Mounted {
             Role::VirtualList | Role::TableBody | Role::VirtualGrid
         ) || (self.role == Role::Scroll && self.keyboard_scroll))
             && (self.scroll.max > 0.0 || self.scroll.x_max > 0.0)
-            || self.role == Role::VirtualTree && !self.children.is_empty()
+            || !self.children.is_empty()
+                && (self.role == Role::VirtualTree
+                    || self
+                        .rows
+                        .as_ref()
+                        .is_some_and(|rows| rows.sections.is_some()))
     }
 
     fn scrolls_x(&self) -> bool {

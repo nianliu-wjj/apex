@@ -21,6 +21,7 @@ mod pointer;
 mod primitives;
 mod props;
 mod rich_text;
+mod section_list;
 mod state_matrix;
 mod table;
 mod theme;
@@ -74,6 +75,7 @@ pub use props::{Event, Props, Slot};
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
 };
+pub use section_list::{ListSection, SectionList, SectionListEvent};
 pub use state_matrix::{
     CoreWidgetKind, StateMatrixAudit, StateMatrixCell, ThemePreset, WidgetStateKind,
 };

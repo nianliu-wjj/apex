@@ -267,7 +267,9 @@ fn project(
     }
     let tree_item = ui.tree_item(id);
     if let Some((level, expanded)) = tree_item {
-        node.set_level(level);
+        if role == Role::TreeItem {
+            node.set_level(level);
+        }
         if let Some(expanded) = expanded {
             node.set_expanded(expanded);
         }
@@ -297,6 +299,15 @@ fn project(
         if ui.can_activate(id) {
             node.add_action(Action::Click);
         }
+        if let Some((_, Some(expanded))) = tree_item
+            && ui.can_focus(id)
+        {
+            node.add_action(if expanded {
+                Action::Collapse
+            } else {
+                Action::Expand
+            });
+        }
         match role {
             Role::TextInput | Role::SearchInput => {
                 node.add_action(Action::SetValue);
@@ -309,17 +320,6 @@ fn project(
                 node.add_action(Action::Decrement);
                 node.add_action(Action::SetValue);
                 node.add_action(Action::SetTextSelection);
-            }
-            Role::TreeItem => {
-                if let Some((_, Some(expanded))) = tree_item
-                    && ui.can_focus(id)
-                {
-                    node.add_action(if expanded {
-                        Action::Collapse
-                    } else {
-                        Action::Expand
-                    });
-                }
             }
             Role::Scroll
             | Role::VirtualList

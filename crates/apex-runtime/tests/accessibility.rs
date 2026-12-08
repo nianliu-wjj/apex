@@ -551,3 +551,75 @@ fn date_time_picker_accesskit_projects_name_timezone_value_and_step() -> anyhow:
     assert_eq!(state.get().value(), value);
     Ok(())
 }
+
+#[test]
+fn section_list_accesskit_exposes_group_expansion_and_leaf_selection() -> anyhow::Result<()> {
+    use apex_runtime::{ListSection, Reactive, SectionList};
+
+    let graph = Reactive::default();
+    let model = SectionList::new(
+        &graph,
+        vec![
+            ListSection::new("a", "Group A", 1),
+            ListSection::new("b", "Empty", 0),
+        ],
+    )?;
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || {
+        Ok::<_, apex_runtime::UiError>(
+            model
+                .view(24.0, true, |_, _| "Record", |_| {})?
+                .height(96.0),
+        )
+    };
+    let size = PhysicalSize::new(200, 120);
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge.update(&ui, "Apex", 1.0).context("initial tree")?;
+    let group = id(&initial, "Group A")?;
+    let record = id(&initial, "Record")?;
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(_, node)| node.role() == Role::List)
+    );
+    assert!(initial.nodes.iter().any(|(id, node)| *id == group
+        && node.role() == Role::Group
+        && node.is_expanded() == Some(true)
+        && node.supports_action(Action::Collapse)
+        && node.level().is_none()));
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Empty")
+                && node.role() == Role::Group
+                && node.is_expanded().is_none()
+                && !node.supports_action(Action::Expand))
+    );
+    assert!(bridge.perform(&mut ui, request(Action::Click, record, None)));
+    assert!(bridge.perform(&mut ui, request(Action::Collapse, group, None)));
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let folded = bridge.update(&ui, "Apex", 1.0).context("folded tree")?;
+    assert!(folded.nodes.iter().any(|(id, node)| *id == group
+        && node.is_expanded() == Some(false)
+        && node.supports_action(Action::Expand)));
+    assert!(!bridge.perform(&mut ui, request(Action::Click, record, None)));
+    assert!(bridge.perform(&mut ui, request(Action::Expand, group, None)));
+    ui.set_view(&mut scene, build()?)?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let unfolded = bridge.update(&ui, "Apex", 1.0).context("unfolded tree")?;
+    assert!(
+        unfolded
+            .nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("Record")
+                && node.role() == Role::ListItem
+                && node.is_selected() == Some(true))
+    );
+    Ok(())
+}
