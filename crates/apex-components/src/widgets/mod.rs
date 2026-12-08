@@ -18,6 +18,8 @@ pub mod primitives_v2;
 mod search;
 pub(crate) mod shared_element;
 pub use shared_element::SharedElement;
+mod spatial_scene;
+pub use spatial_scene::SpatialScene;
 mod splash;
 pub use splash::{SplashEvent, SplashScreen};
 pub mod views_v2;

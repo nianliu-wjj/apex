@@ -1415,3 +1415,61 @@ fn number_animation_accesskit_reduces_motion_without_live_intermediate_values() 
     assert!(bridge.update(&ui, "Apex", 1.0).is_none());
     Ok(())
 }
+
+#[test]
+fn spatial_scene_exposes_named_group_with_only_visible_cards() -> anyhow::Result<()> {
+    use apex_components::{UiConfig, widgets::SpatialScene};
+    use apex_core::Camera3D;
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        SpatialScene::new(
+            "Projects",
+            Camera3D::new([0.0, 0.0, 10.0], 60.0, 0.1, 100.0),
+            [160.0, 100.0],
+        )
+        .with_item(
+            "open",
+            [3.6, 0.0, 6.0],
+            [160.0, 160.0],
+            Element::button("Open", || {}),
+        )
+        .with_item(
+            "hidden",
+            [0.0, 0.0, 12.0],
+            [160.0, 160.0],
+            Element::button("Hidden", || {}),
+        )
+        .view(&UiConfig::default()),
+    )?;
+    ui.sync(&mut scene, SIZE, 1.0)?;
+    let update = Accessibility::default()
+        .update(&ui, "Apex", 1.0)
+        .context("tree update")?;
+    let group = id(&update, "Projects")?;
+    let open = id(&update, "Open")?;
+    assert!(id(&update, "Hidden").is_err());
+    let group = &update
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == group)
+        .context("group")?
+        .1;
+    assert_eq!(group.role(), Role::Group);
+    assert_eq!(group.children(), &[open]);
+    let button = &update
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == open)
+        .context("button")?
+        .1;
+    assert_eq!(button.role(), Role::Button);
+    assert!(
+        button
+            .bounds()
+            .is_some_and(|bounds| bounds.x0 < 160.0 && bounds.x1 == 160.0)
+    );
+    Ok(())
+}

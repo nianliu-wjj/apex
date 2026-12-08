@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use apex_core::{NodeId, Rect, Rgba};
+use apex_core::{Camera3D, NodeId, Rect, Rgba};
 use apex_scene::{Fill, PaintItem, Primitive, Quad};
 
 /// Degradation strategy when GPU shader execution is unavailable or disabled.
@@ -389,47 +389,6 @@ impl ParticleSystem {
         self.rng_state = x;
         let v = x.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40;
         (v as f32) / ((1_u32 << 24) as f32)
-    }
-}
-
-/// Simple pinhole perspective 3D camera for [`SpatialView`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Camera3D {
-    position: [f32; 3],
-    fov_y_deg: f32,
-    near: f32,
-    far: f32,
-}
-
-impl Camera3D {
-    /// Creates a perspective camera looking down the `-Z` axis from `position`.
-    #[must_use]
-    pub fn new(position: [f32; 3], fov_y_deg: f32, near: f32, far: f32) -> Self {
-        Self {
-            position,
-            fov_y_deg: fov_y_deg.clamp(15.0, 140.0),
-            near: near.max(0.01),
-            far: far.max(near + 1.0),
-        }
-    }
-
-    /// Projects a world-space 3D point onto viewport `[width, height]`, returning `([sx, sy], depth)`.
-    #[must_use]
-    pub fn project(&self, world: [f32; 3], viewport: [f32; 2]) -> Option<([f32; 2], f32)> {
-        let dx = world[0] - self.position[0];
-        let dy = world[1] - self.position[1];
-        let depth = self.position[2] - world[2];
-        if depth < self.near || depth > self.far || viewport[0] <= 0.0 || viewport[1] <= 0.0 {
-            return None;
-        }
-        let half_rad = (self.fov_y_deg * 0.5).to_radians();
-        let f = 1.0 / half_rad.tan();
-        let aspect = viewport[0] / viewport[1];
-        let ndc_x = (dx * f / aspect) / depth;
-        let ndc_y = (dy * f) / depth;
-        let sx = (ndc_x * 0.5 + 0.5) * viewport[0];
-        let sy = (0.5 - ndc_y * 0.5) * viewport[1];
-        Some(([sx, sy], depth))
     }
 }
 

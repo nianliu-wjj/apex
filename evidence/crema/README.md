@@ -29,7 +29,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-013 | `L1/Panel/function` | [Panel 功能](P0-013-panel-function.md) |
 | P0-014 | `L1/Thing/function` | [Thing 功能](P0-014-thing-function.md) |
 | P0-015 | `L1/NumberAnimation/function` | [NumberAnimation 功能](P0-015-number-animation-function.md) |
+| P0-016 | `L1/SpatialScene/function` | [SpatialScene 功能](P0-016-spatial-scene-function.md) |
 
-下一游标：`P0-016 / L1/SpatialScene/function`（按 CSV 顺序）。
+下一游标：`P0-017 / L1/NativeView/function`（按 CSV 顺序）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。
