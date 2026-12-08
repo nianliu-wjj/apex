@@ -4,8 +4,8 @@ use apex_layout::style::{Display, FlexWrap};
 use apex_layout::style_helpers::{fr, length};
 
 use crate::overlay::{OverlayEntry, OverlayKind, overlay_surface};
-use crate::widgets::{BaseState, Variant, WidgetSize, button_view};
-use crate::{ColorToken, Element, UiConfig};
+use crate::widgets::{BaseState, Variant, WidgetSize, button_view, collapsible_view};
+use crate::{ColorToken, Element, Event, Role, UiConfig};
 
 /// Renders a wrapping horizontal flow container (`Flow`).
 pub fn flow(children: impl IntoIterator<Item = Element>, gap: f32) -> Element {
@@ -54,6 +54,51 @@ pub fn card(
     if let Some(foot) = footer {
         children.push(foot);
     }
+    card_surface(children, config)
+}
+
+/// How a titled panel shows its content.
+#[derive(Clone, Default)]
+pub enum PanelModel {
+    /// Display the heading and body without a disclosure control.
+    #[default]
+    Static,
+    /// The parent controls the visibility of the body.
+    Collapsible {
+        /// `true` mounts the body; `false` removes it from layout and navigation.
+        expanded: bool,
+        /// Requests the next expanded state; the parent can accept or ignore it.
+        on_toggle: Event<bool>,
+    },
+}
+
+/// Composes a titled panel with the card surface and existing disclosure control.
+/// Keep any body state that must survive a collapse in the parent.
+pub fn panel_view(title: &str, body: Element, model: PanelModel, config: &UiConfig) -> Element {
+    match model {
+        PanelModel::Static => card_surface(
+            [
+                Element::text(title)
+                    .with_role(Role::Heading)
+                    .font_size(config.tokens().font_size_lg())
+                    .foreground_token(ColorToken::Text),
+                body,
+            ],
+            config,
+        ),
+        PanelModel::Collapsible {
+            expanded,
+            on_toggle,
+        } => card_surface(
+            [collapsible_view(title, expanded, body, config, move || {
+                on_toggle.emit(!expanded);
+            })],
+            config,
+        ),
+    }
+}
+
+fn card_surface(children: impl IntoIterator<Item = Element>, config: &UiConfig) -> Element {
     Element::column(children)
         .padding(config.tokens().spacing(1.5, config.density()))
         .gap(config.tokens().spacing(1.0, config.density()))

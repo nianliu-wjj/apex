@@ -1493,14 +1493,17 @@ pub fn collapsible_view(
     on_toggle: impl Fn() + 'static,
 ) -> Element {
     let prefix = if expanded { "v" } else { ">" };
-    let mut children = vec![button_view(
+    let mut header = button_view(
         format!("{prefix} {title}"),
         Variant::Secondary,
         WidgetSize::Sm,
         BaseState::new().with_selected(expanded),
         config,
         on_toggle,
-    )];
+    )
+    .accessibility_state(AccessibilityState::Expanded(expanded));
+    header.accessibility.get_or_insert_with(Box::default).label = Some(Rc::from(title));
+    let mut children = vec![header];
     if expanded {
         children.push(body);
     }

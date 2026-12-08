@@ -279,9 +279,10 @@ pub use inputs::{
     toggle_view,
 };
 pub use layout::{
-    ResizableModel, ToastItem, ToastState, alert_dialog_view, available_width, backdrop,
-    breadcrumb, card, container, context_menu_view, custom_view, dialog_view, divider, drawer_view,
-    dropdown_menu_view, flow, grid, list_view, menu_bar_view, pagination, popover_view,
-    resizable_view, separator, sheet_view, spacer, toast_host, toast_view, toolbar, tooltip_view,
+    PanelModel, ResizableModel, ToastItem, ToastState, alert_dialog_view, available_width,
+    backdrop, breadcrumb, card, container, context_menu_view, custom_view, dialog_view, divider,
+    drawer_view, dropdown_menu_view, flow, grid, list_view, menu_bar_view, pagination, panel_view,
+    popover_view, resizable_view, separator, sheet_view, spacer, toast_host, toast_view, toolbar,
+    tooltip_view,
 };
 pub use search::{SearchBoxEvent, SearchBoxModel, search_box_view};

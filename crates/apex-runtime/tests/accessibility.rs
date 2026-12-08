@@ -1226,3 +1226,52 @@ fn tree_view_accesskit_exposes_multi_selection_loading_and_actions() -> anyhow::
     );
     Ok(())
 }
+
+#[test]
+fn panel_accesskit_reports_named_disclosure_and_removes_collapsed_content() -> anyhow::Result<()> {
+    use apex_components::{
+        Event, UiConfig,
+        widgets::{PanelModel, panel_view},
+    };
+
+    let expanded = Rc::new(Cell::new(false));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || {
+        let expanded = Rc::clone(&expanded);
+        panel_view(
+            "Settings",
+            Element::button("Apply", || {}),
+            PanelModel::Collapsible {
+                expanded: expanded.get(),
+                on_toggle: Event::new(move |next| expanded.set(next)),
+            },
+            &UiConfig::default(),
+        )
+    };
+    let mut bridge = Accessibility::default();
+    let mut header = None;
+    let mut apply = None;
+    for open in [false, true, false] {
+        ui.set_view(&mut scene, build())?;
+        ui.sync(&mut scene, SIZE, 1.0)?;
+        let update = bridge.update(&ui, "Apex", 1.0).context("panel update")?;
+        let button = id(&update, "Settings")?;
+        assert_eq!(*header.get_or_insert(button), button);
+        assert!(update.nodes.iter().any(|(id, node)| *id == button
+            && node.role() == Role::Button
+            && node.is_expanded() == Some(open)
+            && node.supports_action(Action::Click)));
+        if open {
+            apply = Some(id(&update, "Apply")?);
+        } else {
+            assert!(id(&update, "Apply").is_err());
+            if let Some(apply) = apply {
+                assert!(!bridge.perform(&mut ui, request(Action::Click, apply, None)));
+            }
+        }
+        assert!(bridge.perform(&mut ui, request(Action::Click, button, None)));
+        assert_eq!(expanded.get(), !open);
+    }
+    Ok(())
+}

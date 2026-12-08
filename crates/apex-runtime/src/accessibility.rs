@@ -275,6 +275,7 @@ fn project(
     match ui.accessibility_state(id) {
         Some(AccessibilityState::Busy) => node.set_busy(),
         Some(AccessibilityState::Selected(selected)) => node.set_selected(selected),
+        Some(AccessibilityState::Expanded(expanded)) => node.set_expanded(expanded),
         Some(AccessibilityState::Toggled(checked)) => node.set_toggled(match checked {
             Some(true) => Toggled::True,
             Some(false) => Toggled::False,

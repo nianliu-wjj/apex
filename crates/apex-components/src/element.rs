@@ -91,6 +91,8 @@ pub enum AccessibilityState {
     Busy,
     /// Whether this control is selected in a group.
     Selected(bool),
+    /// Whether the associated disclosure content is open.
+    Expanded(bool),
     /// A pressed or checked state (`None` means mixed).
     Toggled(Option<bool>),
     /// A finite, read-only numeric range.
