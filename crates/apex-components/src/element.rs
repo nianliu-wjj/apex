@@ -48,6 +48,8 @@ pub enum Role {
     Button,
     /// An editable single-line text field.
     TextInput,
+    /// A single-line search field.
+    SearchInput,
     /// A navigable hyperlink.
     Link,
     /// A modal or non-modal dialog container.

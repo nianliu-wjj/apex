@@ -643,3 +643,95 @@ fn password_submit_and_reveal_keep_the_controlled_value_and_focus() -> anyhow::R
     assert_eq!(model.borrow().value(), "\u{4f60}");
     Ok(())
 }
+
+#[test]
+fn search_box_keyboard_rejects_blank_and_repeat_and_keeps_focus_for_ime() -> anyhow::Result<()> {
+    use std::cell::RefCell;
+
+    use apex_components::widgets::{SearchBoxEvent, SearchBoxModel, search_box_view};
+    use apex_components::{Role, UiConfig};
+    use apex_reactive::Reactive;
+
+    let graph = Reactive::default();
+    let state = graph.signal(SearchBoxModel::default());
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let build = || {
+        search_box_view(&state, "Search", "Find a file", &UiConfig::default(), {
+            let events = Rc::clone(&events);
+            move |event| events.borrow_mut().push(event)
+        })
+    };
+    let size = PhysicalSize::new(480, 280);
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let field = ui.find_by_key("search-input").context("search field")?;
+    assert_eq!(ui.role(field), Some(Role::SearchInput));
+    assert!(ui.focus(Some(field)));
+    assert!(ui.accepts_text());
+    let now = Instant::now();
+    let mut input = Keyboard::new(Keymap::default());
+    let press = |input: &mut Keyboard, ui: &mut Ui, key, repeat| {
+        input.press(ui, named_stroke(key, ModifiersState::empty(), repeat), now)
+    };
+    input.press(&mut ui, char_stroke("　 "), now);
+    press(&mut input, &mut ui, NamedKey::Enter, false);
+    assert!(events.borrow().is_empty());
+    press(&mut input, &mut ui, NamedKey::Escape, false);
+    assert_eq!(events.borrow().as_slice(), [SearchBoxEvent::Clear]);
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    assert!(ui.edit_text(TextCommand::Preedit {
+        text: "文",
+        cursor: Some((3, 3))
+    }));
+    assert!(!press(&mut input, &mut ui, NamedKey::Enter, false));
+    assert!(press(&mut input, &mut ui, NamedKey::Escape, false));
+    assert_eq!(state.get().query(), "");
+    assert_eq!(
+        events.borrow().len(),
+        1,
+        "first escape only cancels composition"
+    );
+    assert!(ui.edit_text(TextCommand::Commit("ap")));
+    let revision = state.get().revision();
+    assert_eq!(
+        events.borrow().last(),
+        Some(&SearchBoxEvent::Suggest {
+            query: Rc::from("ap"),
+            revision
+        })
+    );
+    state.update(|model| assert!(model.set_suggestions(revision, ["apex", "app"])));
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    for key in [NamedKey::ArrowDown, NamedKey::ArrowDown, NamedKey::ArrowUp] {
+        assert!(press(&mut input, &mut ui, key, false));
+        assert_eq!(ui.focused(), Some(field));
+        assert_eq!(state.get().query(), "ap");
+    }
+    assert!(!press(&mut input, &mut ui, NamedKey::Enter, true));
+    press(&mut input, &mut ui, NamedKey::Enter, false);
+    press(&mut input, &mut ui, NamedKey::Enter, false);
+    let revision = state.get().revision();
+    assert_eq!(state.get().query(), "apex");
+    assert_eq!(
+        events.borrow().len(),
+        3,
+        "distinct fast Enter events also deduplicate before sync"
+    );
+    let submit = SearchBoxEvent::Submit {
+        query: Rc::from("apex"),
+        revision,
+    };
+    assert_eq!(events.borrow().last(), Some(&submit));
+    state.update(|model| model.finish_submission(revision));
+    press(&mut input, &mut ui, NamedKey::Enter, false);
+    assert_eq!(events.borrow().last(), Some(&submit));
+    assert_eq!(events.borrow().len(), 4);
+    assert!(press(&mut input, &mut ui, NamedKey::Escape, false));
+    assert!(state.get().query().is_empty());
+    assert_eq!(events.borrow().last(), Some(&SearchBoxEvent::Clear));
+    Ok(())
+}

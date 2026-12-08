@@ -337,7 +337,9 @@ impl Appearance {
             return Some(material.resolve(self.reduced_transparency).fill(self.theme));
         }
         let token = match node.role {
-            Role::Button | Role::TextInput if node.disabled => Some(ColorToken::Disabled),
+            Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
+                Some(ColorToken::Disabled)
+            }
             Role::Button if recipe.is_some() => recipe,
             Role::Button if let Some(selected) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
@@ -348,7 +350,7 @@ impl Appearance {
             Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
             Role::Button | Role::TreeItem if self.hovered => Some(ColorToken::Hover),
             Role::Button => Some(ColorToken::Action),
-            Role::TextInput => Some(ColorToken::Surface),
+            Role::TextInput | Role::SearchInput => Some(ColorToken::Surface),
             _ => None,
         };
         let color = node.paint.background.map_or_else(
@@ -360,7 +362,9 @@ impl Appearance {
 
     fn foreground(self, node: &Mounted, recipe: Option<ColorToken>) -> Rgba {
         let token = match node.role {
-            Role::Button | Role::TextInput if node.disabled => ColorToken::OnDisabled,
+            Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
+                ColorToken::OnDisabled
+            }
             Role::Button if let Some(token) = recipe => token,
             Role::Button
                 if node.paint.quiet_button == Some(true) && !self.hovered && !self.pressed =>
@@ -535,6 +539,24 @@ fn paint(
         } else {
             None
         };
+        if let Some(edit) = &node.edit
+            && edit.field.value.is_empty()
+            && !edit.composing()
+            && let Some(placeholder) = &edit.field.placeholder
+        {
+            let style = style(node);
+            let hint = text.shape(placeholder, style, None)?;
+            let color = if node.disabled {
+                foreground
+            } else {
+                appearance.theme.color(ColorToken::TextSecondary).into()
+            };
+            ink.extend(
+                text.paint(&hint, origin, scale, color)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
+        }
         ink.extend(
             text.paint(&shaped, origin, scale, foreground)?
                 .into_iter()

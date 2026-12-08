@@ -423,3 +423,74 @@ fn password_role_caps_hint_and_toggle_never_publish_the_value() -> anyhow::Resul
     assert_eq!(ui.input_hint(field), None);
     Ok(())
 }
+
+#[test]
+fn search_box_accessibility_names_cursor_and_result_state() -> anyhow::Result<()> {
+    use apex_components::UiConfig;
+    use apex_components::widgets::{SearchBoxModel, search_box_view};
+    use apex_reactive::Reactive;
+    use apex_runtime::accesskit::Live;
+
+    let graph = Reactive::default();
+    let state = graph.signal(SearchBoxModel::default());
+    state.update(|model| {
+        assert!(model.set_query("fi"));
+        assert!(model.set_suggestions(model.revision(), ["file.rs", "filter.rs"]));
+    });
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let size = PhysicalSize::new(480, 320);
+    let build = || {
+        search_box_view(
+            &state,
+            "Find source",
+            "Type a file name",
+            &UiConfig::default(),
+            |_| {},
+        )
+    };
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let mut bridge = Accessibility::default();
+    let initial = bridge
+        .update(&ui, "Apex", 1.0)
+        .context("initial search tree")?;
+    let field = id(&initial, "Find source")?;
+    let node = &initial
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == field)
+        .context("search")?
+        .1;
+    assert_eq!(node.role(), Role::SearchInput);
+    assert_eq!(node.value(), Some("fi"));
+    assert_eq!(node.placeholder(), Some("Type a file name"));
+    assert!(node.supports_action(Action::SetValue));
+    let status = id(&initial, "Suggestions available: 2")?;
+    assert!(
+        initial
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == status && node.live() == Some(Live::Polite))
+    );
+
+    assert!(bridge.perform(&mut ui, request(Action::Focus, field, None)));
+    assert!(ui.edit_text(TextCommand::SearchStep { backward: false }));
+    ui.set_view(&mut scene, build())?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let delta = bridge.update(&ui, "Apex", 1.0).context("selected delta")?;
+    assert_eq!(delta.focus, field);
+    assert!(
+        delta
+            .nodes
+            .iter()
+            .any(|(id, node)| *id == status && node.label() == Some("Suggestion: file.rs"))
+    );
+    assert!(
+        delta
+            .nodes
+            .iter()
+            .any(|(_, node)| node.label() == Some("file.rs") && node.is_selected() == Some(true))
+    );
+    Ok(())
+}

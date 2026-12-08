@@ -191,6 +191,7 @@ fn project(
         Role::Button => AccessRole::Button,
         Role::TextInput if ui.is_password_input(id) => AccessRole::PasswordInput,
         Role::TextInput => AccessRole::TextInput,
+        Role::SearchInput => AccessRole::SearchInput,
         Role::Scroll => AccessRole::ScrollView,
         Role::VirtualList => AccessRole::List,
         Role::VirtualGrid => AccessRole::Grid,
@@ -226,6 +227,9 @@ fn project(
         } else {
             node.set_label(label);
         }
+    }
+    if let Some(placeholder) = ui.input_placeholder(id) {
+        node.set_placeholder(placeholder);
     }
     if let Some(hint) = ui.input_hint(id) {
         node.set_description(hint);
@@ -291,7 +295,7 @@ fn project(
             node.add_action(Action::Click);
         }
         match role {
-            Role::TextInput => {
+            Role::TextInput | Role::SearchInput => {
                 node.add_action(Action::SetValue);
                 if !ui.is_password_input(id) {
                     node.add_action(Action::SetTextSelection);

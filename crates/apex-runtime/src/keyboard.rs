@@ -260,6 +260,14 @@ impl Keyboard {
             Key::Named(NamedKey::Enter) if modifiers.is_empty() && !stroke.repeat => {
                 TextCommand::Submit
             }
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp) if modifiers.is_empty() => {
+                TextCommand::SearchStep {
+                    backward: *key == Key::Named(NamedKey::ArrowUp),
+                }
+            }
+            Key::Named(NamedKey::Escape) if modifiers.is_empty() && !stroke.repeat => {
+                TextCommand::SearchClear
+            }
             Key::Named(NamedKey::Backspace) => TextCommand::Backspace,
             Key::Named(NamedKey::Delete) => TextCommand::Delete,
             Key::Named(NamedKey::ArrowLeft) => TextCommand::Previous(shift),

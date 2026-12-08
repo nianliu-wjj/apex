@@ -47,12 +47,23 @@ pub enum TextCommand<'a> {
     CancelComposition,
     /// Submits the committed value if the field has a submit handler and is not composing.
     Submit,
+    /// Moves the active search suggestion (does not change the text selection).
+    SearchStep {
+        /// `true` selects the previous suggestion.
+        backward: bool,
+    },
+    /// Clears a search field, or cancels the preedit if composition is active.
+    SearchClear,
 }
+
+type SearchHandler = Rc<dyn Fn(TextCommand<'_>) -> bool>;
 
 pub(crate) struct Field {
     pub(crate) value: Rc<str>,
     pub(crate) on_change: Rc<dyn Fn(String)>,
     pub(crate) on_submit: Option<Rc<dyn Fn(String)>>,
+    pub(crate) placeholder: Option<Rc<str>>,
+    pub(crate) on_search: Option<SearchHandler>,
     // None is a plain input; Some(true/false) is a masked/revealed password.
     pub(crate) obscured: Option<bool>,
 }
@@ -63,6 +74,8 @@ impl Field {
             value,
             on_change: Rc::new(on_change),
             on_submit: None,
+            placeholder: None,
+            on_search: None,
             obscured: None,
         }
     }
@@ -185,7 +198,8 @@ impl Edit {
     pub(crate) fn sync_field(&mut self, field: Field) -> bool {
         let kind_changed = self.field.obscured.is_some() != field.obscured.is_some();
         let value_changed = self.field.value != field.value;
-        let appearance_changed = self.field.obscured != field.obscured;
+        let appearance_changed =
+            self.field.obscured != field.obscured || self.field.placeholder != field.placeholder;
         self.field = field;
         if kind_changed {
             self.character_geometry_text = Rc::from("");
@@ -295,6 +309,7 @@ impl Edit {
         let range = self.selection();
         match command {
             TextCommand::CancelComposition | TextCommand::Preedit { text: "", .. } => self.cancel(),
+            TextCommand::SearchClear if self.composing() => self.cancel(),
             TextCommand::Preedit { text, cursor } => {
                 if !valid_text(text, self.insertion_budget(&range)) {
                     return false;
@@ -315,6 +330,11 @@ impl Edit {
             }
             TextCommand::Commit(text) => self.cancel() | self.insert(range, text),
             _ if self.composing() => false,
+            TextCommand::SearchStep { .. } | TextCommand::SearchClear => self
+                .field
+                .on_search
+                .as_ref()
+                .is_some_and(|search| search(command)),
             TextCommand::Submit => self.field.on_submit.as_ref().is_some_and(|submit| {
                 submit(self.field.value.to_string());
                 true

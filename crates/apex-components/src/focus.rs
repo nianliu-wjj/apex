@@ -221,7 +221,11 @@ impl Ui {
 
     /// Applies a command to the focused text field, returning whether its visual state changed.
     pub fn edit_text(&mut self, command: TextCommand<'_>) -> bool {
-        if command == TextCommand::Submit && !self.accepts_text() {
+        if matches!(
+            command,
+            TextCommand::Submit | TextCommand::SearchStep { .. } | TextCommand::SearchClear
+        ) && !self.accepts_text()
+        {
             return false;
         }
         let Some(id) = self.focused else { return false };
@@ -301,6 +305,18 @@ impl Ui {
         field.obscured.is_none().then_some(&field.value)
     }
 
+    /// Placeholder displayed when the committed value and the preedit are empty.
+    #[must_use]
+    pub fn input_placeholder(&self, id: NodeId) -> Option<&str> {
+        self.nodes
+            .get(&id)?
+            .edit
+            .as_ref()?
+            .field
+            .placeholder
+            .as_deref()
+    }
+
     /// Whether this field is a password, including while it is intentionally revealed.
     #[must_use]
     pub fn is_password_input(&self, id: NodeId) -> bool {
@@ -338,7 +354,11 @@ impl Ui {
     /// Whether the current focus accepts text composition.
     #[must_use]
     pub fn accepts_text(&self) -> bool {
-        self.window_active && self.focused.and_then(|id| self.role(id)) == Some(Role::TextInput)
+        self.window_active
+            && matches!(
+                self.focused.and_then(|id| self.role(id)),
+                Some(Role::TextInput | Role::SearchInput)
+            )
     }
 
     /// Whether the focused field has an active composition overlay.
@@ -373,8 +393,10 @@ impl Ui {
             && self.nodes.get(&id).is_some_and(|node| {
                 !node.disabled
                     && node.geometry.bounds.is_some()
-                    && (matches!(node.role, Role::Button | Role::TextInput | Role::TreeItem)
-                        || node.activate.is_some()
+                    && (matches!(
+                        node.role,
+                        Role::Button | Role::TextInput | Role::SearchInput | Role::TreeItem
+                    ) || node.activate.is_some()
                         || node.is_keyboard_viewport())
             })
     }

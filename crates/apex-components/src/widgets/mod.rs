@@ -6,6 +6,7 @@ pub mod inputs;
 pub mod layout;
 pub mod navigation;
 pub mod primitives_v2;
+mod search;
 pub mod views_v2;
 pub mod window;
 
@@ -272,3 +273,4 @@ pub use layout::{
     dropdown_menu_view, flow, grid, list_view, menu_bar_view, pagination, popover_view,
     resizable_view, separator, sheet_view, spacer, toast_host, toast_view, toolbar, tooltip_view,
 };
+pub use search::{SearchBoxEvent, SearchBoxModel, search_box_view};
