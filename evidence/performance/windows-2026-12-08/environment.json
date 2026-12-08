@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-08T22:11:19.3006161+08:00",
+  "os": {
+    "Caption": "Microsoft Windows 11 企业版 Insider Preview",
+    "Version": "10.0.26300",
+    "BuildNumber": "26300",
+    "OSArchitecture": "64 位"
+  },
+  "cpu": {
+    "Name": "Intel(R) Core(TM) i7-14700HX",
+    "NumberOfCores": 20,
+    "NumberOfLogicalProcessors": 28
+  },
+  "adapter": {
+    "Name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "DriverVersion": "32.0.16.1656",
+    "CurrentHorizontalResolution": 2560,
+    "CurrentVerticalResolution": 1600,
+    "CurrentRefreshRate": 165
+  },
+  "memory_bytes": 34124718080,
+  "session": 1,
+  "rust": [
+    "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "binary: rustc",
+    "commit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd",
+    "commit-date: 2026-06-26",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.96.1",
+    "LLVM version: 22.1.2"
+  ],
+  "target_profile": "release (fat LTO; 1 codegen unit; strip=symbols)",
+  "source": "eac45a7c42ca2100a97f7b95d21f6af415e33a35",
+  "cargo_bloat": null
+}

@@ -1,0 +1,371 @@
+"""Collect native Windows release observations, not an automatic Winc pass."""
+
+import argparse
+from contextlib import contextmanager
+import ctypes as ct
+from ctypes import wintypes as w
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import math
+import os
+import re
+from pathlib import Path
+import subprocess as sp
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+RELEASE = ROOT / "target/release"
+N = 5
+ENV = {key: value for key, value in os.environ.items() if key.upper() != "APEX_LOG"}
+POINTS = ((8, 6), (40, 6), (85, 6), (6, 17), (46, 22), (6, 43), (85, 43), (88, 72))
+
+
+def api(dll, name, result, *args):
+    fn = getattr(ct.WinDLL(dll, use_last_error=True), name)
+    fn.restype, fn.argtypes = result, args
+    return fn
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def checked(result):
+    if not result:
+        raise ct.WinError(ct.get_last_error())
+    return result
+
+
+class Counters(ct.Structure):
+    _fields_ = [("cb", w.DWORD), ("faults", w.DWORD), ("peak", ct.c_size_t),
+                ("rss", ct.c_size_t), ("pools_and_commit", ct.c_size_t * 7)]
+
+
+open_process = api("kernel32", "OpenProcess", w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
+close_handle = api("kernel32", "CloseHandle", w.BOOL, w.HANDLE)
+process_memory = api("psapi", "GetProcessMemoryInfo", w.BOOL, w.HANDLE, ct.POINTER(Counters), w.DWORD)
+
+
+def memory(pid):
+    handle = checked(open_process(0x0400 | 0x0010, False, pid))
+    try:
+        result = Counters()
+        result.cb = ct.sizeof(result)
+        checked(process_memory(handle, ct.byref(result), result.cb))
+        require(0 < result.rss <= result.peak, "invalid working-set counters")
+        return {"rss_bytes": result.rss, "peak_rss_bytes": result.peak}
+    finally:
+        close_handle(handle)
+
+
+@contextmanager
+def child(args, folder, name, probe=False):
+    with (folder / f"{name}.log").open("xb") as err:
+        start = time.perf_counter_ns()
+        with sp.Popen(args, cwd=ROOT, env=ENV, stdin=sp.PIPE if probe else sp.DEVNULL,
+                      stdout=sp.PIPE if probe else sp.DEVNULL, stderr=err,
+                      creationflags=sp.CREATE_NO_WINDOW) as proc:
+            try:
+                yield proc, start
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+
+
+def ms(start, end):
+    return (end - start) / 1_000_000
+
+
+def json_file(path, value):
+    with path.open("x", encoding="utf-8") as out:
+        json.dump(value, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+
+
+def stats(rows, keys):
+    require(len(rows) == N, "exactly five samples required")
+    result = {}
+    for key in keys:
+        values = sorted(row[key] for row in rows)
+        result[key] = {f"p{p}": values[math.ceil(N * p / 100) - 1] for p in (50, 95)}
+    return result
+
+
+class Desktop:
+    callback = ct.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    enum_windows = api("user32", "EnumWindows", w.BOOL, callback, w.LPARAM)
+    window_pid = api("user32", "GetWindowThreadProcessId", w.DWORD, w.HWND, ct.POINTER(w.DWORD))
+    visible = api("user32", "IsWindowVisible", w.BOOL, w.HWND)
+    title = api("user32", "GetWindowTextW", ct.c_int, w.HWND, w.LPWSTR, ct.c_int)
+    client_rect = api("user32", "GetClientRect", w.BOOL, w.HWND, ct.POINTER(w.RECT))
+    client_origin = api("user32", "ClientToScreen", w.BOOL, w.HWND, ct.POINTER(w.POINT))
+    dpi = api("user32", "GetDpiForWindow", w.UINT, w.HWND)
+    window_at = api("user32", "WindowFromPoint", w.HWND, w.POINT)
+    get_dc = api("user32", "GetDC", w.HDC, w.HWND)
+    release_dc = api("user32", "ReleaseDC", ct.c_int, w.HWND, w.HDC)
+    pixel = api("gdi32", "GetPixel", w.DWORD, w.HDC, ct.c_int, ct.c_int)
+    post = api("user32", "PostMessageW", w.BOOL, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
+    set_pos = api("user32", "SetWindowPos", w.BOOL, w.HWND, w.HWND, ct.c_int, ct.c_int,
+                  ct.c_int, ct.c_int, w.UINT)
+
+    @classmethod
+    def expose(cls, window):
+        # Topmost only for this owned benchmark window; don't move it or steal focus.
+        checked(cls.set_pos(window, w.HWND(-1), 0, 0, 0, 0, 0x0213))
+
+    @classmethod
+    def window(cls, pid):
+        windows = []
+
+        @cls.callback
+        def visit(window, _):
+            owner = w.DWORD()
+            cls.window_pid(window, ct.byref(owner))
+            if owner.value == pid and cls.visible(window):
+                title = ct.create_unicode_buffer(128)
+                cls.title(window, title, len(title))
+                if title.value.startswith("Apex Workbench · "):
+                    windows.append(window)
+            return True
+
+        checked(cls.enum_windows(visit, 0))
+        require(len(windows) <= 1, "ambiguous Apex window")
+        return windows[0] if windows else None
+
+    @classmethod
+    def screen_points(cls, window):
+        rect, origin = w.RECT(), w.POINT()
+        checked(cls.client_rect(window, ct.byref(rect)))
+        checked(cls.client_origin(window, ct.byref(origin)))
+        pixels = [w.POINT(origin.x + rect.right * x // 100, origin.y + rect.bottom * y // 100)
+                  for x, y in POINTS]
+        return pixels, [rect.right, rect.bottom]
+
+    @classmethod
+    def pixels(cls, window):
+        pixels, size = cls.screen_points(window)
+        if any(cls.window_at(point) != window for point in pixels):
+            return None
+        dc = checked(cls.get_dc(None))
+        try:
+            colors = [cls.pixel(dc, point.x, point.y) for point in pixels]
+        finally:
+            cls.release_dc(None, dc)
+        if 0xFFFFFFFF in colors or any(cls.window_at(point) != window for point in pixels):
+            return None
+        return {"client_px": size, "dpi": cls.dpi(window), "colors_bgr": colors}
+
+
+def startup(folder, backend, run, reference=None):
+    name = f"{backend}-{run}"
+    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--idle"]
+    with child(args, folder, name) as (proc, start):
+        last_wrong = None
+        window = None
+        while ms(start, time.perf_counter_ns()) < 15_000 and proc.poll() is None:
+            if window is None:
+                window = Desktop.window(proc.pid)
+                if window:
+                    Desktop.expose(window)
+            before = time.perf_counter_ns()
+            pixels = Desktop.pixels(window) if window else None
+            after = time.perf_counter_ns()
+            if pixels is not None and reference is None:
+                time.sleep(1)
+                pixels = Desktop.pixels(window)
+                require(pixels and pixels["dpi"] and len(set(pixels["colors_bgr"])) >= 2,
+                        "calibration needs a visible, rendered window with multiple colors")
+                time.sleep(0.1)
+                require(Desktop.pixels(window) == pixels, "unstable calibration pixels")
+                row = pixels
+                break
+            if reference is not None and pixels == reference:
+                row = {"first_match_ms": ms(start, after), "sample_ms": ms(before, after),
+                       "last_sample_without_match_ms": last_wrong, **memory(proc.pid)}
+                time.sleep(2)  # Let the on-demand window settle before collecting its exit counters.
+                break
+            if pixels:
+                last_wrong = ms(start, after)
+            time.sleep(0.001)
+        else:
+            raise RuntimeError(f"{name}: no exposed Workbench client matched the rendered frame")
+        require(Desktop.window(proc.pid) == window, "window no longer belongs to the launched process")
+        checked(Desktop.post(window, 0x0010, 0, 0))  # WM_CLOSE, only to the owned window.
+        require(proc.wait(timeout=10) == 0, f"{name}: Workbench failed to close normally")
+    log = (folder / f"{name}.log").read_text(encoding="utf-8")
+    require("First workbench frame presented" in log and f"backend={backend.capitalize()}" in log,
+            f"{name}: renderer/first present missing in lifecycle trace")
+    if reference is not None:
+        settle = re.search(r"zero-idle standby.*total_frames=(\d+)", log)
+        final = re.search(r"Workbench exited cleanly frames=(\d+) gpu_submissions=(\d+)", log)
+        if settle and final:
+            row.update(settle_transition_frames=int(settle[1]), exit_frames=int(final[1]),
+                       exit_gpu_submissions=int(final[2]))
+    json_file(folder / f"{name}.json", row)
+    return row
+
+
+def cadence_sample(folder, backend, attempt, extent):
+    name = f"{backend}-{attempt}"
+    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--benchmark-table", "--target-fps", "165"]
+    row = {"attempt": attempt, "expose_checks": 0, "occluded_checks": 0, "extents_px": []}
+    try:
+        with child(args, folder, name) as (proc, start):
+            window = None
+            while proc.poll() is None and ms(start, time.perf_counter_ns()) < 15_000:
+                window = Desktop.window(proc.pid)
+                if window:
+                    break
+                time.sleep(0.01)
+            require(window, "no native window")
+            Desktop.expose(window)
+            while proc.poll() is None and ms(start, time.perf_counter_ns()) < 90_000:
+                try:
+                    points, size = Desktop.screen_points(window)
+                except OSError:  # The timed benchmark closes its own window.
+                    break
+                row["expose_checks"] += 1
+                row["occluded_checks"] += int(any(Desktop.window_at(point) != window for point in points))
+                if size not in row["extents_px"]:
+                    row["extents_px"].append(size)
+                time.sleep(0.5)
+            row["exit_code"] = proc.wait(timeout=5)
+        log = (folder / f"{name}.log").read_text(encoding="utf-8")
+        line = next((line for line in log.splitlines() if "Completed 60s native benchmark" in line), "")
+        require("debug=false" in line and "scenario=Table" in line, "no native release table sample")
+        fields = dict(re.findall(r"(\w+)=([\w.]+)", line))
+        keys = ("effective_hz", "seconds", "fps", "gpu_frames", "scrolled_frames", "cadence_p95_ms",
+                "render_p95_ms", "prepare_p95_ms", "present_p95_ms")
+        row.update({key: float(fields[key]) for key in keys})
+        row["workbench_internal_pass"] = fields["passed"] == "true"
+        require((row["gpu_frames"] > 0) == (backend == "gpu"), "unexpected renderer")
+        require("monitor_hz=Some(165)" in log and row["effective_hz"] == 165, "wrong refresh rate")
+        require(row["seconds"] >= 60 and row["scrolled_frames"] > 0, "short or stationary sample")
+        require(row["extents_px"] == [extent], "client resized or did not match calibration")
+        require(row["expose_checks"] >= 100 and not row["occluded_checks"], "window exposure not verified")
+        budget_failure = (backend == "gpu" and not row["workbench_internal_pass"]
+                          and "Native release benchmark exceeded a GPU performance budget" in log)
+        require(row["exit_code"] == 0 or (row["exit_code"] == 1 and budget_failure),
+                "native process exited with an unexpected error")
+    except (RuntimeError, OSError, sp.TimeoutExpired, KeyError) as error:
+        row["rejected"] = str(error)
+        print(f"{name}: rejected ({error})", flush=True)
+    else:
+        print(f"{name}: {row['fps']:.3f} presents/s; p95 cadence {row['cadence_p95_ms']:.3f} ms", flush=True)
+    json_file(folder / f"{name}.json", row)
+    return row
+
+
+def cadence(folder, extent):
+    results = {}
+    for backend in ("gpu", "software"):
+        samples, rejected = [], []
+        for attempt in range(1, N + 3):
+            row = cadence_sample(folder, backend, attempt, extent)
+            (rejected if "rejected" in row else samples).append(row)
+            if len(samples) == N:
+                break
+        results[backend] = {"samples": samples, "rejected": rejected, "complete": len(samples) == N}
+        if len(samples) == N:
+            results[backend].update(stats(samples, ("fps", "cadence_p95_ms", "render_p95_ms")))
+    return {"scope": "native present callbacks during table scroll, not scanout, no input/photodiode",
+            "target_hz": 165, "client_px": extent, "results": results}
+
+
+def fixture(directory, size, runs):
+    path = directory / f"fixture-v1-{size}.txt"
+    require(sum(length * count for length, count in runs) == size, "fixture specification mismatch")
+    digest = hashlib.sha256()
+    fresh = not path.exists()
+    with path.open("xb" if fresh else "rb") as file:
+        def part(data):
+            digest.update(data)
+            if fresh:
+                file.write(data)
+            else:
+                require(file.read(len(data)) == data, f"{path}: fixture bytes changed")
+
+        for index, (length, count) in enumerate(runs):
+            if index == 0:
+                part(b"apex-winc-first ".ljust(length - 1, b"F") + b"\n")
+                count -= 1
+            last = index == len(runs) - 1
+            count -= int(last)
+            line = b"apex-winc-line ".ljust(length - 1, b"X") + b"\n"
+            blocks, remain = divmod(count, 32_768)
+            block = line * 32_768
+            for _ in range(blocks):
+                part(block)
+            part(line * remain)
+            if last:
+                part(b"apex-winc-tail ".ljust(length - 1, b"T") + b"\n")
+    require(path.stat().st_size == size, f"{path}: fixture length changed")
+    return path, digest.hexdigest()
+
+
+def files(folder):
+    directory = folder.parent / "fixtures"
+    directory.mkdir(exist_ok=True)
+    for size, runs in ((100_000_000, ((100, 1_000_000),)),
+                       (3_900_000_000, ((95, 36_000_000), (96, 5_000_000)))):
+        path, digest = fixture(directory, size, runs)
+        lines = sum(count for _, count in runs)
+        rows = []
+        for run in range(1, N + 1):
+            name = f"{size}-{run}"
+            args = [RELEASE / "examples/large_text_probe.exe", path]
+            with ThreadPoolExecutor(max_workers=1) as reader, child(args, folder, name, probe=True) as (proc, _):
+                raw = reader.submit(proc.stdout.readline).result(timeout=120)
+                require(raw, f"{name}: missing probe output")
+                row = json.loads(raw)
+                require(row["lines"] == lines, "wrong line count")
+                row.update(memory(proc.pid))
+                proc.stdin.write(b"\n")
+                proc.stdin.flush()
+                require(proc.wait(timeout=5) == 0, f"{name}: file probe failed")
+            row["run"] = run
+            json_file(folder / f"{name}.json", row)
+            rows.append(row)
+        yield {"file": path.name, "bytes": size, "sha256": digest, "lines": lines, "samples": rows,
+               **stats(rows, ("index_ms", "first_read_ms", "rss_bytes", "peak_rss_bytes"))}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("startup", "files", "cadence"))
+    parser.add_argument("output", type=Path, help="new output directory under target/winc-windows")
+    parser.add_argument("--client-px", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
+                        help="fixed physical client extent for cadence")
+    args = parser.parse_args()
+    if args.phase == "cadence" and (not args.client_px or min(args.client_px) <= 0):
+        parser.error("cadence requires positive --client-px WIDTH HEIGHT")
+    folder = args.output.resolve()
+    require(folder.is_relative_to(ROOT / "target/winc-windows"), "output must stay in benchmark directory")
+    folder.mkdir(parents=True, exist_ok=False)
+    assert stats([{"n": n} for n in (9, 1, 3, 5, 7)], ("n",)) == {"n": {"p50": 5, "p95": 9}}
+    if args.phase != "files":
+        set_dpi = api("user32", "SetProcessDpiAwarenessContext", w.BOOL, w.HANDLE)
+        checked(set_dpi(ct.c_void_p(-4)))  # Per Monitor v2, includes DWM screen coordinates.
+    if args.phase == "startup":
+        results = {}
+        for backend in ("software", "gpu"):
+            reference = startup(folder, backend, "calibration")
+            rows = [startup(folder, backend, run, reference) for run in range(1, N + 1)]
+            results[backend] = {"points_percent": POINTS, "reference": reference, "samples": rows,
+                                **stats(rows, ("first_match_ms", "rss_bytes", "peak_rss_bytes"))}
+        report = {"cache": "fresh processes after calibration; OS cache warmed, not reboot cold",
+                  "clock": "QPC to first matching composited screen sample, upper bound",
+                  "exposure": "owned window placed topmost with no focus change", "results": results}
+    elif args.phase == "cadence":
+        report = cadence(folder, args.client_px)
+    else:
+        report = {"cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
+                  "scope": "read-only index and first row, not editable or rendered", "results": list(files(folder))}
+    json_file(folder / "summary.json", report)
+    print(json.dumps(report, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main()

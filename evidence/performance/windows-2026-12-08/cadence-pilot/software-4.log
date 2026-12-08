@@ -1,0 +1,29 @@
+1796739691609 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="持续刷新" target_hz=165
+1796739691609 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="持续刷新" target_hz=165
+1796739691609 INFO apex.workbench.state - - Switched active workbench tab tab="十万行虚拟表"
+1796739691707 INFO apex.render - - Apex software presenter ready
+1796739691707 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=165 vsync=true
+1796739691757 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=35.3082
+1796739691757 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=35.3082 budget_ms=6.0606060606060606 frames=1
+1796739693790 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=35.1572 budget_ms=6.0606060606060606 frames=50
+1796739695827 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=37.9961 budget_ms=6.0606060606060606 frames=99
+1796739697829 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=43.7434 budget_ms=6.0606060606060606 frames=144
+1796739699866 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=50.0633 budget_ms=6.0606060606060606 frames=186
+1796739701888 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=37.8277 budget_ms=6.0606060606060606 frames=230
+1796739703916 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=35.397 budget_ms=6.0606060606060606 frames=279
+1796739705929 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=36.1612 budget_ms=6.0606060606060606 frames=328
+1796739707960 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=36.428799999999995 budget_ms=6.0606060606060606 frames=376
+1796739709998 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=38.4679 budget_ms=6.0606060606060606 frames=423
+1796739712001 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=48.0513 budget_ms=6.0606060606060606 frames=471
+1796739714015 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=38.3061 budget_ms=6.0606060606060606 frames=518
+1796739716031 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=40.0835 budget_ms=6.0606060606060606 frames=566
+1796739718033 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=37.684200000000004 budget_ms=6.0606060606060606 frames=616
+1796739720037 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=34.9637 budget_ms=6.0606060606060606 frames=665
+1796739722053 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=38.1543 budget_ms=6.0606060606060606 frames=712
+1796739724055 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=35.0706 budget_ms=6.0606060606060606 frames=760
+1796739726078 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=44.7437 budget_ms=6.0606060606060606 frames=803
+1796739728090 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=34.18 budget_ms=6.0606060606060606 frames=850
+1796739730097 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=35.07190000000001 budget_ms=6.0606060606060606 frames=888
+1796739732295 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=47.010000000000005 budget_ms=6.0606060606060606 frames=930
+1796739734228 ERROR apex.platform - - desktop callback failed error=Framebuffer(Extent(PhysicalSize { width: 5522, height: 3883 }))
+Error: The desktop application callback failed.

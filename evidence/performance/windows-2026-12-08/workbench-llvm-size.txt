@@ -1,0 +1,8 @@
+target/release/apex-workbench.exe  :
+section        size         addr
+.text       8624104   5368713216
+.rdata      4810404   5377339392
+.data          3584   5382152192
+.pdata       202176   5382160384
+.reloc        22952   5382365184
+Total      13663220

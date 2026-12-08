@@ -1,0 +1,22 @@
+{
+  "attempt": 2,
+  "expose_checks": 125,
+  "occluded_checks": 0,
+  "extents_px": [
+    [
+      1620,
+      1110
+    ]
+  ],
+  "exit_code": 1,
+  "effective_hz": 165.0,
+  "seconds": 60.0027188,
+  "fps": 149.39323049474885,
+  "gpu_frames": 8964.0,
+  "scrolled_frames": 8964.0,
+  "cadence_p95_ms": 10.9386,
+  "render_p95_ms": 5.4246,
+  "prepare_p95_ms": 0.22340000000000002,
+  "present_p95_ms": 4.9902999999999995,
+  "workbench_internal_pass": false
+}
