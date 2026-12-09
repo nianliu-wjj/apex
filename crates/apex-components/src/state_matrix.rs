@@ -1,6 +1,6 @@
 //! V6 Core Widget State Matrix & Recipe Audit (`GAP-ANALYSIS-V2 §10.8`):
-//! Enforces full `20 core widgets × 7 interactive states × 3 themes = 420` resolved recipe
-//! combinations with deterministic visual fingerprints and zero missing-state tolerance.
+//! Audits resolved recipes for 20 core widgets × 7 interactive states × every built-in preset.
+//! The recipe fingerprints describe structure, not rendered component pixels.
 
 use apex_core::Rgba;
 
@@ -53,7 +53,7 @@ impl WidgetStateKind {
     }
 }
 
-/// Three canonical theme presets audited in the visual regression matrix.
+/// Built-in semantic palettes and metrics for use with [`ConfigOverrides::theme_preset`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThemePreset {
     /// Standard desktop light theme.
@@ -62,11 +62,18 @@ pub enum ThemePreset {
     Dark,
     /// High-contrast accessibility theme (`Theme::CONTRAST`).
     Contrast,
+    /// Element Plus light surfaces, blue actions, and compact corner radii.
+    ElementPlusLight,
 }
 
 impl ThemePreset {
-    /// All 3 canonical theme presets.
-    pub const ALL: [Self; 3] = [Self::Light, Self::Dark, Self::Contrast];
+    /// Every built-in preset.
+    pub const ALL: [Self; 4] = [
+        Self::Light,
+        Self::Dark,
+        Self::Contrast,
+        Self::ElementPlusLight,
+    ];
 
     /// Resolves this preset to its [`Theme`] palette.
     pub const fn theme(self) -> Theme {
@@ -74,11 +81,12 @@ impl ThemePreset {
             Self::Light => Theme::LIGHT,
             Self::Dark => Theme::DARK,
             Self::Contrast => Theme::CONTRAST,
+            Self::ElementPlusLight => Theme::ELEMENT_PLUS_LIGHT,
         }
     }
 }
 
-/// Twenty core UI widgets audited across all 7 interactive states and 3 themes (`420` cells).
+/// Twenty core UI widgets audited across all seven interactive states and built-in presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CoreWidgetKind {
     /// Primary push button.
@@ -161,7 +169,7 @@ impl CoreWidgetKind {
     }
 }
 
-/// One resolved cell inside the `20 × 7 × 3 = 420` state matrix audit.
+/// One resolved cell in the state matrix audit.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StateMatrixCell {
     widget: CoreWidgetKind,
@@ -235,7 +243,7 @@ impl StateMatrixCell {
     }
 }
 
-/// Complete audit result covering all `20 × 7 × 3 = 420` `widget × state × theme` combinations.
+/// Structural audit of all core `widget × state × theme` combinations.
 #[derive(Debug, Clone)]
 pub struct StateMatrixAudit {
     cells: Vec<StateMatrixCell>,
@@ -243,7 +251,7 @@ pub struct StateMatrixAudit {
 }
 
 impl StateMatrixAudit {
-    /// Generates and audits the full 420-cell core widget state matrix.
+    /// Generates and audits the core widget state matrix.
     #[must_use]
     pub fn generate() -> Self {
         let mut cells = Vec::with_capacity(
@@ -253,7 +261,7 @@ impl StateMatrixAudit {
         for &theme_preset in &ThemePreset::ALL {
             let cfg = UiConfig::merge(
                 &base_cfg,
-                &ConfigOverrides::new().theme(theme_preset.theme()),
+                &ConfigOverrides::new().theme_preset(theme_preset),
             );
             for &widget in &CoreWidgetKind::ALL {
                 let variant = widget.default_variant();
@@ -286,7 +294,7 @@ impl StateMatrixAudit {
         }
     }
 
-    /// All generated matrix cells (`420` entries).
+    /// All generated matrix cells.
     #[must_use]
     pub fn cells(&self) -> &[StateMatrixCell] {
         &self.cells

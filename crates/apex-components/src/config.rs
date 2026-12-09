@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use apex_core::Color;
 
-use crate::{ColorToken, Cx, Theme, WidgetSize};
+use crate::{ColorToken, Cx, Theme, ThemePreset, WidgetSize};
 
 /// Reading and layout flow direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -64,34 +64,27 @@ impl Default for DesignTokens {
 
 impl DesignTokens {
     /// Default light-mode design token set.
-    pub const LIGHT: Self = Self {
-        spacing_unit: 8.0,
-        radius_sm: 4.0,
-        radius_md: 6.0,
-        radius_lg: 10.0,
-        font_size_sm: 13.0,
-        font_size_md: 15.0,
-        font_size_lg: 18.0,
-        success: Theme::LIGHT.color(ColorToken::Success),
-        warning: Theme::LIGHT.color(ColorToken::Warning),
-        danger: Theme::LIGHT.color(ColorToken::Danger),
-        info: Theme::LIGHT.color(ColorToken::Info),
-    };
+    pub const LIGHT: Self = Self::from_theme(Theme::LIGHT);
 
     /// Default dark-mode design token set with high-contrast status accents.
-    pub const DARK: Self = Self {
-        spacing_unit: 8.0,
-        radius_sm: 4.0,
-        radius_md: 6.0,
-        radius_lg: 10.0,
-        font_size_sm: 13.0,
-        font_size_md: 15.0,
-        font_size_lg: 18.0,
-        success: Theme::DARK.color(ColorToken::Success),
-        warning: Theme::DARK.color(ColorToken::Warning),
-        danger: Theme::DARK.color(ColorToken::Danger),
-        info: Theme::DARK.color(ColorToken::Info),
-    };
+    pub const DARK: Self = Self::from_theme(Theme::DARK);
+
+    const fn from_theme(theme: Theme) -> Self {
+        let metrics = theme.metrics();
+        Self {
+            spacing_unit: metrics.spacing_md(),
+            radius_sm: metrics.radius_sm(),
+            radius_md: metrics.radius_md(),
+            radius_lg: metrics.radius_lg(),
+            font_size_sm: metrics.font_size_sm(),
+            font_size_md: metrics.font_size_md(),
+            font_size_lg: metrics.font_size_lg(),
+            success: theme.color(ColorToken::Success),
+            warning: theme.color(ColorToken::Warning),
+            danger: theme.color(ColorToken::Danger),
+            info: theme.color(ColorToken::Info),
+        }
+    }
 
     /// Returns the base spacing unit scaled by `density`.
     #[must_use]
@@ -455,6 +448,13 @@ impl ConfigOverrides {
     pub const fn theme(mut self, theme: Theme) -> Self {
         self.theme = Some(theme);
         self
+    }
+
+    /// Changes the semantic palette and design tokens together without resetting other settings.
+    #[must_use]
+    pub const fn theme_preset(self, preset: ThemePreset) -> Self {
+        let theme = preset.theme();
+        self.theme(theme).tokens(DesignTokens::from_theme(theme))
     }
 
     /// Overrides spacing, radius, typography, and status tokens.

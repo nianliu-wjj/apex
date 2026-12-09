@@ -1,10 +1,11 @@
-//! Golden snapshot for the built-in light and dark palettes.
+//! Token snapshots and contrast checks for the built-in palettes.
 
 use std::fmt::Write as _;
 
 use apex_components::widgets::{BaseState, ResolvedRecipe, Variant};
 use apex_components::{
-    ColorToken, ConfigOverrides, Theme, ThemeDocument, TokenSet, UiConfig, meets_wcag_aa,
+    ColorToken, ConfigOverrides, Theme, ThemeDocument, ThemePreset, TokenSet, UiConfig,
+    meets_wcag_aa,
 };
 use apex_core::Color;
 
@@ -29,9 +30,13 @@ fn built_in_theme_palettes_match_the_reviewed_token_snapshot() -> std::fmt::Resu
 }
 
 #[test]
-fn normal_text_and_control_states_meet_aa_in_both_themes() {
+fn normal_text_and_control_states_meet_aa_in_standard_presets() {
     use ColorToken::*;
-    for theme in [Theme::LIGHT, Theme::DARK] {
+    for preset in ThemePreset::ALL
+        .into_iter()
+        .filter(|&p| p != ThemePreset::Contrast)
+    {
+        let theme = preset.theme();
         for surface in [Canvas, Surface, Layer, Overlay] {
             for ink in [
                 Text,
@@ -48,7 +53,10 @@ fn normal_text_and_control_states_meet_aa_in_both_themes() {
                 );
             }
         }
-        let config = UiConfig::merge(&UiConfig::new(), &ConfigOverrides::default().theme(theme));
+        let config = UiConfig::merge(
+            &UiConfig::new(),
+            &ConfigOverrides::new().theme_preset(preset),
+        );
         for variant in [
             Variant::Primary,
             Variant::Secondary,

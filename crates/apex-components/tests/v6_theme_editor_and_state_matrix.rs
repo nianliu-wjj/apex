@@ -1,5 +1,5 @@
 //! V6 tests for `ThemeDocument` (OKLab/OKLCH seed derivation, WCAG contrast validation,
-//! CSS vars / Rust snippet / JSON round-trip) and `StateMatrixAudit` (20 × 7 × 3 = 420 cells).
+//! CSS vars / Rust snippet / JSON round-trip) and `StateMatrixAudit` (core widgets × states × presets).
 
 use apex_components::{
     ColorToken, CoreWidgetKind, StateMatrixAudit, ThemeDocument, ThemePreset, Ui, WidgetStateKind,
@@ -64,21 +64,21 @@ fn theme_document_derives_seed_validates_wcag_and_roundtrips_css_rust_json()
 }
 
 #[test]
-fn state_matrix_audit_covers_all_20_widgets_7_states_3_themes_420_cells()
+fn state_matrix_audit_covers_all_20_widgets_7_states_and_presets()
 -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(CoreWidgetKind::ALL.len(), 20);
     assert_eq!(WidgetStateKind::ALL.len(), 7);
-    assert_eq!(ThemePreset::ALL.len(), 3);
+    assert_eq!(ThemePreset::ALL.len(), 4);
 
     let audit = StateMatrixAudit::generate();
-    assert_eq!(audit.cells().len(), 420);
+    assert_eq!(audit.cells().len(), 560);
     assert_eq!(audit.missing_states(), 0);
     assert!(audit.is_complete());
 
-    // 抽样挂载并同步真实渲染树（覆盖 Light / Dark / Contrast 三个主题）。
+    // Mount one structural preview per preset; these are not component golden images.
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;
-    for sample_idx in [0usize, 140, 280] {
+    for sample_idx in (0..audit.cells().len()).step_by(20 * 7) {
         let cell = audit.cells()[sample_idx];
         ui.set_view(&mut scene, cell.render_element())?;
         ui.sync(&mut scene, PhysicalSize::new(220, 60), 1.0)?;

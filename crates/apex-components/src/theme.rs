@@ -708,6 +708,50 @@ impl Theme {
         metrics: ThemeMetrics::DEFAULT,
     };
 
+    /// Element Plus light surfaces and blue controls with accessible action shades.
+    pub const ELEMENT_PLUS_LIGHT: Self = Self::LIGHT
+        .with(ColorToken::Canvas, Color::rgb(245, 247, 250))
+        .with(ColorToken::Layer, Color::rgb(255, 255, 255))
+        .with(ColorToken::Text, Color::rgb(36, 36, 36))
+        .with(ColorToken::TextSecondary, Color::rgb(96, 98, 102))
+        .with(ColorToken::TextTertiary, Color::rgb(109, 112, 119))
+        // Action is also link ink; the brand blue is too light against Canvas.
+        .with(ColorToken::Action, Color::rgb(23, 107, 180))
+        .with(ColorToken::Hover, Color::rgb(20, 91, 154))
+        .with(ColorToken::Pressed, Color::rgb(16, 77, 132))
+        .with(ColorToken::Disabled, Color::rgb(235, 237, 240))
+        .with(ColorToken::OnDisabled, Color::rgb(96, 98, 102))
+        .with(ColorToken::Focus, Color::rgb(23, 107, 180))
+        .with(ColorToken::Selection, Color::rgb(198, 226, 255))
+        .with(ColorToken::Subtle, Color::rgb(245, 247, 250))
+        .with(ColorToken::SubtleHover, Color::rgb(236, 245, 255))
+        .with(ColorToken::SubtlePressed, Color::rgb(217, 236, 255))
+        .with(ColorToken::Selected, Color::rgb(217, 236, 255))
+        .with(ColorToken::OnSelected, Color::rgb(16, 77, 132))
+        .with(ColorToken::Stroke, Color::rgb(132, 139, 151))
+        .with(ColorToken::Divider, Color::rgb(220, 223, 230))
+        .with(ColorToken::Mica, Color::rgb(240, 244, 249))
+        .with(ColorToken::Sidebar, Color::rgb(245, 247, 250))
+        .with(ColorToken::SidebarForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SidebarPrimary, Color::rgb(217, 236, 255))
+        .with(ColorToken::SidebarPrimaryForeground, Color::rgb(16, 77, 132))
+        .with(ColorToken::SidebarAccent, Color::rgb(236, 245, 255))
+        .with(ColorToken::SidebarAccentForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SidebarBorder, Color::rgb(96, 98, 102))
+        .with(ColorToken::SidebarRing, Color::rgb(16, 77, 132))
+        .with(ColorToken::CardForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::PopoverForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SecondaryForeground, Color::rgb(36, 36, 36))
+        .with_metrics(ThemeMetrics {
+            font_size_sm: 12.0,
+            font_size_md: 14.0,
+            font_size_lg: 18.0,
+            radius_sm: 2.0,
+            radius_md: 4.0,
+            radius_lg: 8.0,
+            ..ThemeMetrics::DEFAULT
+        });
+
     /// Perceptually interpolates every color token from `self` toward `target` in OKLab space.
     pub fn lerp_oklab(self, target: Self, t: f64) -> Self {
         let factor = if t.is_finite() {
