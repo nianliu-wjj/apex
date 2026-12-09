@@ -6,7 +6,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 use apex_components::widgets::{
-    BaseState, IconButtonShape, Variant, WidgetSize, button_view, icon_button_view,
+    BaseState, CheckboxModel, IconButtonShape, Variant, WidgetSize, button_view, checkbox_view,
+    icon_button_view,
 };
 use apex_components::{
     ColorToken, ConfigOverrides, Element, PointerInput, ThemePreset, Ui, UiConfig,
@@ -30,6 +31,7 @@ const THEMES: [(&str, ThemePreset); 4] = [
 enum Fixture {
     Button,
     IconButton,
+    CheckBox,
 }
 
 impl Fixture {
@@ -37,12 +39,20 @@ impl Fixture {
         match self {
             Self::Button => "Button",
             Self::IconButton => "IconButton",
+            Self::CheckBox => "CheckBox",
+        }
+    }
+
+    fn states(self) -> &'static [(&'static str, VisualState)] {
+        match self {
+            Self::Button | Self::IconButton => &BUTTON_STATES,
+            Self::CheckBox => &CHECK_BOX_STATES,
         }
     }
 }
 
 #[derive(Clone, Copy, Debug)]
-enum ButtonState {
+enum VisualState {
     Default,
     Hover,
     Active,
@@ -51,10 +61,12 @@ enum ButtonState {
     Loading,
     Error,
     Selected,
+    Indeterminate,
+    SelectedDisabled,
 }
 
-const STATES: [(&str, ButtonState); 8] = {
-    use ButtonState::*;
+const BUTTON_STATES: [(&str, VisualState); 8] = {
+    use VisualState::*;
     [
         ("default", Default),
         ("hover", Hover),
@@ -64,6 +76,20 @@ const STATES: [(&str, ButtonState); 8] = {
         ("loading", Loading),
         ("error", Error),
         ("selected", Selected),
+    ]
+};
+
+const CHECK_BOX_STATES: [(&str, VisualState); 8] = {
+    use VisualState::*;
+    [
+        ("default", Default),
+        ("hover", Hover),
+        ("active", Active),
+        ("focus", Focus),
+        ("disabled", Disabled),
+        ("selected", Selected),
+        ("indeterminate", Indeterminate),
+        ("selected-disabled", SelectedDisabled),
     ]
 };
 
@@ -77,7 +103,7 @@ fn text_system(font: &[u8]) -> Result<(TextSystem, String)> {
 fn render_component(
     fixture: Fixture,
     preset: ThemePreset,
-    state: ButtonState,
+    state: VisualState,
     font: &[u8],
 ) -> Result<Vec<u32>> {
     let config = UiConfig::merge(
@@ -88,7 +114,7 @@ fn render_component(
     let mut window = HeadlessWindow::new(SIZE, canvas);
     window.set_scale_factor(SCALE)?;
     let mut ui = Ui::new(window.scene_mut(), text_system(font)?.0)?;
-    use ButtonState::*;
+    use VisualState::*;
     let model = BaseState::new()
         .with_disabled(matches!(state, Disabled))
         .with_loading(matches!(state, Loading))
@@ -112,6 +138,14 @@ fn render_component(
             &config,
             || {},
         )?,
+        Fixture::CheckBox => checkbox_view(
+            "Sync",
+            CheckboxModel::new(matches!(state, Selected | SelectedDisabled))
+                .indeterminate(matches!(state, Indeterminate))
+                .disabled(matches!(state, Disabled | SelectedDisabled)),
+            &config,
+            || {},
+        ),
     };
     let key = fixture.name();
     ui.set_view(
@@ -154,17 +188,17 @@ fn render_component(
     assert!(!window.render()?);
     let (rest, over, down) = match fixture {
         Fixture::Button => (ColorToken::Action, ColorToken::Hover, ColorToken::Pressed),
-        Fixture::IconButton => (
+        Fixture::IconButton | Fixture::CheckBox => (
             ColorToken::Subtle,
             ColorToken::SubtleHover,
             ColorToken::SubtlePressed,
         ),
     };
     let fill = config.theme().color(match state {
-        Default | Focus => rest,
+        Default | Focus | Indeterminate => rest,
         Hover => over,
         Active => down,
-        Disabled | Loading => ColorToken::Disabled,
+        Disabled | Loading | SelectedDisabled => ColorToken::Disabled,
         Error => ColorToken::Danger,
         Selected => ColorToken::Selected,
     });
@@ -177,10 +211,15 @@ fn render_component(
             "{preset:?}/{state:?}: circle corner inside the focus border"
         );
     }
+    let fill_pixel = match fixture {
+        // The compact glyph raster can touch the top sample; use its side padding.
+        Fixture::CheckBox => pixel(left + 3.0, *center.y()),
+        _ => pixel(*center.x(), top + 3.0),
+    };
     assert_eq!(
-        pixel(*center.x(), top + 3.0),
+        fill_pixel,
         fill.rgb32(),
-        "{preset:?}/{state:?}: {key} fill above the glyphs"
+        "{preset:?}/{state:?}: {key} fill outside the glyphs"
     );
     if matches!(state, Focus) {
         assert_eq!(
@@ -302,6 +341,11 @@ fn icon_button_four_themes_eight_states() -> Result<()> {
     check_component(Fixture::IconButton)
 }
 
+#[test]
+fn check_box_four_themes_eight_states() -> Result<()> {
+    check_component(Fixture::CheckBox)
+}
+
 #[expect(
     clippy::print_stderr,
     reason = "reports candidate paths separately from reviewed pixel comparisons"
@@ -372,7 +416,7 @@ fn check_component(fixture: Fixture) -> Result<()> {
             fs::create_dir_all(directory)?;
         }
         let mut states = Vec::new();
-        for (label, state) in STATES {
+        for &(label, state) in fixture.states() {
             let actual = render_component(fixture, preset, state, font)
                 .with_context(|| format!("{name}/{component}/{label}"))?;
             let repeat = render_component(fixture, preset, state, font)?;
