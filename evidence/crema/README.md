@@ -57,3 +57,5 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 当前游标：`P0-040 / L2/theme/elementPlusLight`（◐，[配置与保留树测试](P0-040-element-plus-light.md)；[四主题 Button 候选](P0-040-button-visual.md)待人工审查，组件画廊尚无经审查基线）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。
+
+[Claude P0-MEM 续接与大文件索引五次 Windows release 复测](../performance/windows-2026-12-09-large-text/README.md)：只读窗口外探针，不视为完整编辑器证据。

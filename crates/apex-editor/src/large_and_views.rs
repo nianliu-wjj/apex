@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 
 use crate::{Change, ChangeSet, EditorError, MapAssoc, Rope};
 
-/// Size threshold (16 MiB) above which documents switch from in-memory Rope to disk-backed [`LargeText`].
+/// Size threshold (16 MiB) available to hosts choosing disk-backed [`LargeText`] over a [`Rope`].
 pub const LARGE_FILE_THRESHOLD_BYTES: u64 = 16 * 1024 * 1024;
+const INDEX_BLOCK_BYTES: usize = 64 * 1024;
 
 /// Preserved file encoding and line-ending metadata enabling lossless open/save round-trips.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,70 +91,96 @@ pub fn encode_with_format(lf_text: &str, meta: FileFormatMeta) -> Vec<u8> {
     out
 }
 
-/// Disk-backed segmented text store indexing line byte offsets so multi-gigabyte files can be
-/// opened and randomly read per line via `seek + read` without loading full contents into RAM.
+/// Read-only disk-backed text. The index stores one LF count per 64 KiB of source bytes,
+/// independent of line density. Keep the source unchanged while the index is in use.
 #[derive(Debug)]
 pub struct LargeText {
-    file: File,
-    line_offsets: Vec<u64>,
+    file: BufReader<File>,
+    // Cumulative LF counts locate a line start even after a row spanning many blocks.
+    lines_through_block: Vec<u64>,
     file_len: u64,
+    line_count: usize,
 }
 
 impl LargeText {
-    /// Opens `path` and scans a compact line-start offset index in streaming chunks.
+    /// Opens `path` and scans the file in fixed-size blocks without buffering individual lines.
     ///
     /// # Errors
-    /// Propagates any [`std::io::Error`] opening or reading the file.
+    /// Propagates any [`std::io::Error`] opening or reading the file, or an unrepresentable line count.
     pub fn open(path: &Path) -> std::io::Result<Self> {
-        let file = File::open(path)?;
+        let mut file = File::open(path)?;
         let file_len = file.metadata()?.len();
-        let mut reader = BufReader::with_capacity(64 * 1024, file.try_clone()?);
-        let mut line_offsets = Vec::new();
-        let mut offset = 0u64;
-        let mut buf = Vec::new();
-        loop {
-            buf.clear();
-            let read = reader.read_until(b'\n', &mut buf)?;
-            if read == 0 {
-                break;
+        let mut remaining = file_len;
+        let mut buf = vec![0; 16 * INDEX_BLOCK_BYTES];
+        let mut lines_through_block = Vec::new();
+        let mut newlines = 0;
+        let mut ended = true;
+        while remaining > 0 {
+            let size = remaining.min(buf.len() as u64) as usize;
+            let source = &mut buf[..size];
+            file.read_exact(source)?;
+            for block in source.chunks(INDEX_BLOCK_BYTES) {
+                newlines += memchr::memchr_iter(b'\n', block).count() as u64;
+                lines_through_block.push(newlines);
             }
-            line_offsets.push(offset);
-            offset += read as u64;
+            ended = source.ends_with(b"\n");
+            remaining -= size as u64;
         }
+        let line_count =
+            usize::try_from(newlines + u64::from(!ended)).map_err(std::io::Error::other)?;
         Ok(Self {
-            file,
-            line_offsets,
+            file: BufReader::with_capacity(INDEX_BLOCK_BYTES, file),
+            lines_through_block,
             file_len,
+            line_count,
         })
     }
 
     /// Total indexed line count.
     #[must_use]
     pub fn line_count(&self) -> usize {
-        self.line_offsets.len()
+        self.line_count
     }
 
-    /// Reads line `index` directly from disk via seek + bounded read (stripping trailing `\r`/`\n`).
+    /// Locates line `index` in its start block and reads just that line (stripping trailing `\r`/`\n`).
+    /// Memory for the returned text is proportional to the requested line's length.
     ///
     /// # Errors
     /// Returns [`std::io::Error`] if `index` is out of bounds or disk I/O fails.
     pub fn read_line(&mut self, index: usize) -> std::io::Result<String> {
-        let start = *self.line_offsets.get(index).ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidInput, "line index out of bounds")
-        })?;
-        let end = self
-            .line_offsets
-            .get(index + 1)
-            .copied()
-            .unwrap_or(self.file_len);
-        let len = (end.saturating_sub(start)) as usize;
-        self.file.seek(SeekFrom::Start(start))?;
-        let mut buf = vec![0u8; len];
-        self.file.read_exact(&mut buf)?;
+        use std::io::{Error, ErrorKind};
+        if index >= self.line_count {
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                "line index out of bounds",
+            ));
+        }
+        let index = index as u64;
+        let block = self
+            .lines_through_block
+            .partition_point(|&lines| lines < index);
+        let prior_lines = if block == 0 {
+            0
+        } else {
+            self.lines_through_block[block - 1]
+        };
+        let offset = block as u64 * INDEX_BLOCK_BYTES as u64;
+        self.file.seek(SeekFrom::Start(offset))?;
+        let mut input = self.file.by_ref().take(self.file_len - offset);
+        for _ in prior_lines..index {
+            if input.skip_until(b'\n')? == 0 {
+                return Err(ErrorKind::UnexpectedEof.into());
+            }
+        }
+        let mut buf = Vec::new();
+        if input.read_until(b'\n', &mut buf)? == 0 || (!buf.ends_with(b"\n") && input.limit() > 0) {
+            return Err(ErrorKind::UnexpectedEof.into());
+        }
         while buf.last().is_some_and(|&b| b == b'\n' || b == b'\r') {
             buf.pop();
         }
-        Ok(String::from_utf8_lossy(&buf).into_owned())
+        Ok(String::from_utf8(buf)
+            .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
     }
 }
 
@@ -430,5 +457,66 @@ impl MultiFileCasTransaction {
             applied.push((&edit.path, &edit.expected_bytes));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{INDEX_BLOCK_BYTES, LargeText};
+    use std::{fs, io};
+
+    #[test]
+    fn large_text_index_is_bounded_by_bytes_and_reads_across_blocks() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("apex-large-text-blocks-{}", std::process::id()));
+        let block = INDEX_BLOCK_BYTES;
+        let split = 16;
+        let size = (split + 1) * block + 7;
+        fs::write(&path, vec![b'\n'; size])?;
+        {
+            let mut dense = LargeText::open(&path)?;
+            assert_eq!(dense.line_count(), size);
+            assert_eq!(dense.lines_through_block.len(), split + 2);
+            for i in [size - 1, 0, block - 1, block, block + 1] {
+                assert_eq!(dense.read_line(i)?, "");
+            }
+        }
+        let mut bytes = vec![b'x'; size];
+        bytes[block - 1..block + 1].copy_from_slice(b"\r\n");
+        bytes[split * block + 2..split * block + 6].copy_from_slice(b"\xff\r\n\n");
+        bytes[size - 1] = b'\r';
+        fs::write(&path, bytes)?;
+        {
+            let mut sparse = LargeText::open(&path)?;
+            assert_eq!(sparse.line_count(), 4);
+            assert_eq!(sparse.lines_through_block.len(), split + 2);
+            assert_eq!(sparse.read_line(2)?, "");
+            assert_eq!(sparse.read_line(0)?, "x".repeat(block - 1));
+            assert_eq!(sparse.read_line(3)?, "x".repeat(block));
+            assert_eq!(
+                sparse.read_line(1)?,
+                "x".repeat((split - 1) * block + 1) + "\u{fffd}"
+            );
+            assert!(
+                matches!(sparse.read_line(4), Err(error) if error.kind() == io::ErrorKind::InvalidInput)
+            );
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&path)?
+                .set_len(size as u64 - 1)?;
+            assert!(
+                matches!(sparse.read_line(3), Err(error) if error.kind() == io::ErrorKind::UnexpectedEof)
+            );
+        }
+        fs::write(&path, [])?;
+        {
+            let mut empty = LargeText::open(&path)?;
+            assert_eq!(empty.line_count(), 0);
+            assert!(empty.lines_through_block.is_empty());
+            assert!(
+                matches!(empty.read_line(0), Err(error) if error.kind() == io::ErrorKind::InvalidInput)
+            );
+        }
+        fs::remove_file(path)
     }
 }

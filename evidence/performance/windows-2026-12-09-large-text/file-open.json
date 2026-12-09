@@ -1,0 +1,134 @@
+{
+  "cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
+  "scope": "read-only index and first row, not editable or rendered",
+  "results": [
+    {
+      "file": "fixture-v1-100000000.txt",
+      "bytes": 100000000,
+      "sha256": "550388edb4db94ebc82803500787d683ea45ae51514b8c8d577e3fb428410e11",
+      "lines": 1000000,
+      "samples": [
+        {
+          "lines": 1000000,
+          "index_ms": 20.6369,
+          "first_read_ms": 20.675900000000002,
+          "rss_bytes": 4038656,
+          "peak_rss_bytes": 4964352,
+          "run": 1
+        },
+        {
+          "lines": 1000000,
+          "index_ms": 17.0089,
+          "first_read_ms": 17.043499999999998,
+          "rss_bytes": 4014080,
+          "peak_rss_bytes": 4939776,
+          "run": 2
+        },
+        {
+          "lines": 1000000,
+          "index_ms": 16.5802,
+          "first_read_ms": 16.6144,
+          "rss_bytes": 4030464,
+          "peak_rss_bytes": 4952064,
+          "run": 3
+        },
+        {
+          "lines": 1000000,
+          "index_ms": 16.5671,
+          "first_read_ms": 16.5989,
+          "rss_bytes": 4009984,
+          "peak_rss_bytes": 4935680,
+          "run": 4
+        },
+        {
+          "lines": 1000000,
+          "index_ms": 18.2318,
+          "first_read_ms": 18.2632,
+          "rss_bytes": 4038656,
+          "peak_rss_bytes": 4960256,
+          "run": 5
+        }
+      ],
+      "index_ms": {
+        "p50": 17.0089,
+        "p95": 20.6369
+      },
+      "first_read_ms": {
+        "p50": 17.043499999999998,
+        "p95": 20.675900000000002
+      },
+      "rss_bytes": {
+        "p50": 4030464,
+        "p95": 4038656
+      },
+      "peak_rss_bytes": {
+        "p50": 4952064,
+        "p95": 4964352
+      }
+    },
+    {
+      "file": "fixture-v1-3900000000.txt",
+      "bytes": 3900000000,
+      "sha256": "4e756860cc9b93cb1ef33e0ce7164c3fd9cd4a37d9dcf39f24f588d8dec4f3bb",
+      "lines": 41000000,
+      "samples": [
+        {
+          "lines": 41000000,
+          "index_ms": 750.6467,
+          "first_read_ms": 750.6699,
+          "rss_bytes": 4980736,
+          "peak_rss_bytes": 5976064,
+          "run": 1
+        },
+        {
+          "lines": 41000000,
+          "index_ms": 769.9951000000001,
+          "first_read_ms": 770.0182,
+          "rss_bytes": 4968448,
+          "peak_rss_bytes": 5963776,
+          "run": 2
+        },
+        {
+          "lines": 41000000,
+          "index_ms": 733.4069,
+          "first_read_ms": 733.4309,
+          "rss_bytes": 4984832,
+          "peak_rss_bytes": 5980160,
+          "run": 3
+        },
+        {
+          "lines": 41000000,
+          "index_ms": 688.7864999999999,
+          "first_read_ms": 688.8112,
+          "rss_bytes": 4968448,
+          "peak_rss_bytes": 5963776,
+          "run": 4
+        },
+        {
+          "lines": 41000000,
+          "index_ms": 611.5616,
+          "first_read_ms": 611.5863,
+          "rss_bytes": 4972544,
+          "peak_rss_bytes": 5967872,
+          "run": 5
+        }
+      ],
+      "index_ms": {
+        "p50": 733.4069,
+        "p95": 769.9951000000001
+      },
+      "first_read_ms": {
+        "p50": 733.4309,
+        "p95": 770.0182
+      },
+      "rss_bytes": {
+        "p50": 4972544,
+        "p95": 4984832
+      },
+      "peak_rss_bytes": {
+        "p50": 5967872,
+        "p95": 5980160
+      }
+    }
+  ]
+}

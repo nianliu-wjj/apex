@@ -2,6 +2,8 @@
 
 **性能门禁未通过。** 这是当前 Windows 的 Apex 基线，不是 macOS 上和 Winc 的同机对照，也不参与 1766 项覆盖率。
 
+[2026-12-09 同样本大文件索引复测](../windows-2026-12-09-large-text/README.md)改善了只读探针内存与时延；下表保留原始基线。
+
 ## 环境与计算
 
 [环境与源码 SHA](environment.json)：Windows 11 x86_64 build 26300，Intel i7-14700HX，RTX 4060 Laptop GPU（驱动 32.0.16.1656），32 GiB RAM；本地桌面 2560×1600 @ 165 Hz，144 DPI，Apex 客户区 1620×1110 物理像素。工具链 Rust 1.96.1，`release`、fat LTO、单 codegen unit、`strip=symbols`。所有成组结果按同类五次取最近秩分位数：p50 是第 3 次排序值，p95 是最大值；保留有效慢样本。
