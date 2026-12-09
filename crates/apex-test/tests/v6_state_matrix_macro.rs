@@ -3,7 +3,7 @@
 use apex_components::CoreWidgetKind;
 
 apex_test::state_matrix!(
-    core_twenty_widgets_state_matrix_golden_audit,
+    core_twenty_widgets_state_matrix_structural_audit,
     widgets: [
         CoreWidgetKind::Button,
         CoreWidgetKind::Checkbox,

@@ -15,10 +15,10 @@ pub use harness::{Harness, HarnessError};
 pub use query::SceneQuery;
 pub use style_lint::{StyleDeclAudit, TokenLintReport, TokenStyleLinter, UiSimulator};
 
-/// Declarative widget × state × theme golden matrix verification macro (`GAP-ANALYSIS-V2 §10.8`).
+/// Declarative structural audit of core widget recipes (`GAP-ANALYSIS-V2 §10.8`).
 ///
-/// Generates an audit verifying that every supplied widget covers all 7 interactive states across
-/// Light, Dark, and Contrast themes with zero missing states and non-empty rendered surfaces.
+/// Checks recipe cells for all interactive states and built-in theme presets of each supplied
+/// widget. This does not render or compare golden images.
 #[macro_export]
 macro_rules! state_matrix {
     ($fn_name:ident, widgets: [$($widget:expr),+ $(,)?]) => {
@@ -35,8 +35,8 @@ macro_rules! state_matrix {
                     .count();
                 assert_eq!(
                     count,
-                    21,
-                    "widget {:?} must cover 7 states × 3 themes = 21 cells",
+                    $crate::STATE_MATRIX_CELLS_PER_WIDGET,
+                    "widget {:?} must cover every state × theme combination",
                     widget
                 );
             }
@@ -44,7 +44,11 @@ macro_rules! state_matrix {
     };
 }
 
-/// Runs the core 20 × 7 × 3 = 420 state matrix audit (used by [`state_matrix!`]).
+#[doc(hidden)]
+pub const STATE_MATRIX_CELLS_PER_WIDGET: usize =
+    apex_components::WidgetStateKind::ALL.len() * apex_components::ThemePreset::ALL.len();
+
+/// Runs the core widget recipe matrix audit (used by [`state_matrix!`]).
 #[must_use]
 pub fn apex_components_state_matrix_audit() -> apex_components::StateMatrixAudit {
     apex_components::StateMatrixAudit::generate()
