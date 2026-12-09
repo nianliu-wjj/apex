@@ -195,6 +195,8 @@ pub enum ColorToken {
     Chart4,
     /// Fifth data series ink for charts.
     Chart5,
+    /// Side navigation rail and inactive item surface.
+    Sidebar,
 }
 
 impl ColorToken {
@@ -210,7 +212,7 @@ impl ColorToken {
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::Chart5 as usize + 1] = [
+    pub const ALL: [Self; Self::Sidebar as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -265,6 +267,7 @@ impl ColorToken {
         Self::Chart3,
         Self::Chart4,
         Self::Chart5,
+        Self::Sidebar,
     ];
 }
 
@@ -493,11 +496,12 @@ impl Theme {
             Color::rgb(39, 39, 39),
             Color::rgb(27, 27, 27),
             Color::rgb(15, 15, 15),
-            Color::rgb(0, 103, 76),  // Chart1
-            Color::rgb(49, 90, 188), // Chart2
-            Color::rgb(99, 51, 161), // Chart3
-            Color::rgb(154, 73, 0),  // Chart4
-            Color::rgb(157, 44, 83), // Chart5
+            Color::rgb(0, 103, 76),    // Chart1
+            Color::rgb(49, 90, 188),   // Chart2
+            Color::rgb(99, 51, 161),   // Chart3
+            Color::rgb(154, 73, 0),    // Chart4
+            Color::rgb(157, 44, 83),   // Chart5
+            Color::rgb(241, 244, 249), // Sidebar
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -559,6 +563,7 @@ impl Theme {
             Color::rgb(209, 164, 232), // Chart3
             Color::rgb(245, 184, 121), // Chart4
             Color::rgb(255, 158, 185), // Chart5
+            Color::rgb(24, 27, 36),    // Sidebar
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -621,6 +626,7 @@ impl Theme {
             Color::rgb(224, 184, 255), // Chart3
             Color::rgb(255, 209, 141), // Chart4
             Color::rgb(255, 187, 210), // Chart5
+            Color::rgb(8, 9, 13),      // Sidebar
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

@@ -33,7 +33,10 @@ pub fn navigation_view(
     on_activate: impl Fn(usize) + 'static,
 ) -> Element {
     Element::row([
-        Element::column(selection_buttons(model, config, on_activate, false)).gap(4.0),
+        Element::column(selection_buttons(model, config, on_activate, false))
+            .gap(4.0)
+            .padding(4.0)
+            .background_token(ColorToken::Sidebar),
         panel,
     ])
     .gap(8.0)
@@ -53,16 +56,15 @@ fn selection_buttons(
             .key(tab.id())
             .padding(padding)
             .disabled(tab.is_disabled())
-            .quiet_button(selected)
             .accessibility_state(AccessibilityState::Selected(selected));
         if underline {
             let mut indicator = Element::row([]).height(3.0).radius(1.5);
             if selected {
                 indicator = indicator.background_token(ColorToken::Focus);
             }
-            Element::column([button, indicator])
+            Element::column([button.quiet_button(selected), indicator])
         } else {
-            button
+            button.sidebar_button(selected)
         }
     })
 }

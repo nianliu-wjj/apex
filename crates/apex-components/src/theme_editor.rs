@@ -218,6 +218,7 @@ impl ThemeDocument {
         let pairs = [
             (ColorToken::Text, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Surface, min_normal),
+            (ColorToken::Text, ColorToken::Sidebar, min_normal),
             (ColorToken::TextSecondary, ColorToken::Surface, 4.5),
             (ColorToken::OnAction, ColorToken::Action, min_normal),
             (ColorToken::OnSelected, ColorToken::Selected, 4.5),

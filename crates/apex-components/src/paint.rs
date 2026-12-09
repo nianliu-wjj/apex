@@ -11,6 +11,7 @@ use apex_text::{
 };
 
 use crate::edit::Edit;
+use crate::element::QuietButton;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
 use crate::widgets::animated_layout::LayoutFlip;
@@ -532,10 +533,11 @@ impl Appearance {
             }
             Role::SpinButton if node.disabled && node.edit.is_some() => Some(ColorToken::Disabled),
             Role::Button if recipe.is_some() => recipe,
-            Role::Button if let Some(selected) = node.paint.quiet_button => Some(match () {
+            Role::Button if let Some(button) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
                 () if self.hovered => ColorToken::SubtleHover,
-                () if selected => ColorToken::Selected,
+                () if button.selected() => ColorToken::Selected,
+                () if matches!(button, QuietButton::Sidebar(_)) => ColorToken::Sidebar,
                 () => ColorToken::Subtle,
             }),
             Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
@@ -573,7 +575,9 @@ impl Appearance {
             Role::SpinButton if node.disabled && node.edit.is_some() => ColorToken::OnDisabled,
             Role::Button if let Some(token) = recipe => token,
             Role::Button
-                if node.paint.quiet_button == Some(true) && !self.hovered && !self.pressed =>
+                if node.paint.quiet_button.is_some_and(QuietButton::selected)
+                    && !self.hovered
+                    && !self.pressed =>
             {
                 ColorToken::OnSelected
             }

@@ -164,12 +164,26 @@ pub struct Element {
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum QuietButton {
+    Standard(bool),
+    Sidebar(bool),
+}
+
+impl QuietButton {
+    pub(crate) const fn selected(self) -> bool {
+        match self {
+            Self::Standard(selected) | Self::Sidebar(selected) => selected,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct PaintStyle {
     pub(crate) background: Option<ColorSource>,
     pub(crate) foreground: Option<ColorSource>,
     pub(crate) material: Option<Material>,
-    pub(crate) quiet_button: Option<bool>,
+    pub(crate) quiet_button: Option<QuietButton>,
     pub(crate) shimmer_phase: Option<f32>,
     pub(crate) button_recipe: Option<(crate::widgets::Variant, crate::widgets::BaseState)>,
     pub(crate) radius: f32,
@@ -475,7 +489,12 @@ impl Element {
 
     /// Uses a low-emphasis button surface with an optional selected state.
     pub const fn quiet_button(mut self, selected: bool) -> Self {
-        self.paint.quiet_button = Some(selected);
+        self.paint.quiet_button = Some(QuietButton::Standard(selected));
+        self
+    }
+
+    pub(crate) const fn sidebar_button(mut self, selected: bool) -> Self {
+        self.paint.quiet_button = Some(QuietButton::Sidebar(selected));
         self
     }
 

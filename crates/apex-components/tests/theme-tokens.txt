@@ -53,3 +53,4 @@ Chart2 #315abc #98b6ff
 Chart3 #6333a1 #d1a4e8
 Chart4 #9a4900 #f5b879
 Chart5 #9d2c53 #ff9eb9
+Sidebar #f1f4f9 #181b24
