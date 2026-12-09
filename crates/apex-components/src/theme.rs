@@ -185,11 +185,20 @@ pub enum ColorToken {
     Grey190,
     /// Neutral grey level 200.
     Grey200,
+    /// Primary data series ink for charts.
+    Chart1,
 }
 
 impl ColorToken {
+    pub(crate) const fn chart_css_name(self) -> Option<&'static str> {
+        match self {
+            Self::Chart1 => Some("chart-1"),
+            _ => None,
+        }
+    }
+
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::Grey200 as usize + 1] = [
+    pub const ALL: [Self; Self::Chart1 as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -239,6 +248,7 @@ impl ColorToken {
         Self::Grey180,
         Self::Grey190,
         Self::Grey200,
+        Self::Chart1,
     ];
 }
 
@@ -467,6 +477,7 @@ impl Theme {
             Color::rgb(39, 39, 39),
             Color::rgb(27, 27, 27),
             Color::rgb(15, 15, 15),
+            Color::rgb(0, 103, 76), // Chart1
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -523,6 +534,7 @@ impl Theme {
             Color::rgb(39, 39, 39),
             Color::rgb(27, 27, 27),
             Color::rgb(15, 15, 15),
+            Color::rgb(135, 225, 172), // Chart1
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -580,6 +592,7 @@ impl Theme {
             Color::rgb(39, 39, 39),
             Color::rgb(27, 27, 27),
             Color::rgb(15, 15, 15),
+            Color::rgb(128, 255, 189), // Chart1
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

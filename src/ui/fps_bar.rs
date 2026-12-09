@@ -352,7 +352,10 @@ fn render_empty_bar_slot(slot_idx: usize) -> Element {
 fn render_sample_bar(slot_idx: usize, sample: HistorySample) -> Element {
     let bar_h = (sample.height_ratio() * CHART_HEIGHT).clamp(3.0, CHART_HEIGHT);
     let top_gap = (CHART_HEIGHT - bar_h).max(0.0);
-    let token = status_token(sample.health(), false);
+    let token = match sample.health() {
+        FrameBudgetHealth::Healthy => ColorToken::Chart1,
+        health => status_token(health, false),
+    };
     Element::column([
         Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
         Element::column([])

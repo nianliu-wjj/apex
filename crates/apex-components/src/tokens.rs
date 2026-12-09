@@ -489,7 +489,9 @@ impl TokenSet {
     pub fn to_css_vars(&self, theme: &Theme) -> String {
         let mut out = String::from(":root {\n");
         for token in ColorToken::ALL {
-            let name = format!("{token:?}").to_ascii_lowercase();
+            let name = token
+                .chart_css_name()
+                .map_or_else(|| format!("{token:?}").to_ascii_lowercase(), str::to_owned);
             let _ = writeln!(
                 out,
                 "  --apex-color-{name}: #{:06x};",

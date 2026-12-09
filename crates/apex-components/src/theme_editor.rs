@@ -224,6 +224,10 @@ impl ThemeDocument {
             (ColorToken::Danger, ColorToken::Surface, 4.5),
             (ColorToken::Success, ColorToken::Surface, 4.5),
             (ColorToken::Info, ColorToken::Surface, 4.5),
+            (ColorToken::Chart1, ColorToken::Canvas, min_normal),
+            (ColorToken::Chart1, ColorToken::Surface, min_normal),
+            (ColorToken::Chart1, ColorToken::Layer, min_normal),
+            (ColorToken::Chart1, ColorToken::Overlay, min_normal),
         ];
         let mut issues = Vec::new();
         for (fg, bg, required) in pairs {
@@ -240,7 +244,7 @@ impl ThemeDocument {
         issues
     }
 
-    /// Exports all 49 resolved [`ColorToken`]s as CSS custom properties (`:root { --apex-color-... }`)
+    /// Exports all resolved [`ColorToken`]s as CSS custom properties (`:root { --apex-color-... }`)
     /// matching [`Self::resolve_theme`] identically.
     #[must_use]
     pub fn to_css_vars(&self) -> String {
@@ -350,6 +354,9 @@ impl ThemeDocument {
 }
 
 fn token_kebab_name(token: ColorToken) -> String {
+    if let Some(name) = token.chart_css_name() {
+        return name.to_owned();
+    }
     let raw = format!("{token:?}");
     let mut out = String::with_capacity(raw.len() + 4);
     for (idx, ch) in raw.chars().enumerate() {
@@ -378,16 +385,16 @@ fn parse_hex_color(hex: &str) -> Result<Color, String> {
     Ok(Color::with_all(r, g, b))
 }
 
+fn extract_field_value<'a>(raw: &'a str, key: &str) -> Result<&'a str, String> {
+    // A theme's name may equal a field name, e.g. "dark".
+    raw.match_indices(key)
+        .find_map(|(start, _)| raw[start + key.len()..].trim_start().strip_prefix(':'))
+        .map(str::trim_start)
+        .ok_or_else(|| format!("missing field {key}"))
+}
+
 fn extract_json_string(raw: &str, key: &str) -> Result<String, String> {
-    let start = raw
-        .find(key)
-        .ok_or_else(|| format!("missing field {key}"))?
-        + key.len();
-    let rest = raw[start..].trim_start();
-    let rest = rest
-        .strip_prefix(':')
-        .ok_or_else(|| format!("expected ':' after {key}"))?
-        .trim_start();
+    let rest = extract_field_value(raw, key)?;
     let rest = rest
         .strip_prefix('"')
         .ok_or_else(|| format!("expected string value for {key}"))?;
@@ -398,15 +405,7 @@ fn extract_json_string(raw: &str, key: &str) -> Result<String, String> {
 }
 
 fn extract_json_bool(raw: &str, key: &str) -> Result<bool, String> {
-    let start = raw
-        .find(key)
-        .ok_or_else(|| format!("missing field {key}"))?
-        + key.len();
-    let rest = raw[start..].trim_start();
-    let rest = rest
-        .strip_prefix(':')
-        .ok_or_else(|| format!("expected ':' after {key}"))?
-        .trim_start();
+    let rest = extract_field_value(raw, key)?;
     if rest.starts_with("true") {
         Ok(true)
     } else if rest.starts_with("false") {

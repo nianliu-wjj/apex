@@ -1,4 +1,4 @@
-"""Audit the four Crema ledgers and optionally record one verified Apex function."""
+"""Audit the four Crema ledgers and optionally record one verified Apex function or token."""
 import argparse
 from collections import Counter
 import csv
@@ -129,28 +129,32 @@ def present(row, *columns):
     return all(row[key].strip() and not row[key].startswith("待") for key in columns)
 
 
-def record_function(ledgers, component, ref, root=ROOT):
-    item = f"L1/{component}/function"
+def record_verified(ledgers, family, name, ref, root=ROOT):
+    key, column, item = {
+        "COMPONENT": ("component", "function", f"L1/{name}/function"),
+        "TOKEN": ("token", "status", f"L2/token/{name}"),
+    }[family]
     if receipt(item, ref, root) != ref:
         raise ValueError(f"{item}: missing exact Apex receipt")
-    path = ledgers / "CREMA-COMPONENT-LEDGER.csv"
-    entries, digest = rows(path, *SCHEMAS["COMPONENT"])
+    path = ledgers / f"CREMA-{family}-LEDGER.csv"
+    entries, digest = rows(path, *SCHEMAS[family])
     original = path.read_bytes()
 
     def encode():
         target = io.StringIO(newline="")
-        writer = csv.DictWriter(target, fieldnames=SCHEMAS["COMPONENT"][1].split())
+        writer = csv.DictWriter(target, fieldnames=SCHEMAS[family][1].split())
         writer.writeheader()
         writer.writerows(entries)
         return target.getvalue().encode("utf-8")
 
     if hashlib.sha256(original).hexdigest() != digest or encode() != original:
         raise ValueError(f"{path}: ledger changed or its layout cannot be preserved")
-    row, = (row for row in entries if row["component"] == component)
-    if row["function"] in ("—", "✅"):
-        raise ValueError(f"{item}: refusing to overwrite {row['function']}")
-    row["function"] = "✅"
-    row["evidence"] = "; ".join(filter(None, (row["evidence"], ref)))
+    row, = (row for row in entries if row[key] == name)
+    if row[column] in ("—", "✅"):
+        raise ValueError(f"{item}: refusing to overwrite {row[column]}")
+    row[column] = "✅"
+    previous = row["evidence"]
+    row["evidence"] = f"{previous}; {ref}" if previous and previous != "待补" else ref
     with NamedTemporaryFile(dir=path.parent, prefix=path.name + ".apex-", delete=False) as tmp:
         staged = Path(tmp.name)
         tmp.write(encode())
@@ -167,12 +171,18 @@ def main():
     parser.add_argument("ledgers", type=Path)
     parser.add_argument("parity", type=Path)
     parser.add_argument("--output", type=Path, help="full audit including every unresolved ID")
-    parser.add_argument("--record-function", nargs=2, metavar=("COMPONENT", "RECEIPT"),
-                        help="after review, set one function cell to verified")
+    edits = parser.add_mutually_exclusive_group()
+    edits.add_argument("--record-function", nargs=2, metavar=("COMPONENT", "RECEIPT"),
+                       help="after review, set one function cell to verified")
+    edits.add_argument("--record-token", nargs=2, metavar=("TOKEN", "RECEIPT"),
+                       help="after review, set one token to verified")
     args = parser.parse_args()
     report = audit(args.ledgers, args.parity)
-    if args.record_function:
-        record_function(args.ledgers, *args.record_function)
+    if args.record_function or args.record_token:
+        if args.record_function:
+            record_verified(args.ledgers, "COMPONENT", *args.record_function)
+        else:
+            record_verified(args.ledgers, "TOKEN", *args.record_token)
         report = audit(args.ledgers, args.parity)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,7 @@ Windows 工作区没有独立的 `ui-docs` checkout，使用 `D:/Crema/docs/crem
 python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/crema/CREMA-PARITY.md --output target/crema-parity/latest.json
 ```
 
-`latest.json` 包括输入 SHA-256、状态分布、每个未解决 ID 和每个已验证证据路径。脚本检查证据格式和 ID；通过与否由各项的实际测试判定。向另一份共享 CSV 同步时，先核对初始状态并复跑验收，再用同一脚本的 `--record-function <组件> <证据路径>` 逐行回写，不复制整张表。
+`latest.json` 包括输入 SHA-256、状态分布、每个未解决 ID 和每个已验证证据路径。脚本检查证据格式和 ID；通过与否由各项的实际测试判定。向另一份共享 CSV 同步时，先核对初始状态并复跑验收，再用同一脚本的 `--record-function <组件> <证据路径>` 或 `--record-token <token> <证据路径>` 逐行回写，不复制整张表。
 
 2026-12-08 基线核对：原始计数符合协议；107 个组件功能格、21 个 token 的旧 ✅ 只有待补占位，按协议回退为 🟡。附录 B 的两套 Fluent 调色板标为 ✅，正文同时注明缺组件四主题黄金图；四主题仍判未解决。原本 12 格 `—` 均无批准，仍算未解决。原始审计 `target/crema-parity/2026-12-08-input.json`，未因此缩小分母。
 
@@ -36,7 +36,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-020 | `L1/AnimatedContainer/function` | [AnimatedContainer 功能](P0-020-animated-container-function.md) |
 | P0-021 | `L1/AnimatedLayout/function` | [AnimatedLayout 功能](P0-021-animated-layout-function.md) |
 | P0-022 | `L1/ParticleSystem/function` | [ParticleSystem 功能](P0-022-particle-system-function.md) |
+| P0-023 | `L2/token/chart-1` | [Chart1 · 三模式及帧耗时柱](P0-023-chart-1.md) |
 
-下一游标：`P0-023 / L2/token/chart-1`（附录 B P0 调色板）。
+下一游标：`P0-024 / L2/token/chart-2`（附录 B P0 调色板）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

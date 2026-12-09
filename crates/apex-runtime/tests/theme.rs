@@ -117,7 +117,9 @@ fn themed_surfaces_change_pixels_without_layout_or_build() -> anyhow::Result<()>
 fn palette_text_pairs_meet_aa_in_both_modes() {
     use apex_components::meets_wcag_aa;
 
-    assert_eq!(ColorToken::ALL.len(), 49);
+    for (index, token) in ColorToken::ALL.into_iter().enumerate() {
+        assert_eq!(token as usize, index);
+    }
     for theme in [Theme::LIGHT, Theme::DARK] {
         for background in [
             ColorToken::Canvas,

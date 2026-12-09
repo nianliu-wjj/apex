@@ -1,6 +1,9 @@
 use super::common::View;
+use anyhow::Context as _;
+use apex_components::{ColorToken, Theme};
+use apex_core::{Color, PhysicalSize};
 use apex_reactive::Reactive;
-use apex_runtime::Backend;
+use apex_runtime::{Backend, HeadlessWindow, ViewHost};
 use apex_workbench::{
     state::WorkbenchState,
     telemetry::{FpsTracker, SamplingMode, TargetRefreshRate},
@@ -70,6 +73,54 @@ fn telemetry_renders_warning_and_monitor_information_with_all_trend_slots() -> a
                 .find_by_key(&format!("fps-bar-slot-{slot}"))
                 .is_some()
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn telemetry_trend_paints_chart_1_with_each_theme_and_retains_budget_colors() -> anyhow::Result<()>
+{
+    let graph = Reactive::default();
+    let state = WorkbenchState::new(
+        &graph,
+        SamplingMode::Continuous,
+        TargetRefreshRate::Hz120,
+        false,
+    );
+    let mut tracker = FpsTracker::new(SamplingMode::Continuous, TargetRefreshRate::Hz120, false);
+    let now = Instant::now();
+    for (i, duration) in [4.0, 10.0, 16.0].into_iter().enumerate() {
+        tracker.record_frame(Backend::Software, duration, i as u64 + 1, 0, None, now);
+    }
+    state.set_telemetry(tracker.snapshot());
+
+    let size = PhysicalSize::new(1080, 400);
+    for theme in [Theme::LIGHT, Theme::DARK, Theme::CONTRAST] {
+        let state = state.clone();
+        let mut host = ViewHost::new(graph.clone(), move || {
+            render_fps_bar(&state, &state.ui_config()).theme(theme)
+        });
+        let mut window = HeadlessWindow::new(size, Color::rgb(0, 0, 0));
+        window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+        assert!(window.render()?);
+        let ui = host.ui().context("mounted telemetry")?;
+        for (i, token) in [ColorToken::Chart1, ColorToken::Warning, ColorToken::Danger]
+            .into_iter()
+            .enumerate()
+        {
+            let key = format!("fps-bar-slot-{}", 37 + i);
+            let slot = ui.find_by_key(&key).context(key)?;
+            let bar = ui
+                .children(slot)
+                .and_then(|children| children.get(1))
+                .context("bar")?;
+            let [l, t, r, b] = ui.bounds(*bar).context("bar bounds")?.edges();
+            let x = ((l + r) * 0.5) as usize;
+            let y = ((t + b) * 0.5) as usize;
+            assert!(x < *size.width() as usize && y < *size.height() as usize);
+            let pixel = window.pixels()[y * *size.width() as usize + x] & 0x00ff_ffff;
+            assert_eq!(pixel, theme.color(token).rgb32(), "{token:?} center pixel");
+        }
     }
     Ok(())
 }
