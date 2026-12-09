@@ -231,6 +231,7 @@ impl ThemeDocument {
             ColorToken::Chart2,
             ColorToken::Chart3,
             ColorToken::Chart4,
+            ColorToken::Chart5,
         ]
         .into_iter()
         .flat_map(|ink| {

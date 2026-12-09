@@ -45,6 +45,15 @@ fn memory_chart(theme: Theme) -> CanvasScene {
     bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
 }
 
+fn submits_chart(theme: Theme) -> CanvasScene {
+    let series = ChartSeries::new(
+        "gpu_submits",
+        vec![3.0, 4.0, 3.0, 6.0, 3.0, 2.0],
+        theme.color(ColorToken::Chart5).into(),
+    );
+    bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
+}
+
 fn chart_view(chart: &CanvasScene, title: &str, key: &str) -> Element {
     let mut previous_right = 0.0;
     let bars = chart.nodes().iter().filter_map(|node| {
@@ -74,12 +83,18 @@ fn chart_view(chart: &CanvasScene, title: &str, key: &str) -> Element {
     .gap(4.0)
 }
 
-fn telemetry_charts_view(frame: &CanvasScene, cpu: &CanvasScene, memory: &CanvasScene) -> Element {
+fn telemetry_charts_view(
+    frame: &CanvasScene,
+    cpu: &CanvasScene,
+    memory: &CanvasScene,
+    submits: &CanvasScene,
+) -> Element {
     flow(
         [
             chart_view(frame, "Frame time (ms)", "frame-chart"),
             chart_view(cpu, "CPU load (%)", "cpu-chart"),
             chart_view(memory, "Resident memory (MB)", "memory-chart"),
+            chart_view(submits, "GPU submits (active)", "submits-chart"),
         ],
         12.0,
     )
@@ -103,7 +118,8 @@ fn main() -> anyhow::Result<()> {
     let frame = frame_chart(theme);
     let cpu = cpu_chart(theme);
     let memory = memory_chart(theme);
-    for chart in [&frame, &cpu, &memory] {
+    let submits = submits_chart(theme);
+    for chart in [&frame, &cpu, &memory, &submits] {
         assert!(export_svg(chart, CHART_WIDTH, CHART_HEIGHT).contains("<svg"));
     }
 
@@ -149,7 +165,7 @@ fn main() -> anyhow::Result<()> {
             Element::text(notch_status.clone())
                 .padding(8.0)
                 .background_token(ColorToken::Surface),
-            telemetry_charts_view(&frame, &cpu, &memory),
+            telemetry_charts_view(&frame, &cpu, &memory, &submits),
         ])
         .padding(16.0)
         .gap(10.0)
@@ -214,6 +230,11 @@ mod tests {
         check_telemetry_chart(ColorToken::Chart4, "memory-chart", memory_chart)
     }
 
+    #[test]
+    fn submits_chart_uses_chart_5_for_svg_and_software_bars_in_each_mode() -> anyhow::Result<()> {
+        check_telemetry_chart(ColorToken::Chart5, "submits-chart", submits_chart)
+    }
+
     fn check_telemetry_chart(
         token: ColorToken,
         key: &str,
@@ -230,7 +251,12 @@ mod tests {
         ] {
             let chart = make_chart(theme);
             let color = theme.color(token);
-            for other in [ColorToken::Chart2, ColorToken::Chart3, ColorToken::Chart4] {
+            for other in [
+                ColorToken::Chart2,
+                ColorToken::Chart3,
+                ColorToken::Chart4,
+                ColorToken::Chart5,
+            ] {
                 if other != token {
                     assert_ne!(color, theme.color(other));
                 }
@@ -249,8 +275,9 @@ mod tests {
             let frame = frame_chart(theme);
             let cpu = cpu_chart(theme);
             let memory = memory_chart(theme);
+            let submits = submits_chart(theme);
             let mut host = ViewHost::new(Reactive::default(), move || {
-                telemetry_charts_view(&frame, &cpu, &memory)
+                telemetry_charts_view(&frame, &cpu, &memory, &submits)
                     .padding(16.0)
                     .theme(theme)
             });
