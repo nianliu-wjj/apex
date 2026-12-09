@@ -100,6 +100,15 @@ fn chart_2_meets_contrast_on_plot_surfaces_in_all_three_modes() -> Result<(), St
     )
 }
 
+#[test]
+fn chart_3_meets_contrast_on_plot_surfaces_in_all_three_modes() -> Result<(), String> {
+    check_chart_token(
+        ColorToken::Chart3,
+        "chart-3",
+        [0x6333a1, 0xd1a4e8, 0xe0b8ff],
+    )
+}
+
 #[expect(
     clippy::print_stdout,
     reason = "record measured contrast ratios with --nocapture"

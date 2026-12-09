@@ -24,7 +24,16 @@ fn frame_chart(theme: Theme) -> CanvasScene {
     bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
 }
 
-fn frame_chart_view(chart: &CanvasScene) -> Element {
+fn cpu_chart(theme: Theme) -> CanvasScene {
+    let series = ChartSeries::new(
+        "cpu_load",
+        vec![0.16, 0.20, 0.28, 0.21, 0.19, 0.184],
+        theme.color(ColorToken::Chart3).into(),
+    );
+    bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
+}
+
+fn chart_view(chart: &CanvasScene, title: &str, key: &str) -> Element {
     let mut previous_right = 0.0;
     let bars = chart.nodes().iter().filter_map(|node| {
         let (left, top, right, bottom) = node.path().bounds()?;
@@ -40,12 +49,25 @@ fn frame_chart_view(chart: &CanvasScene) -> Element {
             .width(right - left),
         ])
     });
-    Element::row(bars.flatten())
-        .width(CHART_WIDTH)
-        .height(CHART_HEIGHT)
-        .background_token(ColorToken::Surface)
-        .with_role(Role::Image)
-        .accessibility_label("Frame time in milliseconds, six samples")
+    Element::column([
+        Element::text(title).foreground_token(ColorToken::Text),
+        Element::row(bars.flatten())
+            .width(CHART_WIDTH)
+            .height(CHART_HEIGHT)
+            .background_token(ColorToken::Surface)
+            .key(key)
+            .with_role(Role::Image)
+            .accessibility_label(format!("{title}, six samples")),
+    ])
+    .gap(4.0)
+}
+
+fn telemetry_charts_view(frame: &CanvasScene, cpu: &CanvasScene) -> Element {
+    Element::row([
+        chart_view(frame, "Frame time (ms)", "frame-chart"),
+        chart_view(cpu, "CPU load (%)", "cpu-chart"),
+    ])
+    .gap(12.0)
 }
 
 fn main() -> anyhow::Result<()> {
@@ -63,10 +85,11 @@ fn main() -> anyhow::Result<()> {
 
     // 2. Vector bar chart + SVG telemetry export.
     let theme = Theme::DARK;
-    let chart_scene = frame_chart(theme);
-    let chart_bars = chart_scene.nodes().len();
-    let svg = export_svg(&chart_scene, CHART_WIDTH, CHART_HEIGHT);
-    assert!(svg.contains("<svg"));
+    let frame = frame_chart(theme);
+    let cpu = cpu_chart(theme);
+    for chart in [&frame, &cpu] {
+        assert!(export_svg(chart, CHART_WIDTH, CHART_HEIGHT).contains("<svg"));
+    }
 
     // 3. Notch surface controller preview state.
     let screen_rect =
@@ -107,12 +130,10 @@ fn main() -> anyhow::Result<()> {
                 .foreground_token(ColorToken::Action),
             Element::text(format!("Terminal: {term_line0}")).foreground_token(ColorToken::Text),
             Element::text(term_line1.clone()).foreground_token(ColorToken::Text),
-            Element::text(format!(
-                "Telemetry chart bars: {chart_bars} | {notch_status}"
-            ))
-            .padding(8.0)
-            .background_token(ColorToken::Surface),
-            frame_chart_view(&chart_scene),
+            Element::text(notch_status.clone())
+                .padding(8.0)
+                .background_token(ColorToken::Surface),
+            telemetry_charts_view(&frame, &cpu),
         ])
         .padding(16.0)
         .gap(10.0)
@@ -156,25 +177,42 @@ fn main() -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use anyhow::Context as _;
+    use apex_components::ThemeDocument;
+    use apex_core::Color;
+
     use super::*;
 
     #[test]
     fn frame_chart_uses_chart_2_for_svg_and_software_bars_in_each_mode() -> anyhow::Result<()> {
-        let size = PhysicalSize::new(CHART_WIDTH as u32, CHART_HEIGHT as u32);
-        let mut custom = apex_components::ThemeDocument::derive_from_seed(
-            "custom",
-            apex_core::Color::rgb(0, 95, 184),
-            false,
-        );
-        custom.set_override(ColorToken::Chart2, apex_core::Color::rgb(95, 40, 158));
+        check_telemetry_chart(ColorToken::Chart2, "frame-chart", frame_chart)
+    }
+
+    #[test]
+    fn cpu_chart_uses_chart_3_for_svg_and_software_bars_in_each_mode() -> anyhow::Result<()> {
+        check_telemetry_chart(ColorToken::Chart3, "cpu-chart", cpu_chart)
+    }
+
+    fn check_telemetry_chart(
+        token: ColorToken,
+        key: &str,
+        make_chart: fn(Theme) -> CanvasScene,
+    ) -> anyhow::Result<()> {
+        let size = PhysicalSize::new(720, 360);
+        let mut custom = ThemeDocument::derive_from_seed("custom", Color::rgb(0, 95, 184), false);
+        custom.set_override(token, Color::rgb(177, 49, 87));
         for theme in [
             Theme::LIGHT,
             Theme::DARK,
             Theme::CONTRAST,
             custom.resolve_theme(),
         ] {
-            let chart = frame_chart(theme);
-            let color = theme.color(ColorToken::Chart2);
+            let chart = make_chart(theme);
+            let color = theme.color(token);
+            assert_ne!(
+                theme.color(ColorToken::Chart2),
+                theme.color(ColorToken::Chart3)
+            );
             let svg = export_svg(&chart, CHART_WIDTH, CHART_HEIGHT);
             let fill = format!(
                 "fill=\"rgba({},{},{},1.000)\"",
@@ -186,25 +224,32 @@ mod tests {
             assert_eq!(svg.matches("<path ").count(), 6);
             assert_eq!(svg.matches(&fill).count(), 6);
 
-            let model = chart.clone();
+            let frame = frame_chart(theme);
+            let cpu = cpu_chart(theme);
             let mut host = ViewHost::new(Reactive::default(), move || {
-                frame_chart_view(&model).theme(theme)
+                telemetry_charts_view(&frame, &cpu).theme(theme)
             });
             let mut win = HeadlessWindow::new(size, theme.color(ColorToken::Canvas));
             win.update_scene(|scene| host.sync(scene, size, 1.0))?;
             assert!(win.render()?);
+            let ui = host.ui().context("missing telemetry UI")?;
+            let plot = ui.find_by_key(key).context("missing telemetry plot")?;
+            let [l, t, r, b] = ui.bounds(plot).context("missing plot bounds")?.edges();
+            assert!((r - l - CHART_WIDTH).abs() < 0.1 && (b - t - CHART_HEIGHT).abs() < 0.1);
+            let pixel_at = |x: f32, y: f32| {
+                assert!(
+                    x >= 0.0 && x < *size.width() as f32 && y >= 0.0 && y < *size.height() as f32
+                );
+                win.pixels()[y as usize * *size.width() as usize + x as usize] & 0x00ff_ffff
+            };
             assert_eq!(
-                win.pixels()[0] & 0x00ff_ffff,
+                pixel_at(l + 1.0, t + 1.0),
                 theme.color(ColorToken::Surface).rgb32()
             );
             for bar in chart.nodes() {
-                let (left, top, right, bottom) = bar
-                    .path()
-                    .bounds()
-                    .ok_or_else(|| anyhow::anyhow!("missing bar bounds"))?;
-                let x = ((left + right) * 0.5) as usize;
-                let y = ((top + bottom) * 0.5) as usize;
-                let pixel = win.pixels()[y * *size.width() as usize + x] & 0x00ff_ffff;
+                let (left, top, right, bottom) =
+                    bar.path().bounds().context("missing bar bounds")?;
+                let pixel = pixel_at(l + (left + right) * 0.5, t + (top + bottom) * 0.5);
                 assert_eq!(pixel, color.rgb32(), "{} center pixel", bar.label());
             }
         }

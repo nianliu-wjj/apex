@@ -226,7 +226,7 @@ impl ThemeDocument {
             (ColorToken::Info, ColorToken::Surface, 4.5),
         ];
         let mut issues = Vec::new();
-        let chart_pairs = [ColorToken::Chart1, ColorToken::Chart2]
+        let chart_pairs = [ColorToken::Chart1, ColorToken::Chart2, ColorToken::Chart3]
             .into_iter()
             .flat_map(|ink| {
                 [
