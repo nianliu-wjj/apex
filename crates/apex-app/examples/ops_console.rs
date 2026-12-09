@@ -3,14 +3,50 @@
 //! `apex-inspector`, `apex-app` Store/AppBus, and `apex-runtime` with `--headless` verification.
 
 use apex_app::{AppBus, Store};
-use apex_canvas::{ChartSeries, bar_chart, export_svg};
-use apex_components::{ColorToken, Element};
-use apex_core::{Color, PhysicalSize, Point, Rect};
+use apex_canvas::{CanvasScene, ChartSeries, bar_chart, export_svg};
+use apex_components::{ColorToken, Element, Role, Theme};
+use apex_core::{PhysicalSize, Point, Rect};
 use apex_inspector::{CacheSummary, Inspector};
 use apex_macos::{NotchController, NotchMetrics, NotchState, compute_notch_geometry};
 use apex_reactive::Reactive;
 use apex_runtime::{Backend, HeadlessWindow, ScreenInfo, ViewHost, WindowOptions, run_view};
 use apex_terminal::TerminalModel;
+
+const CHART_WIDTH: f32 = 320.0;
+const CHART_HEIGHT: f32 = 120.0;
+
+fn frame_chart(theme: Theme) -> CanvasScene {
+    let series = ChartSeries::new(
+        "frame_ms",
+        vec![0.18, 0.22, 0.19, 0.35, 0.21, 0.17],
+        theme.color(ColorToken::Chart2).into(),
+    );
+    bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
+}
+
+fn frame_chart_view(chart: &CanvasScene) -> Element {
+    let mut previous_right = 0.0;
+    let bars = chart.nodes().iter().filter_map(|node| {
+        let (left, top, right, bottom) = node.path().bounds()?;
+        let fill = node.style().fill_color()?;
+        let gap = left - previous_right;
+        previous_right = right;
+        Some([
+            Element::column([]).width(gap),
+            Element::column([
+                Element::column([]).height(top),
+                Element::column([]).height(bottom - top).background(fill),
+            ])
+            .width(right - left),
+        ])
+    });
+    Element::row(bars.flatten())
+        .width(CHART_WIDTH)
+        .height(CHART_HEIGHT)
+        .background_token(ColorToken::Surface)
+        .with_role(Role::Image)
+        .accessibility_label("Frame time in milliseconds, six samples")
+}
 
 fn main() -> anyhow::Result<()> {
     let headless = std::env::args().any(|a| a == "--headless");
@@ -26,14 +62,10 @@ fn main() -> anyhow::Result<()> {
     let term_line1 = term.active_grid().row_text(1);
 
     // 2. Vector bar chart + SVG telemetry export.
-    let series = ChartSeries::new(
-        "frame_ms",
-        vec![0.18, 0.22, 0.19, 0.35, 0.21, 0.17],
-        Color::rgb(35, 108, 198).into(),
-    );
-    let chart_scene = bar_chart(&series, 320.0, 120.0);
+    let theme = Theme::DARK;
+    let chart_scene = frame_chart(theme);
     let chart_bars = chart_scene.nodes().len();
-    let svg = export_svg(&chart_scene, 320.0, 120.0);
+    let svg = export_svg(&chart_scene, CHART_WIDTH, CHART_HEIGHT);
     assert!(svg.contains("<svg"));
 
     // 3. Notch surface controller preview state.
@@ -80,15 +112,18 @@ fn main() -> anyhow::Result<()> {
             ))
             .padding(8.0)
             .background_token(ColorToken::Surface),
+            frame_chart_view(&chart_scene),
         ])
         .padding(16.0)
         .gap(10.0)
+        .background_token(ColorToken::Canvas)
+        .theme(theme)
     });
 
     if headless {
         let size = PhysicalSize::new(720, 360);
         let mut host = host;
-        let mut win = HeadlessWindow::new(size, Color::rgb(20, 24, 32));
+        let mut win = HeadlessWindow::new(size, theme.color(ColorToken::Canvas));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;
         assert!(win.render()?);
         let mut inspector = Inspector::new();
@@ -112,9 +147,67 @@ fn main() -> anyhow::Result<()> {
     run_view(
         WindowOptions::new("Apex Ops Console", 720, 360),
         backend,
-        Color::rgb(20, 24, 32),
+        theme.color(ColorToken::Canvas),
         host,
     )
     .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_chart_uses_chart_2_for_svg_and_software_bars_in_each_mode() -> anyhow::Result<()> {
+        let size = PhysicalSize::new(CHART_WIDTH as u32, CHART_HEIGHT as u32);
+        let mut custom = apex_components::ThemeDocument::derive_from_seed(
+            "custom",
+            apex_core::Color::rgb(0, 95, 184),
+            false,
+        );
+        custom.set_override(ColorToken::Chart2, apex_core::Color::rgb(95, 40, 158));
+        for theme in [
+            Theme::LIGHT,
+            Theme::DARK,
+            Theme::CONTRAST,
+            custom.resolve_theme(),
+        ] {
+            let chart = frame_chart(theme);
+            let color = theme.color(ColorToken::Chart2);
+            let svg = export_svg(&chart, CHART_WIDTH, CHART_HEIGHT);
+            let fill = format!(
+                "fill=\"rgba({},{},{},1.000)\"",
+                color.red(),
+                color.green(),
+                color.blue(),
+            );
+            assert_eq!(chart.nodes().len(), 6);
+            assert_eq!(svg.matches("<path ").count(), 6);
+            assert_eq!(svg.matches(&fill).count(), 6);
+
+            let model = chart.clone();
+            let mut host = ViewHost::new(Reactive::default(), move || {
+                frame_chart_view(&model).theme(theme)
+            });
+            let mut win = HeadlessWindow::new(size, theme.color(ColorToken::Canvas));
+            win.update_scene(|scene| host.sync(scene, size, 1.0))?;
+            assert!(win.render()?);
+            assert_eq!(
+                win.pixels()[0] & 0x00ff_ffff,
+                theme.color(ColorToken::Surface).rgb32()
+            );
+            for bar in chart.nodes() {
+                let (left, top, right, bottom) = bar
+                    .path()
+                    .bounds()
+                    .ok_or_else(|| anyhow::anyhow!("missing bar bounds"))?;
+                let x = ((left + right) * 0.5) as usize;
+                let y = ((top + bottom) * 0.5) as usize;
+                let pixel = win.pixels()[y * *size.width() as usize + x] & 0x00ff_ffff;
+                assert_eq!(pixel, color.rgb32(), "{} center pixel", bar.label());
+            }
+        }
+        Ok(())
+    }
 }

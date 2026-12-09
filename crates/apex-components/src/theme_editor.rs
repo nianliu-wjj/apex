@@ -224,13 +224,21 @@ impl ThemeDocument {
             (ColorToken::Danger, ColorToken::Surface, 4.5),
             (ColorToken::Success, ColorToken::Surface, 4.5),
             (ColorToken::Info, ColorToken::Surface, 4.5),
-            (ColorToken::Chart1, ColorToken::Canvas, min_normal),
-            (ColorToken::Chart1, ColorToken::Surface, min_normal),
-            (ColorToken::Chart1, ColorToken::Layer, min_normal),
-            (ColorToken::Chart1, ColorToken::Overlay, min_normal),
         ];
         let mut issues = Vec::new();
-        for (fg, bg, required) in pairs {
+        let chart_pairs = [ColorToken::Chart1, ColorToken::Chart2]
+            .into_iter()
+            .flat_map(|ink| {
+                [
+                    ColorToken::Canvas,
+                    ColorToken::Surface,
+                    ColorToken::Layer,
+                    ColorToken::Overlay,
+                ]
+                .into_iter()
+                .map(move |surface| (ink, surface, min_normal))
+            });
+        for (fg, bg, required) in pairs.into_iter().chain(chart_pairs) {
             let ratio = theme.color(fg).contrast_ratio(theme.color(bg));
             if ratio < required {
                 issues.push(ContrastIssue {

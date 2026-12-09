@@ -49,3 +49,4 @@ Grey180 #272727 #272727
 Grey190 #1b1b1b #1b1b1b
 Grey200 #0f0f0f #0f0f0f
 Chart1 #00674c #87e1ac
+Chart2 #315abc #98b6ff

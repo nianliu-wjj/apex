@@ -83,44 +83,64 @@ fn normal_text_and_control_states_meet_aa_in_both_themes() {
 }
 
 #[test]
+fn chart_1_meets_contrast_on_plot_surfaces_in_all_three_modes() -> Result<(), String> {
+    check_chart_token(
+        ColorToken::Chart1,
+        "chart-1",
+        [0x00674c, 0x87e1ac, 0x80ffbd],
+    )
+}
+
+#[test]
+fn chart_2_meets_contrast_on_plot_surfaces_in_all_three_modes() -> Result<(), String> {
+    check_chart_token(
+        ColorToken::Chart2,
+        "chart-2",
+        [0x315abc, 0x98b6ff, 0xa8c5ff],
+    )
+}
+
 #[expect(
     clippy::print_stdout,
     reason = "record measured contrast ratios with --nocapture"
 )]
-fn chart_1_meets_contrast_on_plot_surfaces_in_all_three_modes() -> Result<(), String> {
+fn check_chart_token(token: ColorToken, css_name: &str, palette: [u32; 3]) -> Result<(), String> {
     use ColorToken::*;
-    for (mode, theme, minimum, palette_code, dark, contrast) in [
-        ("light", Theme::LIGHT, 4.5, 0x00674c, false, false),
-        ("dark", Theme::DARK, 4.5, 0x87e1ac, true, false),
-        ("high-contrast", Theme::CONTRAST, 7.0, 0x80ffbd, true, true),
-    ] {
-        let ink = theme.color(Chart1);
+    for ((mode, theme, minimum, dark, contrast), palette_code) in [
+        ("light", Theme::LIGHT, 4.5, false, false),
+        ("dark", Theme::DARK, 4.5, true, false),
+        ("high-contrast", Theme::CONTRAST, 7.0, true, true),
+    ]
+    .into_iter()
+    .zip(palette)
+    {
+        let ink = theme.color(token);
         assert_eq!(ink.rgb32(), palette_code);
         let min = [Canvas, Surface, Layer, Overlay]
             .into_iter()
             .map(|surface| ink.contrast_ratio(theme.color(surface)))
             .fold(f64::INFINITY, f64::min);
-        println!("chart-1 {mode}: min contrast {min:.4}:1 (required {minimum}:1)");
-        assert!(min >= minimum, "chart-1 {mode}: {min}");
+        println!("{css_name} {mode}: min contrast {min:.4}:1 (required {minimum}:1)");
+        assert!(min >= minimum, "{css_name} {mode}: {min}");
 
         let mut doc = if contrast {
             ThemeDocument::derive_high_contrast(mode, Color::rgb(0, 95, 184))
         } else {
             ThemeDocument::derive_from_seed(mode, Color::rgb(0, 95, 184), dark)
         };
-        let css = format!("--apex-color-chart-1: #{palette_code:06x};");
+        let css = format!("--apex-color-{css_name}: #{palette_code:06x};");
         assert!(doc.to_css_vars().contains(&css));
         assert!(TokenSet::default_light().to_css_vars(&theme).contains(&css));
         assert!(
             !doc.validate_contrast()
                 .iter()
-                .any(|issue| issue.foreground() == Chart1)
+                .any(|issue| issue.foreground() == token)
         );
-        doc.set_override(Chart1, theme.color(Canvas));
+        doc.set_override(token, theme.color(Canvas));
         let restored = ThemeDocument::from_json(&doc.to_json())?;
-        assert_eq!(restored.resolve_theme().color(Chart1), theme.color(Canvas));
+        assert_eq!(restored.resolve_theme().color(token), theme.color(Canvas));
         assert!(restored.validate_contrast().iter().any(|issue| {
-            issue.foreground() == Chart1
+            issue.foreground() == token
                 && issue.background() == Canvas
                 && issue.required() == minimum
         }));
