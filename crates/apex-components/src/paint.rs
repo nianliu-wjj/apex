@@ -63,6 +63,7 @@ impl Ui {
             self.container_deadline = None;
             self.layout_deadline = None;
             self.layout_flips.clear();
+            self.pause_particle_systems();
             return Ok(());
         }
         let extent = logical_size(size, scale);
@@ -134,6 +135,7 @@ impl Ui {
             self.paint_dirty.remove(&id);
             self.stats.set_painted(*self.stats.painted() + 1);
         }
+        self.sample_particle_systems(scene, now)?;
         if let Some(started) = paint_started {
             self.stats.set_last_paint_time(started.elapsed());
         }
@@ -168,6 +170,7 @@ impl Ui {
             .chain(self.number_deadline)
             .chain(self.container_deadline)
             .chain(self.layout_deadline)
+            .chain(self.particle_deadline)
             .min()
     }
 

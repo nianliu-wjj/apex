@@ -18,8 +18,10 @@ pub mod layout;
 pub mod navigation;
 pub(crate) mod number_animation;
 pub use number_animation::NumberAnimation;
+pub(crate) mod particle_system;
 #[doc(hidden)]
 pub use number_animation::sample_number;
+pub use particle_system::{ParticleEmitter, ParticleSystem};
 pub mod primitives_v2;
 mod search;
 pub(crate) mod shared_element;

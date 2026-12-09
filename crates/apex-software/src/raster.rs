@@ -9,6 +9,42 @@ static DECODE: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|byte| Color::rgb(byte as u8, 0, 0).linear_rgb()[0] as f32)
 });
 
+const ENCODE_STEPS: usize = 4096;
+static ENCODE: LazyLock<([u8; ENCODE_STEPS], [f32; 256])> = LazyLock::new(|| {
+    let ramp = std::array::from_fn(|i| encode_reference(i as f32 / ENCODE_STEPS as f32));
+    let mut next = [f32::INFINITY; 256];
+    // Each bucket spans at most one byte transition. Locate it at the exact f32 boundary.
+    for (value, threshold) in next[..255].iter_mut().enumerate() {
+        let (mut lo, mut hi) = (0, 1.0_f32.to_bits());
+        while hi - lo > 1 {
+            let mid = lo + (hi - lo) / 2;
+            if usize::from(encode_reference(f32::from_bits(mid))) > value {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        *threshold = f32::from_bits(hi);
+    }
+    (ramp, next)
+});
+
+fn encode_reference(linear: f32) -> u8 {
+    let encoded = if linear <= 0.003_130_8 {
+        linear * 12.92
+    } else {
+        1.055 * linear.powf(1.0 / 2.4) - 0.055
+    };
+    (encoded * 255.0).round() as u8
+}
+
+fn encode_byte(linear: f32) -> u8 {
+    let (ramp, next) = &*ENCODE;
+    let bucket = ((linear * ENCODE_STEPS as f32) as usize).min(ENCODE_STEPS - 1);
+    let base = ramp[bucket];
+    base.saturating_add(u8::from(linear >= next[usize::from(base)]))
+}
+
 /// Perceptual text coverage gamma correction LUT (`cpui.render.gamma-lut`, γ ≈ 1.43).
 static TEXT_GAMMA_LUT: LazyLock<[f32; 256]> = LazyLock::new(|| {
     std::array::from_fn(|byte| (byte as f32 / 255.0).powf(1.0 / 1.43).clamp(0.0, 1.0))
@@ -475,12 +511,7 @@ fn blend(dst: u32, src: [f32; 4], coverage: f32) -> u32 {
     for (shift, src) in [16, 8, 0].into_iter().zip(src) {
         let dst_channel = DECODE[((dst >> shift) & 255) as usize];
         let linear = src * coverage + dst_channel * inverse_alpha;
-        let encoded = if linear <= 0.003_130_8 {
-            linear * 12.92
-        } else {
-            1.055 * linear.powf(1.0 / 2.4) - 0.055
-        };
-        result |= ((encoded * 255.0).round().clamp(0.0, 255.0) as u32) << shift;
+        result |= u32::from(encode_byte(linear)) << shift;
     }
     result
 }
@@ -951,13 +982,32 @@ fn blend_rgba_premul(rgba: &mut [u8], idx: usize, src: [f32; 4], coverage: f32) 
     let out_a = (src_a + dst_a * inv_a).clamp(0.0, 1.0);
     for c in 0..3 {
         let dst_lin = DECODE[usize::from(rgba[idx + c])];
-        let linear = (src[c] * coverage + dst_lin * inv_a).clamp(0.0, 1.0);
-        let encoded = if linear <= 0.003_130_8 {
-            linear * 12.92
-        } else {
-            1.055 * linear.powf(1.0 / 2.4) - 0.055
-        };
-        rgba[idx + c] = (encoded * 255.0).round().clamp(0.0, 255.0) as u8;
+        rgba[idx + c] = encode_byte(src[c] * coverage + dst_lin * inv_a);
     }
     rgba[idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ENCODE, ENCODE_STEPS, encode_byte, encode_reference};
+
+    #[test]
+    fn blend_encoding_matches_srgb_rounding_at_every_byte_transition() {
+        let (_, next) = &*ENCODE;
+        assert!(
+            next.windows(2)
+                .all(|pair| pair[1] - pair[0] > 1.0 / ENCODE_STEPS as f32)
+        );
+        for (byte, &threshold) in (0_u8..255).zip(next) {
+            assert_eq!(encode_byte(threshold.next_down()), byte);
+            assert_eq!(encode_byte(threshold), byte + 1);
+            assert_eq!(encode_byte(threshold.next_up()), byte + 1);
+        }
+        for i in 0..=65_536 {
+            let linear = i as f32 / 65_536.0;
+            assert_eq!(encode_byte(linear), encode_reference(linear));
+        }
+        assert_eq!(encode_byte(-0.1), 0);
+        assert_eq!(encode_byte(1.1), 255);
+    }
 }

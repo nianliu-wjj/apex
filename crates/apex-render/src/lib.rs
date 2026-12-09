@@ -15,6 +15,7 @@ mod surface;
 mod textures;
 
 pub use apex_core::Camera3D;
+pub use apex_scene::{Particle, ParticleEmitter, ParticleSystem};
 pub use batch_v5::{
     AtlasDirtyRegion, AtlasUploadPlanner, BatchKeyV2, BatchPlannerV2, PipelineCacheStore,
     PlannedAtlasUpload, PlannedBatch, StagingRingBelt,
@@ -23,8 +24,8 @@ pub use compositor::{
     Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_mode_opcode, blend_rgb, blend_state_for,
 };
 pub use effects_v6::{
-    EffectFallback, Particle, ParticleEmitter, ParticleSystem, Projected3DNode, Scene3DNode,
-    ShaderEffect, SpatialView, UniformBlock, UniformValue,
+    EffectFallback, Projected3DNode, Scene3DNode, ShaderEffect, SpatialView, UniformBlock,
+    UniformValue,
 };
 
 pub use paths::{CachedPathMesh, PathGeometryCache};

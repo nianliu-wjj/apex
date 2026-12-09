@@ -74,3 +74,27 @@ fn particle_system_simulates_10k_particles_without_reallocating_and_spatial_view
     assert_eq!(projected[2].id(), "near");
     assert!(projected[2].projected_scale() > projected[0].projected_scale());
 }
+
+#[test]
+fn particle_system_clamps_actual_storage_and_handles_nonfinite_emission() {
+    let emitter = ParticleEmitter::new([f32::NAN, 10.0], f32::INFINITY, f32::NAN, 0.0, 0.05);
+    let mut system = ParticleSystem::new(emitter, u32::MAX, 0);
+    assert!(!system.is_active());
+    let cap = system.capacity();
+    assert_eq!(cap, 100_000);
+    system.burst(u32::MAX);
+    assert_eq!(system.active_count(), cap);
+    assert_eq!(system.capacity(), cap);
+    assert_eq!(system.particles()[0].position(), [0.0, 10.0]);
+    system.step(f32::NAN);
+    assert_eq!(system.active_count(), cap);
+    system.step(0.1);
+    assert_eq!(system.active_count(), 0);
+    assert!(!system.is_active());
+
+    let emitter = ParticleEmitter::new([10.0; 2], 10.0, 0.0, 0.0, 0.2);
+    let mut empty = ParticleSystem::new(emitter, 0, 42);
+    empty.step(0.1);
+    assert!(!empty.is_active());
+    assert_eq!(empty.capacity(), 0);
+}

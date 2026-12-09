@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 
@@ -6,7 +6,7 @@ use apex_core::{NodeId, Rect};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::{BlendMode, DamageTracker, LayerSpec, Primitive};
+use crate::{BlendMode, DamageTracker, LayerSpec, Primitive, Quad};
 
 /// Display properties of a retained node. Geometry is in window-logical pixels.
 #[derive(Debug, Default, Clone, PartialEq, apex_macros::Getter, apex_macros::Setter)]
@@ -207,6 +207,12 @@ struct Entry {
     children: Vec<NodeId>,
 }
 
+#[derive(Debug)]
+struct QuadBatch {
+    clip: Rect,
+    quads: Vec<Quad>,
+}
+
 /// A retained scene with generational node identities and deterministic painter's order.
 ///
 /// ```
@@ -226,6 +232,7 @@ pub struct Scene {
     changes: Vec<SceneChange>,
     revision: u64,
     damage: DamageTracker,
+    quad_batches: HashMap<NodeId, QuadBatch>,
 }
 
 impl Scene {
@@ -275,6 +282,40 @@ impl Scene {
                 record_damage(&mut self.damage, node.draw());
             }
             entry.node = node;
+            self.record(SceneChange::Update(id));
+        }
+        Ok(())
+    }
+
+    /// Replaces a clipped sequence of quads drawn after the node's primitive and before its children.
+    /// An empty sequence or absent clip clears the batch. Nonempty updates reuse its backing buffer.
+    /// # Errors
+    /// Returns [`SceneError::Missing`] if `id` is stale.
+    pub fn set_quads(
+        &mut self,
+        id: NodeId,
+        clip: Option<Rect>,
+        quads: impl IntoIterator<Item = Quad>,
+    ) -> Result<(), SceneError> {
+        self.entry(id)?;
+        let mut quads = quads.into_iter();
+        let old = self.quad_batches.get(&id).map(|batch| batch.clip);
+        let mut new = None;
+        if let Some((clip, first)) = clip.zip(quads.next()) {
+            let batch = self.quad_batches.entry(id).or_insert_with(|| QuadBatch {
+                clip,
+                quads: Vec::new(),
+            });
+            batch.clip = clip;
+            batch.quads.clear();
+            batch.quads.push(first);
+            batch.quads.extend(quads);
+            new = Some(clip);
+        } else {
+            self.quad_batches.remove(&id);
+        }
+        if old.is_some() || new.is_some() {
+            self.damage.record_change(old, new, 0.0);
             self.record(SceneChange::Update(id));
         }
         Ok(())
@@ -362,6 +403,9 @@ impl Scene {
             if let Some(entry) = self.entries.remove(current) {
                 record_damage(&mut self.damage, entry.node.draw());
             }
+            if let Some(batch) = self.quad_batches.remove(&current) {
+                self.damage.record_change(Some(batch.clip), None, 0.0);
+            }
             self.record(SceneChange::Remove(current));
         }
         Ok(())
@@ -427,6 +471,7 @@ impl Scene {
                     layer_spec,
                 });
             }
+            self.collect_quads(id, clip, layer_spec, entry.node.layer, None, items);
             scratch.stack.extend(
                 entry
                     .children
@@ -467,8 +512,9 @@ impl Scene {
             if let Some(c) = clip
                 && c.intersect(viewport).is_none()
             {
-                if entry.node.draw.is_some() {
-                    culled += 1;
+                culled += usize::from(entry.node.draw.is_some());
+                if let Some(batch) = self.quad_batches.get(&id) {
+                    culled += batch.quads.len();
                 }
                 continue;
             }
@@ -488,6 +534,14 @@ impl Scene {
                     culled += 1;
                 }
             }
+            culled += self.collect_quads(
+                id,
+                clip,
+                layer_spec,
+                entry.node.layer,
+                Some(viewport),
+                items,
+            );
             stack.extend(
                 entry
                     .children
@@ -498,6 +552,42 @@ impl Scene {
         }
         items.sort_by_key(|item| item.layer);
         culled
+    }
+
+    fn collect_quads(
+        &self,
+        id: NodeId,
+        clip: Option<Rect>,
+        layer_spec: Option<LayerSpec>,
+        layer: i32,
+        viewport: Option<Rect>,
+        items: &mut Vec<PaintItem>,
+    ) -> usize {
+        if self.quad_batches.is_empty() {
+            return 0;
+        }
+        let Some(batch) = self.quad_batches.get(&id) else {
+            return 0;
+        };
+        let Some(clip) = clip.map_or(Some(batch.clip), |parent| parent.intersect(batch.clip))
+        else {
+            return batch.quads.len();
+        };
+        let visible = viewport.map_or(Some(clip), |viewport| clip.intersect(viewport));
+        let before = items.len();
+        if let Some(visible) = visible {
+            items.extend(batch.quads.iter().copied().filter_map(|quad| {
+                let draw = Primitive::Quad(quad);
+                (viewport.is_none() || primitive_intersects(&draw, visible)).then_some(PaintItem {
+                    id,
+                    layer,
+                    clip: Some(clip),
+                    draw,
+                    layer_spec,
+                })
+            }));
+        }
+        batch.quads.len() - (items.len() - before)
     }
 
     /// Partitions an ordered `PaintItem` list into contiguous draw batches while preserving exact

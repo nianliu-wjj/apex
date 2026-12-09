@@ -6,6 +6,7 @@ mod damage;
 mod graph;
 mod layer;
 mod paint_cache;
+mod particles;
 mod path;
 mod quad;
 mod shadow;
@@ -29,6 +30,7 @@ pub use paint_cache::{
     BoundsEntry, BoundsTree, HitNode, MultiBufferDamage, NamedHitTree, PaintCache, PaintCacheEntry,
     RepaintFrame,
 };
+pub use particles::{Particle, ParticleEmitter, ParticleSystem};
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
 pub use quad::{Fill, Quad};
 pub use shadow::{

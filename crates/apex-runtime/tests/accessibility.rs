@@ -1742,3 +1742,90 @@ fn animated_layout_reflows_once_and_preserves_the_focused_semantic_node() -> any
     assert_eq!(removed.focus, target);
     Ok(())
 }
+
+#[test]
+fn particle_system_is_decorative_and_pauses_while_reduced_or_out_of_view() -> anyhow::Result<()> {
+    use std::time::{Duration, Instant};
+
+    use apex_components::{
+        SystemPreferences, Theme,
+        widgets::{ParticleEmitter, ParticleSystem},
+    };
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let mut bridge = Accessibility::default();
+    let start = Instant::now();
+    let emitter = ParticleEmitter::new([20.0; 2], 20.0, 60.0, 0.0, 1.0);
+    let spec = ParticleSystem::new(emitter, 4, 7).with_burst(1);
+    let view = |particle: Option<ParticleSystem>, y| {
+        let layer = match particle {
+            Some(spec) => spec.view(100.0, 50.0),
+            None => Element::column([])
+                .width(100.0)
+                .height(50.0)
+                .with_role(apex_runtime::Role::Presentation),
+        };
+        Element::column([
+            Element::column([]).height(y).flex_shrink(0.0),
+            layer
+                .flex_shrink(0.0)
+                .key("effect")
+                .accessibility_label("Decorative particles"),
+        ])
+    };
+    ui.set_view(&mut scene, view(Some(spec), 0.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start)?;
+    let id = *ui
+        .children(ui.view().context("view")?)
+        .context("children")?
+        .last()
+        .context("layer")?;
+    let first = scene.paint_items();
+    assert_eq!(first.len(), 1);
+    assert_eq!(*first[0].id(), id);
+    let first_deadline = ui
+        .animation_deadline()
+        .context("active animation deadline")?;
+    ui.sync_at(&mut scene, SIZE, 1.0, start + Duration::from_millis(100))?;
+    let advanced = scene.paint_items();
+    assert_eq!(advanced.len(), 3);
+    assert_ne!(advanced[0], first[0]);
+    assert_ne!(ui.animation_deadline(), Some(first_deadline));
+    let semantics = bridge.update(&ui, "Apex", 1.0).context("semantics")?;
+    assert!(
+        semantics
+            .nodes
+            .iter()
+            .all(|(_, node)| node.label() != Some("Decorative particles"))
+    );
+
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, true, false)));
+    let paused = start + Duration::from_millis(110);
+    ui.sync_at(&mut scene, SIZE, 1.0, paused)?;
+    assert!(ui.animation_deadline().is_none());
+    assert!(scene.paint_items().is_empty());
+    let revision = scene.revision();
+    let later = paused + Duration::from_secs(10);
+    ui.sync_at(&mut scene, SIZE, 1.0, later)?;
+    assert_eq!(scene.revision(), revision);
+    assert!(ui.apply_system_preferences(SystemPreferences::new(Theme::LIGHT, false, false)));
+    ui.sync_at(&mut scene, SIZE, 1.0, later)?;
+    assert_eq!(scene.paint_items(), advanced);
+
+    ui.set_view(&mut scene, view(Some(spec), 1000.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later)?;
+    assert!(ui.visible_bounds(id).is_none());
+    assert!(ui.animation_deadline().is_none());
+    assert!(scene.paint_items().is_empty());
+    ui.set_view(&mut scene, view(Some(spec), 0.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later + Duration::from_secs(10))?;
+    assert_eq!(scene.paint_items(), advanced);
+
+    ui.set_view(&mut scene, view(None, 0.0))?;
+    ui.sync_at(&mut scene, SIZE, 1.0, later + Duration::from_secs(10))?;
+    assert!(scene.get(id).is_some());
+    assert!(ui.animation_deadline().is_none());
+    assert!(scene.paint_items().is_empty());
+    Ok(())
+}

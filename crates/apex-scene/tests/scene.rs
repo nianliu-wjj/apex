@@ -158,3 +158,51 @@ fn damage_tracker_tile_alignment_and_concave_path_triangulation_work()
     assert_eq!(*scene.paint_items()[0].id(), id);
     Ok(())
 }
+
+#[test]
+fn bounded_quad_batch_keeps_painter_order_inherited_clip_and_damage()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut scene = Scene::default();
+    let rect = |x, y, w, h| Rect::from_xywh(x, y, w, h).ok_or("invalid test rect");
+    let parent_clip = rect(0.0, 0.0, 20.0, 20.0)?;
+    let batch_clip = rect(10.0, 0.0, 20.0, 20.0)?;
+    let fill = Fill::Solid(apex_core::Color::rgb(127, 90, 32).into());
+    let quad = |bounds| Quad::new(bounds, fill);
+    let parent = scene.insert(None, Node::default().with_clip(Some(parent_clip)))?;
+    let id = scene.insert(
+        Some(parent),
+        Node::default().with_draw(Some(quad(parent_clip).into())),
+    )?;
+    let child = scene.insert(
+        Some(id),
+        Node::default().with_draw(Some(quad(parent_clip).into())),
+    )?;
+    let visible = quad(rect(11.0, 1.0, 4.0, 4.0)?);
+    let offscreen = quad(rect(25.0, 1.0, 4.0, 4.0)?);
+    scene.clear_damage();
+    scene.take_changes();
+    scene.set_quads(id, Some(batch_clip), [visible, offscreen])?;
+    assert_eq!(scene.take_changes(), [SceneChange::Update(id)]);
+    assert_eq!(scene.damage().rects().len(), 1);
+    let items = scene.paint_items();
+    assert_eq!(
+        items.iter().map(|item| *item.id()).collect::<Vec<_>>(),
+        [id, id, id, child]
+    );
+    assert_eq!(*items[1].clip(), rect(10.0, 0.0, 10.0, 20.0).ok());
+    let mut culled = Vec::new();
+    assert_eq!(
+        scene.collect_paint_items_culled(parent_clip, &mut culled),
+        1
+    );
+    assert_eq!(
+        culled,
+        [items[0].clone(), items[1].clone(), items[3].clone()]
+    );
+    scene.clear_damage();
+    scene.remove(parent)?;
+    assert!(scene.paint_items().is_empty());
+    assert!(!scene.damage().rects().is_empty());
+    assert!(scene.set_quads(id, Some(batch_clip), [visible]).is_err());
+    Ok(())
+}
