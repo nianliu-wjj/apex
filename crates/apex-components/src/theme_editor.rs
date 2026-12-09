@@ -264,6 +264,11 @@ impl ThemeDocument {
                 ColorToken::SidebarPrimary,
                 min_normal,
             ),
+            (
+                ColorToken::DestructiveForeground,
+                ColorToken::Danger,
+                min_normal,
+            ),
             (ColorToken::Danger, ColorToken::Surface, 4.5),
             (ColorToken::Success, ColorToken::Surface, 4.5),
             (ColorToken::Info, ColorToken::Surface, 4.5),

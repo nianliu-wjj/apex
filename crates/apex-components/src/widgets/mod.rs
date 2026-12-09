@@ -238,7 +238,7 @@ impl ResolvedRecipe {
             return (Disabled, OnDisabled);
         }
         if state.is_invalid() {
-            return (Danger, OnAction);
+            return (Danger, DestructiveForeground);
         }
         let interaction = match variant {
             Variant::Primary => (Action, Hover, Pressed, OnAction),
@@ -246,7 +246,7 @@ impl ResolvedRecipe {
             Variant::Ghost => (Canvas, SubtleHover, SubtlePressed, Text),
             Variant::Success => return (Success, OnAction),
             Variant::Warning => return (Warning, OnAction),
-            Variant::Danger => return (Danger, OnAction),
+            Variant::Danger => return (Danger, DestructiveForeground),
         };
         let (rest, hover, pressed, ink) = interaction;
         if state.is_pressed() {

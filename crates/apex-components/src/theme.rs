@@ -217,6 +217,8 @@ pub enum ColorToken {
     PopoverForeground,
     /// Default ink for secondary controls.
     SecondaryForeground,
+    /// Default ink over the Danger fill.
+    DestructiveForeground,
 }
 
 impl ColorToken {
@@ -237,12 +239,13 @@ impl ColorToken {
             Self::CardForeground => Some("card-foreground"),
             Self::PopoverForeground => Some("popover-foreground"),
             Self::SecondaryForeground => Some("secondary-foreground"),
+            Self::DestructiveForeground => Some("destructive-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SecondaryForeground as usize + 1] = [
+    pub const ALL: [Self; Self::DestructiveForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -308,6 +311,7 @@ impl ColorToken {
         Self::CardForeground,
         Self::PopoverForeground,
         Self::SecondaryForeground,
+        Self::DestructiveForeground,
     ];
 }
 
@@ -552,6 +556,7 @@ impl Theme {
             Color::rgb(28, 35, 47),    // CardForeground
             Color::rgb(28, 35, 47),    // PopoverForeground
             Color::rgb(28, 35, 47),    // SecondaryForeground
+            Color::rgb(255, 255, 255), // DestructiveForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -624,6 +629,7 @@ impl Theme {
             Color::rgb(233, 238, 247), // CardForeground
             Color::rgb(233, 238, 247), // PopoverForeground
             Color::rgb(233, 238, 247), // SecondaryForeground
+            Color::rgb(16, 25, 43),    // DestructiveForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -697,6 +703,7 @@ impl Theme {
             Color::rgb(255, 255, 255), // CardForeground
             Color::rgb(255, 255, 255), // PopoverForeground
             Color::rgb(255, 255, 255), // SecondaryForeground
+            Color::rgb(0, 0, 0),       // DestructiveForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

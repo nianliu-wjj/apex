@@ -64,3 +64,4 @@ SidebarRing #233666 #fddd9d
 CardForeground #1c232f #e9eef7
 PopoverForeground #1c232f #e9eef7
 SecondaryForeground #1c232f #e9eef7
+DestructiveForeground #ffffff #10192b

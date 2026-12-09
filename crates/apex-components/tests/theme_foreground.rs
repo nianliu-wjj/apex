@@ -2,7 +2,7 @@
 
 use anyhow::Context as _;
 use apex_components::widgets::{
-    BaseState, PanelModel, Variant, WidgetSize, button_view, card, dialog_view, panel_view,
+    BaseState, PanelModel, Variant, WidgetSize, alert, button_view, card, dialog_view, panel_view,
     popover_view,
 };
 use apex_components::{
@@ -223,6 +223,60 @@ fn secondary_foreground_tracks_live_button_states_without_restyling_ghost() -> a
     Ok(())
 }
 
+#[test]
+fn destructive_foreground_follows_danger_fill_and_preserves_disabled_priority() -> anyhow::Result<()>
+{
+    use ColorToken::*;
+    let (mut scene, mut ui) = text_fixture()?;
+    for (doc, required) in documents() {
+        for theme in check_pair(
+            doc,
+            "destructive-foreground",
+            DestructiveForeground,
+            &[Danger],
+            required,
+        )? {
+            let config =
+                UiConfig::merge(&UiConfig::new(), &ConfigOverrides::default().theme(theme));
+            let base = BaseState::new();
+            let invalid = base.with_invalid(true);
+            let button = |key, variant, state| {
+                button_view("fill", variant, WidgetSize::Md, state, &config, || {})
+                    .key(key)
+                    .width(70.0)
+            };
+            ui.set_view(
+                &mut scene,
+                Element::row([
+                    button("destructive", Variant::Danger, base),
+                    button("pressed", Variant::Danger, base.with_pressed(true)),
+                    button("invalid", Variant::Primary, invalid),
+                    button("disabled", Variant::Danger, invalid.with_disabled(true)),
+                    button("primary", Variant::Primary, base),
+                    alert("fill", "illi", Variant::Danger, &config).key("alert"),
+                ]),
+            )?;
+            ui.sync(&mut scene, PhysicalSize::new(600, 200), 1.0)?;
+            for (key, fill, ink) in [
+                ("destructive", Danger, DestructiveForeground),
+                ("pressed", Danger, DestructiveForeground),
+                ("invalid", Danger, DestructiveForeground),
+                ("disabled", Disabled, OnDisabled),
+                ("primary", Action, OnAction),
+                ("alert", Danger, DestructiveForeground),
+            ] {
+                let bounds = ui
+                    .find_by_key(key)
+                    .and_then(|id| ui.bounds(id))
+                    .context(key)?;
+                assert_fill(&scene, bounds, theme.color(fill));
+                assert_ink(&scene, bounds, theme.color(ink)).with_context(|| key)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn text_fixture() -> anyhow::Result<(Scene, Ui)> {
     let mut text = TextSystem::without_system_fonts();
     text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
@@ -300,9 +354,7 @@ fn assert_ink(scene: &Scene, bounds: Rect, color: Color) -> anyhow::Result<()> {
         _ => None,
     });
     assert_eq!(
-        glyphs
-            .next()
-            .context("no glyph in tested title or footer")?,
+        glyphs.next().context("no glyph in tested widget bounds")?,
         color.into()
     );
     assert!(glyphs.all(|ink| ink == color.into()));
