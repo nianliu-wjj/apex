@@ -12,10 +12,10 @@ use apex_test::Harness;
 
 const BASE: BaseState = BaseState::new();
 const STATES: [(&str, BaseState, ColorToken); 8] = [
-    ("default", BASE, ColorToken::Surface),
+    ("default", BASE, ColorToken::Subtle),
     ("hover", BASE.with_hovered(true), ColorToken::SubtleHover),
     ("active", BASE.with_pressed(true), ColorToken::SubtlePressed),
-    ("focus", BASE, ColorToken::Surface),
+    ("focus", BASE, ColorToken::Subtle),
     ("disabled", BASE.with_disabled(true), ColorToken::Disabled),
     ("loading", BASE.with_loading(true), ColorToken::Disabled),
     ("error", BASE.with_invalid(true), ColorToken::Danger),

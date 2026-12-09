@@ -5,7 +5,9 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
-use apex_components::widgets::{BaseState, Variant, WidgetSize, button_view};
+use apex_components::widgets::{
+    BaseState, IconButtonShape, Variant, WidgetSize, button_view, icon_button_view,
+};
 use apex_components::{
     ColorToken, ConfigOverrides, Element, PointerInput, ThemePreset, Ui, UiConfig,
 };
@@ -23,6 +25,21 @@ const THEMES: [(&str, ThemePreset); 4] = [
     ("elementPlusLight", ThemePreset::ElementPlusLight),
     ("naiveUiLight", ThemePreset::NaiveUiLight),
 ];
+
+#[derive(Clone, Copy)]
+enum Fixture {
+    Button,
+    IconButton,
+}
+
+impl Fixture {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Button => "Button",
+            Self::IconButton => "IconButton",
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 enum ButtonState {
@@ -57,7 +74,12 @@ fn text_system(font: &[u8]) -> Result<(TextSystem, String)> {
     Ok((text, face))
 }
 
-fn button_pixels(preset: ThemePreset, state: ButtonState, font: &[u8]) -> Result<Vec<u32>> {
+fn render_component(
+    fixture: Fixture,
+    preset: ThemePreset,
+    state: ButtonState,
+    font: &[u8],
+) -> Result<Vec<u32>> {
     let config = UiConfig::merge(
         &UiConfig::new(),
         &ConfigOverrides::new().theme_preset(preset),
@@ -72,23 +94,35 @@ fn button_pixels(preset: ThemePreset, state: ButtonState, font: &[u8]) -> Result
         .with_loading(matches!(state, Loading))
         .with_invalid(matches!(state, Error))
         .with_selected(matches!(state, Selected));
-    ui.set_view(
-        window.scene_mut(),
-        Element::column([button_view(
+    let component = match fixture {
+        Fixture::Button => button_view(
             "Save",
             Variant::Primary,
             WidgetSize::Md,
             model,
             &config,
             || {},
-        )
-        .key("button")])
-        .padding(12.0)
-        .theme(config.theme()),
+        ),
+        Fixture::IconButton => icon_button_view(
+            "É",
+            "Accents",
+            WidgetSize::Md,
+            IconButtonShape::Circle,
+            model,
+            &config,
+            || {},
+        )?,
+    };
+    let key = fixture.name();
+    ui.set_view(
+        window.scene_mut(),
+        Element::column([component.key(key)])
+            .padding(12.0)
+            .theme(config.theme()),
     )?;
     ui.sync(window.scene_mut(), SIZE, f64::from(SCALE))?;
-    let id = ui.find_by_key("button").context("button not mounted")?;
-    let bounds = ui.bounds(id).context("button did not lay out")?;
+    let id = ui.find_by_key(key).context("component not mounted")?;
+    let bounds = ui.bounds(id).context("component did not lay out")?;
     let [left, top, right, bottom] = bounds.edges().map(f64::from);
     let center = Point::new(left.midpoint(right), top.midpoint(bottom));
     match state {
@@ -114,23 +148,39 @@ fn button_pixels(preset: ThemePreset, state: ButtonState, font: &[u8]) -> Result
             .any(|item| matches!(item.draw(),
                 Primitive::Image(glyph) if glyph.bounds().intersect(bounds).is_some()
             )),
-        "{preset:?}: button label did not paint"
+        "{preset:?}: {key} glyph did not paint"
     );
     assert!(window.render()?);
     assert!(!window.render()?);
+    let (rest, over, down) = match fixture {
+        Fixture::Button => (ColorToken::Action, ColorToken::Hover, ColorToken::Pressed),
+        Fixture::IconButton => (
+            ColorToken::Subtle,
+            ColorToken::SubtleHover,
+            ColorToken::SubtlePressed,
+        ),
+    };
     let fill = config.theme().color(match state {
-        Default | Focus => ColorToken::Action,
-        Hover => ColorToken::Hover,
-        Active => ColorToken::Pressed,
+        Default | Focus => rest,
+        Hover => over,
+        Active => down,
         Disabled | Loading => ColorToken::Disabled,
         Error => ColorToken::Danger,
         Selected => ColorToken::Selected,
     });
     let pixel = |x: f64, y: f64| window.pixels()[y as usize * *SIZE.width() as usize + x as usize];
+    if matches!(fixture, Fixture::IconButton) {
+        assert_eq!((right - left, bottom - top), (32.0, 32.0));
+        assert_eq!(
+            pixel(left + 3.0, top + 3.0),
+            canvas.rgb32(),
+            "{preset:?}/{state:?}: circle corner inside the focus border"
+        );
+    }
     assert_eq!(
         pixel(*center.x(), top + 3.0),
         fill.rgb32(),
-        "{preset:?}/{state:?}: button fill above the glyphs"
+        "{preset:?}/{state:?}: {key} fill above the glyphs"
     );
     if matches!(state, Focus) {
         assert_eq!(
@@ -243,11 +293,21 @@ fn check_reviewed(path: &Path, pixels: &[u32]) -> Result<()> {
 }
 
 #[test]
+fn button_four_themes_eight_states() -> Result<()> {
+    check_component(Fixture::Button)
+}
+
+#[test]
+fn icon_button_four_themes_eight_states() -> Result<()> {
+    check_component(Fixture::IconButton)
+}
+
 #[expect(
     clippy::print_stderr,
     reason = "reports candidate paths separately from reviewed pixel comparisons"
 )]
-fn button_four_themes_eight_states() -> Result<()> {
+fn check_component(fixture: Fixture) -> Result<()> {
+    let component = fixture.name();
     let mode = match std::env::var("APEX_COMPONENT_GOLDEN") {
         Err(std::env::VarError::NotPresent) => None,
         value => Some(value?),
@@ -272,7 +332,8 @@ fn button_four_themes_eight_states() -> Result<()> {
                 let staging = root.join("target/component-golden-candidates");
                 fs::create_dir_all(&staging)?;
                 let run = staging.join(format!(
-                    "button-{}-{}",
+                    "{}-{}-{}",
+                    component.to_ascii_lowercase(),
                     std::process::id(),
                     std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)?
@@ -305,24 +366,24 @@ fn button_four_themes_eight_states() -> Result<()> {
     for (name, preset) in THEMES {
         let directory = directory
             .as_ref()
-            .map(|base| base.join(name).join("Button"));
+            .map(|base| base.join(name).join(component));
         let candidate = mode.as_deref() == Some("candidate");
         if let Some(directory) = directory.as_ref().filter(|_| candidate) {
             fs::create_dir_all(directory)?;
         }
         let mut states = Vec::new();
         for (label, state) in STATES {
-            let actual = button_pixels(preset, state, font)
-                .with_context(|| format!("{name}/Button/{label}"))?;
-            let repeat = button_pixels(preset, state, font)?;
+            let actual = render_component(fixture, preset, state, font)
+                .with_context(|| format!("{name}/{component}/{label}"))?;
+            let repeat = render_component(fixture, preset, state, font)?;
             let report = compare_golden(SIZE, &actual, &repeat, &GoldenDiff::new(0));
             assert!(
                 report.passed() && within_budget(&report),
-                "{name}/Button/{label}: repeat {report:?}"
+                "{name}/{component}/{label}: repeat {report:?}"
             );
             assert!(
                 !states.contains(&actual),
-                "{name}/Button/{label} duplicates another state"
+                "{name}/{component}/{label} duplicates another state"
             );
             if let Some(directory) = &directory {
                 let path = directory.join(format!("{label}.png"));

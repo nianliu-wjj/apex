@@ -1,0 +1,6 @@
+fingerprint: windows-microsoft-windows--version-10.0.26300.7760--x86-64-96dpi-segoe-ui-b61ea17d31304bbe-apex-software
+OS: windows Microsoft Windows [Version 10.0.26300.7760]
+arch: x86_64
+DPI: 96 (headless scale 1)
+font: sans-serif => Segoe UI (fixture FNV-1a b61ea17d31304bbe; no system fonts)
+backend: apex-software

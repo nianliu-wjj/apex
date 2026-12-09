@@ -26,3 +26,5 @@ cargo clippy --locked -j 2 --workspace --all-targets --all-features -- -D warnin
 | `icon_button_requires_a_name_and_projects_controlled_loading` | 空白名称拒绝；AccessKit 使用去除前后空白的名称，不暴露图标或省略号；控制状态更新保留身份、投影 busy/disabled/selected，且请求激活受限。 |
 
 只回写功能格。圆形仍使用相同的方形点按区域；加载显示静态省略号，不额外调度。此功能矩阵不是人工审核的四主题黄金图，也不代表原生屏幕阅读器实测或其余四维已验收。
+
+P0-038 将 `Variant::Secondary` 的静止底色从 `Surface` 改为 `Subtle`；随后工作区回归发现这里的 default/focus 两个断言未同步。按现有配方修正预期，保留另外六态、真实焦点环与激活断言。`cargo test --locked --workspace --all-features --test icon_button --test component_visual --no-fail-fast -- --nocapture` 功能 1/1、组件 smoke 3/3；原始输出 `target/crema-parity/P0-040-icon-smoke-recheck.log`。
