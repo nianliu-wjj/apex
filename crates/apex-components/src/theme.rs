@@ -203,6 +203,8 @@ pub enum ColorToken {
     SidebarPrimary,
     /// Text on the selected side navigation item.
     SidebarPrimaryForeground,
+    /// Hover surface of a side navigation item.
+    SidebarAccent,
 }
 
 impl ColorToken {
@@ -216,12 +218,13 @@ impl ColorToken {
             Self::SidebarForeground => Some("sidebar-foreground"),
             Self::SidebarPrimary => Some("sidebar-primary"),
             Self::SidebarPrimaryForeground => Some("sidebar-primary-foreground"),
+            Self::SidebarAccent => Some("sidebar-accent"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SidebarPrimaryForeground as usize + 1] = [
+    pub const ALL: [Self; Self::SidebarAccent as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -280,6 +283,7 @@ impl ColorToken {
         Self::SidebarForeground,
         Self::SidebarPrimary,
         Self::SidebarPrimaryForeground,
+        Self::SidebarAccent,
     ];
 }
 
@@ -517,6 +521,7 @@ impl Theme {
             Color::rgb(36, 47, 65),    // SidebarForeground
             Color::rgb(159, 191, 236), // SidebarPrimary
             Color::rgb(22, 34, 58),    // SidebarPrimaryForeground
+            Color::rgb(212, 227, 247), // SidebarAccent
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -582,6 +587,7 @@ impl Theme {
             Color::rgb(224, 232, 246), // SidebarForeground
             Color::rgb(54, 87, 130),   // SidebarPrimary
             Color::rgb(243, 248, 255), // SidebarPrimaryForeground
+            Color::rgb(41, 63, 96),    // SidebarAccent
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -648,6 +654,7 @@ impl Theme {
             Color::rgb(255, 252, 226), // SidebarForeground
             Color::rgb(0, 62, 94),     // SidebarPrimary
             Color::rgb(246, 254, 255), // SidebarPrimaryForeground
+            Color::rgb(25, 54, 79),    // SidebarAccent
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

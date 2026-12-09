@@ -45,7 +45,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-029 | `L2/token/sidebar-foreground` | [SidebarForeground · 实际字形颜色和三态对比度](P0-029-sidebar-foreground.md) |
 | P0-030 | `L2/token/sidebar-primary` | [SidebarPrimary · 选中底色、切换和三模式对比度](P0-030-sidebar-primary.md) |
 | P0-031 | `L2/token/sidebar-primary-foreground` | [选中文字 · 三模式和字形着色](P0-031-sidebar-primary-foreground.md) |
+| P0-032 | `L2/token/sidebar-accent` | [侧栏悬停底色 · 三模式与按下/禁用优先级](P0-032-sidebar-accent.md) |
 
-下一游标：`P0-032 / L2/token/sidebar-accent`（附录 B P0 侧栏调色板）。
+下一游标：`P0-033 / L2/token/sidebar-accent-foreground`（附录 B P0 侧栏调色板）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

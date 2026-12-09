@@ -534,6 +534,7 @@ impl Appearance {
             Role::Button if recipe.is_some() => recipe,
             Role::Button if let Some(button) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
+                () if self.hovered && button.is_sidebar() => ColorToken::SidebarAccent,
                 () if self.hovered => ColorToken::SubtleHover,
                 () if button.selected() && button.is_sidebar() => ColorToken::SidebarPrimary,
                 () if button.selected() => ColorToken::Selected,

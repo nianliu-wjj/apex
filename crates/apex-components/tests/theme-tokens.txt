@@ -57,3 +57,4 @@ Sidebar #f1f4f9 #181b24
 SidebarForeground #242f41 #e0e8f6
 SidebarPrimary #9fbfec #365782
 SidebarPrimaryForeground #16223a #f3f8ff
+SidebarAccent #d4e3f7 #293f60

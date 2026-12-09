@@ -225,7 +225,7 @@ impl ThemeDocument {
             ),
             (
                 ColorToken::SidebarForeground,
-                ColorToken::SubtleHover,
+                ColorToken::SidebarAccent,
                 min_normal,
             ),
             (

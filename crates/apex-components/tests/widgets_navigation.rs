@@ -178,15 +178,11 @@ fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::
             ui.sync(&mut scene, viewport, 1.0)?;
             let other = ui.find_by_key("other").context("other destination")?;
             let bounds = ui.bounds(other).context("other bounds")?;
-            let [left, top, right, bottom] = bounds.edges();
-            let point = Point::new(
-                f64::from(left.midpoint(right)),
-                f64::from(top.midpoint(bottom)),
-            );
+            let point = rect_center(bounds);
             let ink = theme.color(token);
             for (position, capture, bg) in [
                 (None, None, ColorToken::Sidebar),
-                (Some(point), None, ColorToken::SubtleHover),
+                (Some(point), None, ColorToken::SidebarAccent),
                 (Some(point), Some(other), ColorToken::SubtlePressed),
             ] {
                 ui.pointer_style(position, capture);
@@ -387,6 +383,95 @@ fn sidebar_primary_foreground_isolates_selected_glyphs_in_three_modes() -> anyho
         }
     }
     Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarAccent contrast"
+)]
+fn sidebar_accent_colors_hover_without_changing_pressed_or_disabled_fill() -> anyhow::Result<()> {
+    let model = TabsModel::new(
+        vec![
+            TabItem::new("current", "fill"),
+            TabItem::new("disabled", "illi").disabled(true),
+        ],
+        0,
+    );
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarAccent;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0xd4e3f7, 0x293f60, 0x19364f])
+    {
+        let original = doc.resolve_theme();
+        let foreground = ColorToken::SidebarForeground;
+        assert_eq!(original.color(token).rgb32(), palette);
+        assert_css(&doc, "sidebar-accent", palette);
+        let ratio = original
+            .color(foreground)
+            .contrast_ratio(original.color(token));
+        println!("sidebar-accent #{palette:06x}: {ratio:.4}:1 (required {required}:1)");
+        assert!(ratio >= required);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.background() == token)
+        );
+        doc.set_override(token, original.color(foreground));
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == foreground
+                && issue.background() == token
+                && issue.required() == required
+        }));
+        for theme in [original, restored.resolve_theme()] {
+            for (view, idle, hover) in [
+                (
+                    navigation_view(&model, Element::text("fill"), &config, |_| {}),
+                    ColorToken::SidebarPrimary,
+                    token,
+                ),
+                (
+                    selector_bar(&model, &config, |_| {}),
+                    ColorToken::Selected,
+                    ColorToken::SubtleHover,
+                ),
+            ] {
+                ui.pointer_style(None, None);
+                ui.set_view(&mut scene, view.theme(theme))?;
+                ui.sync(&mut scene, viewport, 1.0)?;
+                let current = ui.find_by_key("current").context("current destination")?;
+                let bounds = ui.bounds(current).context("current bounds")?;
+                let point = rect_center(bounds);
+                let disabled = ui
+                    .find_by_key("disabled")
+                    .and_then(|id| ui.bounds(id))
+                    .context("disabled bounds")?;
+                for (position, capture, fill) in [
+                    (Some(point), None, hover),
+                    (Some(point), Some(current), ColorToken::SubtlePressed),
+                    (Some(rect_center(disabled)), None, idle),
+                ] {
+                    ui.pointer_style(position, capture);
+                    ui.sync(&mut scene, viewport, 1.0)?;
+                    assert_fill(&scene, bounds, theme.color(fill));
+                    assert_fill(&scene, disabled, theme.color(ColorToken::Disabled));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn rect_center(bounds: Rect) -> Point {
+    let [left, top, right, bottom] = bounds.edges();
+    Point::new(
+        f64::from(left.midpoint(right)),
+        f64::from(top.midpoint(bottom)),
+    )
 }
 
 fn assert_css(doc: &ThemeDocument, name: &str, palette: u32) {
