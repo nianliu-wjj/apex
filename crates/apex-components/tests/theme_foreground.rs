@@ -1,12 +1,15 @@
 //! Semantic foregrounds are independently overridable and reach retained widget paint.
 
 use anyhow::Context as _;
-use apex_components::widgets::{PanelModel, card, dialog_view, panel_view, popover_view};
-use apex_components::{
-    ColorToken, Element, OverlayKind, OverlayRequest, OverlayRoot, Theme, ThemeDocument, TokenSet,
-    Ui, UiConfig,
+use apex_components::widgets::{
+    BaseState, PanelModel, Variant, WidgetSize, button_view, card, dialog_view, panel_view,
+    popover_view,
 };
-use apex_core::{Color, PhysicalSize, Rect};
+use apex_components::{
+    ColorToken, ConfigOverrides, Element, OverlayKind, OverlayRequest, OverlayRoot, Theme,
+    ThemeDocument, TokenSet, Ui, UiConfig,
+};
+use apex_core::{Color, PhysicalSize, Point, Rect};
 use apex_scene::{Fill, Primitive, Scene};
 use apex_text::TextSystem;
 
@@ -39,7 +42,7 @@ fn card_foreground_is_paired_with_layer_and_repaints_its_title() -> anyhow::Resu
             doc,
             "card-foreground",
             ColorToken::CardForeground,
-            ColorToken::Layer,
+            &[ColorToken::Layer],
             required,
         )? {
             ui.set_theme(theme);
@@ -111,7 +114,7 @@ fn popover_foreground_tracks_overlay_without_restyling_dialog() -> anyhow::Resul
             doc,
             "popover-foreground",
             ColorToken::PopoverForeground,
-            ColorToken::Overlay,
+            &[ColorToken::Overlay],
             required,
         )? {
             ui.set_theme(theme);
@@ -154,6 +157,72 @@ fn popover_foreground_tracks_overlay_without_restyling_dialog() -> anyhow::Resul
     Ok(())
 }
 
+#[test]
+fn secondary_foreground_tracks_live_button_states_without_restyling_ghost() -> anyhow::Result<()> {
+    use ColorToken::*;
+    let (mut scene, mut ui) = text_fixture()?;
+    let size = PhysicalSize::new(600, 200);
+    for (doc, required) in documents() {
+        for theme in check_pair(
+            doc,
+            "secondary-foreground",
+            SecondaryForeground,
+            &[Subtle, SubtleHover, SubtlePressed],
+            required,
+        )? {
+            let config =
+                UiConfig::merge(&UiConfig::new(), &ConfigOverrides::default().theme(theme));
+            let base = BaseState::new();
+            let buttons = [
+                ("secondary", Variant::Secondary, base),
+                ("ghost", Variant::Ghost, base),
+                ("selected", Variant::Secondary, base.with_selected(true)),
+                ("disabled", Variant::Secondary, base.with_disabled(true)),
+                ("loading", Variant::Secondary, base.with_loading(true)),
+            ];
+            ui.pointer_style(None, None);
+            ui.set_view(
+                &mut scene,
+                Element::row(buttons.map(|(key, variant, state)| {
+                    button_view("fill", variant, WidgetSize::Md, state, &config, || {})
+                        .key(key)
+                        .width(80.0)
+                })),
+            )?;
+            ui.sync(&mut scene, size, 1.0)?;
+            let id = ui.find_by_key("secondary").context("secondary button")?;
+            let bounds = ui.bounds(id).context("secondary button bounds")?;
+            let [left, top, right, bottom] = bounds.edges().map(f64::from);
+            let point = Point::new(f64::midpoint(left, right), f64::midpoint(top, bottom));
+            for (position, target, fill) in [
+                (None, None, Subtle),
+                (Some(point), None, SubtleHover),
+                (Some(point), Some(id), SubtlePressed),
+                (None, Some(id), Subtle),
+            ] {
+                ui.pointer_style(position, target);
+                ui.sync(&mut scene, size, 1.0)?;
+                assert_fill(&scene, bounds, theme.color(fill));
+                assert_ink(&scene, bounds, theme.color(SecondaryForeground))?;
+            }
+            for (key, fill, ink) in [
+                ("ghost", Canvas, Text),
+                ("selected", Selected, OnSelected),
+                ("disabled", Disabled, OnDisabled),
+                ("loading", Disabled, OnDisabled),
+            ] {
+                let bounds = ui
+                    .find_by_key(key)
+                    .and_then(|id| ui.bounds(id))
+                    .context(key)?;
+                assert_fill(&scene, bounds, theme.color(fill));
+                assert_ink(&scene, bounds, theme.color(ink))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn text_fixture() -> anyhow::Result<(Scene, Ui)> {
     let mut text = TextSystem::without_system_fonts();
     text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
@@ -182,11 +251,14 @@ fn check_pair(
     mut doc: ThemeDocument,
     css_name: &str,
     fg: ColorToken,
-    bg: ColorToken,
+    backgrounds: &[ColorToken],
     required: f64,
 ) -> anyhow::Result<[Theme; 2]> {
     let theme = doc.resolve_theme();
-    let ratio = theme.color(fg).contrast_ratio(theme.color(bg));
+    let ratio = backgrounds
+        .iter()
+        .map(|&bg| theme.color(fg).contrast_ratio(theme.color(bg)))
+        .fold(f64::INFINITY, f64::min);
     println!(
         "{css_name} {}: {ratio:.4}:1 (required {required}:1)",
         doc.name()
@@ -200,12 +272,16 @@ fn check_pair(
     let css = format!("--apex-color-{css_name}: #{:06x};", theme.color(fg).rgb32());
     assert!(doc.to_css_vars().contains(&css));
     assert!(TokenSet::default_light().to_css_vars(&theme).contains(&css));
-    doc.set_override(fg, theme.color(bg));
-    let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
-    assert!(restored.validate_contrast().iter().any(|issue| {
-        issue.foreground() == fg && issue.background() == bg && issue.required() == required
-    }));
-    Ok([theme, restored.resolve_theme()])
+    let mut overridden = theme;
+    for &bg in backgrounds {
+        doc.set_override(fg, theme.color(bg));
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == fg && issue.background() == bg && issue.required() == required
+        }));
+        overridden = restored.resolve_theme();
+    }
+    Ok([theme, overridden])
 }
 
 fn assert_fill(scene: &Scene, bounds: Rect, color: Color) {

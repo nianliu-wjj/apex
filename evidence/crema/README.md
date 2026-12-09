@@ -51,7 +51,8 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 | P0-035 | `L2/token/sidebar-ring` | [侧栏焦点外环 · 三模式、正逆序焦点和可见描边](P0-035-sidebar-ring.md) |
 | P0-036 | `L2/token/card-foreground` | [卡片标题前景 · 实际 Layer、字形和独立覆盖](P0-036-card-foreground.md) |
 | P0-037 | `L2/token/popover-foreground` | [弹层标题前景 · 实际 Overlay、字形和独立覆盖](P0-037-popover-foreground.md) |
+| P0-038 | `L2/token/secondary-foreground` | [次级前景 · 真实指针状态、实际字形和隔离覆盖](P0-038-secondary-foreground.md) |
 
-下一游标：`P0-038 / L2/token/secondary-foreground`（附录 B P0 前景配对）。
+下一游标：`P0-039 / L2/token/destructive-foreground`（附录 B P0 前景配对）。
 
 [Winc 参考门禁 · Windows 实测](../performance/windows-2026-12-08/README.md)另行验收，不计入分母：按用户确认在当前原生 Windows 做 release 实测；分别记录软件和 GPU，固定样本、五次 p50/p95、真实进程工作集及峰值、实际发布字节和输入到像素。不能把首个提交、调试构建、无窗口时间或虚拟内存写成原生首帧可见、帧率或 RSS。Windows 结果也不代表与 Winc 完成 macOS 同机对比。

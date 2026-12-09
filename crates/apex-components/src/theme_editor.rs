@@ -222,6 +222,21 @@ impl ThemeDocument {
                 ColorToken::Overlay,
                 min_normal,
             ),
+            (
+                ColorToken::SecondaryForeground,
+                ColorToken::Subtle,
+                min_normal,
+            ),
+            (
+                ColorToken::SecondaryForeground,
+                ColorToken::SubtleHover,
+                min_normal,
+            ),
+            (
+                ColorToken::SecondaryForeground,
+                ColorToken::SubtlePressed,
+                min_normal,
+            ),
             (ColorToken::SidebarBorder, ColorToken::Sidebar, min_normal),
             (ColorToken::SidebarBorder, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Canvas, min_normal),

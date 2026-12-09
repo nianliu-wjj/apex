@@ -206,10 +206,10 @@ fn button_recipe_reacts_to_pointer_in_a_paint_only_update() -> anyhow::Result<()
     let layout_count = *ui.stats().layouts();
     let point = Point::new(9.0, 9.0);
     for (position, capture, token) in [
-        (None, None, ColorToken::Surface),
+        (None, None, ColorToken::Subtle),
         (Some(point), None, ColorToken::SubtleHover),
         (Some(point), Some(root), ColorToken::SubtlePressed),
-        (None, Some(root), ColorToken::Surface),
+        (None, Some(root), ColorToken::Subtle),
     ] {
         ui.pointer_style(position, capture);
         ui.sync(&mut scene, VIEWPORT, 1.0)?;

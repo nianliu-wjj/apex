@@ -215,6 +215,8 @@ pub enum ColorToken {
     CardForeground,
     /// Default title ink paired with the floating popover surface.
     PopoverForeground,
+    /// Default ink for secondary controls.
+    SecondaryForeground,
 }
 
 impl ColorToken {
@@ -234,12 +236,13 @@ impl ColorToken {
             Self::SidebarRing => Some("sidebar-ring"),
             Self::CardForeground => Some("card-foreground"),
             Self::PopoverForeground => Some("popover-foreground"),
+            Self::SecondaryForeground => Some("secondary-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::PopoverForeground as usize + 1] = [
+    pub const ALL: [Self; Self::SecondaryForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -304,6 +307,7 @@ impl ColorToken {
         Self::SidebarRing,
         Self::CardForeground,
         Self::PopoverForeground,
+        Self::SecondaryForeground,
     ];
 }
 
@@ -547,6 +551,7 @@ impl Theme {
             Color::rgb(35, 54, 102),   // SidebarRing
             Color::rgb(28, 35, 47),    // CardForeground
             Color::rgb(28, 35, 47),    // PopoverForeground
+            Color::rgb(28, 35, 47),    // SecondaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -618,6 +623,7 @@ impl Theme {
             Color::rgb(253, 221, 157), // SidebarRing
             Color::rgb(233, 238, 247), // CardForeground
             Color::rgb(233, 238, 247), // PopoverForeground
+            Color::rgb(233, 238, 247), // SecondaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -690,6 +696,7 @@ impl Theme {
             Color::rgb(196, 255, 128), // SidebarRing
             Color::rgb(255, 255, 255), // CardForeground
             Color::rgb(255, 255, 255), // PopoverForeground
+            Color::rgb(255, 255, 255), // SecondaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

@@ -242,7 +242,7 @@ impl ResolvedRecipe {
         }
         let interaction = match variant {
             Variant::Primary => (Action, Hover, Pressed, OnAction),
-            Variant::Secondary => (Surface, SubtleHover, SubtlePressed, Text),
+            Variant::Secondary => (Subtle, SubtleHover, SubtlePressed, SecondaryForeground),
             Variant::Ghost => (Canvas, SubtleHover, SubtlePressed, Text),
             Variant::Success => return (Success, OnAction),
             Variant::Warning => return (Warning, OnAction),
