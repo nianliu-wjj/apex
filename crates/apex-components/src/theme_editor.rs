@@ -237,7 +237,7 @@ impl ThemeDocument {
             (ColorToken::OnAction, ColorToken::Action, min_normal),
             (ColorToken::OnSelected, ColorToken::Selected, 4.5),
             (
-                ColorToken::OnSelected,
+                ColorToken::SidebarPrimaryForeground,
                 ColorToken::SidebarPrimary,
                 min_normal,
             ),

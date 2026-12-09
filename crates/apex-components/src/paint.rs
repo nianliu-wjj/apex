@@ -11,7 +11,6 @@ use apex_text::{
 };
 
 use crate::edit::Edit;
-use crate::element::QuietButton;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
 use crate::widgets::animated_layout::LayoutFlip;
@@ -575,17 +574,17 @@ impl Appearance {
             }
             Role::SpinButton if node.disabled && node.edit.is_some() => ColorToken::OnDisabled,
             Role::Button if let Some(token) = recipe => token,
-            Role::Button
-                if node.paint.quiet_button.is_some_and(QuietButton::selected)
-                    && !self.hovered
-                    && !self.pressed =>
-            {
-                ColorToken::OnSelected
+            Role::Button if let Some(button) = node.paint.quiet_button => {
+                match (
+                    button.is_sidebar(),
+                    button.selected() && !self.hovered && !self.pressed,
+                ) {
+                    (true, true) => ColorToken::SidebarPrimaryForeground,
+                    (false, true) => ColorToken::OnSelected,
+                    (true, false) => ColorToken::SidebarForeground,
+                    (false, false) => ColorToken::Text,
+                }
             }
-            Role::Button if node.paint.quiet_button.is_some_and(QuietButton::is_sidebar) => {
-                ColorToken::SidebarForeground
-            }
-            Role::Button if node.paint.quiet_button.is_some() => ColorToken::Text,
             Role::Button => ColorToken::OnAction,
             _ => ColorToken::Text,
         };

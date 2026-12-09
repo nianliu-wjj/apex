@@ -203,7 +203,7 @@ fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::
                 }
             }
             for (key, fg) in [
-                ("current", ColorToken::OnSelected),
+                ("current", ColorToken::SidebarPrimaryForeground),
                 ("disabled", ColorToken::OnDisabled),
             ] {
                 let bounds = ui
@@ -243,7 +243,7 @@ fn sidebar_primary_marks_only_selected_destination_in_three_modes() -> anyhow::R
         .zip([0x9fbfec, 0x365782, 0x003e5e])
     {
         let original = doc.resolve_theme();
-        let label = original.color(ColorToken::OnSelected);
+        let label = original.color(ColorToken::SidebarPrimaryForeground);
         assert_eq!(original.color(token).rgb32(), palette);
         let ratio = label.contrast_ratio(original.color(token));
         println!(
@@ -259,7 +259,7 @@ fn sidebar_primary_marks_only_selected_destination_in_three_modes() -> anyhow::R
         doc.set_override(token, label);
         let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
         assert!(restored.validate_contrast().iter().any(|issue| {
-            issue.foreground() == ColorToken::OnSelected
+            issue.foreground() == ColorToken::SidebarPrimaryForeground
                 && issue.background() == token
                 && issue.required() == required
         }));
@@ -309,6 +309,81 @@ fn sidebar_primary_marks_only_selected_destination_in_three_modes() -> anyhow::R
                 .and_then(|id| ui.bounds(id))
                 .context("selector bounds")?;
             assert_fill(&scene, selected, theme.color(ColorToken::Selected));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarPrimaryForeground contrast"
+)]
+fn sidebar_primary_foreground_isolates_selected_glyphs_in_three_modes() -> anyhow::Result<()> {
+    let model = TabsModel::new(
+        vec![
+            TabItem::new("current", "fill"),
+            TabItem::new("other", "illi"),
+            TabItem::new("disabled", "fill fill").disabled(true),
+        ],
+        0,
+    );
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarPrimaryForeground;
+    let background = ColorToken::SidebarPrimary;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x16223a, 0xf3f8ff, 0xf6feff])
+    {
+        let original = doc.resolve_theme();
+        let ink = original.color(token);
+        let fill = original.color(background);
+        assert_eq!(ink.rgb32(), palette);
+        let ratio = ink.contrast_ratio(fill);
+        println!("sidebar-primary-foreground #{palette:06x}: {ratio:.4}:1 (required {required}:1)");
+        assert!(ratio >= required);
+        assert_css(&doc, "sidebar-primary-foreground", palette);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token)
+        );
+        doc.set_override(token, fill);
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == token
+                && issue.background() == background
+                && issue.required() == required
+        }));
+        for theme in [original, restored.resolve_theme()] {
+            ui.set_view(
+                &mut scene,
+                navigation_view(&model, Element::text("fill"), &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            for (key, fg) in [
+                ("current", token),
+                ("other", ColorToken::SidebarForeground),
+                ("disabled", ColorToken::OnDisabled),
+            ] {
+                let bounds = ui
+                    .find_by_key(key)
+                    .and_then(|id| ui.bounds(id))
+                    .with_context(|| format!("{key} bounds"))?;
+                assert_label_tint(&scene, bounds, theme.color(fg))?;
+            }
+            ui.set_view(
+                &mut scene,
+                selector_bar(&model, &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let selected = ui
+                .find_by_key("current")
+                .and_then(|id| ui.bounds(id))
+                .context("selected horizontal item bounds")?;
+            assert_label_tint(&scene, selected, theme.color(ColorToken::OnSelected))?;
         }
     }
     Ok(())

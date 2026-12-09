@@ -201,6 +201,8 @@ pub enum ColorToken {
     SidebarForeground,
     /// Background of the selected side navigation item.
     SidebarPrimary,
+    /// Text on the selected side navigation item.
+    SidebarPrimaryForeground,
 }
 
 impl ColorToken {
@@ -213,12 +215,13 @@ impl ColorToken {
             Self::Chart5 => Some("chart-5"),
             Self::SidebarForeground => Some("sidebar-foreground"),
             Self::SidebarPrimary => Some("sidebar-primary"),
+            Self::SidebarPrimaryForeground => Some("sidebar-primary-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SidebarPrimary as usize + 1] = [
+    pub const ALL: [Self; Self::SidebarPrimaryForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -276,6 +279,7 @@ impl ColorToken {
         Self::Sidebar,
         Self::SidebarForeground,
         Self::SidebarPrimary,
+        Self::SidebarPrimaryForeground,
     ];
 }
 
@@ -512,6 +516,7 @@ impl Theme {
             Color::rgb(241, 244, 249), // Sidebar
             Color::rgb(36, 47, 65),    // SidebarForeground
             Color::rgb(159, 191, 236), // SidebarPrimary
+            Color::rgb(22, 34, 58),    // SidebarPrimaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -576,6 +581,7 @@ impl Theme {
             Color::rgb(24, 27, 36),    // Sidebar
             Color::rgb(224, 232, 246), // SidebarForeground
             Color::rgb(54, 87, 130),   // SidebarPrimary
+            Color::rgb(243, 248, 255), // SidebarPrimaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -641,6 +647,7 @@ impl Theme {
             Color::rgb(8, 9, 13),      // Sidebar
             Color::rgb(255, 252, 226), // SidebarForeground
             Color::rgb(0, 62, 94),     // SidebarPrimary
+            Color::rgb(246, 254, 255), // SidebarPrimaryForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
