@@ -1,0 +1,10 @@
+1796785664774 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796785664774 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796785664900 INFO apex.render - - Apex software presenter ready
+1796785664900 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=120 vsync=true
+1796785664953 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=37.9875
+1796785664953 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=37.9875 budget_ms=8.333333333333334 frames=1
+1796785665996 INFO apex.workbench.telemetry - - On-demand mode settled into zero-idle standby (0.0 FPS) total_frames=3 gpu_submissions=0
+1796785677175 INFO apex.platform - - window close requested
+1796785677182 INFO apex.workbench.lifecycle - - Apex Workbench desktop session closed cleanly frames=3 gpu_submissions=0 last_render_ms=40.541000000000004
+1796785677182 INFO apex.workbench.cli - - Apex Workbench exited cleanly frames=3 gpu_submissions=0

@@ -673,6 +673,10 @@ impl FpsTracker {
         self.timestamps.clear();
     }
 
+    pub(crate) const fn is_idle(&self) -> bool {
+        self.is_idle
+    }
+
     /// Effective target refresh rate in Hertz.
     #[must_use]
     pub const fn effective_target_hz(&self) -> u32 {

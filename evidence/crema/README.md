@@ -61,3 +61,5 @@ python -X utf8 scripts/audit-crema.py D:/Crema/docs/crema/data D:/Crema/docs/cre
 [Claude P0-MEM 续接与大文件索引五次 Windows release 复测](../performance/windows-2026-12-09-large-text/README.md)：只读窗口外探针，不视为完整编辑器证据。
 
 [Claude P0-MEM 固定后端 Windows 启动、RSS 与空闲复测](../performance/windows-2026-12-09-p0-mem/README.md)：保留每后端五次启动原始采样及 hello 的 10 秒空闲检查；没有通过 Winc 门禁。
+
+[完整工作台空闲复测](../performance/windows-2026-12-09-workbench-idle/README.md)：在 `--idle` 下，软件和 DX12 各五次，0 FPS HUD 呈现后至少 11.047 秒均为零帧、零提交；只通过空闲子项，不计入 Crema 分母。

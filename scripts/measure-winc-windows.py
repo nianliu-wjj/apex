@@ -159,6 +159,27 @@ class Desktop:
         return {"client_px": size, "dpi": cls.dpi(window), "colors_bgr": colors}
 
 
+def idle_counters(log, hold_ms):
+    settled = re.findall(r"^(\d+) INFO apex\.workbench\.telemetry .*zero-idle standby.*"
+                         r"total_frames=(\d+) gpu_submissions=(\d+)$", log, re.M)
+    close = re.findall(r"^(\d+) INFO apex\.platform .*window close requested$", log, re.M)
+    final = re.findall(r"^(\d+) INFO apex\.workbench\.cli .*Workbench exited cleanly "
+                       r"frames=(\d+) gpu_submissions=(\d+)$", log, re.M)
+    require(len(settled) == len(close) == len(final) == 1, "need one idle HUD, close and exit event")
+    settled_ms, frames, submissions = map(int, settled[0])
+    close_ms = int(close[0])
+    exited_ms, exit_frames, exit_submissions = map(int, final[0])
+    require(settled_ms <= close_ms <= exited_ms and frames <= exit_frames and submissions <= exit_submissions,
+            "out-of-order idle trace timestamps or counters")
+    delta_frames, delta_submissions = exit_frames - frames, exit_submissions - submissions
+    elapsed = close_ms - settled_ms
+    return {"idle_after_hud_ms": elapsed, "screen_match_to_close_ms": hold_ms,
+            "settled_frames": frames, "settled_gpu_submissions": submissions,
+            "exit_frames": exit_frames, "exit_gpu_submissions": exit_submissions,
+            "idle_frames": delta_frames, "idle_gpu_submissions": delta_submissions,
+            "idle_passed": min(elapsed, hold_ms) >= 10_000 and delta_frames == delta_submissions == 0}
+
+
 def startup(folder, backend, run, reference=None):
     name = f"{backend}-{run}"
     args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--idle"]
@@ -186,7 +207,7 @@ def startup(folder, backend, run, reference=None):
             if reference is not None and pixels == reference:
                 row = {"first_match_ms": ms(start, after), "sample_ms": ms(before, after),
                        "last_sample_without_match_ms": last_wrong, **memory(proc.pid)}
-                time.sleep(2)  # Let the on-demand window settle before collecting its exit counters.
+                time.sleep(12)  # Leave at least 10 seconds after the final HUD, checked in the trace.
                 break
             if pixels:
                 last_wrong = ms(start, after)
@@ -197,17 +218,14 @@ def startup(folder, backend, run, reference=None):
                 f"(window={window}, exit={proc.poll()}, last_nonmatching_ms={last_wrong})"
             )
         require(Desktop.window(proc.pid) == window, "window no longer belongs to the launched process")
+        close_requested = time.perf_counter_ns()
         checked(Desktop.post(window, 0x0010, 0, 0))  # WM_CLOSE, only to the owned window.
         require(proc.wait(timeout=10) == 0, f"{name}: Workbench failed to close normally")
     log = (folder / f"{name}.log").read_text(encoding="utf-8")
-    require("First workbench frame presented" in log and f"backend={backend.capitalize()}" in log,
+    require(re.search(rf"First workbench frame presented backend={backend.capitalize()}\b", log),
             f"{name}: renderer/first present missing in lifecycle trace")
     if reference is not None:
-        settle = re.search(r"zero-idle standby.*total_frames=(\d+)", log)
-        final = re.search(r"Workbench exited cleanly frames=(\d+) gpu_submissions=(\d+)", log)
-        if settle and final:
-            row.update(settle_transition_frames=int(settle[1]), exit_frames=int(final[1]),
-                       exit_gpu_submissions=int(final[2]))
+        row.update(idle_counters(log, ms(after, close_requested)))
     json_file(folder / f"{name}.json", row)
     return row
 
@@ -359,7 +377,9 @@ def main():
             reference = startup(folder, backend, "calibration")
             rows = [startup(folder, backend, run, reference) for run in range(1, N + 1)]
             results[backend] = {"points_percent": POINTS, "reference": reference, "samples": rows,
-                                **stats(rows, ("first_match_ms", "rss_bytes", "peak_rss_bytes"))}
+                                "idle_all_samples_passed": all(row["idle_passed"] for row in rows),
+                                **stats(rows, ("first_match_ms", "rss_bytes", "peak_rss_bytes",
+                                               "idle_after_hud_ms", "idle_frames", "idle_gpu_submissions"))}
         report = {"cache": "fresh processes after calibration; OS cache warmed, not reboot cold",
                   "clock": "QPC to first matching composited screen sample, upper bound",
                   "exposure": "owned window placed topmost with no focus change", "results": results}
@@ -370,6 +390,9 @@ def main():
                   "scope": "read-only index and first row, not editable or rendered", "results": list(files(folder))}
     json_file(folder / "summary.json", report)
     print(json.dumps(report, indent=2), flush=True)
+    if args.phase == "startup":
+        require(all(result["idle_all_samples_passed"] for result in results.values()),
+                "not all native windows remained idle; see the saved samples")
 
 
 if __name__ == "__main__":

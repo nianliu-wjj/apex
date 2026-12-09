@@ -500,11 +500,6 @@ impl ViewObserver for WorkbenchObserver {
             ScheduleAction::EnterIdle => {
                 self.tracker.mark_idle();
                 self.state.set_telemetry(self.tracker.snapshot());
-                apex_log::info!(
-                    target: "apex.workbench.telemetry",
-                    total_frames = self.tracker.snapshot().total_frames(),
-                    "On-demand mode settled into zero-idle standby (0.0 FPS)"
-                );
                 needs_sync = true;
             }
         }
@@ -528,6 +523,15 @@ impl ViewObserver for WorkbenchObserver {
     fn on_presented(&mut self, backend: Backend, stats: FrameStats, now: Instant) {
         let was_hud_settle = self.scheduler.is_settling_hud();
         self.scheduler.clear_settling_hud();
+
+        if was_hud_settle && self.tracker.is_idle() {
+            apex_log::info!(
+                target: "apex.workbench.telemetry",
+                total_frames = stats.frames(),
+                gpu_submissions = stats.gpu_submissions(),
+                "On-demand mode settled into zero-idle standby (0.0 FPS)"
+            );
+        }
 
         // 严格只在内存采样器中记录帧数据，绝不在此处写响应式 Signal，避免自激重绘循环。
         self.tracker.record_stats(backend, stats, now);

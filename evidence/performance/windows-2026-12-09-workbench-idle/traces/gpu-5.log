@@ -1,0 +1,11 @@
+1796785730720 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Gpu vsync=true mode="空闲零提交" target_hz=120
+1796785730720 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Gpu vsync=true mode="空闲零提交" target_hz=120
+1796785731303 INFO apex.render - - Apex GPU device ready adapter=NVIDIA GeForce RTX 4060 Laptop GPU backend=Dx12 present_mode=Fifo timestamps=true
+1796785731303 INFO apex.render - - GPU presenter initialized
+1796785731304 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=120 vsync=true
+1796785731344 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Gpu frames=1 render_ms=28.0336
+1796785731344 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=28.0336 budget_ms=8.333333333333334 frames=1
+1796785732347 INFO apex.workbench.telemetry - - On-demand mode settled into zero-idle standby (0.0 FPS) total_frames=3 gpu_submissions=3
+1796785743394 INFO apex.platform - - window close requested
+1796785743582 INFO apex.workbench.lifecycle - - Apex Workbench desktop session closed cleanly frames=3 gpu_submissions=3 last_render_ms=0.9959000000000001
+1796785743582 INFO apex.workbench.cli - - Apex Workbench exited cleanly frames=3 gpu_submissions=3

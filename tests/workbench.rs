@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use apex_core::{Color, PhysicalSize};
@@ -290,10 +291,24 @@ fn observer_hot_switches_modes_and_settles_to_zero_idle_without_self_loop() {
 
     // 空闲衰减执行并呈现后，彻底退回零空闲等待（返回 None，无自激循环）。
     let t_idle = t_switch + IDLE_DECAY_DELAY;
-    assert!(observer.on_frame(t_idle));
-    assert!(state.telemetry().is_idle());
-    assert!((state.telemetry().live_fps() - 0.0).abs() < f64::EPSILON);
-    observer.on_presented(Backend::Software, FrameStats::default(), t_idle);
+    let sink = Arc::new(apex_log::TestSink::new());
+    let config = apex_log::Config::new().with_level(apex_log::Level::Info);
+    apex_log::with_scoped_sink(config, sink.clone(), || {
+        assert!(observer.on_frame(t_idle));
+        assert!(state.telemetry().is_idle());
+        assert!((state.telemetry().live_fps() - 0.0).abs() < f64::EPSILON);
+        assert!(
+            sink.snapshot().is_empty(),
+            "the idle HUD has not presented yet"
+        );
+
+        observer.on_presented(Backend::Software, FrameStats::default(), t_idle);
+        let events = sink.snapshot();
+        assert_eq!(events.len(), 1);
+        assert!(events[0].message().contains("zero-idle standby"));
+        assert_eq!(events[0].field("total_frames"), Some("0"));
+        assert_eq!(events[0].field("gpu_submissions"), Some("0"));
+    });
     assert_eq!(observer.next_frame_deadline(t_idle), None);
 
     // 请求重置采样并热切回持续模式，同一轮立即重新预约帧截止时间。

@@ -1,0 +1,327 @@
+{
+  "cache": "fresh processes after calibration; OS cache warmed, not reboot cold",
+  "clock": "QPC to first matching composited screen sample, upper bound",
+  "exposure": "owned window placed topmost with no focus change",
+  "results": {
+    "software": {
+      "points_percent": [
+        [
+          8,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          85,
+          6
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          46,
+          22
+        ],
+        [
+          6,
+          43
+        ],
+        [
+          85,
+          43
+        ],
+        [
+          88,
+          72
+        ]
+      ],
+      "reference": {
+        "client_px": [
+          1620,
+          1110
+        ],
+        "dpi": 144,
+        "colors_bgr": [
+          2170139,
+          7425074,
+          2170139,
+          3352610,
+          3352610,
+          4536111,
+          4536111,
+          2234902
+        ]
+      },
+      "samples": [
+        {
+          "first_match_ms": 325.0038,
+          "sample_ms": 46.5437,
+          "last_sample_without_match_ms": 276.6463,
+          "rss_bytes": 34881536,
+          "peak_rss_bytes": 34881536,
+          "idle_after_hud_ms": 11117,
+          "screen_match_to_close_ms": 12001.9067,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 0,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 422.7272,
+          "sample_ms": 100.396,
+          "last_sample_without_match_ms": 321.1098,
+          "rss_bytes": 35000320,
+          "peak_rss_bytes": 35000320,
+          "idle_after_hud_ms": 11167,
+          "screen_match_to_close_ms": 12001.3066,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 0,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 366.5536,
+          "sample_ms": 55.807,
+          "last_sample_without_match_ms": 309.1453,
+          "rss_bytes": 34930688,
+          "peak_rss_bytes": 34930688,
+          "idle_after_hud_ms": 11116,
+          "screen_match_to_close_ms": 12001.6109,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 0,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 360.4264,
+          "sample_ms": 47.2861,
+          "last_sample_without_match_ms": 311.9574,
+          "rss_bytes": 34951168,
+          "peak_rss_bytes": 34951168,
+          "idle_after_hud_ms": 11125,
+          "screen_match_to_close_ms": 12001.4848,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 0,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 441.5076,
+          "sample_ms": 76.7718,
+          "last_sample_without_match_ms": 363.5575,
+          "rss_bytes": 36876288,
+          "peak_rss_bytes": 36884480,
+          "idle_after_hud_ms": 11179,
+          "screen_match_to_close_ms": 12002.1694,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 0,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        }
+      ],
+      "idle_all_samples_passed": true,
+      "first_match_ms": {
+        "p50": 366.5536,
+        "p95": 441.5076
+      },
+      "rss_bytes": {
+        "p50": 34951168,
+        "p95": 36876288
+      },
+      "peak_rss_bytes": {
+        "p50": 34951168,
+        "p95": 36884480
+      },
+      "idle_after_hud_ms": {
+        "p50": 11125,
+        "p95": 11179
+      },
+      "idle_frames": {
+        "p50": 0,
+        "p95": 0
+      },
+      "idle_gpu_submissions": {
+        "p50": 0,
+        "p95": 0
+      }
+    },
+    "gpu": {
+      "points_percent": [
+        [
+          8,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          85,
+          6
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          46,
+          22
+        ],
+        [
+          6,
+          43
+        ],
+        [
+          85,
+          43
+        ],
+        [
+          88,
+          72
+        ]
+      ],
+      "reference": {
+        "client_px": [
+          1620,
+          1110
+        ],
+        "dpi": 144,
+        "colors_bgr": [
+          2170139,
+          7425074,
+          2170139,
+          3352610,
+          3352610,
+          4536111,
+          4536111,
+          2234902
+        ]
+      },
+      "samples": [
+        {
+          "first_match_ms": 433.7392,
+          "sample_ms": 47.5815,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 110718976,
+          "peak_rss_bytes": 110718976,
+          "idle_after_hud_ms": 11049,
+          "screen_match_to_close_ms": 12002.7461,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 3,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 665.2639,
+          "sample_ms": 44.731,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 109711360,
+          "peak_rss_bytes": 109805568,
+          "idle_after_hud_ms": 11047,
+          "screen_match_to_close_ms": 12003.0577,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 3,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 672.3505,
+          "sample_ms": 47.0086,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 110678016,
+          "peak_rss_bytes": 110678016,
+          "idle_after_hud_ms": 11048,
+          "screen_match_to_close_ms": 12002.2796,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 3,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 682.1576,
+          "sample_ms": 47.487,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 112173056,
+          "peak_rss_bytes": 112173056,
+          "idle_after_hud_ms": 11050,
+          "screen_match_to_close_ms": 12002.334,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 3,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        },
+        {
+          "first_match_ms": 708.37,
+          "sample_ms": 45.9878,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 110829568,
+          "peak_rss_bytes": 110829568,
+          "idle_after_hud_ms": 11047,
+          "screen_match_to_close_ms": 12002.1343,
+          "settled_frames": 3,
+          "settled_gpu_submissions": 3,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3,
+          "idle_frames": 0,
+          "idle_gpu_submissions": 0,
+          "idle_passed": true
+        }
+      ],
+      "idle_all_samples_passed": true,
+      "first_match_ms": {
+        "p50": 672.3505,
+        "p95": 708.37
+      },
+      "rss_bytes": {
+        "p50": 110718976,
+        "p95": 112173056
+      },
+      "peak_rss_bytes": {
+        "p50": 110718976,
+        "p95": 112173056
+      },
+      "idle_after_hud_ms": {
+        "p50": 11048,
+        "p95": 11050
+      },
+      "idle_frames": {
+        "p50": 0,
+        "p95": 0
+      },
+      "idle_gpu_submissions": {
+        "p50": 0,
+        "p95": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "parent_git": "31100862e2161a860b2f66c943328055158b1615",
+  "captured_after": "2026-12-09T11:10:00.4838010+08:00",
+  "release_build": [
+    "Compiling apex-workbench v0.1.0 (D:\\apex)",
+    "Finished `release` profile [optimized] target(s) in 1m 31s"
+  ],
+  "toolchain": [
+    "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "binary: rustc",
+    "commit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd",
+    "commit-date: 2026-06-26",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.96.1",
+    "LLVM version: 22.1.2"
+  ],
+  "os": "Microsoft Windows 11 企业版 Insider Preview",
+  "build": "10.0.26300.7760",
+  "architecture": "x86_64",
+  "cpu": "Intel(R) Core(TM) i7-14700HX",
+  "gpu": [
+    {
+      "Name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "DriverVersion": "32.0.16.1656",
+      "CurrentHorizontalResolution": 2560,
+      "CurrentVerticalResolution": 1600,
+      "CurrentRefreshRate": 165
+    }
+  ],
+  "profile": "release; fat LTO; codegen-units=1; strip=symbols",
+  "exe": "target/release/apex-workbench.exe",
+  "sha256": "abfe27e362e0f91fef84d6cbb32fd217d7434595096a5d82f170da8e5d5d45d6",
+  "bytes": 13986816,
+  "built_at_utc": "2026-12-09T03:06:40.1175350Z"
+}
