@@ -216,6 +216,7 @@ impl ThemeDocument {
             4.5
         };
         let pairs = [
+            (ColorToken::CardForeground, ColorToken::Layer, min_normal),
             (ColorToken::SidebarBorder, ColorToken::Sidebar, min_normal),
             (ColorToken::SidebarBorder, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Canvas, min_normal),

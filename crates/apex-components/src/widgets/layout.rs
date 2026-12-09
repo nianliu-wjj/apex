@@ -38,7 +38,8 @@ pub fn container(max_width: f32, child: Element, config: &UiConfig) -> Element {
         .padding(config.tokens().spacing(1.5, config.density()))
 }
 
-/// Renders a structured `Card` with header title, body, and optional footer.
+/// Renders a structured `Card` with a [`ColorToken::CardForeground`] title on
+/// [`ColorToken::Layer`]. The caller supplies the body and optional footer styles.
 pub fn card(
     title: impl Into<String>,
     body: Element,
@@ -48,13 +49,13 @@ pub fn card(
     let mut children = vec![
         Element::text(title.into())
             .font_size(config.tokens().font_size_lg())
-            .foreground_token(ColorToken::Text),
+            .foreground_token(ColorToken::CardForeground),
         body,
     ];
     if let Some(foot) = footer {
         children.push(foot);
     }
-    card_surface(children, config)
+    card_surface(children, config).background_token(ColorToken::Layer)
 }
 
 /// How a titled panel shows its content.

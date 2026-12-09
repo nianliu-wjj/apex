@@ -211,6 +211,8 @@ pub enum ColorToken {
     SidebarBorder,
     /// Outer focus indicator for a side navigation item.
     SidebarRing,
+    /// Default title ink paired with the card layer.
+    CardForeground,
 }
 
 impl ColorToken {
@@ -228,12 +230,13 @@ impl ColorToken {
             Self::SidebarAccentForeground => Some("sidebar-accent-foreground"),
             Self::SidebarBorder => Some("sidebar-border"),
             Self::SidebarRing => Some("sidebar-ring"),
+            Self::CardForeground => Some("card-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SidebarRing as usize + 1] = [
+    pub const ALL: [Self; Self::CardForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -296,6 +299,7 @@ impl ColorToken {
         Self::SidebarAccentForeground,
         Self::SidebarBorder,
         Self::SidebarRing,
+        Self::CardForeground,
     ];
 }
 
@@ -537,6 +541,7 @@ impl Theme {
             Color::rgb(27, 51, 90),    // SidebarAccentForeground
             Color::rgb(84, 103, 131),  // SidebarBorder
             Color::rgb(35, 54, 102),   // SidebarRing
+            Color::rgb(28, 35, 47),    // CardForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -606,6 +611,7 @@ impl Theme {
             Color::rgb(241, 246, 255), // SidebarAccentForeground
             Color::rgb(165, 187, 215), // SidebarBorder
             Color::rgb(253, 221, 157), // SidebarRing
+            Color::rgb(233, 238, 247), // CardForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -676,6 +682,7 @@ impl Theme {
             Color::rgb(236, 255, 218), // SidebarAccentForeground
             Color::rgb(255, 244, 138), // SidebarBorder
             Color::rgb(196, 255, 128), // SidebarRing
+            Color::rgb(255, 255, 255), // CardForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
