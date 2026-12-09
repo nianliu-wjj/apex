@@ -1,0 +1,36 @@
+cargo-bloat 0.12.1 / Rust 1.96.1 x86_64-pc-windows-msvc / Windows 11 25H2 26300.7760
+Command: cargo bloat --locked --release --bin apex-workbench --crates --target-dir D:/apex/target/winc-bloat -j 1
+Git: 4200919 (tests/component_visual.rs uncommitted; not linked into the release binary)
+Exit: 0
+Diagnostic image: 14006784 B, SHA256 f10c6e1cdc53c60661e1c7690688b98353d1afedefdc1f8898b96a3ff8b6a364
+Diagnostic PDB: 182521856 B, SHA256 63309a097b5466a7d3f9a7c02d63f2c14eb7bb4e27e1dd29a4fceea2ffc70a20
+Published stripped image: 13987328 B; see release-binaries.json.
+
+    Finished `release` profile [optimized + debuginfo] target(s) in 8m 04s
+    Analyzing target/winc-bloat\release\apex-workbench.exe
+
+ File  .text     Size Crate
+12.0%  18.8%   1.6MiB std
+ 9.9%  15.5%   1.3MiB naga
+ 5.2%   8.2% 711.9KiB wgpu_core
+ 4.0%   6.2% 543.9KiB taffy
+ 3.2%   5.0% 438.3KiB wgpu_hal
+ 3.1%   4.9% 426.4KiB harfrust
+ 3.0%   4.7% 410.2KiB read_fonts
+ 2.6%   4.1% 358.3KiB apex_components
+ 2.3%   3.6% 318.0KiB skrifa
+ 1.5%   2.4% 208.2KiB zeno
+ 1.5%   2.3% 199.7KiB hashbrown
+ 1.5%   2.3% 198.6KiB apex_workbench
+ 1.2%   1.9% 165.3KiB apex_runtime
+ 1.0%   1.6% 141.3KiB winit
+ 1.0%   1.6% 137.8KiB wgpu
+ 0.8%   1.3% 113.8KiB accesskit_consumer
+ 0.7%   1.2% 102.2KiB windows
+ 0.7%   1.1%  98.4KiB parley
+ 0.6%   0.9%  79.8KiB accesskit_windows
+ 0.6%   0.9%  76.0KiB parley_engine
+ 6.7%  10.5% 912.7KiB And 78 more crates. Use -n N to show more.
+63.7% 100.0%   8.5MiB .text section size, the file size is 13.4MiB
+
+Note: numbers above are a result of guesswork. They are not 100% correct and never will be.

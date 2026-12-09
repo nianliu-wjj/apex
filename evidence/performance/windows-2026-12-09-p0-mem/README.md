@@ -18,6 +18,7 @@ Windows 11 25H2 26300.7760 x86-64，i7-14700HX，32 GiB RAM，RTX 4060 Laptop GP
 - [`check-startup-memory.ps1` 输出](startup-memory.log)：不传任何后端参数，空工作台私有工作集峰值 **21.98 MiB**，总工作集 53.43 MiB，私有提交 23.34 MiB；hello 为 5.14 / 26.16 / 5.93 MiB。每个可执行文件在一次进程中，3s 稳定后取五次读取的最大值；该 `<50 MiB 私有工作集` 门禁不是 35 MB 峰值 RSS。
 - [`hello` 软件 trace](hello-software-idle.log) / [GPU trace](hello-gpu-idle.log)，[原生命令判定](hello-idle-status.json)。样例先稳定 1 秒再核对 10 秒帧与提交计数；最终累计软件 1 帧 / 0 GPU 提交，GPU 1 帧 / 1 提交。工作台五次/后端的启动样本只记录待机转换及退出计数，当中还有一帧，因此不计完整工作台 0 帧门禁。
 - [发布 PE 头](workbench-pe-headers.txt)、[实际段体积](workbench-llvm-size.txt)：`.text` 8,904,040 B、`.rdata` 4,840,860 B，剥离后的 PE 符号表计数为 0。6,352,384 B 的 `hello.exe` 不是完整发布程序。
+- [`cargo bloat --crates` 原始摘要](workbench-cargo-bloat.txt)：0.12.1 退出 0。为读取 MSVC 符号，此工具另建 `strip=false`、`debug=true` 的 fat LTO 诊断产物，不影响实际发布文件。诊断 `.text` 8.5 MiB；估算前三项为 `std` 18.8%、`naga` 15.5%、`wgpu_core` 8.2%。诊断 EXE 和 PDB 不参与发布体积判定。
 - [`apex-cli bench --json` 原始 JSON](apex-cli-bench-dev.json)是 dev 优化构建的无窗口内部微基准，结果为 `passed=true`，静态软件 p50/p99 0.086 / 0.521 ms。没有把它当作 release 的桌面帧率或输入到像素采样。
 
 ## 复现
@@ -33,6 +34,8 @@ pwsh -NoProfile -File scripts/check-startup-memory.ps1
 python -B -X utf8 -u scripts/measure-winc-windows.py startup target/winc-windows/repro-visible
 Get-Item target/release/apex-workbench.exe | Select-Object Length
 Get-FileHash -Algorithm SHA256 target/release/apex-workbench.exe
+cargo install --locked cargo-bloat --version 0.12.1
+cargo bloat --locked --release --bin apex-workbench --crates --target-dir D:/apex/target/winc-bloat -j 1
 cargo run --locked -p apex-cli -- bench --json
 ```
 
