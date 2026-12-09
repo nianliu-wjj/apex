@@ -216,6 +216,8 @@ impl ThemeDocument {
             4.5
         };
         let pairs = [
+            (ColorToken::SidebarBorder, ColorToken::Sidebar, min_normal),
+            (ColorToken::SidebarBorder, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Surface, min_normal),
             (

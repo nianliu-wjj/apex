@@ -207,6 +207,8 @@ pub enum ColorToken {
     SidebarAccent,
     /// Text on a hovered side navigation item.
     SidebarAccentForeground,
+    /// Outline separating the side navigation rail from the content.
+    SidebarBorder,
 }
 
 impl ColorToken {
@@ -222,12 +224,13 @@ impl ColorToken {
             Self::SidebarPrimaryForeground => Some("sidebar-primary-foreground"),
             Self::SidebarAccent => Some("sidebar-accent"),
             Self::SidebarAccentForeground => Some("sidebar-accent-foreground"),
+            Self::SidebarBorder => Some("sidebar-border"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SidebarAccentForeground as usize + 1] = [
+    pub const ALL: [Self; Self::SidebarBorder as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -288,6 +291,7 @@ impl ColorToken {
         Self::SidebarPrimaryForeground,
         Self::SidebarAccent,
         Self::SidebarAccentForeground,
+        Self::SidebarBorder,
     ];
 }
 
@@ -527,6 +531,7 @@ impl Theme {
             Color::rgb(22, 34, 58),    // SidebarPrimaryForeground
             Color::rgb(212, 227, 247), // SidebarAccent
             Color::rgb(27, 51, 90),    // SidebarAccentForeground
+            Color::rgb(84, 103, 131),  // SidebarBorder
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -594,6 +599,7 @@ impl Theme {
             Color::rgb(243, 248, 255), // SidebarPrimaryForeground
             Color::rgb(41, 63, 96),    // SidebarAccent
             Color::rgb(241, 246, 255), // SidebarAccentForeground
+            Color::rgb(165, 187, 215), // SidebarBorder
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -662,6 +668,7 @@ impl Theme {
             Color::rgb(246, 254, 255), // SidebarPrimaryForeground
             Color::rgb(25, 54, 79),    // SidebarAccent
             Color::rgb(236, 255, 218), // SidebarAccentForeground
+            Color::rgb(255, 244, 138), // SidebarBorder
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

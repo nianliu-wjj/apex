@@ -114,14 +114,9 @@ fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow
                     .theme(theme),
             )?;
             ui.sync(&mut scene, PhysicalSize::new(600, 200), 1.0)?;
-            let root = ui.view().context("navigation view")?;
-            let rail = *ui
-                .children(root)
-                .and_then(|children| children.first())
-                .context("rail")?;
             let panel = ui.find_by_key("panel").context("destination panel")?;
             let inactive = ui.find_by_key("other").context("inactive destination")?;
-            let rail_bounds = ui.bounds(rail).context("rail bounds")?;
+            let rail_bounds = rail_bounds(&ui)?;
             assert!(rail_bounds.edges()[2] <= ui.bounds(panel).context("panel bounds")?.edges()[0]);
             for bounds in [rail_bounds, ui.bounds(inactive).context("inactive bounds")?] {
                 assert_fill(&scene, bounds, theme.color(token));
@@ -557,6 +552,94 @@ fn sidebar_accent_foreground_styles_only_hovered_sidebar_text() -> anyhow::Resul
     Ok(())
 }
 
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarBorder contrast"
+)]
+fn sidebar_border_outlines_only_the_rail_in_three_modes() -> anyhow::Result<()> {
+    let model = TabsModel::new(vec![TabItem::new("current", "fill")], 0);
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarBorder;
+    let background = ColorToken::Sidebar;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x546783, 0xa5bbd7, 0xfff48a])
+    {
+        let original = doc.resolve_theme();
+        let border = original.color(token);
+        assert_eq!(border.rgb32(), palette);
+        assert_css(&doc, "sidebar-border", palette);
+        let ratio = border
+            .contrast_ratio(original.color(background))
+            .min(border.contrast_ratio(original.color(ColorToken::Canvas)));
+        println!("sidebar-border #{palette:06x}: min {ratio:.4}:1 (required {required}:1)");
+        assert!(ratio >= required);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token)
+        );
+        doc.set_override(token, original.color(background));
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(
+            restored
+                .validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token
+                    && issue.background() == background
+                    && issue.required() == required)
+        );
+        for theme in [original, restored.resolve_theme()] {
+            ui.set_view(
+                &mut scene,
+                navigation_view(&model, Element::text("fill").key("panel"), &config, |_| {})
+                    .background_token(ColorToken::Canvas)
+                    .theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let rail = rail_bounds(&ui)?;
+            assert_fill(&scene, rail, theme.color(background));
+            assert_outline(&scene, rail, 1.0, theme.color(token))?;
+            let panel = ui
+                .find_by_key("panel")
+                .and_then(|id| ui.bounds(id))
+                .context("panel bounds")?;
+            let [l, t, r, _] = panel.edges();
+            let top = Rect::from_edges(l, t, r, t + 1.0).context("panel top edge")?;
+            assert!(!has_fill(&scene, top, theme.color(token)));
+        }
+    }
+    Ok(())
+}
+
+fn rail_bounds(ui: &Ui) -> anyhow::Result<Rect> {
+    ui.view()
+        .and_then(|root| ui.children(root))
+        .and_then(|nodes| nodes.first())
+        .and_then(|&rail| ui.bounds(rail))
+        .context("side navigation rail bounds")
+}
+
+fn assert_outline(scene: &Scene, bounds: Rect, width: f32, color: Color) -> anyhow::Result<()> {
+    let [l, t, r, b] = bounds.edges();
+    for edge in [
+        [l, t, r, t + width],
+        [l, b - width, r, b],
+        [l, t + width, l + width, b - width],
+        [r - width, t + width, r, b - width],
+    ] {
+        assert_fill(
+            scene,
+            Rect::from_edges(edge[0], edge[1], edge[2], edge[3]).context("outline test strip")?,
+            color,
+        );
+    }
+    Ok(())
+}
+
 fn rect_center(bounds: Rect) -> Point {
     let [left, top, right, bottom] = bounds.edges();
     Point::new(
@@ -575,11 +658,17 @@ fn assert_css(doc: &ThemeDocument, name: &str, palette: u32) {
     );
 }
 
+fn has_fill(scene: &Scene, bounds: Rect, color: Color) -> bool {
+    scene.paint_items().iter().any(|item| {
+        matches!(item.draw(),
+            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == Fill::Solid(color.into())
+        )
+    })
+}
+
 fn assert_fill(scene: &Scene, bounds: Rect, color: Color) {
     assert!(
-        scene.paint_items().iter().any(|item| matches!(item.draw(),
-            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == Fill::Solid(color.into())
-        )),
+        has_fill(scene, bounds, color),
         "no {color:?} fill at {bounds:?}"
     );
 }

@@ -36,7 +36,8 @@ pub fn navigation_view(
         Element::column(selection_buttons(model, config, on_activate, false))
             .gap(4.0)
             .padding(4.0)
-            .background_token(ColorToken::Sidebar),
+            .background_token(ColorToken::Sidebar)
+            .ring_token(ColorToken::SidebarBorder, 1.0),
         panel,
     ])
     .gap(8.0)
