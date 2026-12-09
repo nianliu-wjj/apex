@@ -1,0 +1,27 @@
+early-expose first expose 188.5692 pid 85264
+190.1698 winrect/topmost/owned/selected ([1620, 1110], (114, 114, 1756, 1280), False, 0, True)
+closed 0
+1796784348397 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796784348397 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796784348536 INFO apex.render - - Apex software presenter ready
+1796784348536 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=120 vsync=true
+1796784348594 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=40.630399999999995
+1796784348594 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=40.630399999999995 budget_ms=8.333333333333334 frames=1
+1796784349594 INFO apex.workbench.telemetry - - On-demand mode settled into zero-idle standby (0.0 FPS) total_frames=2
+1796784351165 INFO apex.platform - - window close requested
+1796784351168 INFO apex.workbench.lifecycle - - Apex Workbench desktop session closed cleanly frames=3 gpu_submissions=0 last_render_ms=29.7495
+1796784351168 INFO apex.workbench.cli - - Apex Workbench exited cleanly frames=3 gpu_submissions=0
+
+re-expose first expose 166.1716 pid 88460
+168.5167 winrect/topmost/owned/selected ([1620, 1110], (152, 152, 1794, 1318), True, 8, True)
+screen sample {'client_px': [1620, 1110], 'dpi': 144, 'colors_bgr': [15987699, 16514043, 16579836, 16382457, 4010540, 8549225, 10391429, 2234902]} at 244.8046
+closed 0
+1796784351328 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796784351328 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="空闲零提交" target_hz=120
+1796784351446 INFO apex.render - - Apex software presenter ready
+1796784351446 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=120 vsync=true
+1796784351495 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=31.832199999999997
+1796784351495 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=31.832199999999997 budget_ms=8.333333333333334 frames=1
+1796784351541 INFO apex.platform - - window close requested
+1796784351544 INFO apex.workbench.lifecycle - - Apex Workbench desktop session closed cleanly frames=1 gpu_submissions=0 last_render_ms=31.832199999999997
+1796784351544 INFO apex.workbench.cli - - Apex Workbench exited cleanly frames=1 gpu_submissions=0

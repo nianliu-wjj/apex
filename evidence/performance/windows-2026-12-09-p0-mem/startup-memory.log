@@ -1,0 +1,5 @@
+
+Binary             Working set (MiB) Private working set (MiB) Private commit (MiB)
+------             ----------------- ------------------------- --------------------
+apex-workbench.exe             53.43                     21.98                23.34
+examples/hello.exe             26.16                      5.14                 5.93

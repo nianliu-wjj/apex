@@ -1,0 +1,10 @@
+{
+  "first_match_ms": 462.9847,
+  "sample_ms": 48.315,
+  "last_sample_without_match_ms": null,
+  "rss_bytes": 112058368,
+  "peak_rss_bytes": 112058368,
+  "settle_transition_frames": 2,
+  "exit_frames": 3,
+  "exit_gpu_submissions": 3
+}

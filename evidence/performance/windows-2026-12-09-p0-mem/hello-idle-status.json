@@ -1,0 +1,19 @@
+{
+  "Software": {
+    "args": [
+      "--idle-check"
+    ],
+    "exit": 0,
+    "passed": true,
+    "log": "hello-software-idle.log"
+  },
+  "Gpu": {
+    "args": [
+      "--idle-check",
+      "--gpu"
+    ],
+    "exit": 0,
+    "passed": true,
+    "log": "hello-gpu-idle.log"
+  }
+}

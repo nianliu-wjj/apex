@@ -102,6 +102,7 @@ class Desktop:
     client_rect = api("user32", "GetClientRect", w.BOOL, w.HWND, ct.POINTER(w.RECT))
     client_origin = api("user32", "ClientToScreen", w.BOOL, w.HWND, ct.POINTER(w.POINT))
     dpi = api("user32", "GetDpiForWindow", w.UINT, w.HWND)
+    window_style = api("user32", "GetWindowLongW", w.LONG, w.HWND, ct.c_int)
     window_at = api("user32", "WindowFromPoint", w.HWND, w.POINT)
     get_dc = api("user32", "GetDC", w.HDC, w.HWND)
     release_dc = api("user32", "ReleaseDC", ct.c_int, w.HWND, w.HDC)
@@ -167,8 +168,9 @@ def startup(folder, backend, run, reference=None):
         while ms(start, time.perf_counter_ns()) < 15_000 and proc.poll() is None:
             if window is None:
                 window = Desktop.window(proc.pid)
-                if window:
-                    Desktop.expose(window)
+            # The initial native show can undo a topmost request made during window creation.
+            if window and not Desktop.window_style(window, -20) & 0x0008:  # GWL_EXSTYLE / WS_EX_TOPMOST
+                Desktop.expose(window)
             before = time.perf_counter_ns()
             pixels = Desktop.pixels(window) if window else None
             after = time.perf_counter_ns()
@@ -190,7 +192,10 @@ def startup(folder, backend, run, reference=None):
                 last_wrong = ms(start, after)
             time.sleep(0.001)
         else:
-            raise RuntimeError(f"{name}: no exposed Workbench client matched the rendered frame")
+            raise RuntimeError(
+                f"{name}: no exposed Workbench client matched the rendered frame "
+                f"(window={window}, exit={proc.poll()}, last_nonmatching_ms={last_wrong})"
+            )
         require(Desktop.window(proc.pid) == window, "window no longer belongs to the launched process")
         checked(Desktop.post(window, 0x0010, 0, 0))  # WM_CLOSE, only to the owned window.
         require(proc.wait(timeout=10) == 0, f"{name}: Workbench failed to close normally")

@@ -1,0 +1,6 @@
+1796783842880 INFO apex.render - - Apex GPU device ready adapter=NVIDIA GeForce RTX 4060 Laptop GPU backend=Dx12 present_mode=Fifo timestamps=true
+1796783842880 INFO apex.render - - GPU presenter initialized
+1796783842880 INFO apex.example.hello - - Apex window ready scale=1.5 size=PhysicalSize { width: 960, height: 600 }
+1796783842887 INFO apex.example.hello - - Apex first frame presented backend=Gpu startup_ms=583
+1796783853889 INFO apex.platform - - window close requested
+1796783854066 INFO apex.example.hello - - Apex hello closed frames=1 gpu_submissions=1 idle_check=true

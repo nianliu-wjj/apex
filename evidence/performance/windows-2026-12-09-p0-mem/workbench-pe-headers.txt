@@ -1,0 +1,202 @@
+
+File: target/release/apex-workbench.exe
+Format: COFF-x86-64
+Arch: x86_64
+AddressSize: 64bit
+ImageFileHeader {
+  Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)
+  SectionCount: 5
+  TimeDateStamp: 2026-12-09 02:35:25 (0x6B18BE6D)
+  PointerToSymbolTable: 0x0
+  SymbolCount: 0
+  StringTableSize: 0
+  OptionalHeaderSize: 240
+  Characteristics [ (0x22)
+    IMAGE_FILE_EXECUTABLE_IMAGE (0x2)
+    IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
+  ]
+}
+ImageOptionalHeader {
+  Magic: 0x20B
+  MajorLinkerVersion: 14
+  MinorLinkerVersion: 51
+  SizeOfCode: 8904192
+  SizeOfInitializedData: 5083648
+  SizeOfUninitializedData: 0
+  AddressOfEntryPoint: 0x81E1B0
+  BaseOfCode: 0x1000
+  ImageBase: 0x140000000
+  SectionAlignment: 4096
+  FileAlignment: 512
+  MajorOperatingSystemVersion: 6
+  MinorOperatingSystemVersion: 0
+  MajorImageVersion: 0
+  MinorImageVersion: 0
+  MajorSubsystemVersion: 6
+  MinorSubsystemVersion: 0
+  SizeOfImage: 13996032
+  SizeOfHeaders: 1024
+  CheckSum: 0x0
+  Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)
+  Characteristics [ (0x8160)
+    IMAGE_DLL_CHARACTERISTICS_DYNAMIC_BASE (0x40)
+    IMAGE_DLL_CHARACTERISTICS_HIGH_ENTROPY_VA (0x20)
+    IMAGE_DLL_CHARACTERISTICS_NX_COMPAT (0x100)
+    IMAGE_DLL_CHARACTERISTICS_TERMINAL_SERVER_AWARE (0x8000)
+  ]
+  SizeOfStackReserve: 1048576
+  SizeOfStackCommit: 4096
+  SizeOfHeapReserve: 1048576
+  SizeOfHeapCommit: 4096
+  NumberOfRvaAndSize: 16
+  DataDirectory {
+    ExportTableRVA: 0x0
+    ExportTableSize: 0x0
+    ImportTableRVA: 0xD1ABDC
+    ImportTableSize: 0x1F4
+    ResourceTableRVA: 0x0
+    ResourceTableSize: 0x0
+    ExceptionTableRVA: 0xD20000
+    ExceptionTableSize: 0x32EB0
+    CertificateTableRVA: 0x0
+    CertificateTableSize: 0x0
+    BaseRelocationTableRVA: 0xD53000
+    BaseRelocationTableSize: 0x5A68
+    DebugRVA: 0xC5B8A0
+    DebugSize: 0x54
+    ArchitectureRVA: 0x0
+    ArchitectureSize: 0x0
+    GlobalPtrRVA: 0x0
+    GlobalPtrSize: 0x0
+    TLSTableRVA: 0xC5B900
+    TLSTableSize: 0x28
+    LoadConfigTableRVA: 0xC5B760
+    LoadConfigTableSize: 0x140
+    BoundImportRVA: 0x0
+    BoundImportSize: 0x0
+    IATRVA: 0x87F000
+    IATSize: 0x9A8
+    DelayImportDescriptorRVA: 0x0
+    DelayImportDescriptorSize: 0x0
+    CLRRuntimeHeaderRVA: 0x0
+    CLRRuntimeHeaderSize: 0x0
+    ReservedRVA: 0x0
+    ReservedSize: 0x0
+  }
+}
+DOSHeader {
+  Magic: MZ
+  UsedBytesInTheLastPage: 144
+  FileSizeInPages: 3
+  NumberOfRelocationItems: 0
+  HeaderSizeInParagraphs: 4
+  MinimumExtraParagraphs: 0
+  MaximumExtraParagraphs: 65535
+  InitialRelativeSS: 0
+  InitialSP: 184
+  Checksum: 0
+  InitialIP: 0
+  InitialRelativeCS: 0
+  AddressOfRelocationTable: 64
+  OverlayNumber: 0
+  OEMid: 0
+  OEMinfo: 0
+  AddressOfNewExeHeader: 232
+}
+DebugDirectory [
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-09 02:35:25 (0x6B18BE6D)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: CodeView (0x2)
+    SizeOfData: 0x2B
+    AddressOfRawData: 0xC5B9E8
+    PointerToRawData: 0xC5ABE8
+    PDBInfo {
+      PDBSignature: 0x53445352
+      PDBGUID: {BB3DD929-6199-4C8F-9B84-2C7F23AE9859}
+      PDBAge: 1
+      PDBFileName: apex_workbench.pdb
+    }
+  }
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-09 02:35:25 (0x6B18BE6D)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: VCFeature (0xC)
+    SizeOfData: 0x14
+    AddressOfRawData: 0xC5BA14
+    PointerToRawData: 0xC5AC14
+    RawData (
+      0000: 03000000 20000000 20000000 00000000  |.... ... .......|
+      0010: 20000000                             | ...|
+    )
+  }
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-09 02:35:25 (0x6B18BE6D)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: POGO (0xD)
+    SizeOfData: 0x344
+    AddressOfRawData: 0xC5BA28
+    PointerToRawData: 0xC5AC28
+    RawData (
+      0000: 00000000 00100000 70CE8100 2E746578  |........p....tex|
+      0010: 74000000 70DE8100 D00D0000 2E746578  |t...p........tex|
+      0020: 74246D6E 00000000 40EC8100 40000000  |t$mn....@...@...|
+      0030: 2E746578 74246D6E 24303000 80EC8100  |.text$mn$00.....|
+      0040: B0000600 2E746578 7424756E 6C696B65  |.....text$unlike|
+      0050: 6C790000 30ED8700 38000000 2E746578  |ly..0...8....tex|
+      0060: 74247800 00F08700 A8090000 2E696461  |t$x..........ida|
+      0070: 74612435 00000000 A8F98700 38000000  |ta$5........8...|
+      0080: 2E303063 66670000 E0F98700 08000000  |.00cfg..........|
+      0090: 2E435254 24584341 00000000 E8F98700  |.CRT$XCA........|
+      00A0: 08000000 2E435254 24584341 41000000  |.....CRT$XCAA...|
+      00B0: F0F98700 08000000 2E435254 24584355  |.........CRT$XCU|
+      00C0: 00000000 F8F98700 08000000 2E435254  |.............CRT|
+      00D0: 2458435A 00000000 00FA8700 08000000  |$XCZ............|
+      00E0: 2E435254 24584941 00000000 08FA8700  |.CRT$XIA........|
+      00F0: 08000000 2E435254 24584941 41000000  |.....CRT$XIAA...|
+      0100: 10FA8700 08000000 2E435254 24584941  |.........CRT$XIA|
+      0110: 43000000 18FA8700 08000000 2E435254  |C............CRT|
+      0120: 2458495A 00000000 20FA8700 08000000  |$XIZ.... .......|
+      0130: 2E435254 24584C41 00000000 28FA8700  |.CRT$XLA....(...|
+      0140: 08000000 2E435254 24584C42 00000000  |.....CRT$XLB....|
+      0150: 30FA8700 08000000 2E435254 24584C5A  |0........CRT$XLZ|
+      0160: 00000000 38FA8700 08000000 2E435254  |....8........CRT|
+      0170: 24585041 00000000 40FA8700 08000000  |$XPA....@.......|
+      0180: 2E435254 2458505A 00000000 48FA8700  |.CRT$XPZ....H...|
+      0190: 08000000 2E435254 24585441 00000000  |.....CRT$XTA....|
+      01A0: 50FA8700 30000000 2E435254 2458545A  |P...0....CRT$XTZ|
+      01B0: 00000000 80FA8700 80BE3D00 2E726461  |..........=..rda|
+      01C0: 74610000 00B9C500 28000000 2E726461  |ta......(....rda|
+      01D0: 74612454 00000000 28B9C500 74000000  |ta$T....(...t...|
+      01E0: 2E726461 74612472 00000000 9CB9C500  |.rdata$r........|
+      01F0: 4C000000 2E726461 74612476 6F6C746D  |L....rdata$voltm|
+      0200: 64000000 E8B9C500 88030000 2E726461  |d............rda|
+      0210: 7461247A 7A7A6462 67000000 70BDC500  |ta$zzzdbg...p...|
+      0220: 08000000 2E727463 24494141 00000000  |.....rtc$IAA....|
+      0230: 78BDC500 08000000 2E727463 24495A5A  |x........rtc$IZZ|
+      0240: 00000000 80BDC500 08000000 2E727463  |.............rtc|
+      0250: 24544141 00000000 88BDC500 08000000  |$TAA............|
+      0260: 2E727463 24545A5A 00000000 90BDC500  |.rtc$TZZ........|
+      0270: 08000000 2E746C73 00000000 98BDC500  |.....tls........|
+      0280: D0010000 2E746C73 24000000 68BFC500  |.....tls$...h...|
+      0290: 08000000 2E746C73 245A5A5A 00000000  |.....tls$ZZZ....|
+      02A0: 70BFC500 6CEC0B00 2E786461 74610000  |p...l....xdata..|
+      02B0: DCABD100 E0010000 2E696461 74612432  |.........idata$2|
+      02C0: 00000000 BCADD100 1C010000 2E696461  |.............ida|
+      02D0: 74612433 00000000 D8AED100 A8090000  |ta$3............|
+      02E0: 2E696461 74612434 00000000 80B8D100  |.idata$4........|
+      02F0: 1C150000 2E696461 74612436 00000000  |.....idata$6....|
+      0300: 00D0D100 D8200000 2E646174 61000000  |..... ...data...|
+      0310: D8F0D100 28000000 2E646174 61247273  |....(....data$rs|
+      0320: 00000000 00F1D100 20050000 2E627373  |........ ....bss|
+      0330: 00000000 0000D200 B02E0300 2E706461  |.............pda|
+      0340: 74610000                             |ta..|
+    )
+  }
+]

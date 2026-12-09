@@ -1,0 +1,5 @@
+1796783831150 INFO apex.render - - Apex software presenter ready
+1796783831150 INFO apex.example.hello - - Apex window ready scale=1.5 size=PhysicalSize { width: 960, height: 600 }
+1796783831151 INFO apex.example.hello - - Apex first frame presented backend=Software startup_ms=132
+1796783842153 INFO apex.platform - - window close requested
+1796783842158 INFO apex.example.hello - - Apex hello closed frames=1 gpu_submissions=0 idle_check=true

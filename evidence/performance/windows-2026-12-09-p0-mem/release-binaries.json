@@ -1,0 +1,38 @@
+{
+  "git": "434e59a099e64176c918e0f7ae6020ea9a9563d9",
+  "date": "2026-12-09T10:36:45.1596440+08:00",
+  "toolchain": [
+    "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "binary: rustc",
+    "commit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd",
+    "commit-date: 2026-06-26",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.96.1",
+    "LLVM version: 22.1.2"
+  ],
+  "os": "Microsoft Windows 11 企业版 Insider Preview",
+  "version": "10.0.26300",
+  "arch": "64 位",
+  "cpu": "Intel(R) Core(TM) i7-14700HX",
+  "gpu": [
+    {
+      "Name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "DriverVersion": "32.0.16.1656"
+    }
+  ],
+  "profile": "release; fat LTO; codegen-units=1; strip=symbols",
+  "executables": [
+    {
+      "file": "target/release/apex-workbench.exe",
+      "bytes": 13987328,
+      "sha256": "a208bc8afc39e5d809e50c9fceb59022654aaca232c7a914a17c3e1a67ee1807",
+      "built_at": "2026-12-09T02:35:25.7340115Z"
+    },
+    {
+      "file": "target/release/examples/hello.exe",
+      "bytes": 6352384,
+      "sha256": "3429abb80b06524b96fa0ef7ae1daac7c237155391b2f47b02c45e67bb60de9c",
+      "built_at": "2026-12-09T02:36:16.1558578Z"
+    }
+  ]
+}

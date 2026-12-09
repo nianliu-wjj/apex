@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "D:\apex\scripts\measure-winc-windows.py", line 371, in <module>
+    main()
+    ~~~~^^
+  File "D:\apex\scripts\measure-winc-windows.py", line 354, in main
+    reference = startup(folder, backend, "calibration")
+  File "D:\apex\scripts\measure-winc-windows.py", line 193, in startup
+    raise RuntimeError(f"{name}: no exposed Workbench client matched the rendered frame")
+RuntimeError: software-calibration: no exposed Workbench client matched the rendered frame

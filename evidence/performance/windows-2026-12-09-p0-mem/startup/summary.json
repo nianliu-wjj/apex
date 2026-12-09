@@ -1,0 +1,241 @@
+{
+  "cache": "fresh processes after calibration; OS cache warmed, not reboot cold",
+  "clock": "QPC to first matching composited screen sample, upper bound",
+  "exposure": "owned window placed topmost with no focus change",
+  "results": {
+    "software": {
+      "points_percent": [
+        [
+          8,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          85,
+          6
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          46,
+          22
+        ],
+        [
+          6,
+          43
+        ],
+        [
+          85,
+          43
+        ],
+        [
+          88,
+          72
+        ]
+      ],
+      "reference": {
+        "client_px": [
+          1620,
+          1110
+        ],
+        "dpi": 144,
+        "colors_bgr": [
+          2170139,
+          7425074,
+          2170139,
+          3352610,
+          3352610,
+          4536111,
+          4536111,
+          2234902
+        ]
+      },
+      "samples": [
+        {
+          "first_match_ms": 343.4664,
+          "sample_ms": 46.8982,
+          "last_sample_without_match_ms": 295.2324,
+          "rss_bytes": 34861056,
+          "peak_rss_bytes": 34861056,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0
+        },
+        {
+          "first_match_ms": 410.7703,
+          "sample_ms": 83.8353,
+          "last_sample_without_match_ms": 325.7881,
+          "rss_bytes": 36749312,
+          "peak_rss_bytes": 36749312,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0
+        },
+        {
+          "first_match_ms": 382.6012,
+          "sample_ms": 83.8051,
+          "last_sample_without_match_ms": 297.2496,
+          "rss_bytes": 34840576,
+          "peak_rss_bytes": 34840576,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0
+        },
+        {
+          "first_match_ms": 450.9996,
+          "sample_ms": 83.9164,
+          "last_sample_without_match_ms": 365.8994,
+          "rss_bytes": 34816000,
+          "peak_rss_bytes": 34816000,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0
+        },
+        {
+          "first_match_ms": 374.2513,
+          "sample_ms": 76.6915,
+          "last_sample_without_match_ms": 296.1481,
+          "rss_bytes": 36917248,
+          "peak_rss_bytes": 36917248,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 0
+        }
+      ],
+      "first_match_ms": {
+        "p50": 382.6012,
+        "p95": 450.9996
+      },
+      "rss_bytes": {
+        "p50": 34861056,
+        "p95": 36917248
+      },
+      "peak_rss_bytes": {
+        "p50": 34861056,
+        "p95": 36917248
+      }
+    },
+    "gpu": {
+      "points_percent": [
+        [
+          8,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          85,
+          6
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          46,
+          22
+        ],
+        [
+          6,
+          43
+        ],
+        [
+          85,
+          43
+        ],
+        [
+          88,
+          72
+        ]
+      ],
+      "reference": {
+        "client_px": [
+          1620,
+          1110
+        ],
+        "dpi": 144,
+        "colors_bgr": [
+          2170139,
+          7425074,
+          2170139,
+          3352610,
+          3352610,
+          4536111,
+          4536111,
+          2234902
+        ]
+      },
+      "samples": [
+        {
+          "first_match_ms": 444.5407,
+          "sample_ms": 48.3052,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 111890432,
+          "peak_rss_bytes": 111890432,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3
+        },
+        {
+          "first_match_ms": 628.453,
+          "sample_ms": 48.1451,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 111996928,
+          "peak_rss_bytes": 111996928,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3
+        },
+        {
+          "first_match_ms": 619.9002,
+          "sample_ms": 47.4091,
+          "last_sample_without_match_ms": 571.3458,
+          "rss_bytes": 110608384,
+          "peak_rss_bytes": 110608384,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3
+        },
+        {
+          "first_match_ms": 429.3889,
+          "sample_ms": 48.5732,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 110575616,
+          "peak_rss_bytes": 110575616,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3
+        },
+        {
+          "first_match_ms": 462.9847,
+          "sample_ms": 48.315,
+          "last_sample_without_match_ms": null,
+          "rss_bytes": 112058368,
+          "peak_rss_bytes": 112058368,
+          "settle_transition_frames": 2,
+          "exit_frames": 3,
+          "exit_gpu_submissions": 3
+        }
+      ],
+      "first_match_ms": {
+        "p50": 462.9847,
+        "p95": 628.453
+      },
+      "rss_bytes": {
+        "p50": 111890432,
+        "p95": 112058368
+      },
+      "peak_rss_bytes": {
+        "p50": 111890432,
+        "p95": 112058368
+      }
+    }
+  }
+}
