@@ -23,6 +23,8 @@ apex-runtime = { workspace = true, features = ["logging"] }
 
 [dev-dependencies]
 apex-test.workspace = true
+apex-text.workspace = true
+font-test-data.workspace = true
 image.workspace = true
 
 [workspace.package]

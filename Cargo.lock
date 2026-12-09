@@ -488,6 +488,8 @@ dependencies = [
  "apex-reactive",
  "apex-runtime",
  "apex-test",
+ "apex-text",
+ "font-test-data",
  "image",
 ]
 
