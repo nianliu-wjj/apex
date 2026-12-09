@@ -3,7 +3,9 @@
 use anyhow::Context as _;
 use apex_components::widgets::inputs::{TabItem, TabsModel};
 use apex_components::widgets::navigation::{navigation_view, pivot, selector_bar};
-use apex_components::{ColorToken, Element, ThemeDocument, TokenSet, Ui, UiConfig};
+use apex_components::{
+    AccessibilityState, ColorToken, Element, ThemeDocument, TokenSet, Ui, UiConfig,
+};
 use apex_core::{Color, PhysicalSize, Point, Rect};
 use apex_scene::{Fill, Primitive, Scene};
 use apex_text::TextSystem;
@@ -89,13 +91,7 @@ fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow
             .contrast_ratio(original.color(token));
         println!("sidebar #{palette:06x}: normal text {ratio:.4}:1 (required {threshold}:1)");
         assert!(ratio >= threshold);
-        let css = format!("--apex-color-sidebar: #{palette:06x};");
-        assert!(doc.to_css_vars().contains(&css));
-        assert!(
-            TokenSet::default_light()
-                .to_css_vars(&original)
-                .contains(&css)
-        );
+        assert_css(&doc, "sidebar", palette);
         assert!(
             !doc.validate_contrast()
                 .iter()
@@ -159,13 +155,7 @@ fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::
     {
         let original = doc.resolve_theme();
         assert_eq!(original.color(token).rgb32(), palette);
-        let css = format!("--apex-color-sidebar-foreground: #{palette:06x};");
-        assert!(doc.to_css_vars().contains(&css));
-        assert!(
-            TokenSet::default_light()
-                .to_css_vars(&original)
-                .contains(&css)
-        );
+        assert_css(&doc, "sidebar-foreground", palette);
         assert!(
             !doc.validate_contrast()
                 .iter()
@@ -236,6 +226,102 @@ fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::
         }
     }
     Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarPrimary contrast"
+)]
+fn sidebar_primary_marks_only_selected_destination_in_three_modes() -> anyhow::Result<()> {
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarPrimary;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x9fbfec, 0x365782, 0x003e5e])
+    {
+        let original = doc.resolve_theme();
+        let label = original.color(ColorToken::OnSelected);
+        assert_eq!(original.color(token).rgb32(), palette);
+        let ratio = label.contrast_ratio(original.color(token));
+        println!(
+            "sidebar-primary #{palette:06x}: selected text {ratio:.4}:1 (required {required}:1)"
+        );
+        assert!(ratio >= required);
+        assert_css(&doc, "sidebar-primary", palette);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.background() == token)
+        );
+        doc.set_override(token, label);
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == ColorToken::OnSelected
+                && issue.background() == token
+                && issue.required() == required
+        }));
+        for theme in [original, restored.resolve_theme()] {
+            let mut model = TabsModel::new(
+                vec![
+                    TabItem::new("first", "fill"),
+                    TabItem::new("second", "illi"),
+                    TabItem::new("disabled", "fill fill").disabled(true),
+                ],
+                0,
+            );
+            for (index, selected, inactive) in [(0, "first", "second"), (1, "second", "first")] {
+                assert!(model.activate(index));
+                assert!(!model.activate(2));
+                ui.set_view(
+                    &mut scene,
+                    navigation_view(&model, Element::text("fill"), &config, |_| {}).theme(theme),
+                )?;
+                ui.sync(&mut scene, viewport, 1.0)?;
+                for (key, fill) in [
+                    (selected, token),
+                    (inactive, ColorToken::Sidebar),
+                    ("disabled", ColorToken::Disabled),
+                ] {
+                    let id = ui
+                        .find_by_key(key)
+                        .with_context(|| format!("{key} destination"))?;
+                    let bounds = ui.bounds(id).with_context(|| format!("{key} bounds"))?;
+                    assert_fill(&scene, bounds, theme.color(fill));
+                    if key == selected {
+                        assert_eq!(
+                            ui.accessibility_state(id),
+                            Some(AccessibilityState::Selected(true))
+                        );
+                        assert_label_tint(&scene, bounds, label)?;
+                    }
+                }
+            }
+            ui.set_view(
+                &mut scene,
+                selector_bar(&model, &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let selected = ui
+                .find_by_key("second")
+                .and_then(|id| ui.bounds(id))
+                .context("selector bounds")?;
+            assert_fill(&scene, selected, theme.color(ColorToken::Selected));
+        }
+    }
+    Ok(())
+}
+
+fn assert_css(doc: &ThemeDocument, name: &str, palette: u32) {
+    let css = format!("--apex-color-{name}: #{palette:06x};");
+    assert!(doc.to_css_vars().contains(&css));
+    assert!(
+        TokenSet::default_light()
+            .to_css_vars(&doc.resolve_theme())
+            .contains(&css)
+    );
 }
 
 fn assert_fill(scene: &Scene, bounds: Rect, color: Color) {

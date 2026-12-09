@@ -236,6 +236,11 @@ impl ThemeDocument {
             (ColorToken::TextSecondary, ColorToken::Surface, 4.5),
             (ColorToken::OnAction, ColorToken::Action, min_normal),
             (ColorToken::OnSelected, ColorToken::Selected, 4.5),
+            (
+                ColorToken::OnSelected,
+                ColorToken::SidebarPrimary,
+                min_normal,
+            ),
             (ColorToken::Danger, ColorToken::Surface, 4.5),
             (ColorToken::Success, ColorToken::Surface, 4.5),
             (ColorToken::Info, ColorToken::Surface, 4.5),

@@ -536,6 +536,7 @@ impl Appearance {
             Role::Button if let Some(button) = node.paint.quiet_button => Some(match () {
                 () if self.pressed => ColorToken::SubtlePressed,
                 () if self.hovered => ColorToken::SubtleHover,
+                () if button.selected() && button.is_sidebar() => ColorToken::SidebarPrimary,
                 () if button.selected() => ColorToken::Selected,
                 () if button.is_sidebar() => ColorToken::Sidebar,
                 () => ColorToken::Subtle,
