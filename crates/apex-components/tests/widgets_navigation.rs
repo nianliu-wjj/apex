@@ -615,6 +615,105 @@ fn sidebar_border_outlines_only_the_rail_in_three_modes() -> anyhow::Result<()> 
     Ok(())
 }
 
+#[test]
+#[expect(clippy::print_stdout, reason = "report measured SidebarRing contrast")]
+fn sidebar_ring_follows_enabled_focus_in_three_modes() -> anyhow::Result<()> {
+    let model = TabsModel::new(
+        vec![
+            TabItem::new("current", "fill"),
+            TabItem::new("disabled", "fill fill").disabled(true),
+            TabItem::new("other", "illi"),
+        ],
+        0,
+    );
+    let (mut scene, mut ui) = headless_navigation()?;
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let token = ColorToken::SidebarRing;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x233666, 0xfddd9d, 0xc4ff80])
+    {
+        let original = doc.resolve_theme();
+        let ring = original.color(token);
+        assert_eq!(ring.rgb32(), palette);
+        assert_css(&doc, "sidebar-ring", palette);
+        let ratio = [
+            ColorToken::Sidebar,
+            ColorToken::SidebarPrimary,
+            ColorToken::SidebarAccent,
+            ColorToken::SubtlePressed,
+            ColorToken::FocusInner,
+        ]
+        .into_iter()
+        .map(|bg| ring.contrast_ratio(original.color(bg)))
+        .fold(f64::INFINITY, f64::min);
+        println!("sidebar-ring #{palette:06x}: min {ratio:.4}:1 (required {required}:1)");
+        assert!(ratio >= required);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token)
+        );
+        doc.set_override(token, original.color(ColorToken::Sidebar));
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == token
+                && issue.background() == ColorToken::Sidebar
+                && issue.required() == required
+        }));
+        for theme in [original, restored.resolve_theme()] {
+            ui.focus(None);
+            ui.set_view(
+                &mut scene,
+                navigation_view(&model, Element::text("fill"), &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            for (reverse, key) in [(false, "current"), (false, "other"), (true, "current")] {
+                assert!(ui.focus_next(reverse));
+                assert_eq!(ui.focused(), ui.find_by_key(key));
+                let id = ui.focused().context("enabled navigation focus")?;
+                let bounds = ui.bounds(id).context("focused item bounds")?;
+                let [l, t, r, b] = bounds.edges();
+                let inner = Rect::from_edges(l + 2.0, t + 2.0, r - 2.0, b - 2.0)
+                    .context("inner focus ring bounds")?;
+                ui.sync(&mut scene, viewport, 1.0)?;
+                assert_outline(&scene, bounds, 2.0, theme.color(token))?;
+                assert_outline(&scene, inner, 1.0, theme.color(ColorToken::FocusInner))?;
+                for other in ["current", "disabled", "other"]
+                    .into_iter()
+                    .filter(|&k| k != key)
+                {
+                    let [l, t, r, _] = ui
+                        .find_by_key(other)
+                        .and_then(|id| ui.bounds(id))
+                        .context("unfocused item bounds")?
+                        .edges();
+                    let strip = Rect::from_edges(l, t, r, t + 2.0).context("unfocused top edge")?;
+                    assert!(
+                        !has_fill(&scene, strip, theme.color(token)),
+                        "ring on {other}"
+                    );
+                }
+            }
+            ui.focus(None);
+            ui.set_view(
+                &mut scene,
+                selector_bar(&model, &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            assert!(ui.focus_next(false));
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let bounds = ui
+                .focused()
+                .and_then(|id| ui.bounds(id))
+                .context("horizontal focus bounds")?;
+            assert_outline(&scene, bounds, 2.0, theme.color(ColorToken::Focus))?;
+        }
+    }
+    Ok(())
+}
+
 fn rail_bounds(ui: &Ui) -> anyhow::Result<Rect> {
     ui.view()
         .and_then(|root| ui.children(root))

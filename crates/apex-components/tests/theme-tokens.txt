@@ -60,3 +60,4 @@ SidebarPrimaryForeground #16223a #f3f8ff
 SidebarAccent #d4e3f7 #293f60
 SidebarAccentForeground #1b335a #f1f6ff
 SidebarBorder #546783 #a5bbd7
+SidebarRing #233666 #fddd9d

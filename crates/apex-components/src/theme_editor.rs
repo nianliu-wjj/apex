@@ -266,7 +266,19 @@ impl ThemeDocument {
             .into_iter()
             .map(move |surface| (ink, surface, min_normal))
         });
-        for (fg, bg, required) in pairs.into_iter().chain(chart_pairs) {
+        let sidebar_ring_pairs = [
+            ColorToken::Sidebar,
+            ColorToken::SidebarPrimary,
+            ColorToken::SidebarAccent,
+            ColorToken::SubtlePressed,
+            ColorToken::FocusInner,
+        ]
+        .map(|bg| (ColorToken::SidebarRing, bg, min_normal));
+        for (fg, bg, required) in pairs
+            .into_iter()
+            .chain(chart_pairs)
+            .chain(sidebar_ring_pairs)
+        {
             let ratio = theme.color(fg).contrast_ratio(theme.color(bg));
             if ratio < required {
                 issues.push(ContrastIssue {

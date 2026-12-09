@@ -825,10 +825,16 @@ fn paint(
     }
     if focused && let Some(bounds) = geometry.bounds {
         let [l, t, r, b] = bounds.edges();
-        for (inset, width, token) in [
-            (0.0, 2.0, ColorToken::Focus),
-            (2.0, 1.0, ColorToken::FocusInner),
-        ] {
+        let outer = if node
+            .paint
+            .quiet_button
+            .is_some_and(|button| button.is_sidebar())
+        {
+            ColorToken::SidebarRing
+        } else {
+            ColorToken::Focus
+        };
+        for (inset, width, token) in [(0.0, 2.0, outer), (2.0, 1.0, ColorToken::FocusInner)] {
             let [l, t, r, b] = [l + inset, t + inset, r - inset, b - inset];
             let fill = Fill::Solid(appearance.theme.color(token).into());
             for [x0, y0, x1, y1] in [

@@ -209,6 +209,8 @@ pub enum ColorToken {
     SidebarAccentForeground,
     /// Outline separating the side navigation rail from the content.
     SidebarBorder,
+    /// Outer focus indicator for a side navigation item.
+    SidebarRing,
 }
 
 impl ColorToken {
@@ -225,12 +227,13 @@ impl ColorToken {
             Self::SidebarAccent => Some("sidebar-accent"),
             Self::SidebarAccentForeground => Some("sidebar-accent-foreground"),
             Self::SidebarBorder => Some("sidebar-border"),
+            Self::SidebarRing => Some("sidebar-ring"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::SidebarBorder as usize + 1] = [
+    pub const ALL: [Self; Self::SidebarRing as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -292,6 +295,7 @@ impl ColorToken {
         Self::SidebarAccent,
         Self::SidebarAccentForeground,
         Self::SidebarBorder,
+        Self::SidebarRing,
     ];
 }
 
@@ -532,6 +536,7 @@ impl Theme {
             Color::rgb(212, 227, 247), // SidebarAccent
             Color::rgb(27, 51, 90),    // SidebarAccentForeground
             Color::rgb(84, 103, 131),  // SidebarBorder
+            Color::rgb(35, 54, 102),   // SidebarRing
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -600,6 +605,7 @@ impl Theme {
             Color::rgb(41, 63, 96),    // SidebarAccent
             Color::rgb(241, 246, 255), // SidebarAccentForeground
             Color::rgb(165, 187, 215), // SidebarBorder
+            Color::rgb(253, 221, 157), // SidebarRing
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -669,6 +675,7 @@ impl Theme {
             Color::rgb(25, 54, 79),    // SidebarAccent
             Color::rgb(236, 255, 218), // SidebarAccentForeground
             Color::rgb(255, 244, 138), // SidebarBorder
+            Color::rgb(196, 255, 128), // SidebarRing
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
