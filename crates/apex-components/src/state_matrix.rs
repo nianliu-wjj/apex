@@ -64,15 +64,18 @@ pub enum ThemePreset {
     Contrast,
     /// Element Plus light surfaces, blue actions, and compact corner radii.
     ElementPlusLight,
+    /// Naive UI light surfaces, green actions, and compact typography.
+    NaiveUiLight,
 }
 
 impl ThemePreset {
     /// Every built-in preset.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Light,
         Self::Dark,
         Self::Contrast,
         Self::ElementPlusLight,
+        Self::NaiveUiLight,
     ];
 
     /// Resolves this preset to its [`Theme`] palette.
@@ -82,6 +85,7 @@ impl ThemePreset {
             Self::Dark => Theme::DARK,
             Self::Contrast => Theme::CONTRAST,
             Self::ElementPlusLight => Theme::ELEMENT_PLUS_LIGHT,
+            Self::NaiveUiLight => Theme::NAIVE_UI_LIGHT,
         }
     }
 }

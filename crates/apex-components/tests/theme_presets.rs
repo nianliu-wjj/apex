@@ -8,7 +8,7 @@ use apex_components::{
     ColorToken, ConfigOverrides, Density, Element, TextCommand, Theme, ThemeDocument, ThemePreset,
     Ui, UiConfig,
 };
-use apex_core::{Color, PhysicalSize, Rect};
+use apex_core::{PhysicalSize, Rect};
 use apex_scene::{Fill, Primitive, Scene};
 use apex_text::TextSystem;
 
@@ -28,16 +28,7 @@ fn element_plus_light_profile_resolves_accessible_tokens_and_metrics() {
     ] {
         assert_eq!(theme.color(token).rgb32(), rgb, "{token:?}");
     }
-    let mut doc =
-        ThemeDocument::derive_from_seed("Element Plus light", Color::rgb(64, 158, 255), false);
-    for token in ColorToken::ALL {
-        doc.set_override(token, theme.color(token));
-    }
-    assert!(
-        doc.validate_contrast().is_empty(),
-        "{:?}",
-        doc.validate_contrast()
-    );
+    assert_palette_contrast("Element Plus light", theme);
 
     let cfg = UiConfig::merge(
         &UiConfig::new(),
@@ -46,6 +37,32 @@ fn element_plus_light_profile_resolves_accessible_tokens_and_metrics() {
     assert_eq!(cfg.tokens().font_size_md(), 14.0);
     assert_eq!(cfg.tokens().radius_md(), 4.0);
     assert_eq!(cfg.tokens().success(), theme.color(ColorToken::Success));
+}
+
+#[test]
+fn naive_ui_light_profile_resolves_accessible_tokens_and_metrics() {
+    let theme = ThemePreset::NaiveUiLight.theme();
+    assert_eq!(theme, Theme::NAIVE_UI_LIGHT);
+    for (token, rgb) in [
+        (ColorToken::Canvas, 0xf8f8fa),
+        (ColorToken::Layer, 0xffffff),
+        (ColorToken::Text, 0x242424),
+        (ColorToken::Action, 0x087a44),
+        (ColorToken::Hover, 0x086b3c),
+        (ColorToken::Pressed, 0x06572f),
+        (ColorToken::Selected, 0xd5ece1),
+        (ColorToken::OnSelected, 0x06572f),
+    ] {
+        assert_eq!(theme.color(token).rgb32(), rgb, "{token:?}");
+    }
+    assert_palette_contrast("Naive UI light", theme);
+    let cfg = UiConfig::merge(
+        &UiConfig::new(),
+        &ConfigOverrides::new().theme_preset(ThemePreset::NaiveUiLight),
+    );
+    assert_eq!(cfg.tokens().font_size_lg(), 16.0);
+    assert_eq!(cfg.tokens().radius_md(), 3.0);
+    assert_eq!(cfg.tokens().danger(), theme.color(ColorToken::Danger));
 }
 
 #[test]
@@ -63,7 +80,13 @@ fn switching_presets_repaints_buttons_and_retains_focused_input() -> anyhow::Res
             .density(Density::Compact),
     );
     let mut focused = None;
-    for preset in ThemePreset::ALL {
+    for preset in [
+        ThemePreset::Light,
+        ThemePreset::Dark,
+        ThemePreset::Contrast,
+        ThemePreset::ElementPlusLight,
+        ThemePreset::NaiveUiLight,
+    ] {
         config = UiConfig::merge(&config, &ConfigOverrides::new().theme_preset(preset));
         assert_eq!(config.locale(), "de-DE");
         assert_eq!(config.density(), Density::Compact);
@@ -113,6 +136,15 @@ fn switching_presets_repaints_buttons_and_retains_focused_input() -> anyhow::Res
         )), "{preset:?}: button ink did not use the profile");
     }
     Ok(())
+}
+
+fn assert_palette_contrast(name: &str, theme: Theme) {
+    let mut doc = ThemeDocument::derive_from_seed(name, theme.color(ColorToken::Action), false);
+    for token in ColorToken::ALL {
+        doc.set_override(token, theme.color(token));
+    }
+    let issues = doc.validate_contrast();
+    assert!(issues.is_empty(), "{name}: {issues:?}");
 }
 
 fn bounds(ui: &Ui, key: &str) -> anyhow::Result<Rect> {

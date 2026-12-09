@@ -752,6 +752,51 @@ impl Theme {
             ..ThemeMetrics::DEFAULT
         });
 
+    /// Naive UI light surfaces and green controls with accessible action shades.
+    pub const NAIVE_UI_LIGHT: Self = Self::LIGHT
+        .with(ColorToken::Canvas, Color::rgb(248, 248, 250))
+        .with(ColorToken::Layer, Color::rgb(255, 255, 255))
+        .with(ColorToken::Text, Color::rgb(36, 36, 36))
+        .with(ColorToken::TextSecondary, Color::rgb(96, 98, 102))
+        .with(ColorToken::TextTertiary, Color::rgb(109, 109, 112))
+        // Action must remain readable against light surfaces as well as under white text.
+        .with(ColorToken::Action, Color::rgb(8, 122, 68))
+        .with(ColorToken::Hover, Color::rgb(8, 107, 60))
+        .with(ColorToken::Pressed, Color::rgb(6, 87, 47))
+        .with(ColorToken::Disabled, Color::rgb(237, 237, 240))
+        .with(ColorToken::OnDisabled, Color::rgb(96, 98, 102))
+        .with(ColorToken::Focus, Color::rgb(8, 122, 68))
+        .with(ColorToken::Selection, Color::rgb(183, 229, 206))
+        .with(ColorToken::Subtle, Color::rgb(244, 245, 246))
+        .with(ColorToken::SubtleHover, Color::rgb(233, 245, 239))
+        .with(ColorToken::SubtlePressed, Color::rgb(213, 236, 225))
+        .with(ColorToken::Selected, Color::rgb(213, 236, 225))
+        .with(ColorToken::OnSelected, Color::rgb(6, 87, 47))
+        .with(ColorToken::Stroke, Color::rgb(131, 139, 136))
+        .with(ColorToken::Divider, Color::rgb(229, 231, 233))
+        .with(ColorToken::Mica, Color::rgb(241, 244, 242))
+        .with(ColorToken::Sidebar, Color::rgb(248, 248, 250))
+        .with(ColorToken::SidebarForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SidebarPrimary, Color::rgb(213, 236, 225))
+        .with(ColorToken::SidebarPrimaryForeground, Color::rgb(6, 87, 47))
+        .with(ColorToken::SidebarAccent, Color::rgb(233, 245, 239))
+        .with(ColorToken::SidebarAccentForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SidebarBorder, Color::rgb(96, 98, 102))
+        .with(ColorToken::SidebarRing, Color::rgb(6, 87, 47))
+        .with(ColorToken::CardForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::PopoverForeground, Color::rgb(36, 36, 36))
+        .with(ColorToken::SecondaryForeground, Color::rgb(36, 36, 36))
+        .with_metrics(ThemeMetrics {
+            font_size_sm: 12.0,
+            font_size_md: 14.0,
+            font_size_lg: 16.0,
+            radius_sm: 2.0,
+            radius_md: 3.0,
+            radius_lg: 6.0,
+            line_height: 1.6,
+            ..ThemeMetrics::DEFAULT
+        });
+
     /// Perceptually interpolates every color token from `self` toward `target` in OKLab space.
     pub fn lerp_oklab(self, target: Self, t: f64) -> Self {
         let factor = if t.is_finite() {

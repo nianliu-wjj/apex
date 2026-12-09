@@ -9,3 +9,9 @@
 Windows x86_64 / Rust 1.96.1：`cargo test --locked -p apex-components --all-features --test theme_presets --test theme_tokens --test v6_theme_editor_and_state_matrix`：2 + 7 + 2 通过；`cargo clippy --locked -p apex-components --all-targets --all-features -- -D warnings` 通过。原始输出分别在 `target/crema-parity/P0-040-profile-tests.log` 和 `P0-040-profile-clippy.log`。
 
 本游标不计 ✅：共享验收仍需 Naive UI Light、四主题逐组件软件 PNG 及适用状态、人审基线、同指纹 `diffRatio ≤ 0.005` 复跑。未修改四张 CSV 或已跟踪的工作台黄金图。
+
+## Naive UI Light 与五预设切换复测（◐）
+
+- 本批当前游标仍是 `L2/theme/elementPlusLight`；Naive 配色是共享四主题验收的前置工作，不另计完成。设计参照：Crema `parity/naive-ui.md` 与 `Theme.java`；Apex 的 `Theme::NAIVE_UI_LIGHT` 给全 token 表提供解析值，独立设置画布、操作及选中态、侧栏与设计度量（字号 12/14/16，圆角 2/3/6）。为让链接和白字操作按钮达到 AA，强调绿从参考 `#18a058` 调整为 `#087a44`，hover/pressed 为 `#086b3c` / `#06572f`。
+- `naive_ui_light_profile_resolves_accessible_tokens_and_metrics` 断言具体颜色、设计度量及语义对比度；同一组件树的 `switching_presets_repaints_buttons_and_retains_focused_input` 现在完整执行 `Light → Dark → Contrast → ElementPlusLight → NaiveUiLight`，核对输入内容、选区、焦点、真实按钮的填充、圆角与字形。700 格仍只是结构校验。
+- Windows x86_64 / Rust 1.96.1：同一条 scoped `cargo test` 复跑 **3 + 7 + 2 通过**（`target/crema-parity/P0-040-naive-profile-tests.log`）；组件 crate 严格 Clippy 及全仓格式检查通过。没有新增经人工审查的四主题组件 PNG，两个主题的实际覆盖状态保持 ◐。

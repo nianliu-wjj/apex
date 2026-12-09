@@ -68,10 +68,10 @@ fn state_matrix_audit_covers_all_20_widgets_7_states_and_presets()
 -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(CoreWidgetKind::ALL.len(), 20);
     assert_eq!(WidgetStateKind::ALL.len(), 7);
-    assert_eq!(ThemePreset::ALL.len(), 4);
+    assert_eq!(ThemePreset::ALL.len(), 5);
 
     let audit = StateMatrixAudit::generate();
-    assert_eq!(audit.cells().len(), 560);
+    assert_eq!(audit.cells().len(), 700);
     assert_eq!(audit.missing_states(), 0);
     assert!(audit.is_complete());
 
