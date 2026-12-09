@@ -218,7 +218,21 @@ impl ThemeDocument {
         let pairs = [
             (ColorToken::Text, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Surface, min_normal),
-            (ColorToken::Text, ColorToken::Sidebar, min_normal),
+            (
+                ColorToken::SidebarForeground,
+                ColorToken::Sidebar,
+                min_normal,
+            ),
+            (
+                ColorToken::SidebarForeground,
+                ColorToken::SubtleHover,
+                min_normal,
+            ),
+            (
+                ColorToken::SidebarForeground,
+                ColorToken::SubtlePressed,
+                min_normal,
+            ),
             (ColorToken::TextSecondary, ColorToken::Surface, 4.5),
             (ColorToken::OnAction, ColorToken::Action, min_normal),
             (ColorToken::OnSelected, ColorToken::Selected, 4.5),
@@ -369,7 +383,7 @@ impl ThemeDocument {
 }
 
 fn token_kebab_name(token: ColorToken) -> String {
-    if let Some(name) = token.chart_css_name() {
+    if let Some(name) = token.css_name_override() {
         return name.to_owned();
     }
     let raw = format!("{token:?}");

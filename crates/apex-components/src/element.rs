@@ -176,6 +176,10 @@ impl QuietButton {
             Self::Standard(selected) | Self::Sidebar(selected) => selected,
         }
     }
+
+    pub(crate) const fn is_sidebar(self) -> bool {
+        matches!(self, Self::Sidebar(_))
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]

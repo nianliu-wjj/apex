@@ -490,7 +490,7 @@ impl TokenSet {
         let mut out = String::from(":root {\n");
         for token in ColorToken::ALL {
             let name = token
-                .chart_css_name()
+                .css_name_override()
                 .map_or_else(|| format!("{token:?}").to_ascii_lowercase(), str::to_owned);
             let _ = writeln!(
                 out,

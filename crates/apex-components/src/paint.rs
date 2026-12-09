@@ -537,7 +537,7 @@ impl Appearance {
                 () if self.pressed => ColorToken::SubtlePressed,
                 () if self.hovered => ColorToken::SubtleHover,
                 () if button.selected() => ColorToken::Selected,
-                () if matches!(button, QuietButton::Sidebar(_)) => ColorToken::Sidebar,
+                () if button.is_sidebar() => ColorToken::Sidebar,
                 () => ColorToken::Subtle,
             }),
             Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
@@ -580,6 +580,9 @@ impl Appearance {
                     && !self.pressed =>
             {
                 ColorToken::OnSelected
+            }
+            Role::Button if node.paint.quiet_button.is_some_and(QuietButton::is_sidebar) => {
+                ColorToken::SidebarForeground
             }
             Role::Button if node.paint.quiet_button.is_some() => ColorToken::Text,
             Role::Button => ColorToken::OnAction,

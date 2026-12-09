@@ -4,7 +4,7 @@ use anyhow::Context as _;
 use apex_components::widgets::inputs::{TabItem, TabsModel};
 use apex_components::widgets::navigation::{navigation_view, pivot, selector_bar};
 use apex_components::{ColorToken, Element, ThemeDocument, TokenSet, Ui, UiConfig};
-use apex_core::{Color, PhysicalSize};
+use apex_core::{Color, PhysicalSize, Point, Rect};
 use apex_scene::{Fill, Primitive, Scene};
 use apex_text::TextSystem;
 use std::cell::RefCell;
@@ -68,41 +68,24 @@ fn selector_pivot_and_side_navigation_dispatch_original_indices_and_skip_disable
 #[test]
 #[expect(clippy::print_stdout, reason = "report measured Sidebar contrast")]
 fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow::Result<()> {
-    let seed = Color::rgb(0, 95, 184);
     let model = TabsModel::new(
         vec![
-            TabItem::new("current", "Current"),
-            TabItem::new("other", "Other"),
+            TabItem::new("current", "fill"),
+            TabItem::new("other", "illi"),
         ],
         0,
     );
     let config = UiConfig::default();
-    let mut text = TextSystem::without_system_fonts();
-    text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
-    let mut scene = Scene::default();
-    let mut ui = Ui::new(&mut scene, text)?;
-    for (mut doc, palette, threshold) in [
-        (
-            ThemeDocument::derive_from_seed("light", seed, false),
-            0xf1f4f9,
-            4.5,
-        ),
-        (
-            ThemeDocument::derive_from_seed("dark", seed, true),
-            0x181b24,
-            4.5,
-        ),
-        (
-            ThemeDocument::derive_high_contrast("high-contrast", seed),
-            0x08090d,
-            7.0,
-        ),
-    ] {
+    let (mut scene, mut ui) = headless_navigation()?;
+    for ((mut doc, threshold), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0xf1f4f9, 0x181b24, 0x08090d])
+    {
         let token = ColorToken::Sidebar;
         let original = doc.resolve_theme();
         assert_eq!(original.color(token).rgb32(), palette);
         let ratio = original
-            .color(ColorToken::Text)
+            .color(ColorToken::SidebarForeground)
             .contrast_ratio(original.color(token));
         println!("sidebar #{palette:06x}: normal text {ratio:.4}:1 (required {threshold}:1)");
         assert!(ratio >= threshold);
@@ -119,11 +102,11 @@ fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow
                 .any(|issue| issue.background() == token)
         );
 
-        let override_color = original.color(ColorToken::Text);
+        let override_color = original.color(ColorToken::SidebarForeground);
         doc.set_override(token, override_color);
         let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
         assert!(restored.validate_contrast().iter().any(|issue| {
-            issue.foreground() == ColorToken::Text
+            issue.foreground() == ColorToken::SidebarForeground
                 && issue.background() == token
                 && issue.required() == threshold
         }));
@@ -131,7 +114,7 @@ fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow
         for theme in [original, restored.resolve_theme()] {
             ui.set_view(
                 &mut scene,
-                navigation_view(&model, Element::text("Panel").key("panel"), &config, |_| {})
+                navigation_view(&model, Element::text("fill").key("panel"), &config, |_| {})
                     .theme(theme),
             )?;
             ui.sync(&mut scene, PhysicalSize::new(600, 200), 1.0)?;
@@ -144,16 +127,159 @@ fn sidebar_surface_meets_contrast_and_paints_the_rail_in_three_modes() -> anyhow
             let inactive = ui.find_by_key("other").context("inactive destination")?;
             let rail_bounds = ui.bounds(rail).context("rail bounds")?;
             assert!(rail_bounds.edges()[2] <= ui.bounds(panel).context("panel bounds")?.edges()[0]);
-            let paint = scene.paint_items();
             for bounds in [rail_bounds, ui.bounds(inactive).context("inactive bounds")?] {
-                assert!(
-                    paint
-                        .iter()
-                        .any(|item| matches!(item.draw(), Primitive::Quad(q)
-                    if q.bounds() == bounds && q.fill() == Fill::Solid(theme.color(token).into())))
-                );
+                assert_fill(&scene, bounds, theme.color(token));
             }
         }
     }
     Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarForeground contrast"
+)]
+fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::Result<()> {
+    let model = TabsModel::new(
+        vec![
+            TabItem::new("current", "fill"),
+            TabItem::new("other", "illi"),
+            TabItem::new("disabled", "fill fill").disabled(true),
+        ],
+        0,
+    );
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarForeground;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x242f41, 0xe0e8f6, 0xfffce2])
+    {
+        let original = doc.resolve_theme();
+        assert_eq!(original.color(token).rgb32(), palette);
+        let css = format!("--apex-color-sidebar-foreground: #{palette:06x};");
+        assert!(doc.to_css_vars().contains(&css));
+        assert!(
+            TokenSet::default_light()
+                .to_css_vars(&original)
+                .contains(&css)
+        );
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token)
+        );
+
+        doc.set_override(token, original.color(ColorToken::Sidebar));
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(restored.validate_contrast().iter().any(|issue| {
+            issue.foreground() == token
+                && issue.background() == ColorToken::Sidebar
+                && issue.required() == required
+        }));
+        for (theme, measure) in [(original, true), (restored.resolve_theme(), false)] {
+            ui.pointer_style(None, None);
+            ui.set_view(
+                &mut scene,
+                navigation_view(&model, Element::text("fill"), &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let other = ui.find_by_key("other").context("other destination")?;
+            let bounds = ui.bounds(other).context("other bounds")?;
+            let [left, top, right, bottom] = bounds.edges();
+            let point = Point::new(
+                f64::from(left.midpoint(right)),
+                f64::from(top.midpoint(bottom)),
+            );
+            let ink = theme.color(token);
+            for (position, capture, bg) in [
+                (None, None, ColorToken::Sidebar),
+                (Some(point), None, ColorToken::SubtleHover),
+                (Some(point), Some(other), ColorToken::SubtlePressed),
+            ] {
+                ui.pointer_style(position, capture);
+                ui.sync(&mut scene, viewport, 1.0)?;
+                assert_label_tint(&scene, bounds, ink).with_context(|| format!("{bg:?}"))?;
+                let fill = theme.color(bg);
+                assert_fill(&scene, bounds, fill);
+                if measure {
+                    let ratio = ink.contrast_ratio(fill);
+                    println!(
+                        "sidebar-foreground #{palette:06x} on {bg:?}: {ratio:.4}:1 (required {required}:1)"
+                    );
+                    assert!(ratio >= required);
+                }
+            }
+            for (key, fg) in [
+                ("current", ColorToken::OnSelected),
+                ("disabled", ColorToken::OnDisabled),
+            ] {
+                let bounds = ui
+                    .find_by_key(key)
+                    .and_then(|id| ui.bounds(id))
+                    .with_context(|| format!("{key} bounds"))?;
+                assert_label_tint(&scene, bounds, theme.color(fg))?;
+            }
+            ui.pointer_style(None, None);
+            ui.set_view(
+                &mut scene,
+                selector_bar(&model, &config, |_| {}).theme(theme),
+            )?;
+            ui.sync(&mut scene, viewport, 1.0)?;
+            let bounds = ui
+                .find_by_key("other")
+                .and_then(|id| ui.bounds(id))
+                .context("selector bounds")?;
+            assert_label_tint(&scene, bounds, theme.color(ColorToken::Text))?;
+        }
+    }
+    Ok(())
+}
+
+fn assert_fill(scene: &Scene, bounds: Rect, color: Color) {
+    assert!(
+        scene.paint_items().iter().any(|item| matches!(item.draw(),
+            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == Fill::Solid(color.into())
+        )),
+        "no {color:?} fill at {bounds:?}"
+    );
+}
+
+fn assert_label_tint(scene: &Scene, bounds: Rect, color: Color) -> anyhow::Result<()> {
+    let paint = scene.paint_items();
+    let mut glyphs = paint.iter().filter_map(|item| match item.draw() {
+        Primitive::Image(glyph) if glyph.bounds().intersect(bounds).is_some() => Some(glyph.tint()),
+        _ => None,
+    });
+    assert_eq!(
+        glyphs
+            .next()
+            .context("no glyph within the destination bounds")?,
+        color.into()
+    );
+    assert!(glyphs.all(|tint| tint == color.into()));
+    Ok(())
+}
+
+// The trimmed Cantarell fixture covers the characters of the test labels "fill" and "illi".
+fn headless_navigation() -> anyhow::Result<(Scene, Ui)> {
+    let mut text = TextSystem::without_system_fonts();
+    text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
+    let mut scene = Scene::default();
+    let ui = Ui::new(&mut scene, text)?;
+    Ok((scene, ui))
+}
+
+fn sidebar_documents() -> [(ThemeDocument, f64); 3] {
+    let seed = Color::rgb(0, 95, 184);
+    [
+        (ThemeDocument::derive_from_seed("light", seed, false), 4.5),
+        (ThemeDocument::derive_from_seed("dark", seed, true), 4.5),
+        (
+            ThemeDocument::derive_high_contrast("high-contrast", seed),
+            7.0,
+        ),
+    ]
 }

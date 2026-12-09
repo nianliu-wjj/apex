@@ -197,22 +197,25 @@ pub enum ColorToken {
     Chart5,
     /// Side navigation rail and inactive item surface.
     Sidebar,
+    /// Text on inactive side navigation items.
+    SidebarForeground,
 }
 
 impl ColorToken {
-    pub(crate) const fn chart_css_name(self) -> Option<&'static str> {
+    pub(crate) const fn css_name_override(self) -> Option<&'static str> {
         match self {
             Self::Chart1 => Some("chart-1"),
             Self::Chart2 => Some("chart-2"),
             Self::Chart3 => Some("chart-3"),
             Self::Chart4 => Some("chart-4"),
             Self::Chart5 => Some("chart-5"),
+            Self::SidebarForeground => Some("sidebar-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::Sidebar as usize + 1] = [
+    pub const ALL: [Self; Self::SidebarForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -268,6 +271,7 @@ impl ColorToken {
         Self::Chart4,
         Self::Chart5,
         Self::Sidebar,
+        Self::SidebarForeground,
     ];
 }
 
@@ -502,6 +506,7 @@ impl Theme {
             Color::rgb(154, 73, 0),    // Chart4
             Color::rgb(157, 44, 83),   // Chart5
             Color::rgb(241, 244, 249), // Sidebar
+            Color::rgb(36, 47, 65),    // SidebarForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -564,6 +569,7 @@ impl Theme {
             Color::rgb(245, 184, 121), // Chart4
             Color::rgb(255, 158, 185), // Chart5
             Color::rgb(24, 27, 36),    // Sidebar
+            Color::rgb(224, 232, 246), // SidebarForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -627,6 +633,7 @@ impl Theme {
             Color::rgb(255, 209, 141), // Chart4
             Color::rgb(255, 187, 210), // Chart5
             Color::rgb(8, 9, 13),      // Sidebar
+            Color::rgb(255, 252, 226), // SidebarForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
