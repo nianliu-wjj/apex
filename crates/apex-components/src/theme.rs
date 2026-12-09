@@ -191,6 +191,8 @@ pub enum ColorToken {
     Chart2,
     /// Tertiary data series ink for charts.
     Chart3,
+    /// Fourth data series ink for charts.
+    Chart4,
 }
 
 impl ColorToken {
@@ -199,12 +201,13 @@ impl ColorToken {
             Self::Chart1 => Some("chart-1"),
             Self::Chart2 => Some("chart-2"),
             Self::Chart3 => Some("chart-3"),
+            Self::Chart4 => Some("chart-4"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::Chart3 as usize + 1] = [
+    pub const ALL: [Self; Self::Chart4 as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -257,6 +260,7 @@ impl ColorToken {
         Self::Chart1,
         Self::Chart2,
         Self::Chart3,
+        Self::Chart4,
     ];
 }
 
@@ -488,6 +492,7 @@ impl Theme {
             Color::rgb(0, 103, 76),  // Chart1
             Color::rgb(49, 90, 188), // Chart2
             Color::rgb(99, 51, 161), // Chart3
+            Color::rgb(154, 73, 0),  // Chart4
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -547,6 +552,7 @@ impl Theme {
             Color::rgb(135, 225, 172), // Chart1
             Color::rgb(152, 182, 255), // Chart2
             Color::rgb(209, 164, 232), // Chart3
+            Color::rgb(245, 184, 121), // Chart4
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -607,6 +613,7 @@ impl Theme {
             Color::rgb(128, 255, 189), // Chart1
             Color::rgb(168, 197, 255), // Chart2
             Color::rgb(224, 184, 255), // Chart3
+            Color::rgb(255, 209, 141), // Chart4
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

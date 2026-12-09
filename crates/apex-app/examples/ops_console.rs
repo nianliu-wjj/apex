@@ -4,6 +4,7 @@
 
 use apex_app::{AppBus, Store};
 use apex_canvas::{CanvasScene, ChartSeries, bar_chart, export_svg};
+use apex_components::widgets::flow;
 use apex_components::{ColorToken, Element, Role, Theme};
 use apex_core::{PhysicalSize, Point, Rect};
 use apex_inspector::{CacheSummary, Inspector};
@@ -12,6 +13,8 @@ use apex_reactive::Reactive;
 use apex_runtime::{Backend, HeadlessWindow, ScreenInfo, ViewHost, WindowOptions, run_view};
 use apex_terminal::TerminalModel;
 
+const WINDOW_WIDTH: u32 = 720;
+const WINDOW_HEIGHT: u32 = 480;
 const CHART_WIDTH: f32 = 320.0;
 const CHART_HEIGHT: f32 = 120.0;
 
@@ -29,6 +32,15 @@ fn cpu_chart(theme: Theme) -> CanvasScene {
         "cpu_load",
         vec![0.16, 0.20, 0.28, 0.21, 0.19, 0.184],
         theme.color(ColorToken::Chart3).into(),
+    );
+    bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
+}
+
+fn memory_chart(theme: Theme) -> CanvasScene {
+    let series = ChartSeries::new(
+        "resident_mb",
+        vec![20.0, 22.0, 28.0, 26.0, 25.0, 24.0],
+        theme.color(ColorToken::Chart4).into(),
     );
     bar_chart(&series, CHART_WIDTH, CHART_HEIGHT)
 }
@@ -62,12 +74,15 @@ fn chart_view(chart: &CanvasScene, title: &str, key: &str) -> Element {
     .gap(4.0)
 }
 
-fn telemetry_charts_view(frame: &CanvasScene, cpu: &CanvasScene) -> Element {
-    Element::row([
-        chart_view(frame, "Frame time (ms)", "frame-chart"),
-        chart_view(cpu, "CPU load (%)", "cpu-chart"),
-    ])
-    .gap(12.0)
+fn telemetry_charts_view(frame: &CanvasScene, cpu: &CanvasScene, memory: &CanvasScene) -> Element {
+    flow(
+        [
+            chart_view(frame, "Frame time (ms)", "frame-chart"),
+            chart_view(cpu, "CPU load (%)", "cpu-chart"),
+            chart_view(memory, "Resident memory (MB)", "memory-chart"),
+        ],
+        12.0,
+    )
 }
 
 fn main() -> anyhow::Result<()> {
@@ -87,7 +102,8 @@ fn main() -> anyhow::Result<()> {
     let theme = Theme::DARK;
     let frame = frame_chart(theme);
     let cpu = cpu_chart(theme);
-    for chart in [&frame, &cpu] {
+    let memory = memory_chart(theme);
+    for chart in [&frame, &cpu, &memory] {
         assert!(export_svg(chart, CHART_WIDTH, CHART_HEIGHT).contains("<svg"));
     }
 
@@ -133,7 +149,7 @@ fn main() -> anyhow::Result<()> {
             Element::text(notch_status.clone())
                 .padding(8.0)
                 .background_token(ColorToken::Surface),
-            telemetry_charts_view(&frame, &cpu),
+            telemetry_charts_view(&frame, &cpu, &memory),
         ])
         .padding(16.0)
         .gap(10.0)
@@ -142,7 +158,7 @@ fn main() -> anyhow::Result<()> {
     });
 
     if headless {
-        let size = PhysicalSize::new(720, 360);
+        let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
         let mut host = host;
         let mut win = HeadlessWindow::new(size, theme.color(ColorToken::Canvas));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;
@@ -150,8 +166,8 @@ fn main() -> anyhow::Result<()> {
         let mut inspector = Inspector::new();
         inspector.set_cache_summary(CacheSummary::new(100, 2, 200, 1, 16_384));
         if let Some(ui) = host.ui() {
-            let vp =
-                Rect::from_xywh(0.0, 0.0, 720.0, 360.0).ok_or_else(|| anyhow::anyhow!("vp"))?;
+            let vp = Rect::from_xywh(0.0, 0.0, WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32)
+                .ok_or_else(|| anyhow::anyhow!("vp"))?;
             let snap = inspector.capture(ui, win.scene(), win.stats(), vp);
             assert!(!snap.nodes().is_empty());
         }
@@ -166,7 +182,7 @@ fn main() -> anyhow::Result<()> {
         Backend::Auto
     };
     run_view(
-        WindowOptions::new("Apex Ops Console", 720, 360),
+        WindowOptions::new("Apex Ops Console", WINDOW_WIDTH, WINDOW_HEIGHT),
         backend,
         theme.color(ColorToken::Canvas),
         host,
@@ -193,12 +209,17 @@ mod tests {
         check_telemetry_chart(ColorToken::Chart3, "cpu-chart", cpu_chart)
     }
 
+    #[test]
+    fn memory_chart_uses_chart_4_for_svg_and_software_bars_in_each_mode() -> anyhow::Result<()> {
+        check_telemetry_chart(ColorToken::Chart4, "memory-chart", memory_chart)
+    }
+
     fn check_telemetry_chart(
         token: ColorToken,
         key: &str,
         make_chart: fn(Theme) -> CanvasScene,
     ) -> anyhow::Result<()> {
-        let size = PhysicalSize::new(720, 360);
+        let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
         let mut custom = ThemeDocument::derive_from_seed("custom", Color::rgb(0, 95, 184), false);
         custom.set_override(token, Color::rgb(177, 49, 87));
         for theme in [
@@ -209,10 +230,11 @@ mod tests {
         ] {
             let chart = make_chart(theme);
             let color = theme.color(token);
-            assert_ne!(
-                theme.color(ColorToken::Chart2),
-                theme.color(ColorToken::Chart3)
-            );
+            for other in [ColorToken::Chart2, ColorToken::Chart3, ColorToken::Chart4] {
+                if other != token {
+                    assert_ne!(color, theme.color(other));
+                }
+            }
             let svg = export_svg(&chart, CHART_WIDTH, CHART_HEIGHT);
             let fill = format!(
                 "fill=\"rgba({},{},{},1.000)\"",
@@ -226,8 +248,11 @@ mod tests {
 
             let frame = frame_chart(theme);
             let cpu = cpu_chart(theme);
+            let memory = memory_chart(theme);
             let mut host = ViewHost::new(Reactive::default(), move || {
-                telemetry_charts_view(&frame, &cpu).theme(theme)
+                telemetry_charts_view(&frame, &cpu, &memory)
+                    .padding(16.0)
+                    .theme(theme)
             });
             let mut win = HeadlessWindow::new(size, theme.color(ColorToken::Canvas));
             win.update_scene(|scene| host.sync(scene, size, 1.0))?;
@@ -236,6 +261,7 @@ mod tests {
             let plot = ui.find_by_key(key).context("missing telemetry plot")?;
             let [l, t, r, b] = ui.bounds(plot).context("missing plot bounds")?.edges();
             assert!((r - l - CHART_WIDTH).abs() < 0.1 && (b - t - CHART_HEIGHT).abs() < 0.1);
+            assert!(l >= 0.0 && t >= 0.0 && r <= WINDOW_WIDTH as f32 && b <= WINDOW_HEIGHT as f32);
             let pixel_at = |x: f32, y: f32| {
                 assert!(
                     x >= 0.0 && x < *size.width() as f32 && y >= 0.0 && y < *size.height() as f32
