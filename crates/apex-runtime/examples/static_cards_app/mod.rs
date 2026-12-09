@@ -81,11 +81,15 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                 }
             } else if check && !checked {
                 checked = stats.last_gpu_frame().is_some_and(|frame| {
-                    *frame.draw_calls() == 2 && *frame.instance_upload_bytes() == 80
+                    // Cards and shadows share one untextured quad batch, in painter order.
+                    *frame.draw_calls() == 1
+                        && *frame.instances() == 200
+                        && *frame.instance_upload_bytes() == 80
+                        && *frame.texture_upload_bytes() == 0
                 });
                 if !checked {
                     failure = Some(anyhow::anyhow!(
-                        "Expected two batches and one instance update, got {stats:?}"
+                        "Expected 200 instances in one draw, an 80-byte instance update and no texture uploads, got {stats:?}"
                     ));
                 }
                 if let Err(error) = context.dispatcher().request_close() {
