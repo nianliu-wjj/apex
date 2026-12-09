@@ -203,7 +203,8 @@ pub fn custom_view(key: impl Into<String>, content: Element) -> Element {
     Element::column([content]).key(key.into())
 }
 
-/// Renders a `Popover` overlay surface.
+/// Renders a `Popover` overlay surface with a [`ColorToken::PopoverForeground`] title.
+/// The caller supplies the body styles.
 pub fn popover_view(entry: &OverlayEntry, body: Element, on_close: impl Fn() + 'static) -> Element {
     overlay_surface(entry, body, Some(on_close))
 }

@@ -217,6 +217,11 @@ impl ThemeDocument {
         };
         let pairs = [
             (ColorToken::CardForeground, ColorToken::Layer, min_normal),
+            (
+                ColorToken::PopoverForeground,
+                ColorToken::Overlay,
+                min_normal,
+            ),
             (ColorToken::SidebarBorder, ColorToken::Sidebar, min_normal),
             (ColorToken::SidebarBorder, ColorToken::Canvas, min_normal),
             (ColorToken::Text, ColorToken::Canvas, min_normal),

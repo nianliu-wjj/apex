@@ -62,3 +62,4 @@ SidebarAccentForeground #1b335a #f1f6ff
 SidebarBorder #546783 #a5bbd7
 SidebarRing #233666 #fddd9d
 CardForeground #1c232f #e9eef7
+PopoverForeground #1c232f #e9eef7

@@ -213,6 +213,8 @@ pub enum ColorToken {
     SidebarRing,
     /// Default title ink paired with the card layer.
     CardForeground,
+    /// Default title ink paired with the floating popover surface.
+    PopoverForeground,
 }
 
 impl ColorToken {
@@ -231,12 +233,13 @@ impl ColorToken {
             Self::SidebarBorder => Some("sidebar-border"),
             Self::SidebarRing => Some("sidebar-ring"),
             Self::CardForeground => Some("card-foreground"),
+            Self::PopoverForeground => Some("popover-foreground"),
             _ => None,
         }
     }
 
     /// All semantic tokens, in palette order, for inspection and snapshots.
-    pub const ALL: [Self; Self::CardForeground as usize + 1] = [
+    pub const ALL: [Self; Self::PopoverForeground as usize + 1] = [
         Self::Canvas,
         Self::Surface,
         Self::Text,
@@ -300,6 +303,7 @@ impl ColorToken {
         Self::SidebarBorder,
         Self::SidebarRing,
         Self::CardForeground,
+        Self::PopoverForeground,
     ];
 }
 
@@ -542,6 +546,7 @@ impl Theme {
             Color::rgb(84, 103, 131),  // SidebarBorder
             Color::rgb(35, 54, 102),   // SidebarRing
             Color::rgb(28, 35, 47),    // CardForeground
+            Color::rgb(28, 35, 47),    // PopoverForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -612,6 +617,7 @@ impl Theme {
             Color::rgb(165, 187, 215), // SidebarBorder
             Color::rgb(253, 221, 157), // SidebarRing
             Color::rgb(233, 238, 247), // CardForeground
+            Color::rgb(233, 238, 247), // PopoverForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };
@@ -683,6 +689,7 @@ impl Theme {
             Color::rgb(255, 244, 138), // SidebarBorder
             Color::rgb(196, 255, 128), // SidebarRing
             Color::rgb(255, 255, 255), // CardForeground
+            Color::rgb(255, 255, 255), // PopoverForeground
         ],
         metrics: ThemeMetrics::DEFAULT,
     };

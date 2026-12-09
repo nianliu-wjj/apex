@@ -1,18 +1,18 @@
 //! Semantic foregrounds are independently overridable and reach retained widget paint.
 
 use anyhow::Context as _;
-use apex_components::widgets::{PanelModel, card, panel_view};
-use apex_components::{ColorToken, Element, Theme, ThemeDocument, TokenSet, Ui, UiConfig};
+use apex_components::widgets::{PanelModel, card, dialog_view, panel_view, popover_view};
+use apex_components::{
+    ColorToken, Element, OverlayKind, OverlayRequest, OverlayRoot, Theme, ThemeDocument, TokenSet,
+    Ui, UiConfig,
+};
 use apex_core::{Color, PhysicalSize, Rect};
 use apex_scene::{Fill, Primitive, Scene};
 use apex_text::TextSystem;
 
 #[test]
 fn card_foreground_is_paired_with_layer_and_repaints_its_title() -> anyhow::Result<()> {
-    let mut text = TextSystem::without_system_fonts();
-    text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
-    let mut scene = Scene::default();
-    let mut ui = Ui::new(&mut scene, text)?;
+    let (mut scene, mut ui) = text_fixture()?;
     let config = UiConfig::default();
     ui.set_view(
         &mut scene,
@@ -72,6 +72,94 @@ fn card_foreground_is_paired_with_layer_and_repaints_its_title() -> anyhow::Resu
         }
     }
     Ok(())
+}
+
+#[test]
+fn popover_foreground_tracks_overlay_without_restyling_dialog() -> anyhow::Result<()> {
+    let (mut scene, mut ui) = text_fixture()?;
+    let viewport = Rect::from_xywh(0.0, 0.0, 600.0, 200.0).context("viewport")?;
+    let mut overlays = OverlayRoot::default();
+    let popover = overlays.push(
+        OverlayRequest::new(OverlayKind::Popover, "fill", (220.0, 112.0)),
+        viewport,
+    );
+    let dialog = overlays.push(
+        OverlayRequest::new(OverlayKind::Dialog, "fill", (220.0, 112.0)),
+        viewport,
+    );
+    ui.set_view(
+        &mut scene,
+        Element::row([
+            popover_view(
+                overlays.get(popover).context("popover entry")?,
+                Element::text("illi")
+                    .key("body")
+                    .foreground_token(ColorToken::Info),
+                || {},
+            )
+            .key("popover"),
+            dialog_view(
+                overlays.get(dialog).context("dialog entry")?,
+                Element::text("illi"),
+                || {},
+            )
+            .key("dialog"),
+        ]),
+    )?;
+    for (doc, required) in documents() {
+        for theme in check_pair(
+            doc,
+            "popover-foreground",
+            ColorToken::PopoverForeground,
+            ColorToken::Overlay,
+            required,
+        )? {
+            ui.set_theme(theme);
+            ui.sync(&mut scene, PhysicalSize::new(600, 200), 1.0)?;
+            for (key, fill, ink) in [
+                (
+                    "popover",
+                    ColorToken::Overlay,
+                    ColorToken::PopoverForeground,
+                ),
+                ("dialog", ColorToken::Surface, ColorToken::Text),
+            ] {
+                let id = ui.find_by_key(key).context("overlay key")?;
+                assert_fill(
+                    &scene,
+                    ui.bounds(id).context("overlay bounds")?,
+                    theme.color(fill),
+                );
+                let header = *ui
+                    .children(id)
+                    .and_then(|children| children.first())
+                    .context("overlay header")?;
+                let title = *ui
+                    .children(header)
+                    .and_then(|children| children.first())
+                    .context("overlay title")?;
+                assert_ink(
+                    &scene,
+                    ui.bounds(title).context("title bounds")?,
+                    theme.color(ink),
+                )?;
+            }
+            let body = ui
+                .find_by_key("body")
+                .and_then(|id| ui.bounds(id))
+                .context("popover body")?;
+            assert_ink(&scene, body, theme.color(ColorToken::Info))?;
+        }
+    }
+    Ok(())
+}
+
+fn text_fixture() -> anyhow::Result<(Scene, Ui)> {
+    let mut text = TextSystem::without_system_fonts();
+    text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;
+    let mut scene = Scene::default();
+    let ui = Ui::new(&mut scene, text)?;
+    Ok((scene, ui))
 }
 
 fn documents() -> [(ThemeDocument, f64); 3] {

@@ -508,8 +508,11 @@ pub fn overlay_surface(
     let [l, t, r, b] = entry.rect.edges();
     let width = (r - l).max(80.0);
     let height = (b - t).max(32.0);
-    let mut header_children =
-        vec![Element::text(entry.title.clone()).foreground_token(ColorToken::Text)];
+    let (surface, title_ink) = match entry.kind {
+        OverlayKind::Popover => (ColorToken::Overlay, ColorToken::PopoverForeground),
+        _ => (ColorToken::Surface, ColorToken::Text),
+    };
+    let mut header_children = vec![Element::text(entry.title.clone()).foreground_token(title_ink)];
     if let Some(close_cb) = on_close {
         header_children.push(Element::button("Close", close_cb).key("overlay-close"));
     }
@@ -526,6 +529,6 @@ pub fn overlay_surface(
         .padding(10.0)
         .gap(8.0)
         .radius(8.0)
-        .background_token(ColorToken::Surface)
+        .background_token(surface)
         .clip(true)
 }
