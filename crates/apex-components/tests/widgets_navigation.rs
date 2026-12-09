@@ -179,18 +179,23 @@ fn sidebar_foreground_meets_contrast_and_reaches_navigation_glyphs() -> anyhow::
             let other = ui.find_by_key("other").context("other destination")?;
             let bounds = ui.bounds(other).context("other bounds")?;
             let point = rect_center(bounds);
-            let ink = theme.color(token);
-            for (position, capture, bg) in [
-                (None, None, ColorToken::Sidebar),
-                (Some(point), None, ColorToken::SidebarAccent),
-                (Some(point), Some(other), ColorToken::SubtlePressed),
+            for (position, capture, bg, fg) in [
+                (None, None, ColorToken::Sidebar, token),
+                (
+                    Some(point),
+                    None,
+                    ColorToken::SidebarAccent,
+                    ColorToken::SidebarAccentForeground,
+                ),
+                (Some(point), Some(other), ColorToken::SubtlePressed, token),
             ] {
                 ui.pointer_style(position, capture);
                 ui.sync(&mut scene, viewport, 1.0)?;
+                let ink = theme.color(fg);
                 assert_label_tint(&scene, bounds, ink).with_context(|| format!("{bg:?}"))?;
                 let fill = theme.color(bg);
                 assert_fill(&scene, bounds, fill);
-                if measure {
+                if measure && fg == token {
                     let ratio = ink.contrast_ratio(fill);
                     println!(
                         "sidebar-foreground #{palette:06x} on {bg:?}: {ratio:.4}:1 (required {required}:1)"
@@ -407,7 +412,7 @@ fn sidebar_accent_colors_hover_without_changing_pressed_or_disabled_fill() -> an
         .zip([0xd4e3f7, 0x293f60, 0x19364f])
     {
         let original = doc.resolve_theme();
-        let foreground = ColorToken::SidebarForeground;
+        let foreground = ColorToken::SidebarAccentForeground;
         assert_eq!(original.color(token).rgb32(), palette);
         assert_css(&doc, "sidebar-accent", palette);
         let ratio = original
@@ -459,6 +464,92 @@ fn sidebar_accent_colors_hover_without_changing_pressed_or_disabled_fill() -> an
                     ui.sync(&mut scene, viewport, 1.0)?;
                     assert_fill(&scene, bounds, theme.color(fill));
                     assert_fill(&scene, disabled, theme.color(ColorToken::Disabled));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::print_stdout,
+    reason = "report measured SidebarAccentForeground contrast"
+)]
+fn sidebar_accent_foreground_styles_only_hovered_sidebar_text() -> anyhow::Result<()> {
+    let model = TabsModel::new(
+        vec![
+            TabItem::new("active", "fill"),
+            TabItem::new("disabled", "illi").disabled(true),
+        ],
+        0,
+    );
+    let config = UiConfig::default();
+    let viewport = PhysicalSize::new(600, 200);
+    let (mut scene, mut ui) = headless_navigation()?;
+    let token = ColorToken::SidebarAccentForeground;
+    let background = ColorToken::SidebarAccent;
+    for ((mut doc, required), palette) in sidebar_documents()
+        .into_iter()
+        .zip([0x1b335a, 0xf1f6ff, 0xecffda])
+    {
+        let original = doc.resolve_theme();
+        let ink = original.color(token);
+        let fill = original.color(background);
+        assert_eq!(ink.rgb32(), palette);
+        let ratio = ink.contrast_ratio(fill);
+        println!("sidebar-accent-foreground #{palette:06x}: {ratio:.4}:1 (required {required}:1)");
+        assert!(ratio >= required);
+        assert_css(&doc, "sidebar-accent-foreground", palette);
+        assert!(
+            !doc.validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token)
+        );
+        doc.set_override(token, fill);
+        let restored = ThemeDocument::from_json(&doc.to_json()).map_err(anyhow::Error::msg)?;
+        assert!(
+            restored
+                .validate_contrast()
+                .iter()
+                .any(|issue| issue.foreground() == token
+                    && issue.background() == background
+                    && issue.required() == required)
+        );
+        for theme in [original, restored.resolve_theme()] {
+            for (view, hover, pressed, idle) in [
+                (
+                    navigation_view(&model, Element::text("fill"), &config, |_| {}),
+                    token,
+                    ColorToken::SidebarForeground,
+                    ColorToken::SidebarPrimaryForeground,
+                ),
+                (
+                    selector_bar(&model, &config, |_| {}),
+                    ColorToken::Text,
+                    ColorToken::Text,
+                    ColorToken::OnSelected,
+                ),
+            ] {
+                ui.pointer_style(None, None);
+                ui.set_view(&mut scene, view.theme(theme))?;
+                ui.sync(&mut scene, viewport, 1.0)?;
+                let active = ui.find_by_key("active").context("active item")?;
+                let bounds = ui.bounds(active).context("active bounds")?;
+                let disabled = ui
+                    .find_by_key("disabled")
+                    .and_then(|id| ui.bounds(id))
+                    .context("disabled bounds")?;
+                let pointer = Some(rect_center(bounds));
+                for (position, capture, fg) in [
+                    (pointer, None, hover),
+                    (pointer, Some(active), pressed),
+                    (Some(rect_center(disabled)), None, idle),
+                ] {
+                    ui.pointer_style(position, capture);
+                    ui.sync(&mut scene, viewport, 1.0)?;
+                    assert_label_tint(&scene, bounds, theme.color(fg))?;
+                    assert_label_tint(&scene, disabled, theme.color(ColorToken::OnDisabled))?;
                 }
             }
         }

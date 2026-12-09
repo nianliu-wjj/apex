@@ -582,6 +582,9 @@ impl Appearance {
                 ) {
                     (true, true) => ColorToken::SidebarPrimaryForeground,
                     (false, true) => ColorToken::OnSelected,
+                    (true, false) if self.hovered && !self.pressed => {
+                        ColorToken::SidebarAccentForeground
+                    }
                     (true, false) => ColorToken::SidebarForeground,
                     (false, false) => ColorToken::Text,
                 }
