@@ -587,6 +587,63 @@ fn editing_keys_shortcuts_and_composition_update_values_without_spurious_clipboa
 }
 
 #[test]
+fn pointer_focus_and_keyboard_visible_focus_paint_different_states() -> anyhow::Result<()> {
+    use apex_core::{Color, Point};
+    use apex_scene::{Fill, Primitive};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(
+        &mut scene,
+        Element::button("Focus", || {})
+            .classes("focus:bg-[#7f0000] focus-visible:bg-[#007f00]")
+            .width(100.0)
+            .height(40.0),
+    )?;
+    let mut color = |ui: &mut Ui| -> anyhow::Result<Fill> {
+        ui.sync(&mut scene, PhysicalSize::new(120, 80), 1.0)?;
+        scene
+            .paint_items()
+            .iter()
+            .find_map(|item| match item.draw() {
+                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => Some(quad.fill()),
+                _ => None,
+            })
+            .context("button background")
+    };
+    let normal = color(&mut ui)?;
+    let pointer = Fill::Solid(Color::rgb(127, 0, 0).into());
+    let keyboard = Fill::Solid(Color::rgb(0, 127, 0).into());
+    let point = Some(Point::new(20.0, 20.0));
+    assert!(ui.focus_at(point, false)?);
+    assert_eq!(ui.focused(), ui.view());
+    assert_eq!(color(&mut ui)?, pointer);
+    let now = Instant::now();
+    let mut input = Keyboard::new(Keymap::default());
+    assert!(!input.press(
+        &mut ui,
+        named_stroke(NamedKey::Control, ModifiersState::CONTROL, false),
+        now
+    ));
+    assert_eq!(color(&mut ui)?, pointer);
+    assert!(input.press(
+        &mut ui,
+        named_stroke(NamedKey::Tab, ModifiersState::empty(), false),
+        now
+    ));
+    assert_eq!(ui.focused(), ui.view());
+    assert_eq!(color(&mut ui)?, keyboard);
+    assert!(ui.window_focus(false));
+    assert_eq!(color(&mut ui)?, normal);
+    assert!(ui.window_focus(true));
+    assert_eq!(color(&mut ui)?, keyboard);
+    assert!(ui.focus_at(point, false)?);
+    assert_eq!(color(&mut ui)?, pointer);
+    assert!(!ui.focus_at(point, false)?);
+    Ok(())
+}
+
+#[test]
 fn button_activation_ignores_repeat_and_tab_moves_in_both_directions() -> anyhow::Result<()> {
     let mut scene = Scene::default();
     let mut ui = Ui::new(&mut scene, TextSystem::new())?;

@@ -11,8 +11,8 @@ use apex_layout::{
 };
 use apex_runtime::accesskit::{Action, ActionRequest, Role, TreeId};
 use apex_runtime::{
-    Accessibility, Backend, Color, Element, HeadlessWindow, PhysicalSize, Point, PointerInput,
-    Reactive, ViewHost, WindowOptions, run_view,
+    Accessibility, Backend, Color, Element, FocusRingSpec, HeadlessWindow, PhysicalSize, Point,
+    PointerInput, Reactive, ViewHost, WindowOptions, run_view,
 };
 
 const SIZE: PhysicalSize = PhysicalSize::new(148, 86);
@@ -35,6 +35,7 @@ fn sample(activate: impl Fn() + 'static) -> Element {
         .width(100.0)
         .height(48.0)
         .radius(8.0)
+        .focus_ring(FocusRingSpec::new(Color::rgb(16, 16, 16), 2.0, 0.0, 8.0))
         .font_family("Arial")
         .font_size(16.0)
         .background(Color::rgb(41, 41, 41).into())
@@ -113,6 +114,7 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
         .context("mounted view")?
         .pointer_input(PointerInput::Down { extend: false }, INSIDE)?;
     frame(&mut host, &mut window, "pressed")?;
+    assert_eq!(pixel(&window, 72, 20), 0x00ff_ffff);
     assert_eq!(count.get(), 0);
     let ui = host.ui_mut().context("mounted view")?;
     ui.pointer_input(PointerInput::Up, INSIDE)?;
@@ -125,6 +127,9 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
     assert!(ui.focus_next(false));
     assert_eq!(ui.focused(), Some(button));
     frame(&mut host, &mut window, "focus")?;
+    assert_eq!(pixel(&window, 72, 20), 0x0010_1010);
+    assert_eq!(pixel(&window, 72, 21), 0x0010_1010);
+    assert_eq!(pixel(&window, 22, 20), 0x00ff_ffff);
     assert!(access.perform(
         host.ui_mut().context("mounted view")?,
         ActionRequest {

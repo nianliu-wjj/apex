@@ -122,6 +122,9 @@ impl Keyboard {
             return changed;
         }
         let mods = stroke.chord.modifiers();
+        if (mods - ModifiersState::SHIFT).is_empty() {
+            changed |= ui.reveal_focus();
+        }
         if ui.modal_active() {
             match key {
                 Key::Named(NamedKey::Escape | NamedKey::Enter | NamedKey::Space)

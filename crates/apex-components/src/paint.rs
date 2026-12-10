@@ -114,12 +114,14 @@ impl Ui {
         let shimmer_progress = self.sample_shimmer(now);
         let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
         while let Some(id) = self.paint_dirty.first().copied() {
+            let focused = self.window_active && self.focused == Some(id);
             let appearance = Appearance {
                 theme: self.theme_for(id),
                 reduced_motion: self.preferences.reduced_motion(),
                 reduced_transparency: self.preferences.reduced_transparency(),
                 viewport_width: extent.width,
-                focused: self.window_active && self.focused == Some(id),
+                focused,
+                focus_visible: focused && self.focus_visible,
                 editor_focused: self.window_active
                     && self.focused.is_some()
                     && self.nodes.get(&id).is_some_and(|node| {
@@ -514,6 +516,7 @@ struct Appearance {
     reduced_transparency: bool,
     viewport_width: f32,
     focused: bool,
+    focus_visible: bool,
     editor_focused: bool,
     hovered: bool,
     pressed: bool,
@@ -621,7 +624,7 @@ fn paint(
         let state = crate::css::StyleState::new()
             .with_hovered(appearance.hovered)
             .with_pressed(appearance.pressed)
-            .with_focused(appearance.focused, appearance.focused)
+            .with_focused(appearance.focused, appearance.focus_visible)
             .with_disabled(node.disabled)
             .with_environment(
                 is_dark,
@@ -832,7 +835,22 @@ fn paint(
             );
         }
     }
-    if focused && let Some(bounds) = geometry.bounds {
+    if let Some(ring) = node.paint.focus_ring {
+        if appearance.focus_visible
+            && let Some(bounds) = geometry.bounds
+        {
+            let [l, t, r, b] = bounds.edges();
+            let offset = ring.offset();
+            let rect =
+                Rect::from_edges(l - offset, t - offset, r + offset, b + offset).unwrap_or(bounds);
+            ink.push(visual(
+                Quad::new(rect, Fill::Solid(ring.color().into()))
+                    .rounded(ring.radius())
+                    .stroked(ring.width()),
+                None,
+            ));
+        }
+    } else if focused && let Some(bounds) = geometry.bounds {
         let [l, t, r, b] = bounds.edges();
         let outer = if node
             .paint

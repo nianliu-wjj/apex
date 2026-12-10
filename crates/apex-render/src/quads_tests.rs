@@ -12,9 +12,8 @@ use super::QuadRenderer;
 #[test]
 #[ignore = "requires a working native wgpu adapter; run explicitly to verify backend parity"]
 fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>> {
-    let instance = wgpu::Instance::default();
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::from_env_or_default());
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
-    eprintln!("wgpu parity adapter: {:?}", adapter.get_info());
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut renderer = QuadRenderer::new(&device, format);

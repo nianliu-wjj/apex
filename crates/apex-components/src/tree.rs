@@ -167,6 +167,7 @@ pub struct Ui {
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
+    pub(crate) focus_visible: bool,
     pub(crate) traps: Vec<Trap>,
     pub(crate) modals: BTreeMap<NodeId, Box<Modal>>,
     pub(crate) window_active: bool,
@@ -319,6 +320,7 @@ impl Ui {
             viewport: None,
             stats: UiStats::default(),
             focused: None,
+            focus_visible: false,
             traps: Vec::new(),
             modals: BTreeMap::new(),
             window_active: true,
@@ -1048,6 +1050,7 @@ impl Ui {
         node.theme = element.theme;
         if node.disabled && self.focused == Some(id) {
             self.focused = None;
+            self.focus_visible = false;
             if let Some(edit) = &mut node.edit {
                 edit.cancel();
             }

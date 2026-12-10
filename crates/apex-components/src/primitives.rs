@@ -221,9 +221,21 @@ impl FocusRingSpec {
     pub fn new(color: Color, width: f32, offset: f32, radius: f32) -> Self {
         Self {
             color,
-            width: width.max(1.0),
-            offset: offset.max(0.0),
-            radius: radius.max(0.0),
+            width: if width.is_finite() {
+                width.max(1.0)
+            } else {
+                1.0
+            },
+            offset: if offset.is_finite() {
+                offset.max(0.0)
+            } else {
+                0.0
+            },
+            radius: if radius.is_finite() {
+                radius.max(0.0)
+            } else {
+                0.0
+            },
         }
     }
 
@@ -239,7 +251,7 @@ impl FocusRingSpec {
         self.width
     }
 
-    /// Outward offset from the control border box.
+    /// Distance from the control border box to the outer edge of the ring. At zero, the ring is inset.
     #[must_use]
     pub const fn offset(self) -> f32 {
         self.offset

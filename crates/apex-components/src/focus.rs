@@ -154,10 +154,32 @@ impl Ui {
         self.focused
     }
 
-    /// Sets focus to an enabled control, or clears focus with `None`.
-    /// An unavailable target leaves focus unchanged. Returns whether focus changed.
+    /// Sets visible keyboard focus to an enabled control, or clears focus with `None`.
+    /// An unavailable target leaves focus unchanged. Returns whether the target or visibility changed.
     pub fn focus(&mut self, target: Option<NodeId>) -> bool {
-        if self.focused == target || target.is_some_and(|id| !self.can_focus(id)) {
+        self.focus_with_visibility(target, true)
+    }
+
+    /// Shows the keyboard focus indicator on the current control, if it was hidden by pointer input.
+    pub fn reveal_focus(&mut self) -> bool {
+        self.update_focus_visibility(true)
+    }
+
+    fn update_focus_visibility(&mut self, visible: bool) -> bool {
+        let visible = visible && self.focused.is_some();
+        if self.focus_visible == visible {
+            return false;
+        }
+        self.focus_visible = visible;
+        self.paint_dirty.extend(self.focused);
+        true
+    }
+
+    fn focus_with_visibility(&mut self, target: Option<NodeId>, visible: bool) -> bool {
+        if self.focused == target {
+            return self.update_focus_visibility(visible);
+        }
+        if target.is_some_and(|id| !self.can_focus(id)) {
             return false;
         }
         if let Some(old) = self.focused
@@ -175,6 +197,7 @@ impl Ui {
             self.paint_dirty.insert(old);
         }
         self.focused = target;
+        self.focus_visible = visible && target.is_some();
         self.paint_dirty.extend(target);
         if let Some(id) = target {
             self.invalidate_editor(id, true);
@@ -246,12 +269,16 @@ impl Ui {
         if id.is_none() && self.focus_trap().is_some() {
             return Ok(false);
         }
-        let changed = self.focus(id);
+        let extend = extend && self.focused == id;
+        let visible = id
+            .and_then(|id| self.nodes.get(&id))
+            .is_some_and(|node| node.edit.is_some() || node.role == Role::CodeEditor);
+        let changed = self.focus_with_visibility(id, visible);
         let Some((id, point)) = id.zip(point) else {
             return Ok(changed);
         };
         if self.role(id) == Some(Role::CodeEditor) {
-            return Ok(self.place_editor_caret(id, point, extend && !changed)? || changed);
+            return Ok(self.place_editor_caret(id, point, extend)? || changed);
         }
         let Some(node) = self.nodes.get_mut(&id) else {
             return Ok(changed);
@@ -270,7 +297,7 @@ impl Ui {
         let (display, shaped) = edit.shape_display(&mut self.text, style(node))?;
         if let Some(byte) = shaped.byte_at(local).map(|byte| display.source_byte(byte))
             && let Some(edit) = &mut node.edit
-            && edit.place_caret(byte, extend && !changed)
+            && edit.place_caret(byte, extend)
         {
             self.paint_dirty.insert(id);
             return Ok(true);
