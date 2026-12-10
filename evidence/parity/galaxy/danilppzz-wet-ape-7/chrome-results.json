@@ -1,0 +1,92 @@
+{
+  "scale": 1,
+  "default": {
+    "box": [
+      22,
+      20,
+      99.796875,
+      48
+    ],
+    "background": "rgb(41, 41, 41)",
+    "color": "rgb(255, 255, 255)",
+    "border": "1px solid rgb(62, 62, 62)",
+    "corner": "8px",
+    "padding": "14px 24px",
+    "margin": "12px 14px",
+    "font": "16px Arial",
+    "family": "Arial",
+    "fontSize": "16px",
+    "outline": "rgb(255, 255, 255) none 3px",
+    "outlineOffset": "0px",
+    "cursor": "pointer",
+    "focusVisible": false
+  },
+  "hover": {
+    "box": [
+      22,
+      20,
+      99.796875,
+      48
+    ],
+    "background": "rgb(41, 41, 41)",
+    "color": "rgb(255, 255, 255)",
+    "border": "1px solid rgb(255, 255, 255)",
+    "corner": "8px",
+    "padding": "14px 24px",
+    "margin": "12px 14px",
+    "font": "16px Arial",
+    "family": "Arial",
+    "fontSize": "16px",
+    "outline": "rgb(255, 255, 255) none 3px",
+    "outlineOffset": "0px",
+    "cursor": "pointer",
+    "focusVisible": false
+  },
+  "pressed": {
+    "box": [
+      22,
+      20,
+      99.796875,
+      48
+    ],
+    "background": "rgb(41, 41, 41)",
+    "color": "rgb(255, 255, 255)",
+    "border": "1px solid rgb(255, 255, 255)",
+    "corner": "8px",
+    "padding": "14px 24px",
+    "margin": "12px 14px",
+    "font": "16px Arial",
+    "family": "Arial",
+    "fontSize": "16px",
+    "outline": "rgb(255, 255, 255) none 3px",
+    "outlineOffset": "0px",
+    "cursor": "pointer",
+    "focusVisible": false
+  },
+  "focus": {
+    "box": [
+      22,
+      20,
+      99.796875,
+      48
+    ],
+    "background": "rgb(41, 41, 41)",
+    "color": "rgb(255, 255, 255)",
+    "border": "1px solid rgb(62, 62, 62)",
+    "corner": "8px",
+    "padding": "14px 24px",
+    "margin": "12px 14px",
+    "font": "16px Arial",
+    "family": "Arial",
+    "fontSize": "16px",
+    "outline": "rgb(16, 16, 16) auto 1px",
+    "outlineOffset": "0px",
+    "cursor": "pointer",
+    "focusVisible": true
+  },
+  "activation": [
+    0,
+    0,
+    1
+  ]
+}
