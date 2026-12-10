@@ -11,6 +11,7 @@ mod host_driver;
 mod i18n;
 mod instance;
 mod ipc;
+mod mitt;
 mod mobile_web;
 mod navigator;
 mod persist;
@@ -34,6 +35,7 @@ pub use ipc::{
     IpcFrame, IpcStatus, MAX_FRAME, StderrRelay, UNASKED, check_reply, read_frame_capped,
     write_frame,
 };
+pub use mitt::{Mitt, MittHandler, MittListeners, MittRegistry, MittTopic};
 pub use mobile_web::{
     AndroidHostBridge, IosHostBridge, MobileGesture, SafeAreaInsets, SoftKeyboardState,
     TouchContact, TouchGestureRecognizer, WebCanvasBridge,
