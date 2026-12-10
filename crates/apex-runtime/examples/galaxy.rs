@@ -39,7 +39,6 @@ fn sample(activate: impl Fn() + 'static) -> Element {
         .font_size(16.0)
         .background(Color::rgb(41, 41, 41).into())
         .foreground(WHITE.into())
-        // shortcut: utility rings are square; replace once the native rounded border is available.
         .classes("ring-1 ring-[#3e3e3e] hover:ring-white");
     let mut canvas = Style {
         display: Display::Flex,
@@ -83,6 +82,7 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
     frame(&mut host, &mut window, "default")?;
     assert_eq!(pixel(&window, 72, 20), 0x003e_3e3e);
     assert_eq!(pixel(&window, 72, 24), 0x0029_2929);
+    assert_eq!(pixel(&window, 22, 20), 0x00ff_ffff);
     assert_eq!(pixel(&window, 4, 4), 0x00ff_ffff);
     assert!(!window.render()?);
     let ui = host.ui_mut().context("mounted view")?;

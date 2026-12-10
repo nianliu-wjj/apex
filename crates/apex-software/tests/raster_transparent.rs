@@ -77,3 +77,38 @@ fn transparent_gradient_interpolates_in_linear_light() -> Result<(), Box<dyn std
     assert!(rgba[2].abs_diff(rgba[4]) <= 1);
     Ok(())
 }
+
+#[test]
+fn rounded_strokes_leave_the_middle_and_outer_corners_transparent()
+-> Result<(), Box<dyn std::error::Error>> {
+    let size = PhysicalSize::new(32, 24);
+    let bounds = Rect::from_xywh(2.0, 2.0, 28.0, 20.0).ok_or("bounds")?;
+    let fill = Fill::Solid(Color::rgb(0, 128, 255).into());
+    let mut fb = Framebuffer::default();
+    for (radius, stroke) in [(8.0, 2.0), (2.0, 5.0), (8.0, 12.0)] {
+        let mut scene = Scene::default();
+        scene.insert(
+            None,
+            Node::default().with_draw(Some(
+                Quad::new(bounds, fill)
+                    .rounded(radius)
+                    .stroked(stroke)
+                    .into(),
+            )),
+        )?;
+        let items = scene.paint_items();
+        let rgba = fb.draw_transparent(size, 1.0, &items)?;
+        let alpha = |x: usize, y: usize| rgba[(y * 32 + x) * 4 + 3];
+        assert_eq!(alpha(16, 2), 255);
+        assert_eq!(alpha(16, 12), if stroke < 10.0 { 0 } else { 255 });
+        if radius == 8.0 {
+            assert_eq!(alpha(2, 2), 0);
+            assert!((1..255).contains(&alpha(4, 4)));
+        }
+        fb.draw(size, Color::default(), 1.0, &items)?;
+        let mut parallel = Framebuffer::default();
+        parallel.draw_parallel(size, Color::default(), 1.0, &items, 3)?;
+        assert_eq!(fb.pixels(), parallel.pixels());
+    }
+    Ok(())
+}

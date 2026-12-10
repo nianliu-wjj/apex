@@ -154,7 +154,7 @@ pub(super) fn draw(
             ),
         };
         let [w, h] = quad.bounds().size();
-        let radius = quad.radius();
+        let half = [w * 0.5, h * 0.5];
         for y in y0.max(region[1])..y1.min(region[3]) {
             let py = (y as f32 + 0.5) / scale;
             if !(ct..cb).contains(&py) {
@@ -169,11 +169,7 @@ pub(super) fn draw(
                 if !(cl..cr).contains(&px) {
                     continue;
                 }
-                let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
-                let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
-                let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
-                let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0)
-                    * layer_opacity;
+                let coverage = quad_coverage(quad, [px - l, py - t], half, aa) * layer_opacity;
                 if coverage > 0.0 {
                     let pixel = &mut pixels[y * stride + x];
                     *pixel = match solid {
@@ -185,6 +181,30 @@ pub(super) fn draw(
             }
         }
     }
+}
+
+#[inline]
+fn quad_coverage(quad: apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32) -> f32 {
+    let x = (p[0] - w).abs() - w;
+    let y = (p[1] - h).abs() - h;
+    let radius = quad.radius();
+    let feather = quad.feather();
+    let qx = x + radius;
+    let qy = y + radius;
+    let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
+    let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+    let stroke = quad.stroke();
+    if stroke <= 0.0 || stroke >= w.min(h) || coverage == 0.0 {
+        return coverage;
+    }
+    let inner = if stroke <= radius {
+        distance + stroke
+    } else {
+        let x = x + stroke;
+        let y = y + stroke;
+        x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0)
+    };
+    (coverage - ((aa - inner) / (2.0 * aa)).clamp(0.0, 1.0)).max(0.0)
 }
 
 fn draw_shadow(
@@ -733,7 +753,7 @@ pub(super) fn draw_band(
             ),
         };
         let [w, h] = quad.bounds().size();
-        let radius = quad.radius();
+        let half = [w * 0.5, h * 0.5];
         for y in y0.max(row_start)..y1.min(row_end) {
             let py = (y as f32 + 0.5) / scale;
             if !(ct..cb).contains(&py) {
@@ -749,10 +769,7 @@ pub(super) fn draw_band(
                 if !(cl..cr).contains(&px) {
                     continue;
                 }
-                let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
-                let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
-                let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
-                let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+                let coverage = quad_coverage(quad, [px - l, py - t], half, aa);
                 if coverage > 0.0 {
                     let pixel = &mut band_pixels[local_row + x];
                     *pixel = match solid {
@@ -949,7 +966,7 @@ fn draw_rgba_quad(
         ),
     };
     let [w, h] = quad.bounds().size();
-    let radius = quad.radius();
+    let half = [w * 0.5, h * 0.5];
     for y in y0..y1 {
         let py = (y as f32 + 0.5) / scale;
         if !(ct..cb).contains(&py) {
@@ -964,10 +981,7 @@ fn draw_rgba_quad(
             if !(cl..cr).contains(&px) {
                 continue;
             }
-            let qx = ((px - l) - w * 0.5).abs() - w * 0.5 + radius;
-            let qy = ((py - t) - h * 0.5).abs() - h * 0.5 + radius;
-            let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
-            let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
+            let coverage = quad_coverage(quad, [px - l, py - t], half, aa);
             if coverage > 0.0 {
                 blend_rgba_premul(rgba, (y * stride + x) * 4, color, coverage);
             }

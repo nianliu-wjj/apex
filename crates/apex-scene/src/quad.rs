@@ -21,6 +21,7 @@ pub struct Quad {
     fill: Fill,
     radius: f32,
     feather: f32,
+    stroke: f32,
 }
 
 impl Quad {
@@ -32,6 +33,7 @@ impl Quad {
             fill,
             radius: 0.0,
             feather: 0.0,
+            stroke: 0.0,
         }
     }
 
@@ -58,6 +60,25 @@ impl Quad {
             0.0
         };
         self
+    }
+
+    /// Paints a stroke inside the bounds instead of filling the rectangle.
+    /// A zero or invalid width restores the fill; the width is capped at half the shorter side.
+    #[must_use]
+    pub fn stroked(mut self, width: f32) -> Self {
+        let [w, h] = self.bounds.size();
+        self.stroke = if width.is_finite() {
+            width.clamp(0.0, 0.5 * w.min(h))
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Inset stroke width in logical pixels, or zero for a filled rectangle.
+    #[must_use]
+    pub const fn stroke(self) -> f32 {
+        self.stroke
     }
 
     /// Rectangle before feathering.

@@ -14,6 +14,7 @@ use super::QuadRenderer;
 fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>> {
     let instance = wgpu::Instance::default();
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
+    eprintln!("wgpu parity adapter: {:?}", adapter.get_info());
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut renderer = QuadRenderer::new(&device, format);
@@ -22,6 +23,16 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     let background = Color::rgb(40, 50, 30);
     let bounds = Rect::from_xywh(8.25, 5.5, 24.0, 18.0).ok_or("fixture bounds")?;
     let mut scene = Scene::default();
+    let stroke_bounds = Rect::from_xywh(32.0, 2.0, 10.0, 10.0).ok_or("stroke bounds")?;
+    scene.insert(
+        None,
+        Node::default().with_draw(Some(
+            Quad::new(stroke_bounds, Fill::Solid(Color::rgb(255, 255, 255).into()))
+                .rounded(3.0)
+                .stroked(1.0)
+                .into(),
+        )),
+    )?;
     let group = scene.insert(
         None,
         Node::default().with_clip(Rect::from_xywh(4.0, 4.5, 26.5, 22.0)),
@@ -98,8 +109,8 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(*bytes.instances(), 9);
-    assert_eq!(*bytes.instance_upload_bytes(), 720);
+    assert_eq!(*bytes.instances(), 10);
+    assert_eq!(*bytes.instance_upload_bytes(), 800);
     assert_eq!(*bytes.texture_upload_bytes(), 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
         width: *size.width(),
@@ -177,6 +188,10 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             .any(|&pixel| pixel != 0x0028321e)
     );
     let rgba = readback.slice(..).get_mapped_range();
+    let pixel = |x: usize, y: usize| &rgba[(y * 64 + x) * 4..][..4];
+    assert_eq!(pixel(48, 3), [40, 50, 30, 255]); // outside the rounded corner
+    assert_eq!(pixel(55, 3), [255; 4]); // inside the stroke
+    assert_eq!(pixel(55, 10), [40, 50, 30, 255]); // inside the hole
     for (index, (gpu, cpu)) in rgba.chunks_exact(4).zip(software.pixels()).enumerate() {
         let [_, red, green, blue] = cpu.to_be_bytes();
         let expected = [red, green, blue, 255];

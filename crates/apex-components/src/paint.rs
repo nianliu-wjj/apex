@@ -703,17 +703,26 @@ fn paint(
                 .ring
                 .map(|(src, w)| (src.resolve(appearance.theme), w))
         });
-        if let Some((ring_color, width)) = ring_draw {
-            let [l, t, r, b] = bounds.edges();
+        if let Some((ring_color, width)) = ring_draw.filter(|(_, width)| *width > 0.0) {
             let fill = Fill::Solid(ring_color);
-            for [x0, y0, x1, y1] in [
-                [l, t, r, (t + width).min(b)],
-                [l, (b - width).max(t + width), r, b],
-                [l, t + width, (l + width).min(r), b - width],
-                [(r - width).max(l + width), t + width, r, b - width],
-            ] {
-                if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
-                    ink.push(visual(Quad::new(rect, fill), None));
+            if effective_radius > 0.0 {
+                ink.push(visual(
+                    Quad::new(bounds, fill)
+                        .rounded(effective_radius)
+                        .stroked(width),
+                    None,
+                ));
+            } else {
+                let [l, t, r, b] = bounds.edges();
+                for [x0, y0, x1, y1] in [
+                    [l, t, r, (t + width).min(b)],
+                    [l, (b - width).max(t + width), r, b],
+                    [l, t + width, (l + width).min(r), b - width],
+                    [(r - width).max(l + width), t + width, r, b - width],
+                ] {
+                    if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
+                        ink.push(visual(Quad::new(rect, fill), None));
+                    }
                 }
             }
         }

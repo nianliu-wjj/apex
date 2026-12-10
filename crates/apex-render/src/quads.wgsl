@@ -89,9 +89,19 @@ fn fs(v: Vertex) -> @location(0) vec4f {
     }
     let radius = v.shape.x;
     let feather = v.shape.y;
-    let q = abs((point - v.bounds.xy) - half) - half + radius;
+    let from_edge = abs((point - v.bounds.xy) - half) - half;
+    let q = from_edge + radius;
     let d = length(max(q, vec2f(0))) + min(max(q.x, q.y), 0) - radius;
-    let coverage = clamp((aa + feather - d) / (2 * aa + feather), 0, 1);
+    var coverage = clamp((aa + feather - d) / (2 * aa + feather), 0, 1);
+    let stroke = v.shape.w;
+    if stroke > 0.0 && stroke < min(half.x, half.y) {
+        var inner_dist = d + stroke;
+        if stroke > radius {
+            let inner = from_edge + stroke;
+            inner_dist = length(max(inner, vec2f(0))) + min(max(inner.x, inner.y), 0);
+        }
+        coverage = max(coverage - clamp((aa - inner_dist) / (2 * aa), 0, 1), 0.0);
+    }
     let u = clamp((point.y - v.bounds.y) / size.y, 0, 1);
     return mix(v.top, v.bottom, u) * coverage;
 }

@@ -31,7 +31,7 @@ impl From<&PaintItem> for Instance {
                     quad.bounds(),
                     top.linear_premultiplied(),
                     bottom.linear_premultiplied(),
-                    [quad.radius(), quad.feather(), 0.0, 0.0],
+                    [quad.radius(), quad.feather(), 0.0, quad.stroke()],
                 )
             }
             Primitive::Shadow(shadow) => {
