@@ -197,3 +197,30 @@ fn tabular_numbers_are_part_of_shaping_and_cache_identity() -> Result<(), TextEr
     assert!(Arc::ptr_eq(&first, &second));
     Ok(())
 }
+
+#[test]
+fn italic_shapes_distinguish_both_caches() -> Result<(), TextError> {
+    let mut system = TextSystem::without_system_fonts();
+    system.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let normal = cantarell();
+    let italic = normal.with_italic(true);
+    let label = "illi";
+    let a = system.shape(label, normal, None)?;
+    let b = system.shape(label, italic, None)?;
+    assert!(!Arc::ptr_eq(&a, &b));
+    assert!(Arc::ptr_eq(&b, &system.shape(label, italic, None)?));
+    let a = system.shape_for_viewport(1, label, normal, None)?;
+    let b = system.shape_for_viewport(1, label, italic, None)?;
+    assert!(!Arc::ptr_eq(&a, &b));
+    assert!(Arc::ptr_eq(
+        &b,
+        &system.shape_for_viewport(1, label, italic, None)?
+    ));
+    let a = system.paint(&a, Point::default(), 1.0, Color::default().into())?;
+    let b = system.paint(&b, Point::default(), 1.0, Color::default().into())?;
+    assert_eq!((a.len(), b.len()), (4, 4));
+    // Both runs use the same regular face; the raster mask must actually widen on slant.
+    let width = |glyph: &apex_scene::ImageQuad| glyph.source()[2] - glyph.source()[0];
+    assert!(width(&b[0]) > width(&a[0]));
+    Ok(())
+}

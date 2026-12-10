@@ -12,7 +12,7 @@ use parley::PositionedLayoutItem;
 use swash::FontRef;
 use swash::scale::image::{Content, Image};
 use swash::scale::{Render, ScaleContext, Source, StrikeWith};
-use swash::zeno::Vector;
+use swash::zeno::{Angle, Transform, Vector};
 
 use crate::kinsoku::AtlasDirtyRect;
 use crate::{ShapedText, TextCacheStats, TextError};
@@ -28,6 +28,7 @@ struct GlyphKey {
     size: u32,
     coords: Vec<i16>,
     bold: bool,
+    skew: i8,
     /// 水平 1/4 像素相位（0..=3，对应 0.0 / 0.25 / 0.5 / 0.75 px）。
     subpixel_x: u8,
     id: u16,
@@ -185,7 +186,11 @@ impl Atlas {
                     .iter()
                     .map(|coord| coord.to_bits())
                     .collect();
-                let bold = run.synthesis().embolden();
+                let synthesis = run.synthesis();
+                let bold = synthesis.embolden();
+                let skew = synthesis.skew().unwrap_or_default() as i8;
+                let transform = (skew != 0)
+                    .then(|| Transform::skew(Angle::from_degrees(f32::from(skew)), Angle::ZERO));
                 for glyph in glyphs.positioned_glyphs() {
                     let Ok(id) = u16::try_from(glyph.id) else {
                         continue;
@@ -208,6 +213,7 @@ impl Atlas {
                         size: size.to_bits(),
                         coords: coords.clone(),
                         bold,
+                        skew,
                         subpixel_x,
                         id,
                     };
@@ -241,6 +247,8 @@ impl Atlas {
                                 ])
                                 .offset(Vector::new(f32::from(subpixel_x) * 0.25, 0.0))
                                 .embolden(if bold { size / 32.0 } else { 0.0 })
+                                // shortcut: only slants vector outlines, until bitmap synthesis is needed.
+                                .transform(transform)
                                 .render(&mut scaler, id);
                                 *entry.insert(pack(&mut pages, image)?)
                             }

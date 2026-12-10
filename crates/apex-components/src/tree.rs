@@ -218,6 +218,7 @@ pub(crate) struct Mounted {
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
+    pub(crate) italic: bool,
     pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
@@ -1007,6 +1008,7 @@ impl Ui {
             || node.font_size != element.font_size
             || node.font_family != element.font_family
             || node.tabular_numbers != element.tabular_numbers
+            || node.italic != element.italic
         {
             node.content_rev = node.content_rev.wrapping_add(1);
             self.measure_cache.invalidate_node(id);
@@ -1018,6 +1020,7 @@ impl Ui {
             node.font_size = element.font_size;
             node.font_family = element.font_family;
             node.tabular_numbers = element.tabular_numbers;
+            node.italic = element.italic;
             self.paint_dirty.insert(id);
         }
         if node.paint != element.paint || node.classes != element.classes {
@@ -1258,6 +1261,7 @@ impl Mounted {
             font_size: element.font_size,
             font_family: element.font_family,
             tabular_numbers: element.tabular_numbers,
+            italic: element.italic,
             classes: element.classes,
             ink: Vec::new(),
             geometry: Geometry::default(),

@@ -1111,4 +1111,5 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_size(node.font_size)
         .with_family(node.font_family.as_deref())
         .with_tabular_numbers(node.tabular_numbers)
+        .with_italic(node.italic)
 }

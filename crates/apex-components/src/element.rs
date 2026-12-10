@@ -161,6 +161,7 @@ pub struct Element {
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
+    pub(crate) italic: bool,
     pub(crate) classes: Option<Rc<str>>,
 }
 
@@ -422,6 +423,7 @@ impl Element {
             font_size: 16.0,
             font_family: None,
             tabular_numbers: false,
+            italic: false,
             classes: None,
         }
     }
@@ -703,6 +705,12 @@ impl Element {
     /// Sets the font size in logical pixels. The shaping backend accepts `0.5..=128.0`.
     pub const fn font_size(mut self, size: f32) -> Self {
         self.font_size = size;
+        self
+    }
+
+    /// Requests italic text in both layout measurement and painting.
+    pub const fn italic(mut self, enabled: bool) -> Self {
+        self.italic = enabled;
         self
     }
 }

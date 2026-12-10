@@ -8,8 +8,8 @@ use apex_scene::{BitmapError, ImageQuad};
 use lru::LruCache;
 use parley::fontique::{Blob, Collection, CollectionOptions};
 use parley::{
-    Affinity, Cursor, FontContext, FontFamily, FontFeatures, FontWeight, Layout, LayoutContext,
-    Selection, StyleProperty,
+    Affinity, Cursor, FontContext, FontFamily, FontFeatures, FontStyle, FontWeight, Layout,
+    LayoutContext, Selection, StyleProperty,
 };
 use thiserror::Error;
 
@@ -31,6 +31,7 @@ pub struct TextStyle<'a> {
     size: f32,
     weight: u16,
     tabular_numbers: bool,
+    italic: bool,
 }
 
 impl<'a> TextStyle<'a> {
@@ -42,6 +43,7 @@ impl<'a> TextStyle<'a> {
             size,
             weight,
             tabular_numbers: false,
+            italic: false,
         }
     }
 
@@ -49,6 +51,13 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_tabular_numbers(mut self, enabled: bool) -> Self {
         self.tabular_numbers = enabled;
+        self
+    }
+
+    /// Requests an italic face, or a synthesized slant if the font supports it.
+    #[must_use]
+    pub const fn with_italic(mut self, enabled: bool) -> Self {
+        self.italic = enabled;
         self
     }
 
@@ -81,6 +90,7 @@ impl Default for TextStyle<'_> {
             size: 16.0,
             weight: 400,
             tabular_numbers: false,
+            italic: false,
         }
     }
 }
@@ -254,6 +264,7 @@ struct ShapeKey {
     size: u32,
     weight: u16,
     tabular_numbers: bool,
+    italic: bool,
     wrap: Option<u32>,
 }
 
@@ -432,6 +443,7 @@ impl TextSystem {
         self.lookup.size = style.size.to_bits();
         self.lookup.weight = style.weight;
         self.lookup.tabular_numbers = style.tabular_numbers;
+        self.lookup.italic = style.italic;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -450,6 +462,9 @@ impl TextSystem {
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
             style.weight,
         ))));
+        if style.italic {
+            builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
+        }
         if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
@@ -559,6 +574,7 @@ impl TextSystem {
             self.lookup.size = style.size.to_bits();
             self.lookup.weight = style.weight;
             self.lookup.tabular_numbers = style.tabular_numbers;
+            self.lookup.italic = style.italic;
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -573,6 +589,9 @@ impl TextSystem {
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
             style.weight,
         ))));
+        if style.italic {
+            builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
+        }
         if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
