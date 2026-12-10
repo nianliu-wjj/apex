@@ -1,12 +1,19 @@
 use apex_core::{Rect, Rgba};
 
-/// Fill interpolated in premultiplied linear light.
+/// Solid or gradient paint; colors are premultiplied in the selected interpolation space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fill {
     /// The same color across the whole rectangle.
     Solid(Rgba),
-    /// A linearly interpolated fill: start at the top edge, end at the bottom.
+    /// Interpolates in linear light from the top edge to the bottom.
     Vertical {
+        /// Color at the top edge.
+        top: Rgba,
+        /// Color at the bottom edge.
+        bottom: Rgba,
+    },
+    /// Interpolates in encoded sRGB, as in a CSS gradient with legacy hex color stops.
+    VerticalSrgb {
         /// Color at the top edge.
         top: Rgba,
         /// Color at the bottom edge.

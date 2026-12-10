@@ -313,6 +313,15 @@ impl Rgba {
         }
     }
 
+    /// Returns encoded sRGB `[r, g, b, a]` with premultiplied alpha for color interpolation.
+    #[must_use]
+    pub fn srgb_premultiplied(self) -> [f32; 4] {
+        let a = f32::from(self.alpha) / 255.0;
+        let [r, g, b] =
+            [self.color.red, self.color.green, self.color.blue].map(|c| f32::from(c) / 255.0 * a);
+        [r, g, b, a]
+    }
+
     /// Returns linear-light `[r, g, b, a]` with premultiplied alpha.
     #[must_use]
     pub fn linear_premultiplied(self) -> [f32; 4] {

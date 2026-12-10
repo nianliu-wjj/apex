@@ -59,6 +59,23 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             .into(),
         )),
     )?;
+    let gradient_bounds = Rect::from_xywh(32.0, 14.0, 9.0, 12.0).ok_or("gradient bounds")?;
+    scene.insert(
+        None,
+        Node::default()
+            .with_draw(Some(
+                Quad::new(
+                    gradient_bounds,
+                    Fill::VerticalSrgb {
+                        top: Color::rgb(79, 174, 252).into(),
+                        bottom: Rgba::new(Color::rgb(0, 107, 255), 80),
+                    },
+                )
+                .rounded(2.0)
+                .into(),
+            ))
+            .with_layer_spec(Some(apex_scene::LayerSpec::default().with_opacity(0.7))),
+    )?;
     let color = Bitmap::new(
         PhysicalSize::new(2, 2),
         BitmapFormat::Rgba8Srgb,
@@ -108,8 +125,8 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     }
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(*bytes.instances(), 10);
-    assert_eq!(*bytes.instance_upload_bytes(), 800);
+    assert_eq!(*bytes.instances(), 11);
+    assert_eq!(*bytes.instance_upload_bytes(), 880);
     assert_eq!(*bytes.texture_upload_bytes(), 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
         width: *size.width(),

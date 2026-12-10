@@ -171,3 +171,36 @@ fn element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync()
     assert_ne!(rest_bg, dark_bg);
     Ok(())
 }
+
+#[test]
+fn arbitrary_vertical_hex_gradient_resolves_on_pointer_focus() {
+    use apex_core::Color;
+    use apex_scene::Fill;
+
+    let compiler = UtilityCompiler::default();
+    let classes = "bg-[#fefefe] focus:bg-[linear-gradient(#4faefc,#006bff)]";
+    let fill = |state| compiler.evaluate(classes, &state).background_fill();
+    let normal = StyleState::new();
+    assert_eq!(
+        fill(normal.clone()),
+        Some(Fill::Solid(Color::rgb(254, 254, 254).into()))
+    );
+    assert_eq!(
+        fill(normal.clone().with_focused(true, false)),
+        Some(Fill::VerticalSrgb {
+            top: Color::rgb(79, 174, 252).into(),
+            bottom: Color::rgb(0, 107, 255).into(),
+        })
+    );
+    for invalid in [
+        "bg-[#1猫23]",
+        "bg-[linear-gradient(#1猫23,#006bff)]",
+        "bg-[linear-gradient(#4faefc,#006bff,#abcdef)]",
+    ] {
+        assert_eq!(
+            compiler.evaluate(invalid, &normal).background_fill(),
+            None,
+            "{invalid}"
+        );
+    }
+}

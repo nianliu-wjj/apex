@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use apex_core::{Color, Rgba};
-use apex_scene::{BlendMode, LayerSpec};
+use apex_scene::{BlendMode, Fill, LayerSpec};
 
 use crate::ShadowSpec;
 
@@ -1007,7 +1007,7 @@ pub struct ResolvedUtilityStyle {
     width: Option<f32>,
     height: Option<f32>,
     radius: Option<f32>,
-    background: Option<Rgba>,
+    background: Option<Fill>,
     foreground: Option<Rgba>,
     font_size: Option<f32>,
     line_height: Option<f32>,
@@ -1051,9 +1051,18 @@ impl ResolvedUtilityStyle {
         self.radius
     }
 
-    /// Resolved background RGBA color.
+    /// Resolved solid background RGBA color, if the background fill is solid.
     #[must_use]
     pub const fn background(&self) -> Option<Rgba> {
+        match self.background {
+            Some(Fill::Solid(color)) => Some(color),
+            _ => None,
+        }
+    }
+
+    /// Resolved single background fill, including `bg-[linear-gradient(#RRGGBB,#RRGGBB)]`.
+    #[must_use]
+    pub const fn background_fill(&self) -> Option<Fill> {
         self.background
     }
 
@@ -1232,7 +1241,7 @@ enum CompiledDecl {
     Width(f32),
     Height(f32),
     Radius(f32),
-    Background(Rgba),
+    Background(Fill),
     Foreground(Rgba),
     FontSize(f32, Option<f32>),
     FontWeight(u16),
@@ -1572,7 +1581,9 @@ impl UtilityCompiler {
                 .map(CompiledDecl::Radius);
         }
         if let Some(v) = u.strip_prefix("bg-") {
-            return parse_utility_color(v, alpha).map(CompiledDecl::Background);
+            return parse_utility_gradient(v)
+                .or_else(|| parse_utility_color(v, alpha).map(Fill::Solid))
+                .map(CompiledDecl::Background);
         }
         if let Some(v) = u.strip_prefix("text-") {
             return compile_text_utility(v, alpha);
@@ -1658,18 +1669,36 @@ fn parse_arbitrary_px(raw: &str) -> Option<f32> {
     num.parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
+fn parse_utility_gradient(raw: &str) -> Option<Fill> {
+    // shortcut: two implicit vertical stops; extend when arbitrary angles or stop positions are supported.
+    let (top, bottom) = raw
+        .strip_prefix("[linear-gradient(")?
+        .strip_suffix(")]")?
+        .split_once(',')?;
+    Some(Fill::VerticalSrgb {
+        top: parse_hex_color(top.strip_prefix('#')?)?.into(),
+        bottom: parse_hex_color(bottom.strip_prefix('#')?)?.into(),
+    })
+}
+
+fn parse_hex_color(hex: &str) -> Option<Color> {
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let rgb = u32::from_str_radix(hex, 16).ok()?;
+    Some(Color::with_all(
+        (rgb >> 16) as u8,
+        (rgb >> 8) as u8,
+        rgb as u8,
+    ))
+}
+
 fn parse_utility_color(raw: &str, alpha: Option<f32>) -> Option<Rgba> {
     if raw == "transparent" {
         return Some(Rgba::new(Color::from_oklch(0.0, 0.0, 0.0), 0));
     }
     let color = if let Some(hex) = raw.strip_prefix("[#").and_then(|s| s.strip_suffix(']')) {
-        if hex.len() != 6 {
-            return None;
-        }
-        let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-        let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-        let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-        Color::with_all(r, g, b)
+        parse_hex_color(hex)?
     } else {
         resolve_tailwind_color(raw)?
     };

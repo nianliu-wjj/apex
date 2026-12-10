@@ -23,15 +23,25 @@ impl From<&PaintItem> for Instance {
     fn from(item: &PaintItem) -> Self {
         let (bounds, top, bottom, shape) = match item.draw() {
             Primitive::Quad(quad) => {
-                let (top, bottom) = match quad.fill() {
-                    Fill::Solid(color) => (color, color),
-                    Fill::Vertical { top, bottom } => (top, bottom),
+                let (top, bottom, mode) = match quad.fill() {
+                    Fill::Solid(color) => {
+                        let channels = color.linear_premultiplied();
+                        (channels, channels, 0.0)
+                    }
+                    Fill::Vertical { top, bottom } => (
+                        top.linear_premultiplied(),
+                        bottom.linear_premultiplied(),
+                        0.0,
+                    ),
+                    Fill::VerticalSrgb { top, bottom } => {
+                        (top.srgb_premultiplied(), bottom.srgb_premultiplied(), 5.0)
+                    }
                 };
                 (
                     quad.bounds(),
-                    top.linear_premultiplied(),
-                    bottom.linear_premultiplied(),
-                    [quad.radius(), quad.feather(), 0.0, quad.stroke()],
+                    top,
+                    bottom,
+                    [quad.radius(), quad.feather(), mode, quad.stroke()],
                 )
             }
             Primitive::Shadow(shadow) => {
@@ -82,7 +92,7 @@ impl From<&PaintItem> for Instance {
         } else {
             top
         };
-        let bottom = if opacity < 1.0 && shape[2] == 0.0 {
+        let bottom = if opacity < 1.0 && matches!(shape[2], 0.0 | 5.0) {
             [
                 bottom[0] * opacity,
                 bottom[1] * opacity,

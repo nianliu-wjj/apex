@@ -201,7 +201,7 @@ pub(crate) struct PaintStyle {
     pub(crate) elevation: Option<u8>,
     pub(crate) shadow: Option<(ShadowSpec, bool)>,
     pub(crate) ring: Option<(ColorSource, f32)>,
-    pub(crate) focus_ring: Option<FocusRingSpec>,
+    pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
     pub(crate) layer_spec: Option<LayerSpec>,
 }
 
@@ -265,7 +265,14 @@ impl Element {
 
     /// Replaces the theme focus indicator with a ring shown on keyboard-visible focus.
     pub fn focus_ring(mut self, ring: FocusRingSpec) -> Self {
-        self.paint.focus_ring = Some(ring);
+        self.paint.focus_ring = Some((ring, true));
+        self
+    }
+
+    /// Replaces the theme focus indicator with a ring for any focus modality, including pointer focus.
+    /// Use [`Self::focus_ring`] for keyboard-visible focus only.
+    pub fn focus_outline(mut self, ring: FocusRingSpec) -> Self {
+        self.paint.focus_ring = Some((ring, false));
         self
     }
 

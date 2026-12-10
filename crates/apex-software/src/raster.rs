@@ -140,18 +140,16 @@ pub(super) fn draw(
         let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
         let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
         let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-        let (top, bottom, solid) = match quad.fill() {
-            Fill::Solid(color) => (
-                color.linear_premultiplied(),
-                None,
-                (*color.alpha() == 255 && layer_opacity >= 1.0 && blend_mode == BlendMode::Normal)
-                    .then(|| color.color().rgb32()),
-            ),
-            Fill::Vertical { top, bottom } => (
-                top.linear_premultiplied(),
-                Some(bottom.linear_premultiplied()),
-                None,
-            ),
+        let paint = QuadPaint::from(quad.fill());
+        let solid = match quad.fill() {
+            Fill::Solid(color)
+                if *color.alpha() == 255
+                    && layer_opacity >= 1.0
+                    && blend_mode == BlendMode::Normal =>
+            {
+                Some(color.color().rgb32())
+            }
+            _ => None,
         };
         let [w, h] = quad.bounds().size();
         let half = [w * 0.5, h * 0.5];
@@ -161,9 +159,7 @@ pub(super) fn draw(
                 continue;
             }
             let u = ((py - t) / h).clamp(0.0, 1.0);
-            let color = bottom.map_or(top, |bottom| {
-                std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
-            });
+            let color = paint.at_row(u);
             for x in x0.max(region[0])..x1.min(region[2]) {
                 let px = (x as f32 + 0.5) / scale;
                 if !(cl..cr).contains(&px) {
@@ -180,6 +176,56 @@ pub(super) fn draw(
                 }
             }
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct QuadPaint {
+    top: [f32; 4],
+    bottom: Option<[f32; 4]>,
+    srgb: bool,
+}
+
+impl From<Fill> for QuadPaint {
+    fn from(fill: Fill) -> Self {
+        let (top, bottom) = match fill {
+            Fill::Solid(color) => (color.linear_premultiplied(), None),
+            Fill::Vertical { top, bottom } => (
+                top.linear_premultiplied(),
+                Some(bottom.linear_premultiplied()),
+            ),
+            Fill::VerticalSrgb { top, bottom } => {
+                (top.srgb_premultiplied(), Some(bottom.srgb_premultiplied()))
+            }
+        };
+        Self {
+            top,
+            bottom,
+            srgb: matches!(fill, Fill::VerticalSrgb { .. }),
+        }
+    }
+}
+
+impl QuadPaint {
+    fn at_row(self, u: f32) -> [f32; 4] {
+        let Some(bottom) = self.bottom else {
+            return self.top;
+        };
+        let mut color: [f32; 4] =
+            std::array::from_fn(|i| self.top[i] + u * (bottom[i] - self.top[i]));
+        let alpha = color[3];
+        if self.srgb && alpha > 0.0 {
+            for channel in &mut color[..3] {
+                let encoded = *channel / alpha;
+                *channel = alpha
+                    * if encoded <= 0.04045 {
+                        encoded / 12.92
+                    } else {
+                        ((encoded + 0.055) / 1.055).powf(2.4)
+                    };
+            }
+        }
+        color
     }
 }
 
@@ -740,17 +786,10 @@ pub(super) fn draw_band(
         let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
         let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
         let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-        let (top, bottom, solid) = match quad.fill() {
-            Fill::Solid(color) => (
-                color.linear_premultiplied(),
-                None,
-                (*color.alpha() == 255).then(|| color.color().rgb32()),
-            ),
-            Fill::Vertical { top, bottom } => (
-                top.linear_premultiplied(),
-                Some(bottom.linear_premultiplied()),
-                None,
-            ),
+        let paint = QuadPaint::from(quad.fill());
+        let solid = match quad.fill() {
+            Fill::Solid(color) if *color.alpha() == 255 => Some(color.color().rgb32()),
+            _ => None,
         };
         let [w, h] = quad.bounds().size();
         let half = [w * 0.5, h * 0.5];
@@ -760,9 +799,7 @@ pub(super) fn draw_band(
                 continue;
             }
             let u = ((py - t) / h).clamp(0.0, 1.0);
-            let color = bottom.map_or(top, |bottom| {
-                std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
-            });
+            let color = paint.at_row(u);
             let local_row = (y - row_start) * stride;
             for x in x0..x1 {
                 let px = (x as f32 + 0.5) / scale;
@@ -958,13 +995,7 @@ fn draw_rgba_quad(
     let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
     let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
     let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-    let (top, bottom) = match quad.fill() {
-        Fill::Solid(color) => (color.linear_premultiplied(), None),
-        Fill::Vertical { top, bottom } => (
-            top.linear_premultiplied(),
-            Some(bottom.linear_premultiplied()),
-        ),
-    };
+    let paint = QuadPaint::from(quad.fill());
     let [w, h] = quad.bounds().size();
     let half = [w * 0.5, h * 0.5];
     for y in y0..y1 {
@@ -973,9 +1004,7 @@ fn draw_rgba_quad(
             continue;
         }
         let u = ((py - t) / h).clamp(0.0, 1.0);
-        let color = bottom.map_or(top, |bottom| {
-            std::array::from_fn(|i| top[i] + u * (bottom[i] - top[i]))
-        });
+        let color = paint.at_row(u);
         for x in x0..x1 {
             let px = (x as f32 + 0.5) / scale;
             if !(cl..cr).contains(&px) {

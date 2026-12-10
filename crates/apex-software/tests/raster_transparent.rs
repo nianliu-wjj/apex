@@ -112,3 +112,41 @@ fn rounded_strokes_leave_the_middle_and_outer_corners_transparent()
     }
     Ok(())
 }
+
+#[test]
+fn srgb_gradient_interpolates_before_linear_compositing() -> Result<(), Box<dyn std::error::Error>>
+{
+    let size = PhysicalSize::new(2, 17);
+    let mut scene = Scene::default();
+    let gray = |v| Color::rgb(v, v, v);
+    for (x, top, bottom) in [
+        (0.0, gray(0).into(), gray(255).into()),
+        (
+            1.0,
+            Rgba::new(Color::rgb(255, 0, 0), 0),
+            Color::rgb(0, 0, 255).into(),
+        ),
+    ] {
+        let bounds = Rect::from_xywh(x, 0.0, 1.0, 17.0).ok_or("bounds")?;
+        scene.insert(
+            None,
+            Node::default().with_draw(Some(
+                Quad::new(bounds, Fill::VerticalSrgb { top, bottom }).into(),
+            )),
+        )?;
+    }
+    let items = scene.paint_items();
+    let mut frame = Framebuffer::default();
+    // Gray is halfway in encoded space (not 188, the linear-light midpoint).
+    // The transparent red contributes no red; half-intensity linear blue encodes to 188.
+    assert_eq!(
+        &frame.draw_transparent(size, 1.0, &items)?[64..72],
+        [128, 128, 128, 255, 0, 0, 188, 128]
+    );
+    frame.draw(size, Color::default(), 1.0, &items)?;
+    assert_eq!(&frame.pixels()[16..18], &[0x0080_8080, 0x0000_00bc]);
+    let mut parallel = Framebuffer::default();
+    parallel.draw_parallel(size, Color::default(), 1.0, &items, 2)?;
+    assert_eq!(parallel.pixels(), frame.pixels());
+    Ok(())
+}

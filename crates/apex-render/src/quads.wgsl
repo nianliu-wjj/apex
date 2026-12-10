@@ -103,5 +103,11 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         coverage = max(coverage - clamp((aa - inner_dist) / (2 * aa), 0, 1), 0.0);
     }
     let u = clamp((point.y - v.bounds.y) / size.y, 0, 1);
-    return mix(v.top, v.bottom, u) * coverage;
+    let color = mix(v.top, v.bottom, u);
+    if mode == 5.0 && color.a > 0.0 {
+        let srgb = color.rgb / color.a;
+        let linear = select(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3f(2.4)), srgb > vec3f(0.04045));
+        return vec4f(linear * color.a, color.a) * coverage;
+    }
+    return color * coverage;
 }

@@ -34,9 +34,11 @@ struct ButtonSample {
     background: Color,
     foreground: Color,
     classes: &'static str,
-    // Opaque reference colors at the top center and 4px below it.
+    focus_outline: Option<(Color, f32)>,
+    // Probe colors at the top center and 4px below it.
     normal_pixels: [u32; 2],
     hover_pixels: [u32; 2],
+    focus_pixels: [u32; 2],
 }
 
 // Original by danilppzz (Uiverse.io, MIT); see evidence/parity/galaxy/LICENSE.
@@ -54,7 +56,9 @@ const WET_APE: ButtonSample = ButtonSample {
     foreground: WHITE,
     classes: "ring-1 ring-[#3e3e3e] hover:ring-white",
     normal_pixels: [0x003e_3e3e, 0x0029_2929],
+    focus_outline: None,
     hover_pixels: [0x00ff_ffff, 0x0029_2929],
+    focus_pixels: [0x0010_1010, 0x0029_2929],
 };
 
 // Original by AhSiber (Uiverse.io, MIT); CSS padding plus the 1px border.
@@ -72,7 +76,29 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     foreground: SEA_GREEN,
     classes: "ring-1 ring-[#2e8b57] hover:bg-[#2e8b57] hover:text-white",
     normal_pixels: [0x002e_8b57, 0x00ff_ffff],
+    focus_outline: None,
     hover_pixels: [0x002e_8b57, 0x002e_8b57],
+    focus_pixels: [0x0010_1010, 0x00ff_ffff],
+};
+
+// Original by mrhyddenn (Uiverse.io, MIT).
+const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
+    title: "Galaxy · cuddly-zebra-68",
+    label: "MacOS Button",
+    size: PhysicalSize::new(196, 86),
+    bounds: [8.0, 8.0, 158.0, 38.0],
+    padding: [12.0, 4.0, 12.0, 4.0],
+    radius: 7.0,
+    font_size: 17.0,
+    italic: false,
+    cursor: CursorStyle::Default,
+    background: Color::rgb(79, 174, 252),
+    foreground: WHITE,
+    classes: "bg-[linear-gradient(#4faefc,#006bff)] focus:bg-[linear-gradient(#44aefc,#026bff)]",
+    focus_outline: Some((Color::rgb(79, 174, 252), 3.0)),
+    normal_pixels: [0x004e_adfc, 0x0043_a4fc],
+    hover_pixels: [0x004e_adfc, 0x0043_a4fc],
+    focus_pixels: [0x0043_adfc, 0x003a_a4fc],
 };
 
 impl ButtonSample {
@@ -91,13 +117,17 @@ impl ButtonSample {
             .width(r - l)
             .height(b - t)
             .radius(self.radius)
-            .focus_ring(FocusRingSpec::new(FOCUS, 2.0, 0.0, self.radius))
             .font_family("Arial")
             .font_size(self.font_size)
             .italic(self.italic)
             .background(self.background.into())
             .foreground(self.foreground.into())
             .classes(self.classes);
+        let button = if let Some((color, width)) = self.focus_outline {
+            button.focus_outline(FocusRingSpec::new(color, width, width, self.radius + width))
+        } else {
+            button.focus_ring(FocusRingSpec::new(FOCUS, 2.0, 0.0, self.radius))
+        };
         let mut canvas = Style {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
@@ -178,8 +208,25 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     host.ui_mut()
         .context("mounted view")?
         .pointer_input(PointerInput::Down { extend: false }, inside)?;
+    let check_outline = |window: &HeadlessWindow| {
+        if let Some((color, width)) = sample.focus_outline {
+            assert_eq!(pixel(window, x, top - width as usize), color.rgb32());
+            assert_eq!(pixel(window, x, top - 1), color.rgb32());
+            assert_eq!(pixel(window, x, top - width as usize - 1), 0x00ff_ffff);
+        } else {
+            assert_eq!(pixel(window, x, top - 1), 0x00ff_ffff);
+        }
+    };
     frame(&mut host, &mut window, "pressed")?;
-    assert_eq!(colors(&window), sample.hover_pixels);
+    assert_eq!(
+        colors(&window),
+        if sample.focus_outline.is_some() {
+            sample.focus_pixels
+        } else {
+            sample.hover_pixels
+        }
+    );
+    check_outline(&window);
     assert_eq!(count.get(), 0);
     let ui = host.ui_mut().context("mounted view")?;
     ui.pointer_input(PointerInput::Up, inside)?;
@@ -193,15 +240,20 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     assert!(ui.focus_next(false));
     assert_eq!(ui.focused(), Some(button));
     frame(&mut host, &mut window, "focus")?;
-    assert_eq!(pixel(&window, x, top), 0x0010_1010);
-    assert_eq!(pixel(&window, x, top + 1), 0x0010_1010);
-    assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
+    assert_eq!(colors(&window), sample.focus_pixels);
+    check_outline(&window);
+    if sample.focus_outline.is_none() {
+        assert_eq!(pixel(&window, x, top + 1), 0x0010_1010);
+        assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
+    }
     assert!(
         host.ui_mut()
             .context("mounted view")?
             .hold_browser_button_space(button)
     );
     frame(&mut host, &mut window, "space")?;
+    assert_eq!(colors(&window), sample.focus_pixels);
+    check_outline(&window);
     assert_eq!(count.get(), 1);
     assert!(
         host.ui_mut()
@@ -229,7 +281,8 @@ fn main() -> anyhow::Result<()> {
         let sample = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
             Some("wet-ape-7") => &WET_APE,
             Some("great-gecko-98") => &GREAT_GECKO,
-            _ => anyhow::bail!("expected --sample wet-ape-7 or great-gecko-98"),
+            Some("cuddly-zebra-68") => &CUDDLY_ZEBRA,
+            _ => anyhow::bail!("expected --sample wet-ape-7, great-gecko-98, or cuddly-zebra-68"),
         };
         command = args.next();
         sample
@@ -273,4 +326,9 @@ fn submit_sample() -> anyhow::Result<()> {
 #[test]
 fn great_gecko_sample() -> anyhow::Result<()> {
     capture(&GREAT_GECKO, None)
+}
+
+#[test]
+fn cuddly_zebra_sample() -> anyhow::Result<()> {
+    capture(&CUDDLY_ZEBRA, None)
 }

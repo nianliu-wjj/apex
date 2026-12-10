@@ -286,6 +286,7 @@ impl Ui {
                 || node.paint.elevation.is_some()
                 || node.paint.shadow.is_some()
                 || node.paint.ring.is_some()
+                || node.paint.focus_ring.is_some()
                 || node.paint.layer_spec.is_some()
                 || node.classes.is_some()
                 || node.clips_children();
@@ -648,14 +649,21 @@ fn paint(
         .and_then(|u| u.foreground())
         .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink)));
     let focused = appearance.focused;
+    let focus_ring = node.paint.focus_ring.filter(|(_, keyboard_only)| {
+        if *keyboard_only {
+            appearance.focus_visible
+        } else {
+            focused
+        }
+    });
+    let has_outer_focus = focus_ring.is_some_and(|(ring, _)| ring.offset() > 0.0);
     let effective_radius = utility_style
         .as_ref()
         .and_then(|u| u.radius())
         .unwrap_or(node.paint.radius);
     let effective_bg = utility_style
         .as_ref()
-        .and_then(|u| u.background())
-        .map(Fill::Solid)
+        .and_then(|u| u.background_fill())
         .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)));
     let draw = geometry
         .bounds
@@ -770,7 +778,11 @@ fn paint(
                 f64::from(top + (h - ink_h) * 0.5),
             );
         }
-        let clip = (node.edit.is_some() || node.paint.fixed_text).then_some(content);
+        let clip = if node.edit.is_some() || node.paint.fixed_text {
+            Some(content)
+        } else {
+            geometry.bounds.filter(|_| has_outer_focus)
+        };
         let caret = if let Some(edit) = &mut node.edit {
             edit.update_character_geometry(&shaped);
             let cursor = focused_caret
@@ -835,22 +847,23 @@ fn paint(
             );
         }
     }
-    if let Some(ring) = node.paint.focus_ring {
-        if appearance.focus_visible
-            && let Some(bounds) = geometry.bounds
-        {
-            let [l, t, r, b] = bounds.edges();
-            let offset = ring.offset();
-            let rect =
-                Rect::from_edges(l - offset, t - offset, r + offset, b + offset).unwrap_or(bounds);
-            ink.push(visual(
-                Quad::new(rect, Fill::Solid(ring.color().into()))
-                    .rounded(ring.radius())
-                    .stroked(ring.width()),
-                None,
-            ));
-        }
-    } else if focused && let Some(bounds) = geometry.bounds {
+    if let Some((ring, _)) = focus_ring
+        && let Some(bounds) = geometry.bounds
+    {
+        let [l, t, r, b] = bounds.edges();
+        let offset = ring.offset();
+        let rect =
+            Rect::from_edges(l - offset, t - offset, r + offset, b + offset).unwrap_or(bounds);
+        ink.push(visual(
+            Quad::new(rect, Fill::Solid(ring.color().into()))
+                .rounded(ring.radius())
+                .stroked(ring.width()),
+            None,
+        ));
+    } else if node.paint.focus_ring.is_none()
+        && focused
+        && let Some(bounds) = geometry.bounds
+    {
         let [l, t, r, b] = bounds.edges();
         let outer = if node
             .paint
@@ -914,9 +927,9 @@ fn paint(
             .as_ref()
             .and_then(|u| u.shadow())
             .is_some_and(|(_, i)| !i);
-    let node_clip = geometry
-        .bounds
-        .filter(|_| node.clips_children() || (node.label.is_some() && !has_outer_shadow));
+    let node_clip = geometry.bounds.filter(|_| {
+        node.clips_children() || (node.label.is_some() && !has_outer_shadow && !has_outer_focus)
+    });
     scene.update(
         id,
         Node::default()

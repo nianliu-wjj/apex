@@ -1,0 +1,152 @@
+{
+  "viewport": {
+    "width": 196,
+    "height": 86
+  },
+  "dpr": 1,
+  "aria": "- button \"MacOS Button\"",
+  "states": {
+    "default": {
+      "box": [
+        8,
+        8,
+        150,
+        30
+      ],
+      "labelBox": [
+        23.90625,
+        12,
+        118.1875,
+        22
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(rgb(79, 174, 252), rgb(0, 107, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "7px",
+      "padding": "4px 12px",
+      "font": "17px sans-serif",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(255, 255, 255) none 3px",
+      "outlineOffset": "0px",
+      "focus": false,
+      "focusVisible": false,
+      "active": false
+    },
+    "hover": {
+      "box": [
+        8,
+        8,
+        150,
+        30
+      ],
+      "labelBox": [
+        23.90625,
+        12,
+        118.1875,
+        22
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(rgb(79, 174, 252), rgb(0, 107, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "7px",
+      "padding": "4px 12px",
+      "font": "17px sans-serif",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(255, 255, 255) none 3px",
+      "outlineOffset": "0px",
+      "focus": false,
+      "focusVisible": false,
+      "active": false
+    },
+    "pressed": {
+      "box": [
+        8,
+        8,
+        150,
+        30
+      ],
+      "labelBox": [
+        23.90625,
+        12,
+        118.1875,
+        22
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(rgb(68, 174, 252), rgb(2, 107, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "7px",
+      "padding": "4px 12px",
+      "font": "17px sans-serif",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(79, 174, 252) solid 3px",
+      "outlineOffset": "0px",
+      "focus": true,
+      "focusVisible": false,
+      "active": true
+    },
+    "focus": {
+      "box": [
+        8,
+        8,
+        150,
+        30
+      ],
+      "labelBox": [
+        23.90625,
+        12,
+        118.1875,
+        22
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(rgb(68, 174, 252), rgb(2, 107, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "7px",
+      "padding": "4px 12px",
+      "font": "17px sans-serif",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(79, 174, 252) solid 3px",
+      "outlineOffset": "0px",
+      "focus": true,
+      "focusVisible": true,
+      "active": false
+    },
+    "space": {
+      "box": [
+        8,
+        8,
+        150,
+        30
+      ],
+      "labelBox": [
+        23.90625,
+        12,
+        118.1875,
+        22
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(rgb(68, 174, 252), rgb(2, 107, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "7px",
+      "padding": "4px 12px",
+      "font": "17px sans-serif",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(79, 174, 252) solid 3px",
+      "outlineOffset": "0px",
+      "focus": true,
+      "focusVisible": true,
+      "active": true
+    }
+  },
+  "pointer": [
+    1
+  ],
+  "keyboard": [
+    0,
+    0
+  ]
+}
