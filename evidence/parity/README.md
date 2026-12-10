@@ -21,4 +21,4 @@
 | 完整 release ≤7,830,000 B | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md) 13,986,816 B，未通过。 |
 | 空闲零帧 | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md)软件/DX12 各五次均零新增帧、零提交；仅该环境的空闲子项通过。 |
 
-macOS、Ubuntu 远程验收待跑：SSH 端口可达，本轮未建立批处理登录，没有运行测试，也未确认 VM 图形兼容性问题。
+[两台 VMware 主机补测](cross-platform-2026-12-11.md)：Ubuntu 通过 43 项运行时和 1 项 Galaxy 离屏测试；无被测用户图形会话，未跑原生性能。macOS 已登录，但源码写入失败且无图形会话，暂跳留证，未计为通过。
