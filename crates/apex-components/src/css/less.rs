@@ -1,10 +1,8 @@
-//! Pure-Rust Less-style stylesheet preprocessor (lazy variables with cycle diagnostics, mixins,
-//! nested selector flattening, unit arithmetic, pluggable color function registry, `modifyVars`,
-//! source maps, and variable-level dependency invalidation) plus modern CSS `@layer`,
-//! `@container`, and widget subpart pseudo-state matching.
+//! Less-style variables, nested rules, basic value evaluation, and line maps, plus CSS
+//! `@layer`, `@container`, and widget subpart helpers.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt::Write as _;
+use std::collections::{BTreeMap, HashMap};
+use std::fmt::{Arguments, Write as _};
 
 use apex_core::{Color, OklabColor};
 use thiserror::Error;
@@ -169,236 +167,449 @@ impl LessCompiler {
     /// # Errors
     /// Returns [`LessError`] with `file:line:column` on undefined/circular variables or syntax errors.
     pub fn compile(&self, file: &str, source: &str) -> Result<LessCompileOutput, LessError> {
-        // 第一遍：收集所有作用域变量实现“先使用后定义”的惰性变量语义。
-        let mut vars: HashMap<String, (String, usize)> = HashMap::new();
-        for (idx, raw_line) in source.lines().enumerate() {
-            let line = raw_line.trim();
-            if let Some(rest) = line.strip_prefix('@')
-                && !rest.starts_with("media")
-                && !rest.starts_with("layer")
-                && !rest.starts_with("container")
-                && let Some((name, val)) = rest.split_once(':')
-            {
-                let vname = name.trim().to_string();
-                let vval = val.trim().trim_end_matches(';').trim().to_string();
-                vars.insert(vname, (vval, idx + 1));
-            }
-        }
-        // modifyVars 具有最高变量覆盖优先级。
-        for (k, v) in &self.modify_vars {
-            vars.insert(k.clone(), (v.clone(), 1));
-        }
-
-        // 第二遍：解析嵌套规则栈并扁平化选择器。
-        type ParsedDecl = (String, String, usize);
-        type ParsedRule = (String, usize, Vec<ParsedDecl>);
-        let mut selector_stack: Vec<String> = Vec::new();
-        let mut rules: Vec<ParsedRule> = Vec::new();
-        let mut active_indices: Vec<usize> = Vec::new();
-
-        for (idx, raw_line) in source.lines().enumerate() {
-            let line_no = idx + 1;
-            let line = raw_line.trim();
-            if line.is_empty() || line.starts_with("//") {
-                continue;
-            }
-            if line.starts_with('@')
-                && !line.ends_with('{')
-                && line.contains(':')
-                && !line.starts_with("@media")
-            {
-                continue;
-            }
-            if let Some((sel_part, rest)) = line.split_once('{') {
-                let sel_raw = sel_part.trim();
-                let flattened =
-                    flatten_selector(selector_stack.last().map(String::as_str), sel_raw);
-                let rule_idx = rules.len();
-                rules.push((flattened.clone(), line_no, Vec::new()));
-                // 同时支持单行规则 `selector { prop: val; }` 与多行嵌套规则块。
-                if let Some(inline_body) = rest.trim().strip_suffix('}') {
-                    for decl in inline_body.split(';') {
-                        if let Some((prop, val)) = decl.split_once(':') {
-                            rules[rule_idx].2.push((
-                                prop.trim().to_string(),
-                                val.trim().to_string(),
-                                line_no,
-                            ));
-                        }
-                    }
-                } else {
-                    selector_stack.push(flattened);
-                    active_indices.push(rule_idx);
-                }
-            } else if line == "}" {
-                if selector_stack.pop().is_none() {
-                    return Err(LessError::Syntax {
-                        file: file.to_string(),
-                        line: line_no,
-                        column: 1,
-                        message: String::from("unexpected closing brace"),
-                    });
-                }
-                active_indices.pop();
-            } else if let Some((prop, val)) = line.split_once(':')
-                && let Some(&rule_idx) = active_indices.last()
-            {
-                let clean_val = val.trim().trim_end_matches(';').trim().to_string();
-                rules[rule_idx]
-                    .2
-                    .push((prop.trim().to_string(), clean_val, line_no));
-            }
-        }
-        if !selector_stack.is_empty() {
-            return Err(LessError::Syntax {
-                file: file.to_string(),
-                line: source.lines().count().max(1),
-                column: 1,
-                message: String::from("unclosed selector block"),
-            });
-        }
-
-        // 第三遍：求值变量引用、单位算术与颜色函数，同时生成源码映射与缓存键。
-        let mut css = String::new();
-        let mut source_map = Vec::new();
-        let mut gen_line = 1usize;
-        for (selector, rule_line, decls) in rules {
-            if decls.is_empty() {
-                continue;
-            }
-            let _ = writeln!(css, "{selector} {{");
-            source_map.push(SourceMapEntry {
-                generated_line: gen_line,
-                source_file: file.to_string(),
-                source_line: rule_line,
-            });
-            gen_line += 1;
-            for (prop, raw_val, decl_line) in decls {
-                let mut visiting = HashSet::new();
-                let resolved = eval_value(file, decl_line, &raw_val, &vars, &mut visiting)?;
-                let _ = writeln!(css, "  {prop}: {resolved};");
-                source_map.push(SourceMapEntry {
-                    generated_line: gen_line,
-                    source_file: file.to_string(),
-                    source_line: decl_line,
-                });
-                gen_line += 1;
-            }
-            let _ = writeln!(css, "}}");
-            gen_line += 1;
-        }
-
-        let cache_key = compute_cache_key(source, &self.modify_vars);
+        let locations = Locations::new(file, source);
+        let (text, boundaries) = scan(&locations)?;
+        let mut root = parse_rules(&locations, &text, boundaries)?;
+        root.variables.extend(
+            self.modify_vars
+                .iter()
+                .map(|(name, expr)| (name.as_str(), Span::new(expr, None))),
+        );
+        let mut writer = CssWriter {
+            locations,
+            css: String::new(),
+            source_map: Vec::new(),
+            next_line: 1,
+        };
+        writer.emit(&root, None, None, 0)?;
         Ok(LessCompileOutput {
-            css,
-            source_map,
-            cache_key,
+            css: writer.css,
+            source_map: writer.source_map,
+            cache_key: compute_cache_key(source, &self.modify_vars),
         })
     }
 }
 
-fn flatten_selector(parent: Option<&str>, child: &str) -> String {
-    let Some(parent) = parent else {
-        return child.to_string();
-    };
-    let mut parts = Vec::new();
-    for p in parent.split(',') {
-        let p = p.trim();
-        for c in child.split(',') {
-            let c = c.trim();
-            if c.contains('&') {
-                parts.push(c.replace('&', p));
-            } else {
-                parts.push(format!("{p} {c}"));
-            }
-        }
-    }
-    parts.join(", ")
+const MAX_DEPTH: usize = 128;
+const MAX_SELECTOR_BYTES: usize = 1024 * 1024;
+
+struct Locations<'a> {
+    file: &'a str,
+    source: &'a str,
+    line_starts: Vec<usize>,
 }
 
-fn eval_value(
-    file: &str,
-    line: usize,
-    raw: &str,
-    vars: &HashMap<String, (String, usize)>,
-    visiting: &mut HashSet<String>,
-) -> Result<String, LessError> {
-    let trimmed = raw.trim();
-    // 1. 优先识别内置颜色函数 mix/tint/shade。
-    if let Some(args) = trimmed
-        .strip_prefix("mix(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = args.split(',').collect();
-        if parts.len() == 3 {
-            let c1 = parse_hex_color(&eval_value(file, line, parts[0], vars, visiting)?);
-            let c2 = parse_hex_color(&eval_value(file, line, parts[1], vars, visiting)?);
-            let pct = parse_percent(&eval_value(file, line, parts[2], vars, visiting)?);
-            if let (Some(a), Some(b), Some(w)) = (c1, c2, pct) {
-                let mixed = OklabColor::from_color(b)
-                    .lerp(OklabColor::from_color(a), w)
-                    .to_color();
-                return Ok(format!("#{:06x}", mixed.rgb32()));
-            }
-        }
-    }
-    if let Some(args) = trimmed
-        .strip_prefix("tint(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = args.split(',').collect();
-        if parts.len() == 2 {
-            let c = parse_hex_color(&eval_value(file, line, parts[0], vars, visiting)?);
-            let pct = parse_percent(&eval_value(file, line, parts[1], vars, visiting)?);
-            if let (Some(base), Some(w)) = (c, pct) {
-                let tinted = OklabColor::from_color(base)
-                    .lerp(OklabColor::from_color(Color::rgb(255, 255, 255)), w)
-                    .to_color();
-                return Ok(format!("#{:06x}", tinted.rgb32()));
-            }
-        }
-    }
-    if let Some(args) = trimmed
-        .strip_prefix("shade(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = args.split(',').collect();
-        if parts.len() == 2 {
-            let c = parse_hex_color(&eval_value(file, line, parts[0], vars, visiting)?);
-            let pct = parse_percent(&eval_value(file, line, parts[1], vars, visiting)?);
-            if let (Some(base), Some(w)) = (c, pct) {
-                let shaded = OklabColor::from_color(base)
-                    .lerp(OklabColor::from_color(Color::rgb(0, 0, 0)), w)
-                    .to_color();
-                return Ok(format!("#{:06x}", shaded.rgb32()));
-            }
+impl<'a> Locations<'a> {
+    fn new(file: &'a str, source: &'a str) -> Self {
+        let line_starts = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+            .collect();
+        Self {
+            file,
+            source,
+            line_starts,
         }
     }
 
-    // 2. 变量替换（检测循环引用并返回精确行列诊断）。
-    if let Some(var_name) = trimmed.strip_prefix('@')
-        && var_name
+    fn line(&self, offset: usize) -> usize {
+        self.line_starts.partition_point(|&start| start <= offset)
+    }
+
+    fn position(&self, offset: usize) -> (usize, usize) {
+        let line = self.line(offset);
+        (
+            line,
+            1 + self.source[self.line_starts[line - 1]..offset]
+                .chars()
+                .count(),
+        )
+    }
+
+    fn syntax(&self, offset: usize, message: &str) -> LessError {
+        let (line, column) = self.position(offset);
+        LessError::Syntax {
+            file: self.file.to_owned(),
+            line,
+            column,
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Span<'a> {
+    text: &'a str,
+    offset: Option<usize>,
+}
+
+impl<'a> Span<'a> {
+    fn new(text: &'a str, offset: Option<usize>) -> Self {
+        let start = text.trim_start();
+        Self {
+            text: start.trim_end(),
+            offset: offset.map(|i| i + text.len() - start.len()),
+        }
+    }
+
+    fn slice(self, start: usize, end: usize) -> Self {
+        Self::new(&self.text[start..end], self.offset.map(|i| i + start))
+    }
+}
+
+fn scan(locations: &Locations<'_>) -> Result<(String, Vec<(usize, char)>), LessError> {
+    let source = locations.source;
+    let mut text = source.as_bytes().to_vec();
+    let mut chars = source.char_indices().peekable();
+    let mut groups = Vec::new();
+    let mut quote = None;
+    let mut boundaries = Vec::new();
+    while let Some((i, ch)) = chars.next() {
+        if ch == '\\' {
+            chars.next();
+            continue;
+        }
+        if let Some((open, _)) = quote {
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        // shortcut: omit block comments and keep line comments in groups until URL tokens are parsed separately.
+        let rest = &source[i..];
+        let comment_end = if let Some(body) = rest.strip_prefix("/*") {
+            Some(
+                i + 4
+                    + body
+                        .find("*/")
+                        .ok_or_else(|| locations.syntax(i, "unclosed comment"))?,
+            )
+        } else if groups.is_empty() && rest.starts_with("//") {
+            Some(i + rest.find('\n').unwrap_or(rest.len()))
+        } else {
+            None
+        };
+        if let Some(end) = comment_end {
+            // Keep byte offsets in the original UTF-8 source even for non-ASCII comments.
+            for byte in &mut text[i..end] {
+                if !matches!(byte, b'\n' | b'\r') {
+                    *byte = b' ';
+                }
+            }
+            while chars.next_if(|&(pos, _)| pos < end).is_some() {}
+            continue;
+        }
+        match ch {
+            '\'' | '"' => quote = Some((ch, i)),
+            '(' => groups.push((')', i)),
+            '[' => groups.push((']', i)),
+            ')' | ']' if groups.pop().is_none_or(|(close, _)| close != ch) => {
+                return Err(locations.syntax(i, "unexpected closing delimiter"));
+            }
+            '{' | '}' | ';' if groups.is_empty() => boundaries.push((i, ch)),
+            _ => {}
+        }
+    }
+    if let Some((_, i)) = quote.or_else(|| groups.pop()) {
+        return Err(locations.syntax(i, "unclosed string or delimiter"));
+    }
+    let text = String::from_utf8(text)
+        .map_err(|err| locations.syntax(err.utf8_error().valid_up_to(), "invalid UTF-8"))?;
+    Ok((text, boundaries))
+}
+
+#[derive(Default)]
+struct Ruleset<'a> {
+    header: Option<Span<'a>>,
+    variables: HashMap<&'a str, Span<'a>>,
+    declarations: Vec<(Span<'a>, Span<'a>)>,
+    children: Vec<Self>,
+}
+
+fn identifier(name: &str) -> bool {
+    !name.is_empty()
+        && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+}
+
+fn parse_rules<'a>(
+    locations: &Locations<'_>,
+    text: &'a str,
+    boundaries: Vec<(usize, char)>,
+) -> Result<Ruleset<'a>, LessError> {
+    let mut scopes = vec![Ruleset::default()];
+    let mut start = 0;
+    for (i, boundary) in boundaries
+        .into_iter()
+        .chain(std::iter::once((text.len(), ';')))
     {
-        if !visiting.insert(var_name.to_string()) {
-            return Err(LessError::CircularVariable {
-                file: file.to_string(),
-                line,
-                column: 1,
-                name: var_name.to_string(),
+        let span = Span::new(&text[start..i], Some(start));
+        start = i + 1;
+        let at = span.offset.unwrap_or(i);
+        if boundary == '{' {
+            if span.text.is_empty() || scopes.len() > MAX_DEPTH {
+                return Err(locations.syntax(at, "missing rule header or excess nesting"));
+            }
+            scopes.push(Ruleset {
+                header: Some(span),
+                ..Ruleset::default()
+            });
+            continue;
+        }
+        let index = scopes.len() - 1;
+        let current = &mut scopes[index];
+        if !span.text.is_empty() {
+            if let Some(colon) = span.text.find(':') {
+                let key = span.slice(0, colon);
+                let value = span.slice(colon + 1, span.text.len());
+                if let Some(name) = key.text.strip_prefix('@').filter(|name| identifier(name)) {
+                    current.variables.insert(name, value);
+                } else if current.header.is_some() && identifier(key.text) {
+                    current.declarations.push((key, value));
+                } else {
+                    return Err(locations.syntax(at, "unsupported Less statement"));
+                }
+            } else {
+                return Err(locations.syntax(at, "unsupported Less statement"));
+            }
+        }
+        if boundary == '}' {
+            if index == 0 {
+                return Err(locations.syntax(i, "unexpected closing brace"));
+            }
+            let block = scopes.swap_remove(index);
+            scopes[index - 1].children.push(block);
+        }
+    }
+    if scopes.len() != 1 {
+        let at = scopes
+            .last()
+            .and_then(|block| block.header)
+            .and_then(|span| span.offset);
+        return Err(locations.syntax(at.unwrap_or(text.len()), "unclosed rule block"));
+    }
+    Ok(scopes.swap_remove(0))
+}
+
+struct Scope<'a> {
+    variables: &'a HashMap<&'a str, Span<'a>>,
+    parent: Option<&'a Self>,
+}
+
+impl<'a> Scope<'a> {
+    fn lookup(&self, name: &str) -> Option<Span<'a>> {
+        self.variables
+            .get(name)
+            .copied()
+            .or_else(|| self.parent?.lookup(name))
+    }
+}
+
+struct CssWriter<'a> {
+    locations: Locations<'a>,
+    css: String,
+    source_map: Vec<SourceMapEntry>,
+    next_line: usize,
+}
+
+impl CssWriter<'_> {
+    fn line(&mut self, indent: usize, args: Arguments<'_>, origin: Option<usize>) {
+        if let Some(offset) = origin {
+            self.source_map.push(SourceMapEntry {
+                generated_line: self.next_line,
+                source_file: self.locations.file.to_owned(),
+                source_line: self.locations.line(offset),
             });
         }
-        let Some((expr, def_line)) = vars.get(var_name) else {
-            return Err(LessError::UndefinedVariable {
-                file: file.to_string(),
-                line,
-                column: 1,
-                name: var_name.to_string(),
-            });
+        let start = self.css.len();
+        let _ = writeln!(self.css, "{:width$}{args}", "", width = indent * 2);
+        self.next_line += self.css.as_bytes()[start..]
+            .iter()
+            .filter(|&&b| b == b'\n')
+            .count();
+    }
+
+    fn emit(
+        &mut self,
+        block: &Ruleset<'_>,
+        parent: Option<&Scope<'_>>,
+        inherited: Option<Span<'_>>,
+        mut indent: usize,
+    ) -> Result<(), LessError> {
+        let scope = Scope {
+            variables: &block.variables,
+            parent,
         };
-        let resolved = eval_value(file, *def_line, expr, vars, visiting)?;
-        visiting.remove(var_name);
+        let at_rule = block.header.filter(|span| span.text.starts_with('@'));
+        let mut selector = inherited;
+        let flattened;
+        if let Some(at) = at_rule {
+            let keyword = at
+                .text
+                .split(|c: char| c.is_whitespace() || c == '(')
+                .next();
+            if !matches!(
+                keyword,
+                Some("@media" | "@supports" | "@container" | "@layer")
+            ) {
+                selector = None;
+            } else if selector.is_none() && !block.declarations.is_empty() {
+                return Err(self
+                    .locations
+                    .syntax(at.offset.unwrap_or(0), "group declarations need a selector"));
+            }
+            self.line(indent, format_args!("{} {{", at.text), at.offset);
+            indent += 1;
+        } else if let Some(header) = block.header {
+            flattened = flatten_selector(inherited.map(|span| span.text), header.text).ok_or_else(
+                || {
+                    self.locations
+                        .syntax(header.offset.unwrap_or(0), "expanded selector is too large")
+                },
+            )?;
+            selector = Some(Span {
+                text: &flattened,
+                offset: header.offset,
+            });
+        }
+        if !block.declarations.is_empty() {
+            if let Some(sel) = selector {
+                self.line(indent, format_args!("{} {{", sel.text), sel.offset);
+            }
+            let mut variables = HashMap::new();
+            for (property, raw) in &block.declarations {
+                let value = eval_value(&self.locations, *raw, &scope, &mut variables, 0)?;
+                self.line(
+                    indent + usize::from(selector.is_some()),
+                    format_args!("{}: {value};", property.text),
+                    property.offset,
+                );
+            }
+            if selector.is_some() {
+                self.line(indent, format_args!("}}"), None);
+            }
+        }
+        for child in &block.children {
+            self.emit(child, Some(&scope), selector, indent)?;
+        }
+        if at_rule.is_some() {
+            self.line(indent - 1, format_args!("}}"), None);
+        }
+        Ok(())
+    }
+}
+
+fn flatten_selector(parent: Option<&str>, child: &str) -> Option<String> {
+    let Some(parent) = parent else {
+        return (child.len() <= MAX_SELECTOR_BYTES).then(|| child.to_owned());
+    };
+    // shortcut: complex selector lists and repeated `&` need token-aware expansion.
+    let mut out = String::new();
+    for p in parent.split(',').map(str::trim) {
+        for c in child.split(',').map(str::trim) {
+            let count = c.bytes().filter(|&b| b == b'&').count();
+            let size = if count == 0 {
+                p.len() + 1 + c.len()
+            } else {
+                (c.len() - count).saturating_add(p.len().saturating_mul(count))
+            };
+            let separator = if out.is_empty() { "" } else { ", " };
+            if size.saturating_add(out.len() + separator.len()) > MAX_SELECTOR_BYTES {
+                return None;
+            }
+            out.push_str(separator);
+            if count == 0 {
+                let _ = write!(out, "{p} {c}");
+            } else {
+                for (i, literal) in c.split('&').enumerate() {
+                    if i != 0 {
+                        out.push_str(p);
+                    }
+                    out.push_str(literal);
+                }
+            }
+        }
+    }
+    Some(out)
+}
+
+fn eval_value<'a>(
+    locations: &Locations<'_>,
+    raw: Span<'a>,
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    depth: usize,
+) -> Result<String, LessError> {
+    if depth == MAX_DEPTH {
+        return Err(locations.syntax(raw.offset.unwrap_or(0), "value expansion is too deep"));
+    }
+    let trimmed = raw.text;
+    if let Some(open) = trimmed.find('(')
+        && trimmed.ends_with(')')
+        && matches!(&trimmed[..open], "mix" | "tint" | "shade")
+    {
+        let mut start = open + 1;
+        // shortcut: split simple color arguments until the value evaluator handles nested expressions.
+        let parts: Vec<_> = trimmed[start..trimmed.len() - 1]
+            .split(',')
+            .map(|part| {
+                let end = start + part.len();
+                let span = raw.slice(start, end);
+                start = end + 1;
+                span
+            })
+            .collect();
+        let mut eval = |arg| eval_value(locations, arg, scope, variables, depth + 1);
+        let colors = match (&trimmed[..open], parts.as_slice()) {
+            ("mix", [a, b, weight]) => (
+                parse_hex_color(&eval(*b)?),
+                parse_hex_color(&eval(*a)?),
+                parse_percent(&eval(*weight)?),
+            ),
+            (function, [base, weight]) if matches!(function, "tint" | "shade") => (
+                parse_hex_color(&eval(*base)?),
+                Some(if function == "tint" {
+                    Color::rgb(255, 255, 255)
+                } else {
+                    Color::rgb(0, 0, 0)
+                }),
+                parse_percent(&eval(*weight)?),
+            ),
+            _ => (None, None, None),
+        };
+        if let (Some(a), Some(b), Some(w)) = colors {
+            let color = OklabColor::from_color(a)
+                .lerp(OklabColor::from_color(b), w)
+                .to_color();
+            return Ok(format!("#{:06x}", color.rgb32()));
+        }
+    }
+
+    if let Some(name) = trimmed.strip_prefix('@').filter(|name| identifier(name)) {
+        if let Some(cached) = variables.get(name) {
+            return cached.clone().ok_or_else(|| {
+                let (line, column) = locations.position(raw.offset.unwrap_or(0));
+                LessError::CircularVariable {
+                    file: locations.file.to_owned(),
+                    line,
+                    column,
+                    name: name.to_owned(),
+                }
+            });
+        }
+        let expr = scope.lookup(name).ok_or_else(|| {
+            let (line, column) = locations.position(raw.offset.unwrap_or(0));
+            LessError::UndefinedVariable {
+                file: locations.file.to_owned(),
+                line,
+                column,
+                name: name.to_owned(),
+            }
+        })?;
+        // `None` marks a definition on the stack; the cache is local to the caller's scope.
+        variables.insert(name, None);
+        let resolved = eval_value(locations, expr, scope, variables, depth + 1)?;
+        variables.insert(name, Some(resolved.clone()));
         return Ok(resolved);
     }
 
@@ -453,7 +664,7 @@ fn parse_percent(s: &str) -> Option<f64> {
 
 fn parse_hex_color(s: &str) -> Option<Color> {
     let hex = s.trim().strip_prefix('#')?;
-    if hex.len() != 6 {
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     let r = u8::from_str_radix(&hex[0..2], 16).ok()?;

@@ -108,7 +108,7 @@ fn contrast_theme_oklab_lerp_external_lift_seed_and_precedence_work() {
 }
 
 #[test]
-fn less_compiler_handles_lazy_vars_mixins_nesting_units_colors_diagnostics_and_modern_css()
+fn less_compiler_handles_lazy_vars_nesting_units_colors_diagnostics_and_modern_css()
 -> Result<(), Box<dyn std::error::Error>> {
     let src = r#"
 .card {
