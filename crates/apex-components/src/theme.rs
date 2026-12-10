@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use apex_core::{Color, NodeId, OklabColor, Point, Rgba};
+use apex_core::{Color, CursorStyle, NodeId, OklabColor, Point, Rgba};
 
 use crate::{Role, Ui};
 
@@ -976,6 +976,7 @@ impl ColorSource {
 #[derive(Default)]
 pub(crate) struct PointerStyle {
     position: Option<Point>,
+    cursor: CursorStyle,
     pub(crate) capture: Option<NodeId>,
     pub(crate) hovered: Option<NodeId>,
     pub(crate) pressed: Option<NodeId>,
@@ -1044,20 +1045,24 @@ impl Ui {
         self.refresh_pointer_style()
     }
 
+    /// Returns the resolved mouse cursor after input or a layout sync.
+    #[must_use]
+    pub const fn cursor_style(&self) -> CursorStyle {
+        self.pointer.cursor
+    }
+
     pub(crate) fn refresh_pointer_style(&mut self) -> bool {
-        let hovered = self
-            .pointer
-            .position
-            .and_then(|point| self.hit_test(point))
-            .filter(|id| {
-                self.nodes.get(id).is_some_and(|node| {
-                    !node.disabled
-                        && (node.role == Role::Button
-                            || self
-                                .tree_item(*id)
-                                .is_some_and(|(_, expanded)| expanded.is_some()))
-                })
-            });
+        let hit = self.pointer.position.and_then(|point| self.hit_test(point));
+        self.pointer.cursor = self.cursor_for_hit(hit);
+        let hovered = hit.filter(|id| {
+            self.nodes.get(id).is_some_and(|node| {
+                !node.disabled
+                    && (node.role == Role::Button
+                        || self
+                            .tree_item(*id)
+                            .is_some_and(|(_, expanded)| expanded.is_some()))
+            })
+        });
         let pressed = hovered.filter(|id| self.pointer.capture == Some(*id));
         if (self.pointer.hovered, self.pointer.pressed) == (hovered, pressed) {
             return false;
@@ -1071,6 +1076,16 @@ impl Ui {
         self.pointer.hovered = hovered;
         self.pointer.pressed = pressed;
         true
+    }
+
+    fn cursor_for_hit(&self, mut hit: Option<NodeId>) -> CursorStyle {
+        while let Some(node) = hit.and_then(|id| self.nodes.get(&id)) {
+            if let Some(cursor) = node.cursor {
+                return cursor;
+            }
+            hit = node.parent;
+        }
+        CursorStyle::Default
     }
 
     pub(crate) fn invalidate_theme(&mut self, root: NodeId) {

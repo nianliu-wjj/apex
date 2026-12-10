@@ -61,6 +61,58 @@ fn native_pointer_buttons_and_focus_events_update_ui_and_reset_device_state()
 }
 
 #[test]
+fn mouse_cursor_inherits_and_updates_without_needing_a_repaint() -> Result<(), UiError> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let canvas = |cursor| {
+        Element::column([
+            Element::column([]).width(40.0).height(30.0),
+            Element::column([])
+                .width(40.0)
+                .height(30.0)
+                .cursor(CursorStyle::Text),
+            Element::column([])
+                .width(40.0)
+                .height(30.0)
+                .cursor(CursorStyle::Default),
+        ])
+        .width(100.0)
+        .height(90.0)
+        .cursor(cursor)
+    };
+    let size = PhysicalSize::new(200, 100);
+    ui.set_view(&mut scene, canvas(CursorStyle::Pointer))?;
+    ui.sync(&mut scene, size, 1.0)?;
+    let mut input = NativeInput::new(Keymap::default());
+    assert_eq!(ui.cursor_style(), CursorStyle::Default);
+    for (y, cursor) in [
+        (70.0, CursorStyle::Default),
+        (40.0, CursorStyle::Text),
+        (10.0, CursorStyle::Pointer),
+    ] {
+        input.queue_pointer_moved(Point::new(10.0, y));
+        assert!(!input.flush_coalesced(&mut ui)?);
+        assert_eq!(ui.cursor_style(), cursor);
+    }
+    input.handle(
+        &mut ui,
+        Event::Touch(TouchInput::with_all(
+            1,
+            PlatformTouchPhase::Started,
+            Point::new(10.0, 40.0),
+        )),
+    )?;
+    assert_eq!(input.pointer, Some(Point::new(10.0, 10.0)));
+    assert_eq!(ui.cursor_style(), CursorStyle::Pointer);
+    ui.set_view(&mut scene, canvas(CursorStyle::Crosshair))?;
+    ui.sync(&mut scene, size, 1.0)?;
+    assert_eq!(ui.cursor_style(), CursorStyle::Crosshair);
+    assert!(!input.handle(&mut ui, Event::PointerLeft)?);
+    assert_eq!(ui.cursor_style(), CursorStyle::Default);
+    Ok(())
+}
+
+#[test]
 fn native_scroll_and_touch_events_preserve_units_phase_and_contact_identity()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut scene = Scene::default();

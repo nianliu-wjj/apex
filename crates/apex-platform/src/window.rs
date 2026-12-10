@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use apex_core::{PhysicalSize, Rect};
+use apex_core::{CursorStyle, PhysicalSize, Rect};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
@@ -8,6 +8,25 @@ use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::window::{WindowAttributes, WindowLevel as WinitWindowLevel};
 
 use crate::surface_ext::{ScreenInfo, WindowLevel, WindowStyle};
+
+const fn winit_cursor(cursor: CursorStyle) -> winit::window::CursorIcon {
+    use winit::window::CursorIcon;
+    match cursor {
+        CursorStyle::Default => CursorIcon::Default,
+        CursorStyle::Pointer => CursorIcon::Pointer,
+        CursorStyle::Text => CursorIcon::Text,
+        CursorStyle::Crosshair => CursorIcon::Crosshair,
+        CursorStyle::Move => CursorIcon::Move,
+        CursorStyle::NotAllowed => CursorIcon::NotAllowed,
+        CursorStyle::Wait => CursorIcon::Wait,
+        CursorStyle::Grab => CursorIcon::Grab,
+        CursorStyle::Grabbing => CursorIcon::Grabbing,
+        CursorStyle::ResizeHorizontal => CursorIcon::EwResize,
+        CursorStyle::ResizeVertical => CursorIcon::NsResize,
+        CursorStyle::ResizeNwse => CursorIcon::NwseResize,
+        CursorStyle::ResizeNesw => CursorIcon::NeswResize,
+    }
+}
 
 /// Initial window configuration. Dimensions are expressed in logical pixels.
 #[derive(Debug, Clone)]
@@ -207,6 +226,11 @@ impl Window {
         let _ = self
             .0
             .request_inner_size(LogicalSize::new(width.max(1.0), height.max(1.0)));
+    }
+
+    /// Changes the native mouse cursor for this window.
+    pub fn set_cursor(&self, cursor: CursorStyle) {
+        self.0.set_cursor(winit_cursor(cursor));
     }
 
     /// Toggles pointer hit-test passthrough (`true` passes mouse clicks to windows behind).

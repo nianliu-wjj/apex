@@ -271,7 +271,9 @@ impl Ui {
             | PointerInput::MiddleUp
             | PointerInput::Touch { .. } => false,
         };
-        Ok(invoked | changed | self.pointer_style(position, self.press.map(|press| press.target)))
+        let mouse_changed = !matches!(input, PointerInput::Touch { .. })
+            && self.pointer_style(position, self.press.map(|press| press.target));
+        Ok(invoked | changed | mouse_changed)
     }
 
     pub(crate) fn reset_outside_press(&mut self) {

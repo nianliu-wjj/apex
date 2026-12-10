@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use apex_core::Rgba;
+use apex_core::{CursorStyle, Rgba};
 use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
 use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
@@ -132,6 +132,7 @@ pub struct Element {
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
+    pub(crate) cursor: Option<CursorStyle>,
     pub(crate) field: Option<Field>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
@@ -366,6 +367,7 @@ impl Element {
             key: None,
             build: None,
             disabled: false,
+            cursor: None,
             field: None,
             editor_line: None,
             bitmap: None,
@@ -513,6 +515,12 @@ impl Element {
     /// Sets the control's disabled state.
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Sets the native mouse cursor over this subtree unless a descendant overrides it.
+    pub const fn cursor(mut self, cursor: CursorStyle) -> Self {
+        self.cursor = Some(cursor);
         self
     }
 

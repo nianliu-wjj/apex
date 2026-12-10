@@ -7,8 +7,8 @@ use apex_platform::{
 use crate::keyboard::{Keyboard, Stroke};
 
 use crate::{
-    ClickTracker, ElementState, Event, FileDrag, Keymap, MouseButton, NodeId, Point, PointerInput,
-    Rect, ScrollDelta, TextCommand, TouchPhase, Ui, UiError, Window,
+    ClickTracker, CursorStyle, ElementState, Event, FileDrag, Keymap, MouseButton, NodeId, Point,
+    PointerInput, Rect, ScrollDelta, TextCommand, TouchPhase, Ui, UiError, Window,
 };
 
 /// Per-frame high-frequency pointer and scroll coalescer collapsing 1000Hz mouse/trackpad
@@ -118,6 +118,7 @@ impl PointerCoalescer {
 
 pub(crate) struct NativeInput {
     pointer: Option<Point>,
+    cursor: CursorStyle,
     coalescer: PointerCoalescer,
     modifiers: ModifiersState,
     clicks: ClickTracker,
@@ -132,6 +133,7 @@ impl NativeInput {
         Self {
             keyboard: Keyboard::new(keymap),
             pointer: None,
+            cursor: CursorStyle::Default,
             coalescer: PointerCoalescer::new(),
             modifiers: ModifiersState::empty(),
             clicks: ClickTracker::default(),
@@ -246,7 +248,6 @@ impl NativeInput {
                 return Ok(flushed | ui.pointer_input(input, self.pointer)?);
             }
             Event::Touch(touch) => {
-                self.pointer = Some(*touch.position());
                 let phase = match *touch.phase() {
                     PlatformTouchPhase::Started => TouchPhase::Started,
                     PlatformTouchPhase::Moved => TouchPhase::Moved,
@@ -288,6 +289,14 @@ impl NativeInput {
             _ => return Ok(false),
         }
         Ok(false)
+    }
+
+    pub(crate) fn refresh_cursor(&mut self, ui: &Ui, window: &Window) {
+        let cursor = ui.cursor_style();
+        if cursor != self.cursor {
+            window.set_cursor(cursor);
+            self.cursor = cursor;
+        }
     }
 
     pub(crate) fn refresh_ime(&mut self, ui: &Ui, window: &Window) {

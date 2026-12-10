@@ -59,7 +59,7 @@ pub use apex_components::{
     VirtualTree, WidgetSize, component, compute_overlay_rect, contrast_ratio, css, form_item,
     meets_wcag_aa, meets_wcag_aaa, overlay_surface, style, view, widgets,
 };
-pub use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
+pub use apex_core::{Color, CursorStyle, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     AccessibilityEvent, Backdrop, BackdropMask, CapabilitySupport, Clipboard, ClipboardError,
     DispatchError, Dispatcher, DragDataTransfer, DragEffect, ElementState, Event, FileDialogSpec,

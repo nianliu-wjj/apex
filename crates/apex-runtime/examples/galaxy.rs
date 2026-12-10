@@ -11,8 +11,8 @@ use apex_layout::{
 };
 use apex_runtime::accesskit::{Action, ActionRequest, Role, TreeId};
 use apex_runtime::{
-    Accessibility, Backend, Color, Element, FocusRingSpec, HeadlessWindow, PhysicalSize, Point,
-    PointerInput, Reactive, ViewHost, WindowOptions, run_view,
+    Accessibility, Backend, Color, CursorStyle, Element, FocusRingSpec, HeadlessWindow,
+    PhysicalSize, Point, PointerInput, Reactive, ViewHost, WindowOptions, run_view,
 };
 
 const SIZE: PhysicalSize = PhysicalSize::new(148, 86);
@@ -31,6 +31,7 @@ fn sample(activate: impl Fn() + 'static) -> Element {
     button_layout.padding.bottom = length(15.0);
     let button = Element::button("Submit", activate)
         .key(BUTTON)
+        .cursor(CursorStyle::Pointer)
         .layout(button_layout)
         .width(100.0)
         .height(48.0)
@@ -107,7 +108,9 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
                 && node.supports_action(Action::Click)
         })
         .context("accessible submit button")?;
+    assert_eq!(ui.cursor_style(), CursorStyle::Default);
     ui.pointer_input(PointerInput::Move, INSIDE)?;
+    assert_eq!(ui.cursor_style(), CursorStyle::Pointer);
     frame(&mut host, &mut window, "hover")?;
     assert_eq!(pixel(&window, 72, 20), 0x00ff_ffff);
     host.ui_mut()
@@ -121,6 +124,7 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
     assert_eq!(count.get(), 1);
     ui.pointer_input(PointerInput::Down { extend: false }, INSIDE)?;
     ui.pointer_input(PointerInput::Move, OUTSIDE)?;
+    assert_eq!(ui.cursor_style(), CursorStyle::Default);
     ui.pointer_input(PointerInput::Up, OUTSIDE)?;
     assert_eq!(count.get(), 1);
     assert!(ui.focus(None));

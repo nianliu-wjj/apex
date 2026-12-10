@@ -465,6 +465,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
                     combine_deadlines(input_deadline, ui.animation_deadline())
                 };
                 window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
+                input.refresh_cursor(ui, window.window());
                 if !sync {
                     return Ok(());
                 }

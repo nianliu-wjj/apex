@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 
-use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
+use apex_core::{CursorStyle, NodeId, PhysicalSize, Point, Rect, Rgba};
 use apex_layout::style::FlexDirection;
 use apex_layout::style_helpers::percent;
 use apex_layout::{
@@ -188,6 +188,7 @@ pub(crate) struct Mounted {
     pub(crate) role: Role,
     pub(crate) label: Option<Rc<str>>,
     pub(crate) disabled: bool,
+    pub(crate) cursor: Option<CursorStyle>,
     pub(crate) edit: Option<Edit>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
@@ -1046,6 +1047,7 @@ impl Ui {
             node.disabled = element.disabled;
             self.paint_dirty.insert(id);
         }
+        node.cursor = element.cursor;
         let theme_changed = node.theme != element.theme;
         node.theme = element.theme;
         if node.disabled && self.focused == Some(id) {
@@ -1219,6 +1221,7 @@ impl Mounted {
             role: element.role,
             label: element.label,
             disabled: element.disabled,
+            cursor: element.cursor,
             edit: element.field.map(Edit::new),
             editor_line: element.editor_line,
             bitmap: element.bitmap,
