@@ -15,7 +15,9 @@
 
 当前剩余差异主要来自文本：四态均有 424 个差异像素位于 `(43,34)–(100,56)` 文本裁剪区，Apex 亮字像素整体比 Chrome 低 1px。零件级验证：软件与 GPU 圆角描边通过了 1.5× 离屏渲染逐像素对比（Vulkan、DX12），不等同于样例全画面 GPU 验收。
 
-[Chrome 原始观测](chrome-results.json)：按键 Enter、Space 与指针点击各触发一次，事件 `detail` 为 `[0,0,1]`；角色为 `button`，名称为 `Submit`，指针为 `pointer`。Apex 离屏测试验证角色、名称、可执行的无障碍 Click、指针激活和取消、焦点顺序、空闲不重绘；[Windows 原生光标观测](windows-cursor.json)在 144 DPI 以 `GetCursorInfo` 验证了移入时系统箭头→手指、移出后恢复箭头。还未实测样例的原生 Enter/Space，未覆盖样例全画面 GPU/其他系统。参考外框 `[x,y,w,h] = [22,20,99.796875,48]`，候选 `[22,20,100,48]`。
+[Chrome 原始观测](chrome-results.json)：按键 Enter、Space 与指针点击各触发一次，事件 `detail` 为 `[0,0,1]`；角色为 `button`，名称为 `Submit`，指针为 `pointer`。Apex 离屏测试验证角色、名称、可执行的无障碍 Click、指针激活和取消、焦点顺序、空闲不重绘；[Windows 原生光标观测](windows-cursor.json)在 144 DPI 以 `GetCursorInfo` 验证了移入时系统箭头→手指、移出后恢复箭头。未覆盖样例全画面 GPU/其他系统。参考外框 `[x,y,w,h] = [22,20,99.796875,48]`，候选 `[22,20,100,48]`。
+
+[Chrome 按键记录](chrome-keyboard.json)：Enter 按下与重复按下各激活一次，不设 `:active`；Space 按下和重复时保持 `:active`，松开清除并激活一次；失焦（包括 Tab 移走）后松开不激活。Apex 同一按钮的运行时回归覆盖按下态、重复、失焦、禁用取消与快捷键超时；[Windows 原生事件探针](windows-keyboard.json)向该进程自有前台窗口投递 `WM_KEYDOWN` / `WM_KEYUP`，验证 Enter 的 `1/1/0` 与 Space 的 `0/0/1` 次激活，不是物理输入延迟测量。
 
 ## 复跑
 
@@ -26,7 +28,10 @@ cargo test --locked -p apex-runtime --example galaxy
 cargo run --locked -p apex-runtime --example galaxy -- --capture $out
 cargo build --locked -p apex-runtime --example galaxy
 # Windows 交互桌面上临时移动光标，完成后恢复。
-python -B scripts/check-galaxy-windows.py target/debug/examples/galaxy.exe
+python -B scripts/check-galaxy-windows.py target/debug/examples/galaxy.exe --keyboard
+cargo test --locked -p apex-runtime --all-features --lib keyboard::tests
 ```
 
 参考：按[台账](../README.md)核对 ZIP，取上述样例，原样附在 `<!doctype html><meta charset="utf-8">` 和换行之后。用本地 HTTP 服务在 Chrome 打开，不加全局 CSS。视口 148×86、DPR 1；捕获默认态，移动至 `(72,44)` 捕获悬停，主键按下但不释放捕获按下。释放后将指针移到 `(4,4)`、重载，然后 Tab 捕获键盘聚焦。用 `getBoundingClientRect()`、`getComputedStyle()` 与 `matches(':focus-visible')` 记录属性，并在页面按钮捕获实际 `click` 事件。
+
+原生窗口键盘探针执行前先完成编译（Windows 上重链接会短暂锁住 EXE）。Chrome 按键记录可在上述本地页面打开后，用 `playwright-cli run-code --filename evidence/parity/galaxy/danilppzz-wet-ape-7/probe-keyboard.js --raw` 复跑。

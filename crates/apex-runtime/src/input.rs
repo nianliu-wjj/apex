@@ -262,7 +262,11 @@ impl NativeInput {
                     Some(*touch.position()),
                 );
             }
-            Event::Keyboard(event) if event.state == ElementState::Pressed => {
+            Event::Keyboard(event) => {
+                if event.state == ElementState::Released {
+                    return Ok(event.logical_key == Key::Named(NamedKey::Space)
+                        && ui.release_browser_button_space());
+                }
                 if event.logical_key == Key::Named(NamedKey::CapsLock) && !event.repeat {
                     self.caps_lock = self.caps_lock.map(|known| !known);
                 } else if let Some(observed) = caps_lock_observation(&event, self.modifiers) {

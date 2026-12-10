@@ -1,12 +1,14 @@
-"""Read the system cursor over an owned native Galaxy window on Windows."""
+"""Check the cursor and optional key activation in an owned Galaxy window."""
 
 import ctypes as c
 from ctypes import wintypes as w
 import json
 from pathlib import Path
+from queue import Empty, Queue
 import runpy
 import subprocess
 import sys
+from threading import Thread
 import time
 
 win32 = runpy.run_path(str(Path(__file__).with_name("check-native-view-windows.py")))
@@ -24,7 +26,43 @@ class CursorInfo(c.Structure):
 cursor_info = api("GetCursorInfo", w.BOOL, c.POINTER(CursorInfo))
 
 
-def run(exe):
+def check_keys(hwnd, child):
+    events = Queue()
+
+    def read():
+        for line in child.stdout:
+            events.put(line.strip())
+        events.put(None)
+
+    Thread(target=read, daemon=True).start()
+    scan_code = api("MapVirtualKeyW", w.UINT, w.UINT, w.UINT)
+    observations = []
+    for key, vk, release, repeat, clicks in [
+        ("Tab", 9, False, False, 0),
+        ("Tab", 9, True, False, 0),
+        ("Space", 32, False, False, 0),
+        ("Space", 32, False, True, 0),
+        ("Space", 32, True, False, 1),
+        ("Enter", 13, False, False, 1),
+        ("Enter", 13, False, True, 1),
+        ("Enter", 13, True, False, 0),
+    ]:
+        flags = 1 | (scan_code(vk, 0) << 16) | ((repeat or release) << 30) | (release << 31)
+        kind = "up" if release else "repeat" if repeat else "down"
+        require(win32["post"](hwnd, 0x0101 if release else 0x0100, vk, flags), f"post {key} {kind}")
+        try:
+            event = events.get(timeout=5.0 if clicks else 0.3)
+        except Empty:
+            require(not clicks, f"no click at {key} {kind}")
+            count = 0
+        else:
+            require(event == "activate" and clicks == 1, f"unexpected {event!r} at {key} {kind}")
+            count = 1
+        observations.append({"key": key, "event": kind, "activations": count})
+    return observations
+
+
+def run(exe, keyboard):
     def wait(predicate, message):
         end = time.monotonic() + 10
         while time.monotonic() < end and child.poll() is None:
@@ -41,7 +79,9 @@ def run(exe):
     saved = w.POINT()
     require(get_pos(c.byref(saved)), "read original cursor position")
     hwnd = None
-    with subprocess.Popen([exe], stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW) as child:
+    with subprocess.Popen([exe, *(["--probe"] if keyboard else [])], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE if keyboard else None, text=True,
+                          creationflags=subprocess.CREATE_NO_WINDOW) as child:
         try:
             window = wait(lambda: win32["find"](None, "Galaxy \u00b7 wet-ape-7"), "find Galaxy window")
             pid = w.DWORD()
@@ -59,6 +99,10 @@ def run(exe):
                 require(expected and set_pos(point.x, point.y), "move cursor into owned window")
                 wait(lambda: mouse_matches(point, expected), f"read back {name} cursor")
                 observations.append({"client_logical": [x, y], "cursor": name, "windows_resource": icon})
+            if keyboard:
+                foreground = api("GetForegroundWindow", w.HWND)
+                wait(lambda: foreground() == hwnd, "focus owned Galaxy window")
+                keystrokes = check_keys(hwnd, child)
         finally:
             set_pos(saved.x, saved.y)
             if hwnd and child.poll() is None:
@@ -69,10 +113,14 @@ def run(exe):
                 child.kill()
                 child.wait(timeout=5)
     require(child.returncode == 0, "close Galaxy window")
-    return {"dpi": dpi, "backend": "Auto", "observations": observations}
+    receipt = {"dpi": dpi, "backend": "Auto", "observations": observations}
+    if keyboard:
+        receipt.update(input="posted WM_KEYDOWN / WM_KEYUP", keyboard=keystrokes)
+    return receipt
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 2, "usage: check-galaxy-windows.py EXE")
+    require(sys.argv[2:] in ([], ["--keyboard"]) and len(sys.argv) >= 2,
+            "usage: check-galaxy-windows.py EXE [--keyboard]")
     api("SetProcessDpiAwarenessContext", w.BOOL, w.HANDLE)(w.HANDLE(-4))
-    print(json.dumps(run(str(Path(sys.argv[1]).resolve(strict=True))), indent=2))
+    print(json.dumps(run(str(Path(sys.argv[1]).resolve(strict=True)), len(sys.argv) == 3), indent=2))

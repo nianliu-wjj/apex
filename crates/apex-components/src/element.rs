@@ -136,6 +136,7 @@ pub struct Element {
     pub(crate) field: Option<Field>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
+    pub(crate) browser_button_keys: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) accessibility: Option<Box<AccessibilityData>>,
     pub(crate) modal: Option<Box<crate::focus::Modal>>,
@@ -275,6 +276,14 @@ impl Element {
             .on_activate(activate)
     }
 
+    /// A native button with browser keyboard timing: Enter repeats, while Space
+    /// shows the pressed style on key-down and activates only on key-up.
+    pub fn browser_button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
+        let mut button = Self::button(label, activate);
+        button.browser_button_keys = true;
+        button
+    }
+
     /// Makes a semantic control such as a link or tab activatable by pointer, keyboard or AT.
     pub fn on_activate(mut self, activate: impl Fn() + 'static) -> Self {
         self.activate = Some(Rc::new(activate));
@@ -371,6 +380,7 @@ impl Element {
             field: None,
             editor_line: None,
             bitmap: None,
+            browser_button_keys: false,
             activate: None,
             accessibility: None,
             modal: None,

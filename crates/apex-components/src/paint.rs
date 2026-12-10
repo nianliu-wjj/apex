@@ -128,7 +128,7 @@ impl Ui {
                         node.editor_line.is_some() && node.parent == self.focused
                     }),
                 hovered: self.pointer.hovered == Some(id),
-                pressed: self.pointer.pressed == Some(id),
+                pressed: self.pointer.pressed == Some(id) || self.keyboard_pressed == Some(id),
                 input_hint: self.input_hint(id),
                 shimmer_progress,
             };

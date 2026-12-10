@@ -1,0 +1,73 @@
+{
+  "dpi": 144,
+  "backend": "Auto",
+  "observations": [
+    {
+      "client_logical": [
+        4,
+        4
+      ],
+      "cursor": "default",
+      "windows_resource": 32512
+    },
+    {
+      "client_logical": [
+        72,
+        44
+      ],
+      "cursor": "pointer",
+      "windows_resource": 32649
+    },
+    {
+      "client_logical": [
+        4,
+        4
+      ],
+      "cursor": "default",
+      "windows_resource": 32512
+    }
+  ],
+  "input": "posted WM_KEYDOWN / WM_KEYUP",
+  "keyboard": [
+    {
+      "key": "Tab",
+      "event": "down",
+      "activations": 0
+    },
+    {
+      "key": "Tab",
+      "event": "up",
+      "activations": 0
+    },
+    {
+      "key": "Space",
+      "event": "down",
+      "activations": 0
+    },
+    {
+      "key": "Space",
+      "event": "repeat",
+      "activations": 0
+    },
+    {
+      "key": "Space",
+      "event": "up",
+      "activations": 1
+    },
+    {
+      "key": "Enter",
+      "event": "down",
+      "activations": 1
+    },
+    {
+      "key": "Enter",
+      "event": "repeat",
+      "activations": 1
+    },
+    {
+      "key": "Enter",
+      "event": "up",
+      "activations": 0
+    }
+  ]
+}

@@ -32,4 +32,4 @@ ZIP SHA-256：`4fad5b896f0b03f59c54667b3b6cec2ee8a7481e4e4e0350c9674f41ab87a321`
 
 **收录 3,802/3,802，原生候选 1/3,802，原生复刻验收通过 0/3,802。** 清单中的路径即验收 ID；没有验收记录的路径均待办。每项须记录 Apex 原生入口、与同一样例的视觉对照、适用状态和交互的测试及结果。共有实现不能省略独立样例记录。第二阶段的独立视觉、交互能力验收未开始。
 
-- [`Buttons/danilppzz_wet-ape-7.html`](danilppzz-wet-ape-7/README.md)：已有可运行原生候选和四态像素对照；圆角描边和键盘可见焦点已修复，仍有字体、边缘像素与原生键盘验收缺口；Windows 已实测原生光标。
+- [`Buttons/danilppzz_wet-ape-7.html`](danilppzz-wet-ape-7/README.md)：已有可运行原生候选和四态像素对照；圆角描边和键盘可见焦点已修复，已补 Windows 原生光标和 Enter/Space 事件证据，仍有字体、边缘像素及跨后端验收缺口。

@@ -79,13 +79,14 @@ impl Ui {
     }
 
     /// Sets OS keyboard focus independently from the retained control focus. Losing
-    /// window focus cancels composition; regaining it restores the same control.
+    /// window focus cancels composition and keyboard presses without changing the retained focus.
     pub fn window_focus(&mut self, active: bool) -> bool {
         if self.window_active == active {
             return false;
         }
         self.window_active = active;
         if !active {
+            self.cancel_keyboard_press();
             self.caps_lock = None;
             self.edit_text(TextCommand::CancelComposition);
         }
@@ -182,6 +183,7 @@ impl Ui {
         if target.is_some_and(|id| !self.can_focus(id)) {
             return false;
         }
+        self.cancel_keyboard_press();
         if let Some(old) = self.focused
             && let Some(node) = self.nodes.get_mut(&old)
         {
@@ -203,6 +205,50 @@ impl Ui {
             self.invalidate_editor(id, true);
         }
         true
+    }
+
+    #[doc(hidden)]
+    pub fn uses_browser_button_keys(&self, id: NodeId) -> bool {
+        self.nodes
+            .get(&id)
+            .is_some_and(|node| node.browser_button_keys)
+    }
+
+    #[doc(hidden)]
+    pub fn activate_from_keyboard(&self, id: NodeId) -> bool {
+        self.window_active && self.can_activate(id) && self.activate(id)
+    }
+
+    #[doc(hidden)]
+    pub fn hold_browser_button_space(&mut self, id: NodeId) -> bool {
+        if !self.window_active
+            || self.focused != Some(id)
+            || self.keyboard_pressed.is_some()
+            || !self.uses_browser_button_keys(id)
+            || !self.can_activate(id)
+        {
+            return false;
+        }
+        self.keyboard_pressed = Some(id);
+        self.paint_dirty.insert(id);
+        true
+    }
+
+    #[doc(hidden)]
+    pub fn release_browser_button_space(&mut self) -> bool {
+        let Some(id) = self.cancel_keyboard_press() else {
+            return false;
+        };
+        if self.focused == Some(id) && self.uses_browser_button_keys(id) {
+            self.activate_from_keyboard(id);
+        }
+        true
+    }
+
+    fn cancel_keyboard_press(&mut self) -> Option<NodeId> {
+        let id = self.keyboard_pressed.take()?;
+        self.paint_dirty.insert(id);
+        Some(id)
     }
 
     /// Moves focus through enabled, visible controls in author order, wrapping at both ends.

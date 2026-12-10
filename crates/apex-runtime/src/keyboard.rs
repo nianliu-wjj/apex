@@ -96,7 +96,7 @@ impl Keyboard {
             if pending.origin != Origin::of(ui) {
                 break;
             }
-            changed |= self.fallback(ui, &stroke);
+            changed |= self.fallback(ui, &stroke, false);
         }
         changed
     }
@@ -104,7 +104,7 @@ impl Keyboard {
     pub(crate) fn press(&mut self, ui: &mut Ui, stroke: Stroke, now: Instant) -> bool {
         let mut changed = self.timeout(ui, now);
         if ui.is_composing() {
-            return changed | self.fallback(ui, &stroke);
+            return changed | self.fallback(ui, &stroke, true);
         }
         let key = stroke.chord.key();
         if matches!(
@@ -128,7 +128,11 @@ impl Keyboard {
         if ui.modal_active() {
             match key {
                 Key::Named(NamedKey::Escape | NamedKey::Enter | NamedKey::Space)
-                    if mods.is_empty() =>
+                    if mods.is_empty()
+                        && (*key == Key::Named(NamedKey::Escape)
+                            || !ui
+                                .focused()
+                                .is_some_and(|id| ui.uses_browser_button_keys(id))) =>
                 {
                     self.cancel();
                     return changed | (!stroke.repeat && ui.dismiss_modal());
@@ -154,7 +158,7 @@ impl Keyboard {
                     .as_deref()
                     .is_some_and(|text| text.chars().any(|ch| !ch.is_control())))
         {
-            return changed | self.flush(ui) | self.fallback(ui, &stroke);
+            return changed | self.flush(ui) | self.fallback(ui, &stroke, true);
         }
         if let Some(pending) = &mut self.pending {
             if stroke.repeat {
@@ -189,11 +193,11 @@ impl Keyboard {
             }
             Resolution::Run(id) if !stroke.repeat => changed | self.keymap.invoke(id, ui),
             Resolution::Pending | Resolution::Run(_) => changed,
-            Resolution::Unbound => changed | self.fallback(ui, &stroke),
+            Resolution::Unbound => changed | self.fallback(ui, &stroke, true),
         }
     }
 
-    fn fallback(&mut self, ui: &mut Ui, stroke: &Stroke) -> bool {
+    fn fallback(&mut self, ui: &mut Ui, stroke: &Stroke, live: bool) -> bool {
         let key = stroke.chord.key();
         let modifiers = stroke.chord.modifiers();
         let shift = modifiers.shift_key();
@@ -212,6 +216,16 @@ impl Keyboard {
             let Some(id) = ui.focused() else {
                 return false;
             };
+            if ui.uses_browser_button_keys(id) {
+                match key {
+                    Key::Named(NamedKey::Enter) => return ui.activate_from_keyboard(id),
+                    // A replayed chord may already have been released by the user.
+                    Key::Named(NamedKey::Space) => {
+                        return live && !stroke.repeat && ui.hold_browser_button_space(id);
+                    }
+                    _ => {}
+                }
+            }
             if modifiers.is_empty() {
                 if ui.tree_viewport(id).is_some() {
                     let tree = match key {
@@ -250,8 +264,7 @@ impl Keyboard {
             }
             return !stroke.repeat
                 && matches!(key, Key::Named(NamedKey::Enter | NamedKey::Space))
-                && ui.can_activate(id)
-                && ui.activate(id);
+                && ui.activate_from_keyboard(id);
         }
         let shortcut = if cfg!(target_os = "macos") {
             modifiers.super_key()

@@ -167,6 +167,7 @@ pub struct Ui {
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
+    pub(crate) keyboard_pressed: Option<NodeId>,
     pub(crate) focus_visible: bool,
     pub(crate) traps: Vec<Trap>,
     pub(crate) modals: BTreeMap<NodeId, Box<Modal>>,
@@ -193,6 +194,7 @@ pub(crate) struct Mounted {
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
     pub(crate) handlers: Handlers,
+    pub(crate) browser_button_keys: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     accessibility: Option<Box<AccessibilityData>>,
     pub(crate) children: Vec<NodeId>,
@@ -321,6 +323,7 @@ impl Ui {
             viewport: None,
             stats: UiStats::default(),
             focused: None,
+            keyboard_pressed: None,
             focus_visible: false,
             traps: Vec::new(),
             modals: BTreeMap::new(),
@@ -1050,6 +1053,11 @@ impl Ui {
         node.cursor = element.cursor;
         let theme_changed = node.theme != element.theme;
         node.theme = element.theme;
+        node.browser_button_keys = element.browser_button_keys;
+        if self.keyboard_pressed == Some(id) && (node.disabled || !node.browser_button_keys) {
+            self.keyboard_pressed = None;
+            self.paint_dirty.insert(id);
+        }
         if node.disabled && self.focused == Some(id) {
             self.focused = None;
             self.focus_visible = false;
@@ -1226,6 +1234,7 @@ impl Mounted {
             editor_line: element.editor_line,
             bitmap: element.bitmap,
             handlers: element.handlers,
+            browser_button_keys: element.browser_button_keys,
             activate: element.activate,
             accessibility: element.accessibility,
             children: Vec::new(),

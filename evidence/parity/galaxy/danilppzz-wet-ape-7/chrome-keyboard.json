@@ -1,0 +1,12 @@
+{
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "results": {
+    "enter": [{"focus":true,"active":false,"events":[["keydown","Enter",false,0],["click",null,false,0]]},{"focus":true,"active":false,"events":[["keydown","Enter",true,0],["click",null,false,0]]},{"focus":true,"active":false,"events":[["keyup","Enter",false,0]]}],
+    "space": [{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":true,"active":true,"events":[["keydown"," ",true,0]]},{"focus":true,"active":false,"events":[["keyup"," ",false,0],["click",null,false,0]]}],
+    "space_blur": [{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":false,"active":false,"events":[["blur",null,false,0]]},{"focus":false,"active":false,"events":[]}],
+    "space_tab": [{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":false,"active":false,"events":[["keydown","Tab",false,0],["blur",null,false,0]]},{"focus":false,"active":false,"events":[]}],
+    "shift_space": [{"focus":true,"active":false,"events":[["keydown","Shift",false,0]]},{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":true,"active":true,"events":[["keyup","Shift",false,0]]},{"focus":true,"active":false,"events":[["keyup"," ",false,0],["click",null,false,0]]}],
+    "ctrl_space": [{"focus":true,"active":false,"events":[["keydown","Control",false,0]]},{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":true,"active":false,"events":[["keyup"," ",false,0],["click",null,false,0]]},{"focus":true,"active":false,"events":[["keyup","Control",false,0]]}],
+    "alt_space": [{"focus":true,"active":false,"events":[["keydown","Alt",false,0]]},{"focus":true,"active":true,"events":[["keydown"," ",false,0]]},{"focus":true,"active":false,"events":[["keyup"," ",false,0],["click",null,false,0]]},{"focus":true,"active":false,"events":[["keyup","Alt",false,0]]}]
+  }
+}

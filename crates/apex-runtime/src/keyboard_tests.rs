@@ -686,6 +686,105 @@ fn button_activation_ignores_repeat_and_tab_moves_in_both_directions() -> anyhow
 }
 
 #[test]
+fn browser_button_enter_repeats_and_space_waits_for_release() -> anyhow::Result<()> {
+    use crate::{Color, Fill, Primitive};
+
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    let size = PhysicalSize::new(200, 100);
+    let count = Rc::new(Cell::new(0));
+    let view = |disabled| {
+        Element::column([
+            Element::browser_button("One", {
+                let count = count.clone();
+                move || count.set(count.get() + 1)
+            })
+            .key("one")
+            .width(100.0)
+            .height(40.0)
+            .classes("bg-black active:bg-[#00007f]")
+            .disabled(disabled),
+            Element::button("Two", || {}).key("two"),
+        ])
+    };
+    ui.set_view(&mut scene, view(false))?;
+    let mut paint = |ui: &mut Ui| {
+        ui.sync(&mut scene, size, 1.0)?;
+        scene
+            .paint_items()
+            .iter()
+            .find_map(|item| match item.draw() {
+                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => Some(quad.fill()),
+                _ => None,
+            })
+            .context("button background")
+    };
+    let one = ui.find_by_key("one").context("one")?;
+    let two = ui.find_by_key("two").context("two")?;
+    let normal = paint(&mut ui)?;
+    let active = Fill::Solid(Color::rgb(0, 0, 127).into());
+    assert_ne!(active, normal);
+    assert!(ui.focus(Some(one)));
+    let now = Instant::now();
+    let plain = ModifiersState::empty();
+    let mut input = Keyboard::new(Keymap::default());
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Space, plain, false), now));
+    assert!(!input.press(&mut ui, named_stroke(NamedKey::Space, plain, true), now));
+    assert_eq!(count.get(), 0);
+    assert_eq!(paint(&mut ui)?, active);
+    assert!(ui.release_browser_button_space());
+    assert!(!ui.release_browser_button_space());
+    assert_eq!(count.get(), 1);
+    assert_eq!(paint(&mut ui)?, normal);
+
+    for repeat in [false, true] {
+        assert!(input.press(&mut ui, named_stroke(NamedKey::Enter, plain, repeat), now));
+    }
+    assert_eq!(count.get(), 3);
+    assert_eq!(paint(&mut ui)?, normal);
+
+    assert!(input.press(
+        &mut ui,
+        named_stroke(NamedKey::Space, ModifiersState::SHIFT, false),
+        now
+    ));
+    assert!(ui.focus(Some(two)));
+    assert!(ui.focus(Some(one)));
+    assert!(!ui.release_browser_button_space());
+    assert_eq!(paint(&mut ui)?, normal);
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Space, plain, false), now));
+    assert!(ui.window_focus(false));
+    assert!(!input.press(&mut ui, named_stroke(NamedKey::Enter, plain, false), now));
+    assert!(ui.window_focus(true));
+    assert!(!ui.release_browser_button_space());
+    assert_eq!(paint(&mut ui)?, normal);
+
+    let mut map = Keymap::default();
+    map.register(action(CONTENT), |_| {})?;
+    map.bind(
+        KeyContext::Window,
+        [
+            named_stroke(NamedKey::Space, plain, false).chord,
+            char_stroke("x").chord,
+        ],
+        CONTENT,
+    )?;
+    let mut chords = Keyboard::new(map);
+    assert!(!chords.press(&mut ui, named_stroke(NamedKey::Space, plain, false), now));
+    assert!(!ui.release_browser_button_space());
+    assert!(!chords.timeout(&mut ui, now + WAIT));
+    assert_eq!(paint(&mut ui)?, normal);
+
+    assert!(input.press(&mut ui, named_stroke(NamedKey::Space, plain, false), now));
+    ui.set_view(&mut scene, view(true))?;
+    assert_eq!(ui.find_by_key("one"), Some(one));
+    assert!(!ui.release_browser_button_space());
+    assert_eq!(ui.focused(), None);
+    assert_eq!(count.get(), 3);
+    Ok(())
+}
+
+#[test]
 fn password_submit_and_reveal_keep_the_controlled_value_and_focus() -> anyhow::Result<()> {
     use crate::{
         AccessibilityState, UiConfig,

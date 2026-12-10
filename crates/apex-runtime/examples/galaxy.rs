@@ -29,7 +29,7 @@ fn sample(activate: impl Fn() + 'static) -> Element {
     button_layout.padding.right = length(25.0);
     button_layout.padding.top = length(15.0);
     button_layout.padding.bottom = length(15.0);
-    let button = Element::button("Submit", activate)
+    let button = Element::browser_button("Submit", activate)
         .key(BUTTON)
         .cursor(CursorStyle::Pointer)
         .layout(button_layout)
@@ -149,14 +149,25 @@ fn capture(output: Option<&Path>) -> anyhow::Result<()> {
 
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args_os().skip(1);
-    match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+    let command = args.next();
+    match command.as_deref().and_then(std::ffi::OsStr::to_str) {
         Some("--headless") => capture(None),
         Some("--capture") => capture(Some(Path::new(&args.next().context("capture directory")?))),
         _ => run_view(
             WindowOptions::new(TITLE, *SIZE.width(), *SIZE.height()).with_accessibility(),
             Backend::Auto,
             WHITE,
-            ViewHost::new(Reactive::default(), || sample(|| {})),
+            ViewHost::new(Reactive::default(), {
+                let probe = command.as_deref() == Some(std::ffi::OsStr::new("--probe"));
+                move || {
+                    sample(move || {
+                        #[expect(clippy::print_stdout, reason = "native probe protocol")]
+                        if probe {
+                            println!("activate");
+                        }
+                    })
+                }
+            }),
         )
         .map(|_| ())
         .map_err(|error| anyhow::anyhow!("{error:#}")),
