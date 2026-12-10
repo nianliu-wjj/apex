@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{self, BufRead, BufReader, ErrorKind, Read, Seek, SeekFrom};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
@@ -12,6 +12,7 @@ use crate::{Change, ChangeSet, EditorError, MapAssoc, Rope};
 /// Size threshold (16 MiB) available to hosts choosing disk-backed [`LargeText`] over a [`Rope`].
 pub const LARGE_FILE_THRESHOLD_BYTES: u64 = 16 * 1024 * 1024;
 const INDEX_BLOCK_BYTES: usize = 64 * 1024;
+const INDEX_READ_BLOCKS: usize = 16;
 
 /// Preserved file encoding and line-ending metadata enabling lossless open/save round-trips.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,14 +92,11 @@ pub fn encode_with_format(lf_text: &str, meta: FileFormatMeta) -> Vec<u8> {
     out
 }
 
-/// Read-only disk-backed text. The index stores one LF count per 64 KiB of source bytes,
-/// independent of line density. Keep the source unchanged while the index is in use.
+/// Read-only disk-backed text with an eagerly built line index. Keep the source unchanged while
+/// the index is in use. Use [`ProgressiveLargeText`] to read before the total line count is known.
 #[derive(Debug)]
 pub struct LargeText {
-    file: BufReader<File>,
-    // Cumulative LF counts locate a line start even after a row spanning many blocks.
-    lines_through_block: Vec<u64>,
-    file_len: u64,
+    reader: ProgressiveLargeText,
     line_count: usize,
 }
 
@@ -106,34 +104,16 @@ impl LargeText {
     /// Opens `path` and scans the file in fixed-size blocks without buffering individual lines.
     ///
     /// # Errors
-    /// Propagates any [`std::io::Error`] opening or reading the file, or an unrepresentable line count.
-    pub fn open(path: &Path) -> std::io::Result<Self> {
-        let mut file = File::open(path)?;
-        let file_len = file.metadata()?.len();
-        let mut remaining = file_len;
-        let mut buf = vec![0; 16 * INDEX_BLOCK_BYTES];
-        let mut lines_through_block = Vec::new();
-        let mut newlines = 0;
-        let mut ended = true;
-        while remaining > 0 {
-            let size = remaining.min(buf.len() as u64) as usize;
-            let source = &mut buf[..size];
-            file.read_exact(source)?;
-            for block in source.chunks(INDEX_BLOCK_BYTES) {
-                newlines += memchr::memchr_iter(b'\n', block).count() as u64;
-                lines_through_block.push(newlines);
-            }
-            ended = source.ends_with(b"\n");
-            remaining -= size as u64;
-        }
+    /// Propagates I/O failures or an unrepresentable line count.
+    pub fn open(path: &Path) -> io::Result<Self> {
+        let mut reader = ProgressiveLargeText::open(path)?;
+        reader.advance_index(usize::MAX)?;
         let line_count =
-            usize::try_from(newlines + u64::from(!ended)).map_err(std::io::Error::other)?;
-        Ok(Self {
-            file: BufReader::with_capacity(INDEX_BLOCK_BYTES, file),
-            lines_through_block,
-            file_len,
-            line_count,
-        })
+            usize::try_from(reader.line_count().ok_or_else(|| {
+                io::Error::other("source is too large for a complete line index")
+            })?)
+            .map_err(io::Error::other)?;
+        Ok(Self { reader, line_count })
     }
 
     /// Total indexed line count.
@@ -146,16 +126,129 @@ impl LargeText {
     /// Memory for the returned text is proportional to the requested line's length.
     ///
     /// # Errors
-    /// Returns [`std::io::Error`] if `index` is out of bounds or disk I/O fails.
-    pub fn read_line(&mut self, index: usize) -> std::io::Result<String> {
-        use std::io::{Error, ErrorKind};
-        if index >= self.line_count {
-            return Err(Error::new(
+    /// Returns an error if `index` is out of bounds or disk I/O fails.
+    pub fn read_line(&mut self, index: usize) -> io::Result<String> {
+        read_large_row(&mut self.reader.seek_to_line(index)?)?.ok_or_else(line_out_of_bounds)
+    }
+}
+
+/// A read-only text file that can return the first viewport without first scanning the file.
+/// The index stores one cumulative LF count per 64 KiB of source bytes. Keep the source unchanged
+/// while the reader is in use.
+#[derive(Debug)]
+pub struct ProgressiveLargeText {
+    file: BufReader<File>,
+    lines_through_block: Vec<u64>,
+    file_len: u64,
+    indexed_bytes: u64,
+    line_count: Option<u64>,
+}
+
+impl ProgressiveLargeText {
+    /// Opens a regular file without indexing any of its contents.
+    ///
+    /// # Errors
+    /// Propagates open/metadata errors and rejects non-files.
+    pub fn open(path: &Path) -> io::Result<Self> {
+        let file = File::open(path)?;
+        let meta = file.metadata()?;
+        if !meta.is_file() {
+            return Err(io::Error::new(
                 ErrorKind::InvalidInput,
-                "line index out of bounds",
+                "expected a regular file",
             ));
         }
+        let file_len = meta.len();
+        Ok(Self {
+            file: BufReader::with_capacity(INDEX_BLOCK_BYTES, file),
+            lines_through_block: Vec::new(),
+            file_len,
+            indexed_bytes: 0,
+            line_count: (file_len == 0).then_some(0),
+        })
+    }
+
+    /// Exact total line count, available only after the index has reached the end.
+    #[must_use]
+    pub const fn line_count(&self) -> Option<u64> {
+        self.line_count
+    }
+
+    /// Number of source bytes covered by the line index (not including viewport reads).
+    #[must_use]
+    pub const fn indexed_bytes(&self) -> u64 {
+        self.indexed_bytes
+    }
+
+    /// Indexes up to `max_blocks` additional 64 KiB blocks (or the shorter last block).
+    /// A host can call this in bounded batches before exposing distant line jumps.
+    ///
+    /// # Errors
+    /// Propagates I/O failures. Previously indexed blocks remain usable after a failed batch.
+    pub fn advance_index(&mut self, max_blocks: usize) -> io::Result<()> {
+        let mut remaining = (max_blocks as u64)
+            .saturating_mul(INDEX_BLOCK_BYTES as u64)
+            .min(self.file_len - self.indexed_bytes);
+        if remaining == 0 {
+            return Ok(());
+        }
+        self.file.seek(SeekFrom::Start(self.indexed_bytes))?;
+        let mut buf =
+            vec![0; remaining.min((INDEX_READ_BLOCKS * INDEX_BLOCK_BYTES) as u64) as usize];
+        let mut newlines = self.newlines();
+        while remaining != 0 {
+            let size = remaining.min(buf.len() as u64) as usize;
+            let source = &mut buf[..size];
+            self.file.read_exact(source)?;
+            for block in source.chunks(INDEX_BLOCK_BYTES) {
+                newlines += memchr::memchr_iter(b'\n', block).count() as u64;
+                self.lines_through_block.push(newlines);
+            }
+            self.indexed_bytes += size as u64;
+            remaining -= size as u64;
+            if self.indexed_bytes == self.file_len {
+                self.line_count = Some(newlines + u64::from(!source.ends_with(b"\n")));
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads up to `count` consecutive rows, stopping at EOF. Advances the index only when the
+    /// requested starting row is not yet locatable. Large jumps can scan the preceding source;
+    /// memory for the returned page is proportional to its text bytes, not the file length.
+    ///
+    /// # Errors
+    /// Returns an error on I/O failure or if a nonempty page starts beyond the last row.
+    pub fn read_lines(&mut self, start: usize, count: usize) -> io::Result<Vec<String>> {
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        let mut input = self.seek_to_line(start)?;
+        let mut rows = Vec::new();
+        for _ in 0..count {
+            let Some(row) = read_large_row(&mut input)? else {
+                break;
+            };
+            rows.push(row);
+        }
+        if rows.is_empty() {
+            return Err(line_out_of_bounds());
+        }
+        Ok(rows)
+    }
+
+    fn newlines(&self) -> u64 {
+        self.lines_through_block.last().copied().unwrap_or_default()
+    }
+
+    fn seek_to_line(&mut self, index: usize) -> io::Result<io::Take<&mut BufReader<File>>> {
         let index = index as u64;
+        while self.line_count.is_none() && self.newlines() < index {
+            self.advance_index(INDEX_READ_BLOCKS)?;
+        }
+        if self.line_count.is_some_and(|count| index >= count) {
+            return Err(line_out_of_bounds());
+        }
         let block = self
             .lines_through_block
             .partition_point(|&lines| lines < index);
@@ -172,16 +265,28 @@ impl LargeText {
                 return Err(ErrorKind::UnexpectedEof.into());
             }
         }
-        let mut buf = Vec::new();
-        if input.read_until(b'\n', &mut buf)? == 0 || (!buf.ends_with(b"\n") && input.limit() > 0) {
-            return Err(ErrorKind::UnexpectedEof.into());
-        }
-        while buf.last().is_some_and(|&b| b == b'\n' || b == b'\r') {
-            buf.pop();
-        }
-        Ok(String::from_utf8(buf)
-            .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
+        Ok(input)
     }
+}
+
+fn line_out_of_bounds() -> io::Error {
+    io::Error::new(ErrorKind::InvalidInput, "line index out of bounds")
+}
+
+fn read_large_row(input: &mut io::Take<&mut BufReader<File>>) -> io::Result<Option<String>> {
+    if input.limit() == 0 {
+        return Ok(None);
+    }
+    let mut buf = Vec::new();
+    if input.read_until(b'\n', &mut buf)? == 0 || (!buf.ends_with(b"\n") && input.limit() > 0) {
+        return Err(ErrorKind::UnexpectedEof.into());
+    }
+    while buf.last().is_some_and(|&b| b == b'\n' || b == b'\r') {
+        buf.pop();
+    }
+    Ok(Some(String::from_utf8(buf).unwrap_or_else(|error| {
+        String::from_utf8_lossy(error.as_bytes()).into_owned()
+    })))
 }
 
 /// Shared backing document supporting multiple linked split views with independent cursors and
@@ -462,8 +567,86 @@ impl MultiFileCasTransaction {
 
 #[cfg(test)]
 mod tests {
-    use super::{INDEX_BLOCK_BYTES, LargeText};
+    use super::{INDEX_BLOCK_BYTES, LargeText, ProgressiveLargeText};
     use std::{fs, io};
+
+    #[test]
+    fn progressive_pages_are_available_before_the_total_line_count() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("apex-large-text-paged-{}", std::process::id()));
+        let block = INDEX_BLOCK_BYTES;
+        let mut bytes = b"first\r\n\n".to_vec();
+        bytes.extend_from_slice("界\r\n".as_bytes());
+        let long_start = bytes.len();
+        bytes.resize(2 * block + 3, b'x');
+        bytes.extend_from_slice(b"\r\nlast\xff");
+        fs::write(&path, &bytes)?;
+        {
+            let mut text = ProgressiveLargeText::open(&path)?;
+            assert_eq!(text.line_count(), None);
+            assert_eq!(text.read_lines(0, 3)?, ["first", "", "界"]);
+            assert!(text.read_lines(usize::MAX, 0)?.is_empty());
+            text.advance_index(0)?;
+            assert_eq!(text.indexed_bytes(), 0);
+            text.advance_index(1)?;
+            assert_eq!(text.indexed_bytes(), block as u64);
+            assert_eq!(text.line_count(), None);
+            let page = text.read_lines(2, 4)?;
+            assert_eq!(page.len(), 3);
+            assert_eq!(page[0], "界");
+            assert_eq!(page[1].len(), 2 * block + 3 - long_start);
+            assert_eq!(page[2], "last�");
+            assert_eq!(text.indexed_bytes(), block as u64);
+            // Jumping to the tail fills only the missing index, including the terminal partial block.
+            assert_eq!(text.read_lines(4, 1)?, ["last�"]);
+            assert_eq!(text.indexed_bytes(), bytes.len() as u64);
+            assert_eq!(text.line_count(), Some(5));
+            let err = text.read_lines(5, 1).expect_err("there is no sixth row");
+            assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        }
+        fs::write(&path, b"a\n")?;
+        {
+            let mut ended = ProgressiveLargeText::open(&path)?;
+            assert_eq!(ended.read_lines(0, 4)?, ["a"]);
+            ended.advance_index(1)?;
+            assert_eq!(ended.line_count(), Some(1));
+        }
+        fs::write(&path, b"")?;
+        {
+            let mut empty = ProgressiveLargeText::open(&path)?;
+            assert_eq!(empty.line_count(), Some(0));
+            assert!(empty.read_lines(0, 1).is_err());
+        }
+        fs::remove_file(path)
+    }
+
+    #[test]
+    fn progressive_index_does_not_commit_a_short_io_batch() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("apex-large-text-short-{}", std::process::id()));
+        let block = INDEX_BLOCK_BYTES;
+        let mut bytes = vec![b'x'; block * 3];
+        bytes[1] = b'\n';
+        fs::write(&path, bytes)?;
+        {
+            let mut text = ProgressiveLargeText::open(&path)?;
+            text.advance_index(1)?;
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&path)?
+                .set_len((block + 1) as u64)?;
+            let err = text.advance_index(2).expect_err("expected short I/O");
+            assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
+            assert_eq!(text.indexed_bytes(), block as u64);
+            assert_eq!(text.line_count(), None);
+            assert_eq!(text.read_lines(0, 1)?, ["x"]);
+            let err = text
+                .read_lines(1, 1)
+                .expect_err("the last row was truncated");
+            assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
+        }
+        fs::remove_file(path)
+    }
 
     #[test]
     fn large_text_index_is_bounded_by_bytes_and_reads_across_blocks() -> io::Result<()> {
@@ -476,7 +659,7 @@ mod tests {
         {
             let mut dense = LargeText::open(&path)?;
             assert_eq!(dense.line_count(), size);
-            assert_eq!(dense.lines_through_block.len(), split + 2);
+            assert_eq!(dense.reader.lines_through_block.len(), split + 2);
             for i in [size - 1, 0, block - 1, block, block + 1] {
                 assert_eq!(dense.read_line(i)?, "");
             }
@@ -489,7 +672,7 @@ mod tests {
         {
             let mut sparse = LargeText::open(&path)?;
             assert_eq!(sparse.line_count(), 4);
-            assert_eq!(sparse.lines_through_block.len(), split + 2);
+            assert_eq!(sparse.reader.lines_through_block.len(), split + 2);
             assert_eq!(sparse.read_line(2)?, "");
             assert_eq!(sparse.read_line(0)?, "x".repeat(block - 1));
             assert_eq!(sparse.read_line(3)?, "x".repeat(block));
@@ -512,7 +695,7 @@ mod tests {
         {
             let mut empty = LargeText::open(&path)?;
             assert_eq!(empty.line_count(), 0);
-            assert!(empty.lines_through_block.is_empty());
+            assert!(empty.reader.lines_through_block.is_empty());
             assert!(
                 matches!(empty.read_line(0), Err(error) if error.kind() == io::ErrorKind::InvalidInput)
             );

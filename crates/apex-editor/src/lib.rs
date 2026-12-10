@@ -24,8 +24,8 @@ pub use features::{
 };
 pub use large_and_views::{
     FileFormatMeta, FoldRange, FoldState, LARGE_FILE_THRESHOLD_BYTES, LargeText, MinimapProjection,
-    MultiFileCasTransaction, SharedDoc, decode_with_format, encode_with_format,
-    multi_selection_paste,
+    MultiFileCasTransaction, ProgressiveLargeText, SharedDoc, decode_with_format,
+    encode_with_format, multi_selection_paste,
 };
 pub use pro_v3::{
     CompletionItem, CompletionKind, CompletionList, EditorKeymapPreset, IndentEngine,
