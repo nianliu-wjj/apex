@@ -9,7 +9,7 @@ use apex_layout::style_helpers::length;
 use apex_layout::{Size, Style};
 use apex_reactive::Reactive;
 use apex_scene::{Node, Primitive, Scene};
-use apex_text::TextSystem;
+use apex_text::{TextStyle, TextSystem};
 
 const VIEWPORT: PhysicalSize = PhysicalSize::new(280, 120);
 
@@ -173,6 +173,50 @@ fn text_decoration_repaints_each_line_without_layout() -> anyhow::Result<()> {
             .all(|(strike, underline)| *strike < underline)
     );
     assert_eq!(*ui.stats().layouts(), layout_count);
+    Ok(())
+}
+
+#[test]
+fn browser_button_centers_its_label_within_asymmetric_padding() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut text = test_fonts()?;
+    let [width, height] = text
+        .shape(
+            "fill",
+            TextStyle::with_all(Some("Cantarell"), 16.0, 400),
+            None,
+        )?
+        .size();
+    let mut ui = Ui::new(&mut scene, text)?;
+    let mut style = Style::default();
+    style.padding.left = length(8.0);
+    style.padding.right = length(16.0);
+    style.padding.top = length(4.0);
+    style.padding.bottom = length(8.0);
+    let mut paint_label = |button: Element| -> anyhow::Result<[f32; 4]> {
+        ui.set_view(
+            &mut scene,
+            button
+                .layout(style.clone())
+                .width(88.0)
+                .height(44.0)
+                .font_family("Cantarell")
+                .font_size(16.0),
+        )?;
+        ui.sync(&mut scene, VIEWPORT, 1.0)?;
+        scene
+            .paint_items()
+            .iter()
+            .find_map(|item| match item.draw() {
+                Primitive::Image(quad) => Some(quad.bounds().edges()),
+                _ => None,
+            })
+            .ok_or_else(|| anyhow::anyhow!("missing label ink"))
+    };
+    let [x, y, ..] = paint_label(Element::button("fill", || {}))?;
+    let [cx, cy, ..] = paint_label(Element::browser_button("fill", || {}))?;
+    assert!((cx - x - (64.0 - width) * 0.5).abs() <= 1.0);
+    assert!((cy - y - (32.0 - height) * 0.5).abs() <= 1.0);
     Ok(())
 }
 

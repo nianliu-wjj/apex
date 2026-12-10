@@ -29,6 +29,7 @@ struct ButtonSample {
     padding: [f32; 4],
     radius: f32,
     font_size: f32,
+    font_family: &'static str,
     italic: bool,
     cursor: CursorStyle,
     background: Color,
@@ -50,6 +51,7 @@ const WET_APE: ButtonSample = ButtonSample {
     padding: [25.0, 15.0, 25.0, 15.0],
     radius: 8.0,
     font_size: 16.0,
+    font_family: "Arial, sans-serif",
     italic: false,
     cursor: CursorStyle::Pointer,
     background: Color::rgb(41, 41, 41),
@@ -70,6 +72,7 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     padding: [13.0, 11.0, 15.0, 11.0],
     radius: 5.0,
     font_size: 17.0,
+    font_family: "Arial, sans-serif",
     italic: true,
     cursor: CursorStyle::Default,
     background: WHITE,
@@ -90,6 +93,8 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     padding: [12.0, 4.0, 12.0, 4.0],
     radius: 7.0,
     font_size: 17.0,
+    // Platform sans-serif observed in the Windows Chrome reference capture.
+    font_family: "Microsoft YaHei, sans-serif",
     italic: false,
     cursor: CursorStyle::Default,
     background: Color::rgb(79, 174, 252),
@@ -117,7 +122,7 @@ impl ButtonSample {
             .width(r - l)
             .height(b - t)
             .radius(self.radius)
-            .font_family("Arial")
+            .font_family(self.font_family)
             .font_size(self.font_size)
             .italic(self.italic)
             .background(self.background.into())

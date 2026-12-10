@@ -284,11 +284,13 @@ impl Element {
             .on_activate(activate)
     }
 
-    /// A native button with browser keyboard timing: Enter repeats, while Space
-    /// shows the pressed style on key-down and activates only on key-up.
+    /// A native button with a centered label and browser keyboard timing: Enter
+    /// repeats, while Space shows the pressed style on key-down and activates on key-up.
     pub fn browser_button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
         let mut button = Self::button(label, activate);
         button.browser_button_keys = true;
+        // shortcut: center the label without wrapping until wrapped text alignment is supported.
+        button.paint.center_text = true;
         button
     }
 
