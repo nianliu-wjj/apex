@@ -1,5 +1,7 @@
 # REA 图集功能验收清单（全量 632 条闭环台账）
 
+> 本文仅是 Atlas §10/§11 的历史台账，不代表各参考项目或 Galaxy 样例已全量验收。最新范围与门禁见[全量对标验收](evidence/parity/README.md)。
+
 范围：`docs/REA-ATLAS.md` 的 §10（53 个项目、317 条能力）和 §11（315 条待判定陈述），共 **632 条**，按 `docs/REA-ATLAS-AUDIT.md` 校勘结论逐条对照当前 Apex 工作区代码与自动化测试取证。
 
 - Atlas SHA-256：`f7a7b5232572311cbbd522e9cb1c78e002c96786d44c6b8eb0c652842abab5d0`

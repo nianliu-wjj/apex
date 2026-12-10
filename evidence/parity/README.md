@@ -1,0 +1,24 @@
+# Apex 全量对标验收
+
+**总门禁未通过；连续全面复检通过 0/3。**
+
+- 九个框架均须完整验收：**GPUI、CPUI、Floem、Fluent-Qt、NSH、MyGo、Viva、egui、Jalium.UI**。当前没有一个框架具有覆盖完整上游范围的验收证据。下一步按项目冻结版本，把参考能力拆成可运行的验收项；不得用已实现的 Atlas 子集折算全量覆盖。
+- 组件与生态：Element Plus、Naive UI、**shadcn/ui**、Pinia、mitt、Vue Router、Less、Anime.js、Galaxy。须分别补齐公开组件、变体、状态、交互及适用的辅助功能，或生态库的完整可观察行为。同一个 Apex 实现可复用，但须逐项证明各参考契约。[Crema 台账](../crema/README.md)只证明其独立范围；不替代各上游组件目录。Less 已补嵌套与局部变量，仍缺 mixin、guard、import、extend 等，不能视为编译器兼容。
+- [Galaxy](galaxy/README.md)：先逐个复刻并验收 Atlas §53 的 **3,802 个样例**；全部通过后再验收互不相同的视觉与交互能力。不把抽样、样式原语命中或文件收录计为复刻通过。
+
+[原 REA 台账](../../REA-COVERAGE.md)仅对应 Atlas §10/§11 的 632 条选定陈述，不是本轮验收分母。每个通过项须关联冻结的参考身份、对应 Apex 实现、可复跑步骤和实际结果。未实现、未验证、失败与环境暂跳都不计通过；VMWare 兼容性问题可留证暂跳，但仍须补测。最终三轮均须复检全部功能及性能场景，而不是重复点验一个子项。
+
+## 既有性能门槛
+
+沿用 `docs/ui-docs/apex/MISSING-FEATURES-REQUIREMENTS.md` §5.2 / §16 与 [Winc 实测台账](../performance/windows-2026-12-08/README.md)。测试记录源码版本、硬件、系统、后端、分辨率、场景与原始数据，软件和 GPU 分开；离屏冒烟不能替代可见首帧、原生帧率、峰值 RSS 或输入到像素。
+
+| 门槛 | 已知证据与尚缺验收 |
+| --- | --- |
+| 冷启动到可见首帧 ≤95 ms；空闲 RSS ≤35 MB（35,000,000 B） | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md)软件/DX12 屏幕匹配观测上界 p95 为 441.51/708.37 ms；启动峰值工作集 p95 为 36,884,480/112,173,056 B。这不等于冷启动扫描输出、稳定空闲 RSS 或 100 MB 完整编辑器峰值。 |
+| 3.9 GB / 4100 万行 ≤154 ms 且可编辑 | [Windows 只读首行探针](../performance/windows-2026-12-09-large-text/README.md) p95 770.02 ms，超门槛且未验证编辑/保存。 |
+| 120 / 144 / 165 / 180 Hz，FPS ≥ 目标的 90%，p95 帧时间 ≤ 1/刷新率 | FPS 下限为 108 / 129.6 / 148.5 / 162。[Windows 165 Hz 滚动](../performance/windows-2026-12-08/README.md)软件/DX12 的帧间隔 p95 跨五轮 p95 为 65.74/11.66 ms，均超过 6.061 ms；其余档位和物理刷新仍待测。 |
+| 输入到像素 p95 ≤1 帧 | 未实测。 |
+| 完整 release ≤7,830,000 B | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md) 13,986,816 B，未通过。 |
+| 空闲零帧 | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md)软件/DX12 各五次均零新增帧、零提交；仅该环境的空闲子项通过。 |
+
+macOS、Ubuntu 远程验收待跑：SSH 端口可达，本轮未建立批处理登录，没有运行测试，也未确认 VM 图形兼容性问题。
