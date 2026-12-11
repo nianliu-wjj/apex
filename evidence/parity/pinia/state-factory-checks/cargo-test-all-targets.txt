@@ -1,0 +1,312 @@
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+   Compiling apex-test v0.1.0 (D:\apex\crates\apex-test)
+   Compiling apex-app v0.1.0 (D:\apex\crates\apex-app)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 55s
+     Running unittests src\lib.rs (target\debug\deps\apex_app-0b1f7cf84c1f0621.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\app_framework.rs (target\debug\deps\app_framework-f3f848113f4a6d57.exe)
+
+running 3 tests
+test navigator_enforces_guards_redirects_generation_cancellation_and_history_recovery ... ok
+test store_bus_commands_workspace_i18n_and_settings_work_together ... ok
+test plugin_acl_and_host_driver_validate_m7_extensibility_and_portability ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\bus_cases.rs (target\debug\deps\bus_cases-e1596c2fcea2e1ea.exe)
+
+running 4 tests
+test wildcard_observers_run_after_listeners_and_clear_affects_only_later_emissions ... ok
+test listener_errors_leave_siblings_active_and_drop_unsubscribes ... ok
+test panicking_listener_does_not_prevent_observation ... ok
+test tagged_listeners_match_exactly_and_remove_only_the_first_registration ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\commands_cases.rs (target\debug\deps\commands_cases-e836968a8cff798a.exe)
+
+running 1 test
+test command_conflicts_are_atomic_and_rebinding_releases_old_shortcut ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\document_host_cases.rs (target\debug\deps\document_host_cases-1a37cc73874dece5.exe)
+
+running 1 test
+test document_lifecycle_errors_do_not_discard_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\domain8_shell_extensions.rs (target\debug\deps\domain8_shell_extensions-60886a6e656aac3e.exe)
+
+running 2 tests
+test pinia_store_bus_registry_owner_and_navigator_extensions_work ... ok
+test app_shell_rbac_tabs_preferences_locked_settings_rpc_tiles_i18n_and_watcher_work ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\host_driver_cases.rs (target\debug\deps\host_driver_cases-8d42e4d6c0bcc6db.exe)
+
+running 1 test
+test all_host_surface_kinds_handle_lifecycle_and_idle_ticks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\i18n_cases.rs (target\debug\deps\i18n_cases-0b27f574a7099e50.exe)
+
+running 1 test
+test catalogs_report_missing_extra_keys_and_preserve_fallbacks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\instance_cases.rs (target\debug\deps\instance_cases-eede42d89bd27562.exe)
+
+running 5 tests
+test startup_flags_validate_lookup_values ... ok
+test handoff_directory_creation_errors_leave_the_lock_unclaimed ... ok
+test gate_handoffs_empty_and_nonempty_launches_and_releases_lock ... ok
+test startup_flags_read_the_process_environment_in_isolation ... ok
+test handoff_polling_handles_missing_queues_sorted_packets_and_io_errors ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\ipc_cases.rs (target\debug\deps\ipc_cases-abb31eb5eb6ead85.exe)
+
+running 3 tests
+test frames_and_statuses_handle_empty_payloads_and_protocol_errors ... ok
+test hard_frame_limits_reject_oversized_input_and_output_before_payload_io ... ok
+test outgoing_frames_propagate_errors_from_every_wire_part_and_flush ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\mitt_contract.rs (target\debug\deps\mitt_contract-66fa6480637c7f5b.exe)
+
+running 1 test
+test ordered_registry_and_dispatch_match_frozen_mitt_trace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\mobile_web_bridge.rs (target\debug\deps\mobile_web_bridge-45dca9dc8aa80977.exe)
+
+running 1 test
+test web_ios_and_android_bridges_drive_frames_export_rgba8_and_track_safe_areas ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\mobile_web_cases.rs (target\debug\deps\mobile_web_cases-1a23f3b77e8c9736.exe)
+
+running 2 tests
+test pan_pinch_and_multitouch_endings_cover_contact_transitions ... ok
+test touch_jitter_cancellation_and_bridge_state_are_deterministic ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\navigator_cases.rs (target\debug\deps\navigator_cases-329d802d8c424697.exe)
+
+running 3 tests
+test history_truncates_forward_entries_and_back_runs_guards ... ok
+test route_tree_navigation_tokens_and_history_boundaries ... ok
+test ranked_route_resolution_is_pure_and_preserves_nested_matches ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p0_router_rbac_regressions.rs (target\debug\deps\p0_router_rbac_regressions-4a32100cc91ba8e4.exe)
+
+running 1 test
+test router_v2_begin_navigation_scales_in_o1_and_rbac_router_honors_backend_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\persist_cases.rs (target\debug\deps\persist_cases-90411dea42b80ad7.exe)
+
+running 2 tests
+test authenticated_payloads_validate_utf8_and_syntax_and_writes_report_failures ... ok
+test strict_settings_errors_do_not_overwrite_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\pinia_actions.rs (target\debug\deps\pinia_actions-86fe93307ee3569b.exe)
+
+running 2 tests
+test action_hooks_replay_pinia_4_1_0 ... ok
+test legacy_actions_notify_context_hooks_and_cancelled_futures_do_not_settle ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pinia_options_patch.rs (target\debug\deps\pinia_options_patch-229c3b437914c5df.exe)
+
+running 1 test
+test options_store_replays_pinia_4_1_0_patch_and_reset ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\pinia_state_factory.rs (target\debug\deps\pinia_state_factory-d87f5051cd3da83e.exe)
+
+running 4 tests
+test legacy_new_and_lazy_reset_all_keep_the_real_call_chain ... ok
+test factory_reads_writes_panics_and_reset_reentry_match_official_effects ... ok
+test state_factory_matches_twenty_one_mappable_official_scenarios ... ok
+test constructor_factory_panic_propagates_the_same_payload ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\plugin_cases.rs (target\debug\deps\plugin_cases-b8518d433784aee0.exe)
+
+running 1 test
+test denied_capabilities_rollback_contributions_and_success_unloads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\production_shell.rs (target\debug\deps\production_shell-aaf664b5369dfeb1.exe)
+
+running 5 tests
+test i18n_strict_parity_and_rtl_mark_protection ... ok
+test ipc_frame_protocol_enforces_cap_reply_pairing_unasked_and_stderr_relay ... ok
+test single_instance_gate_hands_off_launch_files_and_startup_flags_parse_env ... ok
+test saved_layout_strict_parsing_pruning_recovery_points_and_document_host ... ok
+test settings_encrypted_roundtrip_rejects_wrong_key_tampering_and_unknown_schema_keys ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\recovery_cases.rs (target\debug\deps\recovery_cases-72e1c0588048583d.exe)
+
+running 4 tests
+test layout_parser_rejects_each_invalid_field_and_preserves_escaped_values ... ok
+test nonfinite_split_shares_default_and_valid_children_survive_pruning ... ok
+test checkpoint_write_rename_read_and_clear_failures_preserve_state ... ok
+test checkpoint_roundtrip_and_corrupt_headers_are_validated ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\router_link_perf.rs (target\debug\deps\router_link_perf-8e60e81e03710a56.exe)
+
+running 3 tests
+test nested_alias_link_resolution ... ignored, local timing probe; no machine-independent threshold
+test path_patterns_keep_public_scores_and_raw_wildcard_captures ... ok
+test nested_aliases_preserve_sibling_record_identity_and_history ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\startup_splash.rs (target\debug\deps\startup_splash-b53bed3ff8a9762b.exe)
+
+running 2 tests
+test splash_pointer_skips_only_through_the_visible_action ... ok
+test splash_reveal_budget_releases_even_unskippable_content_exactly_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\store_cases.rs (target\debug\deps\store_cases-c88a1187236725c8.exe)
+
+running 1 test
+test selectors_and_plugins_share_the_original_reactive_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\v4_store_bus_router.rs (target\debug\deps\v4_store_bus_router-5d1a81c5ae9688ea.exe)
+
+running 3 tests
+test bus_v2_wildcard_ordering_off_first_and_backpressure ... ok
+test router_v2_matcher_query_nested_outlets_loaders_guards_and_scroll_restore ... ok
+test store_v2_lazy_factory_deep_patch_store_to_refs_actions_and_hmr ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vue_router_dynamic.rs (target\debug\deps\vue_router_dynamic-629826d4bd32f7f9.exe)
+
+running 5 tests
+test failed_replacement_loader_does_not_move_the_history_cursor ... ok
+test handles_validation_and_navigation_generation_preserve_existing_routes ... ok
+test dynamic_routes_match_frozen_latest_reference ... ok
+test unrelated_mutations_preserve_history_cache_scroll_and_pending_navigation ... ok
+test removed_and_replaced_records_do_not_inherit_old_activity_or_reuse_ids ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vue_router_fragments.rs (target\debug\deps\vue_router_fragments-3114ded24772441a.exe)
+
+running 4 tests
+test relative_links_and_guard_redirects_use_the_committed_route ... ok
+test valueless_query_entries_survive_redirects_without_changing_string_accessors ... ok
+test initial_url_guards_and_links_separate_fragment_from_route_path ... ok
+test url_paths_and_fragments_match_vue_router_memory_history ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vue_router_links.rs (target\debug\deps\vue_router_links-15b3f7f82cdd0153.exe)
+
+running 2 tests
+test link_activity_follows_restored_history_without_loading_targets ... ok
+test link_activity_matches_vue_router ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vue_router_matching.rs (target\debug\deps\vue_router_matching-2b7dd438744f6552.exe)
+
+running 2 tests
+test navigation_uses_the_same_options_but_keeps_parameter_case_significant ... ok
+test global_and_record_options_match_vue_without_rewriting_urls_or_captures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vue_router_record_identity.rs (target\debug\deps\vue_router_record_identity-a1ca63f429e486d7.exe)
+
+running 3 tests
+test decodes_atomically_after_matching_and_before_projecting_props_and_loading ... ok
+test initial_aliased_child_projects_canonical_records ... ok
+test aliases_and_parameter_encodings_keep_canonical_record_identity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\workspace.rs (target\debug\deps\workspace-7ec1765fa330d454.exe)
+
+running 1 test
+test reopening_a_tab_cannot_steal_it_or_discard_unsaved_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\workspace_cases.rs (target\debug\deps\workspace_cases-197d476b559e0cfe.exe)
+
+running 1 test
+test invalid_window_and_tab_operations_keep_resident_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\markdown_studio.rs (target\debug\examples\markdown_studio-98094e2c5c676b92.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\markdown_viewer.rs (target\debug\examples\markdown_viewer-bf2b616f7e1f3394.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\notes.rs (target\debug\examples\notes-7676fd6ab8d5578b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\ops_console.rs (target\debug\examples\ops_console-5e7b199daf7fadf4.exe)
+
+running 4 tests
+test tests::memory_chart_uses_chart_4_for_svg_and_software_bars_in_each_mode ... ok
+test tests::submits_chart_uses_chart_5_for_svg_and_software_bars_in_each_mode ... ok
+test tests::frame_chart_uses_chart_2_for_svg_and_software_bars_in_each_mode ... ok
+test tests::cpu_chart_uses_chart_3_for_svg_and_software_bars_in_each_mode ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests examples\settings_panel.rs (target\debug\examples\settings_panel-a942a5a611adcda2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

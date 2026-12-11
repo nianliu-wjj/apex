@@ -1,0 +1,23 @@
+step	calls	state	notifications	detail
+first	1	{count=1,firstOnly=10,prefs={items=[1],theme=theme-1}}	-	factory-this=undefined
+same-pinia	1	{count=1,firstOnly=10,prefs={items=[1],theme=theme-1}}	-	same-instance=true
+edited	1	{count=1,extra=9,prefs={items=[1],nestedExtra=8,theme=edited}}	patch function:{count=1,extra=9,prefs={items=[1],nestedExtra=8,theme=edited}}	-
+reset-1	2	{count=2,extra=9,prefs={items=[2],theme=theme-2}}	patch function:{count=2,extra=9,prefs={items=[2],theme=theme-2}}	state-identity=true;held-ref=2;nested-replaced=true
+reset-2	3	{count=3,extra=9,later=30,prefs={items=[3],theme=theme-3}}	patch function:{count=3,extra=9,later=30,prefs={items=[3],theme=theme-3}}	state-identity=true;held-ref=3
+second-pinia	4	{count=4,prefs={items=[4],theme=theme-4}}	-	same-instance=false
+seeded-first	0	{count=99,extra=9,prefs={local=8}}	-	state-identity=true;factory-skipped=true
+seeded-reset	1	{count=1,extra=9,newField=7,prefs={fresh=1}}	patch function:{count=1,extra=9,newField=7,prefs={fresh=1}}	state-identity=true
+no-factory-first	0	{}	-	-
+no-factory-edited	0	{extra=9}	patch object:{extra=9}	-
+no-factory-reset	0	{extra=9}	patch function:{extra=9}	-
+error-first	1	{count=1,prefs={fresh=1}}	-	-
+error-reset	2	{count=1,prefs={fresh=1}}	-	same-error=true;state-identity=true
+error-recovery	3	{count=3,prefs={fresh=3}}	patch function:{count=3,prefs={fresh=3}}	-
+first-error	1	undefined	-	same-error=true;registered-partial=true;retry-factory=false
+seeded-error-first	0	{count=99,extra=9}	-	factory-skipped=true
+seeded-error-reset	1	{count=99,extra=9}	-	same-error=true
+schema-first	1	{firstOnly=10,prefs={old=1}}	-	-
+schema-reset	2	{firstOnly=10,later=20,prefs={fresh=2}}	patch function:{firstOnly=10,later=20,prefs={fresh=2}}	omitted-key-preserved=true;nested-replaced=true
+schema-empty	3	{firstOnly=10,later=20,prefs={fresh=2}}	patch function:{firstOnly=10,later=20,prefs={fresh=2}}	empty-factory-still-notifies=true
+empty-seeded-first	0	{}	-	factory-skipped=true
+empty-seeded-reset	1	{count=1}	patch function:{count=1}	-

@@ -1,0 +1,74 @@
+{
+  "acceptance_date": "2026-12-11",
+  "platform": "Windows",
+  "reference": {
+    "pinia": "4.1.0",
+    "vue": "3.5.34",
+    "node": "24.18.0",
+    "official_basic_scenarios": 22,
+    "official_effect_scenarios": 7,
+    "modes": [
+      "production",
+      "development"
+    ]
+  },
+  "checks": [
+    {
+      "command": "cargo test --locked -j 1 -p apex-app --all-targets --all-features",
+      "exit_code": 0,
+      "test_binaries": 38,
+      "passed": 78,
+      "failed": 0,
+      "ignored": 1,
+      "native_state_factory_tests": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "command": "cargo clippy --locked -j 1 -p apex-app --all-targets --all-features -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0
+    }
+  ],
+  "ignored": [
+    {
+      "suite": "router_complexity",
+      "test": "nested_alias_link_resolution",
+      "reason": "local timing probe; no machine-independent threshold"
+    }
+  ],
+  "native_fixture_scope": {
+    "basic_first_four_columns": 21,
+    "basic_explicitly_unimplemented_row": "first-error: partial official JS root registry after factory throw",
+    "effects_complete_columns": 7
+  },
+  "source_sha256": {
+    "crates/apex-app/src/store_v2.rs": "2e0b9a07e6591eef7d41e171a829a7fdf8fc136c51ccd3de1d341d32172794bd",
+    "crates/apex-app/tests/pinia_state_factory.rs": "9877c5af592ea3fc8e63c3effe3a4c8d970f14d860a0e40efeedfde641ee7f75"
+  },
+  "logs_sha256": {
+    "cargo-test-all-targets.txt": "1265ede677ef40016ce100a0a116de776818e72646cf97fcd9ae46b8cccfbcff",
+    "cargo-clippy-all-targets.txt": "55169eb5e215ac79f4bc31e2c19af0060990a2a0cc27d18b13c65771080ceee9",
+    "cargo-fmt-check.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "official-state-factory.production.tsv": "a848361222118543e60b6956a1ab721e996cbb0f8769bede4cf5e9e129276aef",
+    "official-state-factory.development.tsv": "a848361222118543e60b6956a1ab721e996cbb0f8769bede4cf5e9e129276aef",
+    "official-state-factory-effects.production.tsv": "aef842f91f11589082f153493ecafc5e4094b1e87bc3b70a74f01aa442cf6215",
+    "official-state-factory-effects.development.tsv": "aef842f91f11589082f153493ecafc5e4094b1e87bc3b70a74f01aa442cf6215"
+  },
+  "remaining": [
+    "shared root-state registry and first-error partial instance behavior",
+    "SSR hydrate and Setup store skipHydrate semantics",
+    "dispose lifecycle",
+    "plugins and complete HMR/devtools",
+    "Vue/TypeScript/browser integration"
+  ],
+  "performance_acceptance": "separate native workbench measurement; not asserted by these test results",
+  "compilation_paused_after_checks": true,
+  "source_at_verification": "production state factory diff on 755523e; changes remain identical to verified hashes",
+  "scope": "affected apex-app all-targets/all-features checks; earlier workspace test did not include this factory diff"
+}

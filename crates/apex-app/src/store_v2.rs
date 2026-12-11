@@ -249,11 +249,14 @@ impl StoreInner {
     }
 }
 
+type StateFactory = Rc<dyn Fn() -> BTreeMap<String, StoreValue>>;
+
 /// Reactive store backed directly by `apex-reactive` signals and computeds.
 pub struct ReactiveStore {
     name: String,
     graph: Reactive,
     inner: Rc<RefCell<StoreInner>>,
+    state_factory: Option<StateFactory>,
 }
 
 impl ReactiveStore {
@@ -284,7 +287,32 @@ impl ReactiveStore {
                 next_seq: 1,
                 next_sub_id: 1,
             })),
+            state_factory: None,
         }
+    }
+
+    /// Creates an options-style store whose declared state is rebuilt on every reset.
+    ///
+    /// When `initial_state` is `Some`, construction uses that snapshot without invoking the
+    /// factory. Otherwise the factory supplies the initial fields. Every subsequent
+    /// [`Self::reset`] invokes the factory again, including after a supplied snapshot.
+    /// This local snapshot does not install a shared root registry or SSR hydration.
+    /// Factory calls run before borrowing store fields or starting a reactive batch.
+    ///
+    /// # Panics
+    /// Propagates any panic raised by `state_factory` unchanged.
+    #[must_use]
+    pub fn new_with_state_factory(
+        graph: Reactive,
+        name: impl Into<String>,
+        initial_state: Option<BTreeMap<String, StoreValue>>,
+        state_factory: impl Fn() -> BTreeMap<String, StoreValue> + 'static,
+    ) -> Self {
+        let state_factory: StateFactory = Rc::new(state_factory);
+        let initial_fields = initial_state.unwrap_or_else(|| state_factory());
+        let mut store = Self::new(graph, name, initial_fields);
+        store.state_factory = Some(state_factory);
+        store
     }
 
     /// Store identifier name.
@@ -374,10 +402,20 @@ impl ReactiveStore {
         self.record_and_notify("$patch(fn)", PatchKind::PatchFunction);
     }
 
-    /// Restores declared defaults in a single batch, preserving additional fields (options-store `$reset`).
+    /// Restores declared defaults by shallow assignment in one batch, preserving additional fields.
+    ///
+    /// Stores created by [`Self::new_with_state_factory`] invoke their factory before borrowing
+    /// state or starting the batch. [`Self::new`] retains its fixed construction defaults.
+    /// Existing field signals stay connected; nested values from the factory replace old values.
+    ///
+    /// # Panics
+    /// Propagates any factory panic unchanged, before applying reset fields or notifying subscribers.
     pub fn reset(&self) {
-        // shortcut: defaults are fixed at construction; re-evaluate them when state factories are supported.
-        let initial = self.inner.borrow().initial.clone();
+        let initial = if let Some(state_factory) = &self.state_factory {
+            state_factory()
+        } else {
+            self.inner.borrow().initial.clone()
+        };
         self.graph.batch(|| {
             let mut inner = self.inner.borrow_mut();
             for (k, val) in initial {
