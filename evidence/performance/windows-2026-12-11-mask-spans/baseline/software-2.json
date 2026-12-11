@@ -1,0 +1,23 @@
+{
+  "attempt": 2,
+  "expose_checks": 125,
+  "occluded_checks": 1,
+  "extents_px": [
+    [
+      1620,
+      1110
+    ]
+  ],
+  "exit_code": 0,
+  "effective_hz": 165.0,
+  "seconds": 60.0056444,
+  "fps": 164.18455461166582,
+  "gpu_frames": 0.0,
+  "scrolled_frames": 9852.0,
+  "cadence_p95_ms": 6.8404,
+  "render_p95_ms": 5.5932,
+  "prepare_p95_ms": 3.6582,
+  "present_p95_ms": 2.1988,
+  "workbench_internal_pass": false,
+  "rejected": "window exposure not verified"
+}

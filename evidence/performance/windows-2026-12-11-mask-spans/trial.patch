@@ -1,0 +1,49 @@
+diff --git a/crates/apex-software/src/raster.rs b/crates/apex-software/src/raster.rs
+index e8123ac..a049e80 100644
+--- a/crates/apex-software/src/raster.rs
++++ b/crates/apex-software/src/raster.rs
+@@ -661,14 +661,42 @@ fn draw_image(
+         let offset = (fraction * (end - first) as f32).floor() as u32;
+         (first + offset.min(end - first - 1)) as usize
+     };
++    let rows = span(t, b, 1);
++    let texel_x = |x| texel(x, left, width, sl, sr);
+     let bitmap = image.bitmap();
+     let texture_stride = *bitmap.size().width() as usize;
+     let tint = image.tint().linear_premultiplied();
+-    for y in span(t, b, 1) {
++    // Most glyphs cover consecutive texels. Check with the scalar sampler once,
++    // not once per row; clipping and fractional transforms may change the mapping.
++    let mask_start = if bitmap.format() == BitmapFormat::Mask8
++        && (2..=64).contains(&columns.len())
++        && rows.len() > 1
++    {
++        let first = texel_x(columns.start);
++        columns
++            .clone()
++            .zip(first..)
++            .skip(1)
++            .all(|(x, sx)| texel_x(x) == sx)
++            .then_some(first)
++    } else {
++        None
++    };
++    for y in rows {
+         let sy = texel(y, top, height, st, sb);
+         let row = pixels.row(y, *size.width() as usize);
++        if let Some(first) = mask_start {
++            let start = sy * texture_stride + first;
++            let masks = &bitmap.bytes()[start..start + columns.len()];
++            for (&mask, pixel) in masks.iter().zip(&mut row[columns.clone()]) {
++                if mask != 0 {
++                    *pixel = blend(*pixel, tint, f32::from(mask) / 255.0);
++                }
++            }
++            continue;
++        }
+         for x in columns.clone() {
+-            let sx = texel(x, left, width, sl, sr);
++            let sx = texel_x(x);
+             let index = sy * texture_stride + sx;
+             let (src, coverage) = match bitmap.format() {
+                 BitmapFormat::Mask8 => (tint, f32::from(bitmap.bytes()[index]) / 255.0),

@@ -1,0 +1,16 @@
+{
+  "baseline_revision": "195ccebc6eeb86cb67cbd9cb07240b9a27c59958",
+  "candidate_patch": "trial.patch",
+  "rust_toolchain": "1.96.1",
+  "build": "cargo build --locked -j 2 --release --bin apex-workbench",
+  "binaries": {
+    "baseline": {
+      "bytes": 14049280,
+      "sha256": "d3bb44610f96f5bd7136f178e5f64dd02b9b542a914f6bb38fcdac442d054018"
+    },
+    "candidate": {
+      "bytes": 14050304,
+      "sha256": "21d24864eee385d4c2a13114756d9c1f9812e36357cd2809fc7f319eed2811fb"
+    }
+  }
+}
