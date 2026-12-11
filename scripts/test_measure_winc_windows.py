@@ -4,6 +4,7 @@ from itertools import count
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 spec = importlib.util.spec_from_file_location("measure_winc", Path(__file__).with_name("measure-winc-windows.py"))
 measure = importlib.util.module_from_spec(spec)
@@ -49,6 +50,26 @@ class InputObservations(unittest.TestCase):
 
 
 class CadenceObservations(unittest.TestCase):
+    def test_initial_show_losing_topmost_is_repaired_without_resetting_existing_topmost(self):
+        with patch.object(measure.Desktop, "window_style", side_effect=[0, 0x8, 0, 0x8]), \
+                patch.object(measure.Desktop, "expose") as expose:
+            self.assertEqual([measure.Desktop.ensure_exposed(123) for _ in range(4)],
+                             [True, False, True, False])
+        self.assertEqual([call.args for call in expose.call_args_list], [(123,), (123,)])
+
+    def test_environment_does_not_query_wmi(self):
+        version = SimpleNamespace(major=10, minor=0, build=12345, service_pack="")
+        with patch.object(measure.sys, "getwindowsversion", return_value=version), \
+                patch.dict(measure.os.environ, {"PROCESSOR_ARCHITEW6432": "ARM64",
+                                               "PROCESSOR_ARCHITECTURE": "AMD64",
+                                               "PROCESSOR_IDENTIFIER": "test CPU"}), \
+                patch.object(measure.platform, "win32_ver", side_effect=AssertionError("WMI")), \
+                patch.object(measure.platform, "machine", side_effect=AssertionError("WMI")), \
+                patch.object(measure.platform, "processor", side_effect=AssertionError("WMI")):
+            row = measure.windows_environment()
+        self.assertEqual(row["windows"]["build"], 12345)
+        self.assertEqual((row["architecture"], row["processor"]), ("ARM64", "test CPU"))
+
     def test_two_late_intervals_fail_even_when_percentile_and_fps_pass(self):
         for hz in (120, 144, 165, 180):
             row = {"effective_hz": hz, "fps": hz, "cadence_p95_ms": 999 / hz,

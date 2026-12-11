@@ -13,6 +13,7 @@ import platform
 import re
 from pathlib import Path
 import subprocess as sp
+import sys
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -139,6 +140,14 @@ class Desktop:
         checked(cls.set_pos(window, w.HWND(-1), 0, 0, 0, 0, 0x0213))
 
     @classmethod
+    def ensure_exposed(cls, window):
+        # The initial native show can undo a request made during window creation.
+        if cls.window_style(window, -20) & 0x0008:  # GWL_EXSTYLE / WS_EX_TOPMOST
+            return False
+        cls.expose(window)
+        return True
+
+    @classmethod
     def window(cls, pid):
         windows = []
 
@@ -211,9 +220,8 @@ def startup(folder, backend, run, reference=None):
         while ms(start, time.perf_counter_ns()) < 15_000 and proc.poll() is None:
             if window is None:
                 window = Desktop.window(proc.pid)
-            # The initial native show can undo a topmost request made during window creation.
-            if window and not Desktop.window_style(window, -20) & 0x0008:  # GWL_EXSTYLE / WS_EX_TOPMOST
-                Desktop.expose(window)
+            if window:
+                Desktop.ensure_exposed(window)
             before = time.perf_counter_ns()
             pixels = Desktop.pixels(window) if window else None
             after = time.perf_counter_ns()
@@ -268,7 +276,7 @@ def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True, 
     if not vsync:
         args.append("--no-vsync")
     row = {"attempt": attempt, "requested_hz": target_hz, "vsync": vsync, "scenario": scenario,
-           "expose_checks": 0, "occluded_checks": 0, "extents_px": []}
+           "expose_checks": 0, "occluded_checks": 0, "topmost_requests": 0, "extents_px": []}
     try:
         with child(args, folder, name) as (proc, start):
             window = None
@@ -278,9 +286,9 @@ def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True, 
                     break
                 time.sleep(0.01)
             require(window, "no native window")
-            Desktop.expose(window)
             while proc.poll() is None and ms(start, time.perf_counter_ns()) < 90_000:
                 try:
+                    row["topmost_requests"] += int(Desktop.ensure_exposed(window))
                     points, size = Desktop.screen_points(window)
                 except OSError:  # The timed benchmark closes its own window.
                     break
@@ -375,8 +383,7 @@ def input_sample(folder, backend, run, target_hz=165, vsync=True):
                 if window is None:
                     window = Desktop.window(proc.pid)
                 if window:
-                    if not Desktop.window_style(window, -20) & 0x0008:
-                        Desktop.expose(window)
+                    Desktop.ensure_exposed(window)
                     pixels = Desktop.pixels(window)
                     if pixels and len(set(pixels["colors_bgr"])) >= 2 and ms(start, time.perf_counter_ns()) >= 2_000:
                         time.sleep(0.1)
@@ -527,6 +534,17 @@ def files(folder, mode):
                **stats(rows, metrics)}
 
 
+def windows_environment():
+    # Python 3.14 platform.win32_ver/machine/processor may block in WMI.
+    version = sys.getwindowsversion()
+    return {"windows": {"major": version.major, "minor": version.minor, "build": version.build,
+                        "service_pack": version.service_pack},
+            "architecture": os.environ.get("PROCESSOR_ARCHITEW6432")
+            or os.environ.get("PROCESSOR_ARCHITECTURE", ""),
+            "processor": os.environ.get("PROCESSOR_IDENTIFIER", ""),
+            "python": platform.python_version(), "source": "sys.getwindowsversion and process environment"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("startup", "files", "cadence", "input"))
@@ -598,8 +616,7 @@ def main():
             and hashlib.sha256(executable.read_bytes()).hexdigest() == binary["sha256"],
             "benchmark executable changed during measurement")
     report["binary"] = binary
-    report["environment"] = {"windows": platform.win32_ver(), "architecture": platform.machine(),
-                             "processor": platform.processor(), "python": platform.python_version()}
+    report["environment"] = windows_environment()
     report["source_at_measurement"] = {
         "head": sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "tracked_changes": sp.check_output(["git", "status", "--short", "--untracked-files=no"],
