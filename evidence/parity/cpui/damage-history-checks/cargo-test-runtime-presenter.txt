@@ -1,0 +1,18 @@
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 56s
+     Running unittests src\lib.rs (target\debug\deps\apex_runtime-df1b42066981fed4.exe)
+
+running 4 tests
+test presenter::tests::failed_or_non_drawable_frames_invalidate_without_swallowing_the_result ... ok
+test presenter::tests::matching_age_one_borrows_current_and_full_current_stays_full ... ok
+test presenter::tests::size_background_scale_changes_propagate_full_damage_to_old_buffers ... ok
+test presenter::tests::rotating_buffers_with_empty_frames_failures_and_state_changes_match_full_pixels ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.01s
+

@@ -1,9 +1,10 @@
+use std::borrow::Cow;
 use std::num::NonZeroU32;
 use std::time::{Duration, Instant};
 
 use apex_platform::Window;
 use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
-use apex_scene::{DamageTracker, PaintItem};
+use apex_scene::{DamageTracker, MultiBufferDamage, PaintItem};
 use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
 use thiserror::Error;
@@ -79,7 +80,7 @@ impl Presenter {
         apex_log::info!(target: "apex.render", "Apex software presenter ready");
         Ok(Self::Software(SoftwarePresenter {
             surface,
-            previous_frame: None,
+            damage: SoftwareDamageState::default(),
         }))
     }
 
@@ -134,7 +135,68 @@ impl Presenter {
 
 pub(crate) struct SoftwarePresenter {
     surface: Surface<Window, Window>,
-    previous_frame: Option<(PhysicalSize, Color, f32)>,
+    damage: SoftwareDamageState,
+}
+
+type SoftwareFrameState = (PhysicalSize, Color, f32);
+
+// The native presenter and headless regression tests share this exact success/failure boundary.
+struct SoftwareDamageState {
+    previous_frame: Option<SoftwareFrameState>,
+    history: MultiBufferDamage,
+}
+
+impl Default for SoftwareDamageState {
+    fn default() -> Self {
+        Self {
+            previous_frame: None,
+            history: MultiBufferDamage::new(4),
+        }
+    }
+}
+
+impl SoftwareDamageState {
+    fn for_buffer<'a>(
+        &self,
+        state: SoftwareFrameState,
+        current: &'a DamageTracker,
+        age: usize,
+    ) -> Cow<'a, DamageTracker> {
+        if self.previous_frame != Some(state) {
+            let mut full = DamageTracker::default();
+            full.mark_full();
+            Cow::Owned(full)
+        } else if age == 1 {
+            // Preserve the allocation-free immediately preceding buffer path.
+            Cow::Borrowed(current)
+        } else {
+            Cow::Owned(self.history.resolve_with_current(current, age))
+        }
+    }
+
+    fn finish(
+        &mut self,
+        state: SoftwareFrameState,
+        current: &DamageTracker,
+        result: Result<Option<(Duration, Duration)>, RenderError>,
+    ) -> Result<Option<(Duration, Duration)>, RenderError> {
+        if matches!(&result, Ok(Some(_))) {
+            if self.previous_frame == Some(state) {
+                self.history.record_presented_frame(current);
+            } else {
+                // Extent/background/scale changes affect every older buffer, even with no UI damage.
+                self.history = MultiBufferDamage::new(4);
+                let mut full = DamageTracker::default();
+                full.mark_full();
+                self.history.record_presented_frame(&full);
+            }
+            self.previous_frame = Some(state);
+        } else {
+            // Every failure and non-drawable frame discards previously usable history.
+            *self = Self::default();
+        }
+        result
+    }
 }
 
 impl SoftwarePresenter {
@@ -146,33 +208,47 @@ impl SoftwarePresenter {
         damage: &DamageTracker,
     ) -> Result<Option<(Duration, Duration)>, RenderError> {
         let size = window.physical_size();
-        let previous = self.previous_frame.take();
-        let (Some(width), Some(height)) = (
-            NonZeroU32::new(*size.width()),
-            NonZeroU32::new(*size.height()),
-        ) else {
-            return Ok(None);
-        };
-        let started = Instant::now();
-        Framebuffer::pixel_count(size)?;
-        self.surface.resize(width, height)?;
-        let mut buffer = self.surface.buffer_mut()?;
         let scale = window.scale_factor() as f32;
         let state = (size, color, scale);
-        // Damage is relative to the last frame, not an arbitrary compositor back buffer.
-        let damage = (buffer.age() == 1 && previous == Some(state)).then_some(damage);
-        Framebuffer::draw_to(&mut buffer, size, color, scale, items, damage).map_err(|error| {
-            match error {
+        // All early returns belong to this closure and pass through the shared finish boundary.
+        let result = (|| {
+            let (Some(width), Some(height)) = (
+                NonZeroU32::new(*size.width()),
+                NonZeroU32::new(*size.height()),
+            ) else {
+                return Ok(None);
+            };
+            let started = Instant::now();
+            Framebuffer::pixel_count(size)?;
+            self.surface.resize(width, height)?;
+            let mut buffer = self.surface.buffer_mut()?;
+            let repaint = self
+                .damage
+                .for_buffer(state, damage, usize::from(buffer.age()));
+            Framebuffer::draw_to(
+                &mut buffer,
+                size,
+                color,
+                scale,
+                items,
+                Some(repaint.as_ref()),
+            )
+            .map_err(|error| match error {
                 FramebufferError::BufferLength { actual, expected } => {
                     RenderError::BufferLength { actual, expected }
                 }
                 error => error.into(),
-            }
-        })?;
-        let prepared = Instant::now();
-        window.pre_present_notify();
-        buffer.present()?;
-        self.previous_frame = Some(state);
-        Ok(Some((prepared - started, prepared.elapsed())))
+            })?;
+            let prepared = Instant::now();
+            window.pre_present_notify();
+            // Native partial presentation remains separate from CPU partial rasterization.
+            buffer.present()?;
+            Ok(Some((prepared - started, prepared.elapsed())))
+        })();
+        self.damage.finish(state, damage, result)
     }
 }
+
+#[cfg(test)]
+#[path = "presenter_tests.rs"]
+mod tests;

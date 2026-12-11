@@ -1,0 +1,118 @@
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.80s
+     Running unittests src\lib.rs (target\debug\deps\apex_scene-657df87d201a0a56.exe)
+
+running 1 test
+test paint_cache::presented_history_allocation_tests::completed_damage_reuses_the_warm_ring_and_rectangle_allocations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bitmap.rs (target\debug\deps\bitmap-33b2b3363f65b760.exe)
+
+running 2 tests
+test bitmap_validates_dimensions_lengths_and_shared_identity ... ok
+test image_source_bounds_are_exclusive_and_tint_is_retained ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\damage.rs (target\debug\deps\damage-5d4d83fe8dbc7e52.exe)
+
+running 1 test
+test damage_merges_overlapping_tiles_but_not_adjacent_tiles ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\damage_boundaries.rs (target\debug\deps\damage_boundaries-9ee8db62282f7582.exe)
+
+running 1 test
+test empty_changes_full_redraw_and_invalid_expansion_are_stable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\graph.rs (target\debug\deps\graph-43fb68758ba8af87.exe)
+
+running 1 test
+test rejected_mutations_are_atomic_and_removed_id_cannot_alias_replacement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\layer_and_batch.rs (target\debug\deps\layer_and_batch-3a03b1ca9eeee70a.exe)
+
+running 5 tests
+test layer_schedule_enforces_intermediate_texture_budget ... ok
+test background_image_spec_covers_repeats_and_caps_tiles_at_400 ... ok
+test retained_layer_cache_reuses_static_subtrees_and_defers_during_resize ... ok
+test coverage_strip_encoder_produces_sparse_alpha_for_path ... ok
+test viewport_culling_and_interleaved_batching_preserve_draw_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\multi_buffer_presented.rs (target\debug\deps\multi_buffer_presented-6a25c828ccaffcbf.exe)
+
+running 3 tests
+test current_and_four_missed_frames_include_empty_successful_frames ... ok
+test legacy_commit_skip_and_resolve_keep_their_original_semantics ... ok
+test current_full_and_historical_full_propagate_without_a_hash ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p1_bounds_tree_and_layer_scratch.rs (target\debug\deps\p1_bounds_tree_and_layer_scratch-e435c04ead5ea4cf.exe)
+
+running 2 tests
+test scene_inherits_layer_spec_reuses_paint_scratch_and_bounds_tree_assigns_order ... ok
+test shadow_quad_supports_per_corner_radii_and_inset_mode ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\path_boundaries.rs (target\debug\deps\path_boundaries-24231dda9b52f8a8.exe)
+
+running 3 tests
+test degenerate_polygon_fan_and_duplicate_segment_hits_are_defined ... ok
+test path_scale_and_aa_fallbacks_preserve_finite_meshes_for_repeated_vertices ... ok
+test invalid_paths_and_stroke_parameters_are_normalized ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\quad.rs (target\debug\deps\quad-9782136acbe4752f.exe)
+
+running 2 tests
+test rounded_and_feathered_values_are_clamped_independently ... ok
+test srgb_gradient_projects_the_box_and_preserves_hard_stops ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\scene.rs (target\debug\deps\scene-70119b29790f9d03.exe)
+
+running 4 tests
+test bounded_quad_batch_keeps_painter_order_inherited_clip_and_damage ... ok
+test paint_order_keeps_siblings_stable_and_intersects_inherited_clips ... ok
+test damage_tracker_tile_alignment_and_concave_path_triangulation_work ... ok
+test removes_subtrees_without_reusing_stale_identities ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\v1_shadow_layer_subsurface.rs (target\debug\deps\v1_shadow_layer_subsurface-8053985d808f9437.exe)
+
+running 3 tests
+test render_graph_caps_offscreen_layers_at_8_and_blur_radius_at_32 ... ok
+test shadow_quad_expands_damage_by_three_sigma_and_batches_cleanly ... ok
+test subsurface_host_routes_input_by_z_order_and_emits_scene_holes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\v5_paint_cache_and_damage.rs (target\debug\deps\v5_paint_cache_and_damage-7b33c546b450a1d6.exe)
+
+running 2 tests
+test paint_cache_reuses_unchanged_subtrees_with_zero_rebuilds_and_zero_buffer_reallocations ... ok
+test multi_buffer_damage_and_repaint_only_named_hit_tree_work ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vector_stroke_aa.rs (target\debug\deps\vector_stroke_aa-8efbc42a68bfcb3a.exe)
+
+running 2 tests
+test fill_aa_mesh_emits_interior_core_and_perimeter_aa_fringe ... ok
+test stroke_aa_mesh_tessellates_miter_bevel_and_round_joins_with_aa_fringes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

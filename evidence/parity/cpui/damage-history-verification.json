@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-11",
+  "platform": "win32",
+  "scope": "cpui_software_damage_history",
+  "status": "local_tests_and_clippy_passed",
+  "upstream_version": "0.2.1",
+  "upstream_commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+  "upstream_inventory": "evidence/parity/cpui/inventory.json",
+  "original_apex_review_snapshot": "evidence/parity/cpui/apex-reviewed-source.sha256",
+  "original_apex_review_snapshot_note": "unchanged pre-implementation snapshot; not a verification of new sources",
+  "patch_sha256": "848016fa635c4d278c003d67a131e1e258de2030f3d59e719f159a7312a8261f",
+  "new_tested_source_files": [
+    {
+      "path": "crates/apex-runtime/src/presenter.rs",
+      "working_tree_sha256": "09eace1cf1cbe1a27c0f9f45889915d81ae460bf002a10a887afdfb7e15aa092",
+      "lf_sha256": "253331ab072d0900616f691e63db0673c0ea758cee0ba9e4411849e80300d45b",
+      "working_tree_bytes": 9112
+    },
+    {
+      "path": "crates/apex-runtime/src/presenter_tests.rs",
+      "working_tree_sha256": "200d74416f09fff376d575e3eeffb7a5311e48cc3acf2d7ac76f149823c671dc",
+      "lf_sha256": "c9663e13417fddd4145e68eb0b24d272c5743436ca25074fbbe5f4adcc7915cb",
+      "working_tree_bytes": 11985
+    },
+    {
+      "path": "crates/apex-scene/src/paint_cache.rs",
+      "working_tree_sha256": "2c56a07b2a7e7a63dd122223e83fee0db96c148afb82146c4108a220a3429004",
+      "lf_sha256": "1856f7fa02e4cc00cd667eb997c8e828208faa789b5e44acbd9e3fce6df83345",
+      "working_tree_bytes": 19226
+    },
+    {
+      "path": "crates/apex-scene/tests/multi_buffer_presented.rs",
+      "working_tree_sha256": "a92c528d0368129730b1011ea450e25e8c73041df27124a6229a088dd2ecc94f",
+      "lf_sha256": "749a45b63a57c0cbf5404d0a43da66e3a3dbaaa742aea48ceab349a21e79258a",
+      "working_tree_bytes": 4565
+    },
+    {
+      "path": "crates/apex-software/src/framebuffer.rs",
+      "working_tree_sha256": "fe61fa7b6ca9df1ca69340698fac7f3bffb6ad6349968115ada533558cb51dbf",
+      "lf_sha256": "853bc64f267a08e60c98e098ecd70415549f2effbc6836546b88f8c559bcb79a",
+      "working_tree_bytes": 13092
+    }
+  ],
+  "eol_note": "Working-tree CRLF; normalized LF exactly matches reviewed candidates",
+  "history_capacity": 4,
+  "supported_simulated_ages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "age_six_fallback": "full_redraw",
+  "pixel_comparisons_passed": 864,
+  "new_behavior_tests_passed": 8,
+  "test_total_passed": 41,
+  "test_total_failed": 0,
+  "test_total_ignored": 0,
+  "checks": [
+    {
+      "command": "cargo test --locked -j 1 -p apex-scene --all-targets --all-features",
+      "exit_code": 0,
+      "log": "evidence/parity/cpui/damage-history-checks/cargo-test-scene.txt",
+      "log_sha256": "e1cca45e0508299425398f00f370c5fc38965e1e6fd49ee9f5c461d92f9d9324",
+      "log_bytes": 5547,
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --locked -j 1 -p apex-runtime --lib --all-features presenter::tests",
+      "exit_code": 0,
+      "log": "evidence/parity/cpui/damage-history-checks/cargo-test-runtime-presenter.txt",
+      "log_sha256": "a58732b37682663ecf41e2fe6f90b4926f09cc9af4f9bd7c20a80d107c77e689",
+      "log_bytes": 1130,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --locked -j 1 -p apex-runtime --test presenter --all-features",
+      "exit_code": 0,
+      "log": "evidence/parity/cpui/damage-history-checks/cargo-test-runtime-presenter-causes.txt",
+      "log_sha256": "8def6bc44a1c6ba3a7a685ab4e2716c9046a8677bad4ea20dba85f402a0fd547",
+      "log_bytes": 410,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --locked -j 1 -p apex-software --test damage --test framebuffer_boundaries --all-features",
+      "exit_code": 0,
+      "log": "evidence/parity/cpui/damage-history-checks/cargo-test-software-damage.txt",
+      "log_sha256": "e204cf8ff85a17f316a112c0531cdadebfa868f4ea87a43dc7e1646654da6de2",
+      "log_bytes": 829,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo clippy --locked -j 1 -p apex-scene -p apex-runtime -p apex-software --all-targets --all-features -- -D warnings",
+      "exit_code": 0,
+      "log": "evidence/parity/cpui/damage-history-checks/cargo-clippy.txt",
+      "log_sha256": "7ada4c422a8d342943baf07a67a04e33b825e84287892dcdfedf082c9010f3b7",
+      "log_bytes": 948,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "owned_rustfmt_check": "passed",
+  "owned_git_diff_check": "passed",
+  "cargo_toml_or_lock_modified_by_stage": false,
+  "native_present_call": "buffer.present()",
+  "native_windows_ages_proven_by_this_stage": [],
+  "softbuffer_windows_age_static_capability": [
+    0,
+    1
+  ],
+  "windows_age_above_one_native_status": "not_testable_on_locked_win32_backend",
+  "native_partial_bitblt_status": "unimplemented",
+  "performance_after_patch": "not_measured",
+  "macos_linux_status": "implementation_retained_not_tested",
+  "overall_parity_status": "incomplete",
+  "consecutive_complete_parity_checks": 0
+}

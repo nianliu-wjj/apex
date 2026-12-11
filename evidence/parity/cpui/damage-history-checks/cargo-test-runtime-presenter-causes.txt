@@ -1,0 +1,9 @@
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `test` profile [optimized + debuginfo] target(s) in 33.09s
+     Running tests\presenter.rs (target\debug\deps\presenter-3b2269c693a3f16f.exe)
+
+running 1 test
+test presentation_errors_preserve_gpu_ui_and_framebuffer_causes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

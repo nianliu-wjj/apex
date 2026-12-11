@@ -193,8 +193,9 @@ impl Framebuffer {
     /// Draws into an existing native `0x00RRGGBB` buffer without allocating an intermediate framebuffer.
     /// Large, row-independent regions may use multiple threads.
     ///
-    /// Pass damage only if `pixels` contains the immediately preceding frame at the same
-    /// extent, scale, and background. Otherwise the entire buffer is repainted.
+    /// Pass damage only if it covers every content change since `pixels` was last rendered,
+    /// at the same extent, scale, and background. For an older presentation buffer, include all
+    /// intervening frames' damage. Unknown contents or changed state require full redraw.
     ///
     /// # Errors
     /// Returns an error for an invalid scale, extent, or buffer length without touching `pixels`.

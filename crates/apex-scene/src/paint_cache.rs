@@ -145,7 +145,9 @@ impl Default for MultiBufferDamage {
 }
 
 impl MultiBufferDamage {
-    /// Creates a swapchain damage ring storing up to `max_age` frames (`>= 1`).
+    /// Creates a ring storing up to `max_age` completed frames. A zero limit becomes one.
+    /// Resolving an uncommitted current frame requires `age - 1` completed frames, so
+    /// a four-frame ring supports age five. The legacy resolver includes `age` stored frames.
     #[must_use]
     pub fn new(max_age: usize) -> Self {
         Self {
@@ -165,12 +167,60 @@ impl MultiBufferDamage {
             return false;
         }
         self.last_content_hash = Some(content_hash);
-        if self.history.len() == self.max_age {
-            let _ = self.history.pop_front();
-        }
-        self.history
-            .push_back((tracker.rects().to_vec(), tracker.is_full_redraw()));
+        self.push_frame(tracker);
         true
+    }
+
+    /// Records one successfully presented frame, including an empty damage frame.
+    ///
+    /// No content hash or skip decision is needed. Call only after the backend accepts
+    /// presentation; this also clears the legacy hash identity if the two modes are mixed.
+    pub fn record_presented_frame(&mut self, tracker: &DamageTracker) {
+        self.last_content_hash = None;
+        self.push_frame(tracker);
+    }
+
+    /// Resolves an uncommitted current frame against the last `buffer_age - 1` completed frames.
+    ///
+    /// This does not mutate history. Unknown/unsupported age or missing history requests a full
+    /// redraw. Unlike [`Self::resolve_for_age`], the current frame has not been recorded yet.
+    #[must_use]
+    pub fn resolve_with_current(
+        &self,
+        current: &DamageTracker,
+        buffer_age: usize,
+    ) -> DamageTracker {
+        let mut combined = current.clone();
+        let Some(missed) = buffer_age
+            .checked_sub(1)
+            .filter(|&missed| missed <= self.max_age && missed <= self.history.len())
+        else {
+            combined.mark_full();
+            return combined;
+        };
+        for (rects, full) in self.history.iter().rev().take(missed) {
+            if *full {
+                combined.mark_full();
+                return combined;
+            }
+            for &rect in rects {
+                combined.record_change(Some(rect), None, 0.0);
+            }
+        }
+        combined
+    }
+
+    fn push_frame(&mut self, tracker: &DamageTracker) {
+        // Recycle the oldest three-rectangle allocation once the bounded ring is warm.
+        let oldest = if self.history.len() == self.max_age {
+            self.history.pop_front()
+        } else {
+            None
+        };
+        let mut rects = oldest.map_or_else(|| Vec::with_capacity(3), |(rects, _)| rects);
+        rects.clear();
+        rects.extend_from_slice(tracker.rects());
+        self.history.push_back((rects, tracker.is_full_redraw()));
     }
 
     /// Computes combined damage rects required for a swapchain backbuffer of `buffer_age`.
@@ -519,5 +569,40 @@ impl BoundsTree {
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.count == 0
+    }
+}
+
+#[cfg(test)]
+mod presented_history_allocation_tests {
+    use super::*;
+
+    #[test]
+    fn completed_damage_reuses_the_warm_ring_and_rectangle_allocations() {
+        let mut history = MultiBufferDamage::new(4);
+        let mut damage = DamageTracker::default();
+        damage.record_change(Rect::from_xywh(0.0, 0.0, 16.0, 16.0), None, 0.0);
+        for _ in 0..4 {
+            history.record_presented_frame(&damage);
+        }
+        let capacity = history.history.capacity();
+        let allocations: HashSet<_> = history.history.iter().map(|(r, _)| r.as_ptr()).collect();
+        assert_eq!(allocations.len(), 4);
+        for frame in 0..1000 {
+            if frame % 3 == 0 {
+                history.record_presented_frame(&DamageTracker::default());
+            } else {
+                history.record_presented_frame(&damage);
+            }
+            assert_eq!(history.history.capacity(), capacity);
+            assert_eq!(history.history.len(), 4);
+            assert_eq!(
+                history
+                    .history
+                    .iter()
+                    .map(|(r, _)| r.as_ptr())
+                    .collect::<HashSet<_>>(),
+                allocations
+            );
+        }
     }
 }

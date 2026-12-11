@@ -2,6 +2,8 @@
 
 2026-12-11 静态清点。范围是官方稳定版完整 Git 仓库，不以旧 REA 已读文件子集或现有覆盖台账作为功能分母。源码身份已核对；功能覆盖、性能和连续三次完整复检均未通过，本阶段成功次数为 **0/3**。
 
+随后已接入 [真实软件 presenter 的损伤历史](damage-history.md)，局部 41 项测试和三 crate 全目标 Clippy 通过，含八项新增行为测试、864 次完整像素对比；[新源码与原始日志身份](damage-history-verification.json)独立保存。Windows native 仍完整 present，锁定 Win32 后端只给 age0/1，age2..5 仅模拟验证；局部 BitBlt、Fluent 和触摸选区等仍有缺口。下文 `apex-reviewed-source.sha256` 是接入前的静态快照，不能验证新增源码。
+
 ## 来源与身份
 
 冻结记录见 `../framework-versions-2026-12-11.json` 的 CPUI 条目：官方仓库 `DEEIX-AI/cpui`，稳定版 `0.2.1`，标签 `v0.2.1`，固定提交 `4715737c9184addf1b7f8532bb0166b3d21c8ff3`。本次没有使用浮动分支。
