@@ -1,6 +1,7 @@
 //! Less-style variables, nested rules, basic value evaluation, and line maps, plus CSS
 //! `@layer`, `@container`, and widget subpart helpers.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::{Arguments, Write as _};
 
@@ -139,7 +140,7 @@ impl LessDependencyGraph {
     }
 }
 
-/// Pure-Rust Less stylesheet compiler supporting lazy variables, nested selector flattening (`&`),
+/// Pure-Rust Less stylesheet compiler supporting lazy variables, interpolation, nested selectors (`&`),
 /// unit arithmetic (`px`/`em`/`%`), built-in color functions (`mix`/`tint`/`shade`), `modifyVars`,
 /// structured diagnostics, and source maps.
 #[derive(Debug, Default, Clone)]
@@ -191,7 +192,7 @@ impl LessCompiler {
 }
 
 const MAX_DEPTH: usize = 128;
-const MAX_SELECTOR_BYTES: usize = 1024 * 1024;
+const MAX_EXPANDED_BYTES: usize = 1024 * 1024;
 
 struct Locations<'a> {
     file: &'a str,
@@ -298,6 +299,12 @@ fn scan(locations: &Locations<'_>) -> Result<(String, Vec<(usize, char)>), LessE
             while chars.next_if(|&(pos, _)| pos < end).is_some() {}
             continue;
         }
+        if rest.starts_with("@{") {
+            let (_, len) = interpolation_name(rest)
+                .ok_or_else(|| locations.syntax(i, "expected `@{name}` interpolation"))?;
+            while chars.next_if(|&(pos, _)| pos < i + len).is_some() {}
+            continue;
+        }
         match ch {
             '\'' | '"' => quote = Some((ch, i)),
             '(' => groups.push((')', i)),
@@ -325,11 +332,34 @@ struct Ruleset<'a> {
     children: Vec<Self>,
 }
 
+fn identifier_char(ch: char) -> bool {
+    ch.is_alphanumeric() || matches!(ch, '-' | '_')
+}
+
 fn identifier(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .chars()
-            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+    !name.is_empty() && name.chars().all(identifier_char)
+}
+
+fn interpolation_name(text: &str) -> Option<(&str, usize)> {
+    let rest = text.strip_prefix("@{")?;
+    let end = rest.find(|ch: char| !ch.is_ascii() || !identifier_char(ch))?;
+    (end != 0 && rest.as_bytes()[end] == b'}').then_some((&rest[..end], end + 3))
+}
+
+fn declaration_name(mut text: &str) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    while let Some(ch) = text.chars().next() {
+        if identifier_char(ch) {
+            text = &text[ch.len_utf8()..];
+        } else if let Some((_, len)) = interpolation_name(text) {
+            text = &text[len..];
+        } else {
+            return false;
+        }
+    }
+    true
 }
 
 fn parse_rules<'a>(
@@ -364,7 +394,7 @@ fn parse_rules<'a>(
                 let value = span.slice(colon + 1, span.text.len());
                 if let Some(name) = key.text.strip_prefix('@').filter(|name| identifier(name)) {
                     current.variables.insert(name, value);
-                } else if current.header.is_some() && identifier(key.text) {
+                } else if current.header.is_some() && declaration_name(key.text) {
                     current.declarations.push((key, value));
                 } else {
                     return Err(locations.syntax(at, "unsupported Less statement"));
@@ -440,7 +470,22 @@ impl CssWriter<'_> {
             variables: &block.variables,
             parent,
         };
-        let at_rule = block.header.filter(|span| span.text.starts_with('@'));
+        let at_rule = block
+            .header
+            .filter(|span| span.text.starts_with('@') && !span.text.starts_with("@{"));
+        // A rule's local variables are not in scope until after its header has been evaluated.
+        let header_text = if let (Some(header), Some(parent)) = (block.header, parent) {
+            interpolate(
+                &self.locations,
+                header,
+                parent,
+                &mut HashMap::new(),
+                0,
+                true,
+            )?
+        } else {
+            Cow::Borrowed("")
+        };
         let mut selector = inherited;
         let flattened;
         if let Some(at) = at_rule {
@@ -458,10 +503,10 @@ impl CssWriter<'_> {
                     .locations
                     .syntax(at.offset.unwrap_or(0), "group declarations need a selector"));
             }
-            self.line(indent, format_args!("{} {{", at.text), at.offset);
+            self.line(indent, format_args!("{header_text} {{"), at.offset);
             indent += 1;
         } else if let Some(header) = block.header {
-            flattened = flatten_selector(inherited.map(|span| span.text), header.text)
+            flattened = flatten_selector(inherited.map(|span| span.text), &header_text)
                 .map_err(|message| self.locations.syntax(header.offset.unwrap_or(0), message))?;
             selector = Some(Span {
                 text: &flattened,
@@ -474,10 +519,25 @@ impl CssWriter<'_> {
             }
             let mut variables = HashMap::new();
             for (property, raw) in &block.declarations {
-                let value = eval_value(&self.locations, *raw, &scope, &mut variables, 0)?;
+                let name =
+                    interpolate(&self.locations, *property, &scope, &mut variables, 0, true)?;
+                if matches!(&name, Cow::Owned(_)) && !identifier(&name) {
+                    return Err(self.locations.syntax(
+                        property.offset.unwrap_or(0),
+                        "invalid interpolated property name",
+                    ));
+                }
+                let value = eval_value(
+                    &self.locations,
+                    *raw,
+                    &scope,
+                    &mut variables,
+                    0,
+                    name.starts_with("--"),
+                )?;
                 self.line(
                     indent + usize::from(selector.is_some()),
-                    format_args!("{}: {value};", property.text),
+                    format_args!("{name}: {value};"),
                     property.offset,
                 );
             }
@@ -542,7 +602,7 @@ fn selector_list(text: &str) -> impl Iterator<Item = &str> {
 
 fn flatten_selector(parent: Option<&str>, child: &str) -> Result<String, &'static str> {
     let too_large = "expanded selector is too large";
-    if child.len() > MAX_SELECTOR_BYTES {
+    if child.len() > MAX_EXPANDED_BYTES {
         return Err(too_large);
     }
     let Some(parent) = parent else {
@@ -590,7 +650,7 @@ fn flatten_selector(parent: Option<&str>, child: &str) -> Result<String, &'stati
                     .saturating_mul(parent_bytes),
             )
             .saturating_add((variants - usize::from(out.is_empty())).saturating_mul(2));
-        if bytes > MAX_SELECTOR_BYTES - out.len() {
+        if bytes > MAX_EXPANDED_BYTES - out.len() {
             return Err(too_large);
         }
         for index in 0..variants {
@@ -621,6 +681,7 @@ fn eval_value<'a>(
     scope: &Scope<'a>,
     variables: &mut HashMap<&'a str, Option<String>>,
     depth: usize,
+    bare: bool,
 ) -> Result<String, LessError> {
     if depth == MAX_DEPTH {
         return Err(locations.syntax(raw.offset.unwrap_or(0), "value expansion is too deep"));
@@ -641,7 +702,7 @@ fn eval_value<'a>(
                 span
             })
             .collect();
-        let mut eval = |arg| eval_value(locations, arg, scope, variables, depth + 1);
+        let mut eval = |arg| eval_value(locations, arg, scope, variables, depth + 1, false);
         let colors = match (&trimmed[..open], parts.as_slice()) {
             ("mix", [a, b, weight]) => (
                 parse_hex_color(&eval(*b)?),
@@ -668,31 +729,14 @@ fn eval_value<'a>(
     }
 
     if let Some(name) = trimmed.strip_prefix('@').filter(|name| identifier(name)) {
-        if let Some(cached) = variables.get(name) {
-            return cached.clone().ok_or_else(|| {
-                let (line, column) = locations.position(raw.offset.unwrap_or(0));
-                LessError::CircularVariable {
-                    file: locations.file.to_owned(),
-                    line,
-                    column,
-                    name: name.to_owned(),
-                }
-            });
-        }
-        let expr = scope.lookup(name).ok_or_else(|| {
-            let (line, column) = locations.position(raw.offset.unwrap_or(0));
-            LessError::UndefinedVariable {
-                file: locations.file.to_owned(),
-                line,
-                column,
-                name: name.to_owned(),
-            }
-        })?;
-        // `None` marks a definition on the stack; the cache is local to the caller's scope.
-        variables.insert(name, None);
-        let resolved = eval_value(locations, expr, scope, variables, depth + 1)?;
-        variables.insert(name, Some(resolved.clone()));
-        return Ok(resolved);
+        return resolve_variable(
+            locations,
+            name,
+            raw.offset.unwrap_or(0),
+            scope,
+            variables,
+            depth,
+        );
     }
 
     // 3. 单位加减算术（如 `8px + 4px` / `2em - 0.5em`）。
@@ -709,7 +753,119 @@ fn eval_value<'a>(
         return Ok(format_dim(lv - rv, lu));
     }
 
-    Ok(trimmed.to_string())
+    let expanded = interpolate(locations, raw, scope, variables, depth, bare)?;
+    if trimmed.strip_prefix('~').and_then(quoted_body).is_some() {
+        return Ok(expanded[2..expanded.len() - 1].to_owned());
+    }
+    Ok(expanded.into_owned())
+}
+
+fn resolve_variable<'a>(
+    locations: &Locations<'_>,
+    name: &'a str,
+    offset: usize,
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    depth: usize,
+) -> Result<String, LessError> {
+    if let Some(cached) = variables.get(name) {
+        return cached.clone().ok_or_else(|| {
+            let (line, column) = locations.position(offset);
+            LessError::CircularVariable {
+                file: locations.file.to_owned(),
+                line,
+                column,
+                name: name.to_owned(),
+            }
+        });
+    }
+    let expr = scope.lookup(name).ok_or_else(|| {
+        let (line, column) = locations.position(offset);
+        LessError::UndefinedVariable {
+            file: locations.file.to_owned(),
+            line,
+            column,
+            name: name.to_owned(),
+        }
+    })?;
+    // `None` marks a definition on the stack; the cache only serves the caller's scope.
+    variables.insert(name, None);
+    let resolved = eval_value(locations, expr, scope, variables, depth + 1, false)?;
+    variables.insert(name, Some(resolved.clone()));
+    Ok(resolved)
+}
+
+fn quoted_body(text: &str) -> Option<&str> {
+    let quote = text.chars().next().filter(|&ch| matches!(ch, '\'' | '"'))?;
+    let mut chars = text[1..].char_indices();
+    while let Some((i, ch)) = chars.next() {
+        if ch == '\\' {
+            chars.next();
+        } else if ch == quote {
+            return (i + 2 == text.len()).then_some(&text[1..i + 1]);
+        }
+    }
+    None
+}
+
+fn interpolate<'a>(
+    locations: &Locations<'_>,
+    raw: Span<'a>,
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    depth: usize,
+    bare: bool,
+) -> Result<Cow<'a, str>, LessError> {
+    if !raw.text.contains("@{") {
+        return Ok(Cow::Borrowed(raw.text));
+    }
+    let mut expanded = String::new();
+    let mut chars = raw.text.char_indices().peekable();
+    let mut start = 0;
+    let mut quote = None;
+    let mut escaped = false;
+    while let Some((i, ch)) = chars.next() {
+        if ch == '@'
+            && (quote.is_some() || !escaped)
+            && let Some((name, len)) = interpolation_name(&raw.text[i..])
+        {
+            let offset = raw.offset.map_or(0, |pos| pos + i);
+            // shortcut: simple names only; parse lookup chains and unquoted URL values with a value AST.
+            if !bare && quote.is_none() {
+                return Err(locations.syntax(offset, "unsupported unquoted interpolation in value"));
+            }
+            let value = resolve_variable(locations, name, offset, scope, variables, depth)?;
+            let value = if quote.is_some() {
+                quoted_body(&value).unwrap_or(&value)
+            } else {
+                &value
+            };
+            if expanded.len() + (i - start) + value.len() > MAX_EXPANDED_BYTES {
+                return Err(locations.syntax(offset, "interpolated text is too large"));
+            }
+            expanded.push_str(&raw.text[start..i]);
+            expanded.push_str(value);
+            start = i + len;
+            while chars.next_if(|&(pos, _)| pos < start).is_some() {}
+            escaped = false;
+        } else if !std::mem::take(&mut escaped) {
+            if ch == '\\' {
+                escaped = true;
+            } else if quote == Some(ch) {
+                quote = None;
+            } else if quote.is_none() && matches!(ch, '\'' | '"') {
+                quote = Some(ch);
+            }
+        }
+    }
+    if start == 0 {
+        return Ok(Cow::Borrowed(raw.text));
+    }
+    if expanded.len() + (raw.text.len() - start) > MAX_EXPANDED_BYTES {
+        return Err(locations.syntax(raw.offset.unwrap_or(0), "interpolated text is too large"));
+    }
+    expanded.push_str(&raw.text[start..]);
+    Ok(Cow::Owned(expanded))
 }
 
 fn parse_dim(s: &str) -> Option<(f64, &str)> {

@@ -135,6 +135,64 @@ fn parent_selectors_match_frozen_lessjs_output() -> anyhow::Result<()> {
 }
 
 #[test]
+fn variable_interpolation_matches_frozen_lessjs_output() -> anyhow::Result<()> {
+    let source = include_str!("../../../evidence/parity/less/interpolation.less");
+    let reference = include_str!("../../../evidence/parity/less/interpolation.lessjs.css");
+    let output = LessCompiler::new().compile("interpolation.less", source)?;
+    assert_eq!(
+        output.css(),
+        reference.replace("\r\n", "\n").replace(",\n", ", ")
+    );
+    assert_eq!(
+        output
+            .source_map()
+            .iter()
+            .find(|item| item.generated_line() == 2)
+            .map(|item| (item.source_file(), item.source_line())),
+        Some(("interpolation.less", 13)),
+    );
+    Ok(())
+}
+
+#[test]
+fn variable_interpolation_preserves_diagnostics_and_limits() {
+    let compiler = LessCompiler::new();
+    for (source, line, column) in [
+        (".x-@{name} { @name: private; padding: 2px; }", 1, 4),
+        (".x {\n  content: \"按钮 @{name}\";\n}", 2, 16),
+    ] {
+        assert_eq!(
+            compiler.compile("bad.less", source).err(),
+            Some(LessError::UndefinedVariable {
+                file: "bad.less".into(),
+                line,
+                column,
+                name: "name".into(),
+            })
+        );
+    }
+    assert!(matches!(
+        compiler.compile("cycle.less", r#"@name: "@{name}"; .x { content: @name; }"#),
+        Err(LessError::CircularVariable { name, .. }) if name == "name"
+    ));
+    assert!(matches!(
+        compiler.compile("bad.less", "@n: 4px; .x { border-width: @{n}; }"),
+        Err(LessError::Syntax { .. })
+    ));
+    let mut source = String::from("@v0: a;\n");
+    for i in 1..=21 {
+        use std::fmt::Write as _;
+        let n = i - 1;
+        let _ = writeln!(source, "@v{i}: ~\"@{{v{n}}}@{{v{n}}}\";");
+    }
+    source.push_str(".@{v21} { padding: 1px; }");
+    assert!(matches!(
+        compiler.compile("large.less", &source),
+        Err(LessError::Syntax { message, .. }) if message == "interpolated text is too large"
+    ));
+}
+
+#[test]
 fn rejects_excessive_repeated_parent_products() {
     let compiler = LessCompiler::new();
     for repeats in [20, 64] {
