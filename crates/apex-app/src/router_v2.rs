@@ -13,6 +13,55 @@ use indexmap::IndexMap;
 
 use crate::{NavToken, RouteLinkState, ScrollBehavior};
 
+/// Path matching switches shared by all records and aliases in a router.
+///
+/// The default is non-strict and case-insensitive, like Vue Router. [`RouterV2::new`]
+/// retains Apex's original strict, case-sensitive defaults.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct RouteMatchOptions {
+    /// Require the declared trailing slash (or lack thereof).
+    pub strict: bool,
+    /// Require the declared case for literals and parameter constraints.
+    pub sensitive: bool,
+}
+
+impl RouteMatchOptions {
+    const EXACT: Self = Self {
+        strict: true,
+        sensitive: true,
+    };
+}
+
+// RegExp's legacy /i uppercases one UTF-16 unit without expanding text, folding
+// an astral case pair, or mapping non-ASCII letters into ASCII.
+fn legacy_upper(ch: char) -> char {
+    if ch.len_utf16() != 1 {
+        return ch;
+    }
+    let mut upper = ch.to_uppercase();
+    let first = upper.next().unwrap_or(ch);
+    if first.len_utf16() == 1 && (ch.is_ascii() || !first.is_ascii()) && upper.next().is_none() {
+        first
+    } else {
+        ch
+    }
+}
+
+fn literal_matches(expected: &str, actual: &str, sensitive: bool) -> bool {
+    if sensitive || (expected.is_ascii() && actual.is_ascii()) {
+        return if sensitive {
+            expected == actual
+        } else {
+            expected.eq_ignore_ascii_case(actual)
+        };
+    }
+    expected == actual
+        || expected
+            .chars()
+            .map(legacy_upper)
+            .eq(actual.chars().map(legacy_upper))
+}
+
 /// Parameter validation constraint supported by tokenized [`PathPattern`] segments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParamConstraint {
@@ -41,7 +90,7 @@ impl ParamConstraint {
         }
     }
 
-    fn matches(&self, value: &str) -> bool {
+    fn matches(&self, value: &str, sensitive: bool) -> bool {
         if value.is_empty() {
             return false;
         }
@@ -49,10 +98,15 @@ impl ParamConstraint {
             Self::Any => true,
             Self::Digits => value.bytes().all(|b| b.is_ascii_digit()),
             Self::AlphaNum => value.bytes().all(|b| b.is_ascii_alphanumeric()),
-            Self::Slug => value
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
-            Self::OneOf(list) => list.iter().any(|allowed| allowed == value),
+            Self::Slug => value.bytes().all(|b| {
+                b.is_ascii_lowercase()
+                    || (!sensitive && b.is_ascii_uppercase())
+                    || b.is_ascii_digit()
+                    || b == b'-'
+            }),
+            Self::OneOf(list) => list
+                .iter()
+                .any(|allowed| literal_matches(allowed, value, sensitive)),
         }
     }
 }
@@ -86,7 +140,7 @@ impl PathPattern {
     #[must_use]
     pub fn parse(pattern: &str) -> Self {
         let leading_slash = pattern.starts_with('/');
-        let trimmed = pattern.trim_start_matches('/');
+        let trimmed = pattern.strip_prefix('/').unwrap_or(pattern);
         let segments = if trimmed.is_empty() {
             Vec::new()
         } else {
@@ -138,10 +192,33 @@ impl PathPattern {
     /// Attempts to match `path` against this pattern, returning specificity score and captured params.
     #[must_use]
     pub fn match_path(&self, path: &str) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
+        self.match_with_options(path, RouteMatchOptions::EXACT)
+    }
+
+    fn match_with_options(
+        &self,
+        path: &str,
+        options: RouteMatchOptions,
+    ) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
         if self.leading_slash != path.starts_with('/') {
             return None;
         }
-        let trimmed = path.trim_start_matches('/');
+        let raw = path.strip_prefix('/').unwrap_or(path);
+        let trimmed = if options.strict {
+            raw
+        } else {
+            raw.strip_suffix('/').unwrap_or(raw)
+        };
+        if !options.strict
+            && path == "//"
+            && self.raw != "/"
+            && self
+                .segments
+                .iter()
+                .all(|segment| matches!(segment, Segment::Static(s) if s.is_empty()))
+        {
+            return None;
+        }
         let parts: Vec<&str> = if trimmed.is_empty() {
             Vec::new()
         } else {
@@ -149,7 +226,8 @@ impl PathPattern {
         };
         let mut score = Vec::new();
         let mut params = BTreeMap::new();
-        for (idx, seg) in self.segments.iter().enumerate() {
+        let mut idx = 0;
+        for seg in &self.segments {
             match seg {
                 Segment::Wildcard(name) => {
                     let tail = if idx < parts.len() {
@@ -162,15 +240,20 @@ impl PathPattern {
                     return Some((score, params));
                 }
                 Segment::Static(lit) => {
+                    if !options.strict && lit.is_empty() {
+                        // Empty template segments consume no input but still affect specificity.
+                        score.push(6);
+                        continue;
+                    }
                     let candidate = *parts.get(idx)?;
-                    if candidate != lit {
+                    if !literal_matches(lit, candidate, options.sensitive) {
                         return None;
                     }
                     score.push(4);
                 }
                 Segment::Param { name, constraint } => {
                     let candidate = *parts.get(idx)?;
-                    if !constraint.matches(candidate) {
+                    if !constraint.matches(candidate, options.sensitive) {
                         return None;
                     }
                     params.insert(name.clone(), candidate.to_owned());
@@ -182,8 +265,9 @@ impl PathPattern {
                     score.push(weight);
                 }
             }
+            idx += 1;
         }
-        if parts.len() != self.segments.len() {
+        if parts.len() != idx {
             return None;
         }
         score.push(5);
@@ -741,9 +825,10 @@ struct HistoryEntry {
     record_index: Option<usize>,
 }
 
-/// Full-featured application router implementing GAP-ANALYSIS-V2 §12.3 & §18.12.
+/// Application router with in-memory navigation history.
 pub struct RouterV2 {
     records: Vec<RouteRecord>,
+    match_options: RouteMatchOptions,
     guards: Vec<RouterV2Guard>,
     history: Vec<HistoryEntry>,
     cursor: usize,
@@ -752,19 +837,31 @@ pub struct RouterV2 {
 }
 
 impl RouterV2 {
-    /// Creates a router initialized at `initial_url` (e.g. `"/home?tab=overview#intro"`).
+    /// Creates a strict, case-sensitive router initialized at `initial_url`.
     #[must_use]
     pub fn new(records: Vec<RouteRecord>, initial_url: &str) -> Self {
+        Self::with_match_options(records, initial_url, RouteMatchOptions::EXACT)
+    }
+
+    /// Creates a router with explicit path matching switches for its records and aliases.
+    /// Matching never changes the spelling of the URL or the case of captured parameters.
+    #[must_use]
+    pub fn with_match_options(
+        records: Vec<RouteRecord>,
+        initial_url: &str,
+        match_options: RouteMatchOptions,
+    ) -> Self {
         let location = split_url(initial_url, "/");
         let mut router = Self {
             records,
+            match_options,
             guards: Vec::new(),
             history: Vec::with_capacity(1),
             cursor: 0,
             scroll: ScrollBehavior::new(),
             generation: 1,
         };
-        let candidate = find_best_match(&router.records, &location.path);
+        let candidate = find_best_match(&router.records, &location.path, router.match_options);
         let initial = router
             .build_entry(&location, candidate)
             .unwrap_or_else(|_| HistoryEntry {
@@ -846,7 +943,7 @@ impl RouterV2 {
         let mut active_url = Cow::Borrowed(url);
         let mut location = split_url(url, current.path());
         for _hop in 0..8 {
-            let candidate = find_best_match(&self.records, &location.path);
+            let candidate = find_best_match(&self.records, &location.path, self.match_options);
             if let Some(redirect_to) = candidate
                 .as_ref()
                 .and_then(|matched| matched.chain.last())
@@ -1066,9 +1163,13 @@ fn decode_url_component(input: &str) -> Option<String> {
     String::from_utf8(decoded).ok()
 }
 
-fn find_best_match<'a>(records: &'a [RouteRecord], path: &str) -> Option<CandidateMatch<'a>> {
+fn find_best_match<'a>(
+    records: &'a [RouteRecord],
+    path: &str,
+    options: RouteMatchOptions,
+) -> Option<CandidateMatch<'a>> {
     let mut best = None;
-    walk_records(records, path, &mut Vec::new(), &mut best, &mut 0);
+    walk_records(records, path, options, &mut Vec::new(), &mut best, &mut 0);
     let mut best = best?;
     for param in best.params.values_mut() {
         if param.contains('%')
@@ -1083,6 +1184,7 @@ fn find_best_match<'a>(records: &'a [RouteRecord], path: &str) -> Option<Candida
 fn walk_records<'a>(
     records: &'a [RouteRecord],
     target_path: &str,
+    options: RouteMatchOptions,
     chain: &mut Vec<(String, &'a RouteRecord)>,
     best: &mut Option<CandidateMatch<'a>>,
     next_index: &mut usize,
@@ -1104,7 +1206,7 @@ fn walk_records<'a>(
         // 匹配主路径及所有声明别名。
         for candidate_pat in std::iter::once(&full_pattern).chain(rec.aliases.iter()) {
             let compiled = PathPattern::parse(candidate_pat);
-            if let Some((score, params)) = compiled.match_path(target_path)
+            if let Some((score, params)) = compiled.match_with_options(target_path, options)
                 && best.as_ref().is_none_or(|prev| score > prev.score)
             {
                 *best = Some(CandidateMatch {
@@ -1115,7 +1217,7 @@ fn walk_records<'a>(
                 });
             }
         }
-        walk_records(&rec.children, target_path, chain, best, next_index);
+        walk_records(&rec.children, target_path, options, chain, best, next_index);
         chain.pop();
     }
 }

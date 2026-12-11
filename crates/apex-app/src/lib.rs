@@ -49,7 +49,7 @@ pub use recovery::{
 };
 pub use router_v2::{
     LazyComponentLoader, NavigationFailureKind, OutletContext, ParamConstraint, PathPattern, Query,
-    RouteLoader, RouteMatch, RoutePropsMode, RouteRecord, RouterState, RouterV2,
+    RouteLoader, RouteMatch, RouteMatchOptions, RoutePropsMode, RouteRecord, RouterState, RouterV2,
     RouterV2GuardOutcome, Segment, TypedRoute,
 };
 pub use shell_ext::{
