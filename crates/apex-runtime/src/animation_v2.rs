@@ -20,17 +20,17 @@ use apex_core::{NodeId, Point, Rect};
 
 use crate::{AnimationError, Easing, MotionPolicy, SpringState, Timeline, Track};
 
-/// Parsed timeline placement expression compatible with anime.js / GSAP position DSL.
+/// Timeline placement expression with integer millisecond offsets in the Anime.js syntax.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PositionSpec {
     /// Absolute offset from timeline zero.
     Absolute(Duration),
-    /// Offset relative to the previous track's end time (`"+=100"` or `"-=50"`).
+    /// Offset relative to the end of the whole timeline (`"+=100"` or `"-=50"`).
     RelativeEnd(i64),
-    /// Offset relative to the previous track's start time (`"<"`, `"<+50"`, `"<-20"`).
+    /// Offset relative to the previously added track's start (`"<<"`, `"<<+=50"`).
     PreviousStart(i64),
-    /// Offset relative to the first track's start time (`"<<"`, `"<<+50"`).
-    FirstStart(i64),
+    /// Offset relative to the previously added track's end (`"<"`, `"<-=20"`).
+    PreviousEnd(i64),
     /// Offset relative to a named label (`"intro"`, `"intro+=100"`, `"intro-=25"`).
     Label {
         /// Label identifier.
@@ -50,63 +50,30 @@ impl PositionSpec {
         if s.is_empty() {
             return Err(AnimationError::Label);
         }
-        if let Some(rest) = s.strip_prefix("<<") {
-            let delta = parse_optional_delta(rest)?;
-            return Ok(Self::FirstStart(delta));
-        }
-        if let Some(rest) = s.strip_prefix('<') {
-            let delta = parse_optional_delta(rest)?;
-            return Ok(Self::PreviousStart(delta));
-        }
-        if let Some(rest) = s.strip_prefix("+=") {
-            let ms: i64 = rest.trim().parse().map_err(|_| AnimationError::Label)?;
-            return Ok(Self::RelativeEnd(ms));
-        }
-        if let Some(rest) = s.strip_prefix("-=") {
-            let ms: i64 = rest.trim().parse().map_err(|_| AnimationError::Label)?;
-            return Ok(Self::RelativeEnd(-ms));
-        }
         if let Ok(abs_ms) = s.parse::<u64>() {
             return Ok(Self::Absolute(Duration::from_millis(abs_ms)));
         }
-        if let Some((name, rest)) = s.split_once("+=") {
-            let ms: i64 = rest.trim().parse().map_err(|_| AnimationError::Label)?;
-            return Ok(Self::Label {
-                name: name.trim().to_owned(),
-                delta_ms: ms,
-            });
-        }
-        if let Some((name, rest)) = s.split_once("-=") {
-            let ms: i64 = rest.trim().parse().map_err(|_| AnimationError::Label)?;
-            return Ok(Self::Label {
-                name: name.trim().to_owned(),
-                delta_ms: -ms,
-            });
-        }
-        Ok(Self::Label {
-            name: s.to_owned(),
-            delta_ms: 0,
+        let (anchor, delta_ms) = if let Some((anchor, ms)) = s.split_once("+=") {
+            (
+                anchor,
+                ms.trim().parse().map_err(|_| AnimationError::Label)?,
+            )
+        } else if let Some((anchor, ms)) = s.split_once("-=") {
+            let delta: i64 = ms.trim().parse().map_err(|_| AnimationError::Label)?;
+            (anchor, delta.checked_neg().ok_or(AnimationError::Label)?)
+        } else {
+            (s, 0)
+        };
+        Ok(match anchor.trim() {
+            "" => Self::RelativeEnd(delta_ms),
+            "<" => Self::PreviousEnd(delta_ms),
+            "<<" => Self::PreviousStart(delta_ms),
+            name => Self::Label {
+                name: name.to_owned(),
+                delta_ms,
+            },
         })
     }
-}
-
-fn parse_optional_delta(rest: &str) -> Result<i64, AnimationError> {
-    let trimmed = rest.trim();
-    if trimmed.is_empty() {
-        return Ok(0);
-    }
-    let normalized = trimmed
-        .strip_prefix("+=")
-        .or_else(|| trimmed.strip_prefix('+'))
-        .map_or(trimmed, |v| v);
-    if let Some(neg) = normalized.strip_prefix("-=") {
-        let ms: i64 = neg.trim().parse().map_err(|_| AnimationError::Label)?;
-        return Ok(-ms);
-    }
-    normalized
-        .trim()
-        .parse::<i64>()
-        .map_err(|_| AnimationError::Label)
 }
 
 fn shift_duration(base: Duration, delta_ms: i64) -> Duration {
@@ -182,9 +149,7 @@ pub struct TimelineDsl {
     entries: Vec<DslEntry>,
     labels: BTreeMap<String, Duration>,
     baselines: BTreeMap<String, f32>,
-    first_start: Option<Duration>,
-    last_start: Duration,
-    last_end: Duration,
+    duration: Duration,
     position: Duration,
     completion: CompletionHandle,
 }
@@ -203,9 +168,7 @@ impl TimelineDsl {
             entries: Vec::new(),
             labels: BTreeMap::new(),
             baselines: BTreeMap::new(),
-            first_start: None,
-            last_start: Duration::ZERO,
-            last_end: Duration::ZERO,
+            duration: Duration::ZERO,
             position: Duration::ZERO,
             completion: CompletionHandle::new(),
         }
@@ -217,7 +180,7 @@ impl TimelineDsl {
         self
     }
 
-    /// Appends a track placed by position DSL `pos_expr` (e.g. `"0"`, `"<+50"`, `"+=100"`, `"intro-=20"`).
+    /// Appends a track placed by position DSL `pos_expr` (e.g. `"0"`, `"<<+=50"`, `"+=100"`, `"intro-=20"`).
     ///
     /// # Errors
     /// Returns [`AnimationError::Label`] if `pos_expr` references an unknown label or invalid syntax.
@@ -233,11 +196,17 @@ impl TimelineDsl {
         let spec = PositionSpec::parse(pos_expr)?;
         let offset = match spec {
             PositionSpec::Absolute(d) => d,
-            PositionSpec::RelativeEnd(delta) => shift_duration(self.last_end, delta),
-            PositionSpec::PreviousStart(delta) => shift_duration(self.last_start, delta),
-            PositionSpec::FirstStart(delta) => {
-                shift_duration(self.first_start.unwrap_or(Duration::ZERO), delta)
-            }
+            PositionSpec::RelativeEnd(delta) => shift_duration(self.duration, delta),
+            PositionSpec::PreviousStart(delta) => shift_duration(
+                self.entries.last().map_or(Duration::ZERO, |e| e.offset),
+                delta,
+            ),
+            PositionSpec::PreviousEnd(delta) => shift_duration(
+                self.entries
+                    .last()
+                    .map_or(Duration::ZERO, |e| e.offset.saturating_add(e.duration)),
+                delta,
+            ),
             PositionSpec::Label { name, delta_ms } => {
                 let base = self
                     .labels
@@ -249,11 +218,7 @@ impl TimelineDsl {
         };
         let target = target.into();
         self.baselines.entry(target.clone()).or_insert(from);
-        if self.first_start.is_none() {
-            self.first_start = Some(offset);
-        }
-        self.last_start = offset;
-        self.last_end = offset.saturating_add(duration);
+        self.duration = self.duration.max(offset.saturating_add(duration));
         self.entries.push(DslEntry {
             target,
             offset,
@@ -284,27 +249,31 @@ impl TimelineDsl {
 
     /// Total duration across all tracks.
     #[must_use]
-    pub fn total_duration(&self) -> Duration {
-        self.entries
-            .iter()
-            .map(|e| e.offset.saturating_add(e.duration))
-            .max()
-            .unwrap_or(Duration::ZERO)
+    pub const fn total_duration(&self) -> Duration {
+        self.duration
     }
 
-    /// Scales every track offset and duration proportionally to match `new_total`.
+    /// Scales track offsets, durations and labels proportionally to match positive `new_total`.
     pub fn stretch(&mut self, new_total: Duration) {
-        let old_total = self.total_duration();
-        if old_total.is_zero() {
+        if self.duration.is_zero() || new_total.is_zero() {
             return;
         }
-        let ratio = new_total.as_secs_f64() / old_total.as_secs_f64();
+        let ratio = new_total.as_secs_f64() / self.duration.as_secs_f64();
+        let scale = |time: Duration| {
+            Duration::try_from_secs_f64(time.as_secs_f64() * ratio).unwrap_or(Duration::MAX)
+        };
+        self.duration = Duration::ZERO;
         for entry in &mut self.entries {
-            entry.offset = Duration::from_secs_f64((entry.offset.as_secs_f64() * ratio).max(0.0));
-            entry.duration =
-                Duration::from_secs_f64((entry.duration.as_secs_f64() * ratio).max(0.0));
+            entry.offset = scale(entry.offset);
+            entry.duration = scale(entry.duration);
+            self.duration = self
+                .duration
+                .max(entry.offset.saturating_add(entry.duration));
         }
-        self.position = Duration::from_secs_f64((self.position.as_secs_f64() * ratio).max(0.0));
+        for label in self.labels.values_mut() {
+            *label = scale(*label);
+        }
+        self.position = scale(self.position).min(self.duration);
     }
 
     /// Advances playback by `dt` and resolves [`Self::completion`] when reaching the end.
@@ -332,6 +301,7 @@ impl TimelineDsl {
     pub fn revert(&mut self) -> BTreeMap<String, f32> {
         self.position = Duration::ZERO;
         self.entries.clear();
+        self.duration = Duration::ZERO;
         self.completion.reset();
         self.baselines.clone()
     }

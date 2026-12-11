@@ -30,7 +30,7 @@ fn timeline_dsl_composition_animatable_and_scope_revert() -> Result<(), Box<dyn 
     )?;
     tl.add(
         "y",
-        "<+50",
+        "<<+=50",
         Duration::from_millis(200),
         0.0,
         50.0,
@@ -65,6 +65,16 @@ fn timeline_dsl_composition_animatable_and_scope_revert() -> Result<(), Box<dyn 
 
     let baselines = tl.revert();
     assert_eq!(baselines.get("x"), Some(&0.0));
+    assert_eq!(tl.total_duration(), Duration::ZERO);
+    tl.add(
+        "y",
+        "+=10",
+        Duration::from_millis(20),
+        0.0,
+        1.0,
+        Easing::Linear,
+    )?;
+    assert_eq!(tl.total_duration(), Duration::from_millis(30));
 
     // CompositionV2: Replace / Blend / Additive / Muted
     let composed = compose_property_values(
