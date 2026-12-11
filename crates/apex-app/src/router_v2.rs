@@ -530,7 +530,8 @@ impl RouteRecord {
         self
     }
 
-    /// Registers an alias path resolving to this record.
+    /// Registers an alias path resolving to this record and its descendants.
+    /// Like a child path, a relative alias joins the matched parent path or alias.
     #[must_use]
     pub fn with_alias(mut self, alias: impl Into<String>) -> Self {
         self.aliases.push(alias.into());
@@ -627,7 +628,7 @@ pub struct RouteMatch {
 }
 
 impl RouteMatch {
-    /// Compiled full pattern string.
+    /// Canonical full pattern string, even when matched via an alias.
     #[must_use]
     pub fn pattern(&self) -> &str {
         &self.pattern
@@ -834,7 +835,7 @@ struct CandidateMatch<'a> {
     record_index: usize,
     score: Vec<u8>,
     params: BTreeMap<String, String>,
-    chain: Vec<(String, &'a RouteRecord)>,
+    chain: Vec<&'a RouteRecord>,
 }
 
 struct HistoryEntry {
@@ -965,7 +966,7 @@ impl RouterV2 {
             if let Some(redirect_to) = candidate
                 .as_ref()
                 .and_then(|matched| matched.chain.last())
-                .and_then(|(_, record)| record.redirect.as_deref())
+                .and_then(|record| record.redirect.as_deref())
             {
                 location.redirect(redirect_to, current.path());
                 active_url = Cow::Owned(location.full_path.clone());
@@ -1074,7 +1075,9 @@ impl RouterV2 {
         };
         let mut merged_meta = BTreeMap::new();
         let mut matched = Vec::with_capacity(candidate.chain.len());
-        for (pattern, rec) in candidate.chain {
+        for rec in candidate.chain {
+            let pattern =
+                nested_pattern(matched.last().map(RouteMatch::pattern), &rec.path).into_owned();
             // 祖先到子级顺序合并 meta，子路由同名字段覆盖父级。
             for (k, v) in &rec.meta {
                 merged_meta.insert(k.clone(), v.clone());
@@ -1187,7 +1190,15 @@ fn find_best_match<'a>(
     options: RouteMatchOptions,
 ) -> Option<CandidateMatch<'a>> {
     let mut best = None;
-    walk_records(records, path, options, &mut Vec::new(), &mut best, &mut 0);
+    walk_records(
+        records,
+        path,
+        options,
+        None,
+        &mut Vec::new(),
+        &mut best,
+        &mut 0,
+    );
     let mut best = best?;
     for param in best.params.values_mut() {
         if param.contains('%')
@@ -1199,34 +1210,54 @@ fn find_best_match<'a>(
     Some(best)
 }
 
+fn nested_pattern<'a>(parent: Option<&'a str>, path: &'a str) -> Cow<'a, str> {
+    match parent {
+        Some(parent) if !path.starts_with('/') => {
+            if path.is_empty() {
+                Cow::Borrowed(parent)
+            } else {
+                let slash = if parent.ends_with('/') { "" } else { "/" };
+                Cow::Owned(format!("{parent}{slash}{path}"))
+            }
+        }
+        _ => Cow::Borrowed(path),
+    }
+}
+
 fn walk_records<'a>(
     records: &'a [RouteRecord],
     target_path: &str,
     options: RouteMatchOptions,
-    chain: &mut Vec<(String, &'a RouteRecord)>,
+    parent_path: Option<&str>,
+    chain: &mut Vec<&'a RouteRecord>,
     best: &mut Option<CandidateMatch<'a>>,
     next_index: &mut usize,
 ) {
     for rec in records {
         let record_index = *next_index;
         *next_index += 1;
-        let full_pattern = match chain.last() {
-            Some((parent, _)) if !rec.path.starts_with('/') => {
-                if rec.path.is_empty() {
-                    parent.clone()
-                } else {
-                    format!("{}/{}", parent.trim_end_matches('/'), rec.path)
-                }
-            }
-            _ => rec.path.clone(),
-        };
-        chain.push((full_pattern.clone(), rec));
+        let first_child = *next_index;
+        chain.push(rec);
         let effective = RouteMatchOptions {
             strict: rec.strict.unwrap_or(options.strict),
             sensitive: rec.sensitive.unwrap_or(options.sensitive),
         };
-        for candidate_pat in std::iter::once(&full_pattern).chain(rec.aliases.iter()) {
-            let compiled = PathPattern::parse(candidate_pat);
+        for path in std::iter::once(&rec.path).chain(&rec.aliases) {
+            let pattern = nested_pattern(parent_path, path);
+            // Finish each variant before trying its aliases. On equal scores, a child
+            // (including the default child with an empty path) precedes its parent.
+            // Reuse canonical preorder indices across those variants for duplicate detection.
+            *next_index = first_child;
+            walk_records(
+                &rec.children,
+                target_path,
+                options,
+                Some(&pattern),
+                chain,
+                best,
+                next_index,
+            );
+            let compiled = PathPattern::parse(&pattern);
             let Some((mut score, params)) = compiled.match_with_options(target_path, effective)
             else {
                 continue;
@@ -1251,7 +1282,6 @@ fn walk_records<'a>(
                 });
             }
         }
-        walk_records(&rec.children, target_path, options, chain, best, next_index);
         chain.pop();
     }
 }

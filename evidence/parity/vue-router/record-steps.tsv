@@ -30,3 +30,30 @@ back
 forward
 forward
 forward
+push	/groups/a/work/1
+push	/teams/a/work/1
+push	/teams/a/todo/1
+push	/squads/a/todo/1
+push	/tasks/a/1
+push	/double/a//work/1
+push	/groups/a/todo/1
+push	/groups/a/work/1/audit
+push	/teams/a/todo/1/changes
+push	/tasks/a/1/audit
+push	/squads/a/todo/1/changes?q=x
+push	/groups/a/work/1/audit?q=x
+push	/teams/a/work/1/changes?q=y
+push	/groups/%61/work/%31/audit?q=y
+push	/groups/a
+push	/teams/a
+push	/squads/a/
+push	/teams/a/overview
+push	/groups/b/overview
+push	/direct/b
+push	/groups/b/direct
+push	/squads/b/direct
+push	/teams/b/direct?x
+back
+back
+forward
+forward

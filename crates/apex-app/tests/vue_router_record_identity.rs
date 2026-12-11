@@ -29,6 +29,35 @@ fn aliases_and_parameter_encodings_keep_canonical_record_identity() -> Result<()
                         .with_name("page")
                         .with_alias("/entry/:folder/:id"),
                 ),
+            RouteRecord::new("/teams/:folder", "Teams")
+                .with_name("team")
+                .with_alias("/groups/:folder")
+                .with_alias("/squads/:folder/")
+                .with_alias("/double/:folder//")
+                .with_child(
+                    RouteRecord::new("work/:id", "Work")
+                        .with_name("work")
+                        .with_alias("todo/:id")
+                        .with_alias("/tasks/:folder/:id")
+                        .with_child(
+                            RouteRecord::new("audit", "Audit")
+                                .with_name("audit")
+                                .with_alias("changes"),
+                        ),
+                )
+                .with_child(
+                    RouteRecord::new("", "Summary")
+                        .with_name("summary")
+                        .with_alias("overview"),
+                )
+                .with_child(
+                    RouteRecord::new("/direct/:folder", "Direct")
+                        .with_name("direct")
+                        .with_alias("direct"),
+                )
+                .with_child(
+                    RouteRecord::new("/groups/:folder/todo/:id", "Shadow").with_name("shadow"),
+                ),
         ],
         "/",
     );
@@ -97,4 +126,33 @@ fn decodes_atomically_after_matching_and_before_projecting_props_and_loading() -
     assert_eq!(state.matched()[0].props()["id"], "a/b+c");
     assert_eq!(state.matched()[0].loaded_data(), Some("a/b+c"));
     Ok(())
+}
+
+#[test]
+fn initial_aliased_child_projects_canonical_records() {
+    let router = RouterV2::new(
+        vec![
+            RouteRecord::new("/teams/:folder", "Teams")
+                .with_alias("/groups/:folder")
+                .with_meta("section", "teams")
+                .with_meta("navigation", "enabled")
+                .with_child(
+                    RouteRecord::new("work/:id", "Work")
+                        .with_alias("todo/:id")
+                        .with_meta("section", "work")
+                        .with_props_mode(RoutePropsMode::Params)
+                        .with_loader(|params, _| Ok(params["id"].clone())),
+                ),
+        ],
+        "/groups/a/todo/a%2Fb",
+    );
+    let state = router.current();
+    assert_eq!(state.path(), "/groups/a/todo/a%2Fb");
+    assert_eq!(state.meta()["navigation"], "enabled");
+    assert_eq!(state.meta()["section"], "work");
+    assert_eq!(state.matched()[0].pattern(), "/teams/:folder");
+    let child = &state.matched()[1];
+    assert_eq!(child.pattern(), "/teams/:folder/work/:id");
+    assert_eq!(child.props()["id"], "a/b");
+    assert_eq!(child.loaded_data(), Some("a/b"));
 }
