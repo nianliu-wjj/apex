@@ -30,6 +30,8 @@
 
 [上述补丁与图像采样修复后的新 release 诊断](../performance/windows-2026-12-11-fresh-120-diagnostic/README.md)已完成 GPU/软件各两次有效 60 秒样本，均未达严格门槛：GPU 间隔 p95 为 11.936–12.577 ms、软件 9.780–9.787 ms，最长连续超预算分别为 10–20 / 5–6。新 EXE 为 14,045,696 字节，仍超体积门槛。此两轮诊断不替代每后端五轮验收，不能把变化归因于单一补丁，全部档位和完整性能仍待达标。
 
+[逐帧提交记录实现](../performance/windows-2026-12-11-aligned-frames/README.md)已接入可选 CSV，在原 whole60 采样结束后一次写盘；逐项记录同一真实提交的 interval 与 render/prepare/present/view-sync，缺样或窗口帧号跳跃均拒绝完整范围。完整预算函数身份保持不变。最终工作台 49 通过、0 忽略，Clippy/格式和十个分析器合成边界检查通过，首次公开字段限制失败保留。该阶段尚无原生采样或性能通过结论，实际 source/binary/Hz/VSync 必须由独立采集驱动关联。
+
 [CPUI Fluent 核心](cpui/fluent-core/README.md)已接入真实 FTL、多文件与 namespace、数值复数、消息/词项/属性、源语言回退和诊断、共享语言与资源替换，15 项聚焦测试通过；九个新增包的完整 139 文件及许可证身份已核对。`apex-app` 核心阶段回归为当时依赖快照的 93 通过、1 已有忽略，Clippy 通过。
 
 [Fluent 真实 UI 绑定](cpui/fluent-binding/README.md)随后接入本地 Reactive Signal、弱订阅和 FrameRequester，后台语言与资源替换更新实际挂载标签，并处理注册竞态及关闭后的弱句柄。稳定阶段应用回归 103 通过、1 已有忽略，41 个测试程序；Clippy、示例构建和格式检查通过。Windows GPU/软件 × 普通/注册竞态最终四组全部通过，先前两组竞态示例断言失败原样保留。该证据使用后续多窗口改动之前的固定源码与二进制；多窗口语言传播、系统语言/日期/RTL、完整组件消息 API、像素和性能继续验收。

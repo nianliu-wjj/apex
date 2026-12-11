@@ -1,0 +1,526 @@
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -1,4 +1,8 @@
+ //! Application CLI configuration, desktop [`WorkbenchObserver`], and headless smoke orchestration.
++
++mod benchmark_frames;
++
++use benchmark_frames::{BenchmarkFrames, Metadata};
+ 
+ use std::cell::Cell;
+ use std::rc::Rc;
+@@ -183,6 +187,7 @@
+     consecutive_late_intervals: usize,
+     max_consecutive_late_intervals: usize,
+     frame_cadence: FrameProfiler,
++    frame_export: Option<BenchmarkFrames>,
+     sync: FrameProfiler,
+     render: FrameProfiler,
+     stages: [FrameProfiler; 6],
+@@ -208,6 +213,7 @@
+             consecutive_late_intervals: 0,
+             max_consecutive_late_intervals: 0,
+             frame_cadence: FrameProfiler::new(CAPACITY, 1000.0 / 180.0),
++            frame_export: BenchmarkFrames::from_env(),
+             sync: FrameProfiler::new(CAPACITY, 1.5),
+             render: FrameProfiler::new(CAPACITY, 4.0),
+             stages: std::array::from_fn(|_| FrameProfiler::new(CAPACITY, 4.0)),
+@@ -250,8 +256,12 @@
+             return;
+         }
+         let ms = |time: Duration| time.as_secs_f64() * 1000.0;
+-        if let Some(last) = self.last_frame.replace(now) {
+-            let interval = ms(now.saturating_duration_since(last));
++        let interval = self
++            .last_frame
++            .replace(now)
++            .map(|last| now.saturating_duration_since(last));
++        if let Some(interval) = interval {
++            let interval = ms(interval);
+             self.frame_cadence.record(interval);
+             self.consecutive_late_intervals =
+                 if interval > 1000.0 / f64::from(diagnostics.effective_target_hz()) {
+@@ -287,6 +297,9 @@
+             self.texture_upload_bytes += gpu.texture_upload_bytes();
+         }
+         let elapsed = now - start;
++        if let Some(export) = &mut self.frame_export {
++            export.record(self.frames, stats, elapsed, interval);
++        }
+         if elapsed >= Duration::from_secs(60) {
+             let fps = self.frames as f64 / elapsed.as_secs_f64();
+             let rate = diagnostics.effective_target_hz();
+@@ -322,6 +335,32 @@
+                 "Completed 60s native benchmark"
+             );
+             self.finished.set(Some(passed));
++            // The sample window and every existing budget have already been finalized. No disk IO
++            // or per-frame printing occurs while recording, and export never changes these budgets.
++            if let Some(export) = self.frame_export.take() {
++                let metadata = Metadata {
++                    scenario: match self.scenario {
++                        BenchmarkScenario::Table => "Table",
++                        BenchmarkScenario::Stress => "Stress",
++                    },
++                    backend: match backend {
++                        Backend::Gpu => "Gpu",
++                        Backend::Software => "Software",
++                        Backend::Auto => "Auto",
++                    },
++                    effective_hz: rate,
++                    elapsed,
++                    observed_frames: self.frames,
++                };
++                match export.export(metadata) {
++                    Ok(()) => {
++                        apex_log::info!(target: "apex.workbench.benchmark", "Completed opt-in aligned frame export; coverage metadata is in the CSV")
++                    }
++                    Err(error) => {
++                        apex_log::error!(target: "apex.workbench.benchmark", error = ?error, "Failed opt-in frame export; diagnostic dataset is unavailable")
++                    }
++                }
++            }
+         }
+     }
+ 
+--- /dev/null
++++ b/src/app/benchmark_frames.rs
+@@ -0,0 +1,272 @@
++//! Opt-in aligned native submission samples; disk IO occurs only after whole60 recording ends.
++
++use std::ffi::OsString;
++use std::fs::OpenOptions;
++use std::io::{self, BufWriter, Write};
++use std::path::PathBuf;
++use std::time::Duration;
++
++use apex_runtime::FrameStats;
++
++const CAPACITY: usize = 24_000;
++
++#[derive(Clone, Copy)]
++struct Sample {
++    sequence: usize,
++    window_sequence: u64,
++    elapsed: Duration,
++    interval: Option<Duration>,
++    render: Duration,
++    prepare: Duration,
++    present: Duration,
++    sync: Duration,
++}
++
++pub(super) struct BenchmarkFrames {
++    path: PathBuf,
++    samples: Vec<Sample>,
++    discarded: usize,
++}
++
++pub(super) struct Metadata<'a> {
++    pub(super) scenario: &'a str,
++    pub(super) backend: &'a str,
++    pub(super) effective_hz: u32,
++    pub(super) elapsed: Duration,
++    pub(super) observed_frames: usize,
++}
++
++impl BenchmarkFrames {
++    pub(super) fn from_env() -> Option<Self> {
++        std::env::var_os("APEX_BENCHMARK_FRAMES_CSV").map(Self::new)
++    }
++
++    fn new(path: OsString) -> Self {
++        Self {
++            path: path.into(),
++            samples: Vec::with_capacity(CAPACITY),
++            discarded: 0,
++        }
++    }
++
++    pub(super) fn record(
++        &mut self,
++        sequence: usize,
++        stats: FrameStats,
++        elapsed: Duration,
++        interval: Option<Duration>,
++    ) {
++        if self.samples.len() == self.samples.capacity() {
++            self.discarded = self.discarded.saturating_add(1);
++            return;
++        }
++        self.samples.push(Sample {
++            sequence,
++            window_sequence: stats.frames(),
++            elapsed,
++            interval,
++            render: stats.last_render_time(),
++            prepare: stats.prepare(),
++            present: stats.present(),
++            sync: stats.view_sync().total(),
++        });
++    }
++
++    fn complete(&self, metadata: &Metadata<'_>) -> bool {
++        metadata.elapsed >= Duration::from_secs(60)
++            && self.discarded == 0
++            && self.samples.len() == metadata.observed_frames
++            && !self.samples.is_empty()
++            && self
++                .samples
++                .last()
++                .is_some_and(|sample| sample.elapsed == metadata.elapsed)
++            && self.samples.iter().enumerate().all(|(index, sample)| {
++                sample.sequence == index + 1
++                    && sample.window_sequence > 0
++                    && if index == 0 {
++                        sample.interval.is_none()
++                    } else {
++                        let previous = self.samples[index - 1];
++                        previous.window_sequence.checked_add(1) == Some(sample.window_sequence)
++                            && sample.elapsed.checked_sub(previous.elapsed).is_some_and(
++                                |interval| {
++                                    interval > Duration::ZERO && sample.interval == Some(interval)
++                                },
++                            )
++                    }
++            })
++    }
++
++    fn write_to(&self, writer: &mut impl Write, metadata: &Metadata<'_>) -> io::Result<()> {
++        let complete = self.complete(metadata);
++        writeln!(writer, "# schema=apex.benchmark.frames.v1")?;
++        writeln!(
++            writer,
++            "# coverage={}",
++            if complete {
++                "whole60"
++            } else {
++                "incomplete_prefix"
++            }
++        )?;
++        writeln!(writer, "# complete={complete}")?;
++        writeln!(writer, "# scenario={}", metadata.scenario)?;
++        writeln!(writer, "# backend={}", metadata.backend)?;
++        writeln!(writer, "# effective_hz={}", metadata.effective_hz)?;
++        writeln!(writer, "# seconds={}", metadata.elapsed.as_secs_f64())?;
++        writeln!(writer, "# elapsed_ns={}", metadata.elapsed.as_nanos())?;
++        writeln!(writer, "# observed_frames={}", metadata.observed_frames)?;
++        writeln!(writer, "# retained_frames={}", self.samples.len())?;
++        writeln!(writer, "# discarded_frames={}", self.discarded)?;
++        writeln!(writer, "# first_interval=unavailable")?;
++        writeln!(
++            writer,
++            "# missing=deadline,wake,physical_scanout,input_to_pixel,vsync,source_identity,binary_identity"
++        )?;
++        writeln!(
++            writer,
++            "# timestamp=UI-thread native presentation callback; not physical scanout"
++        )?;
++        writeln!(
++            writer,
++            "sequence,window_sequence,elapsed_ns,interval_ns,render_ns,prepare_ns,present_ns,sync_ns"
++        )?;
++        for sample in &self.samples {
++            write!(
++                writer,
++                "{},{},{},",
++                sample.sequence,
++                sample.window_sequence,
++                sample.elapsed.as_nanos()
++            )?;
++            if let Some(interval) = sample.interval {
++                write!(writer, "{}", interval.as_nanos())?;
++            }
++            writeln!(
++                writer,
++                ",{},{},{},{}",
++                sample.render.as_nanos(),
++                sample.prepare.as_nanos(),
++                sample.present.as_nanos(),
++                sample.sync.as_nanos()
++            )?;
++        }
++        Ok(())
++    }
++
++    pub(super) fn export(&self, metadata: Metadata<'_>) -> io::Result<()> {
++        // A caller must choose a new output path; prior evidence is never overwritten.
++        let file = OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .open(&self.path)?;
++        let mut writer = BufWriter::new(file);
++        self.write_to(&mut writer, &metadata)?;
++        writer.flush()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn metadata(frames: usize) -> Metadata<'static> {
++        Metadata {
++            scenario: "Table",
++            backend: "Software",
++            effective_hz: 120,
++            elapsed: Duration::from_secs(60),
++            observed_frames: frames,
++        }
++    }
++
++    fn fixture(capacity: usize) -> BenchmarkFrames {
++        BenchmarkFrames {
++            path: PathBuf::new(),
++            samples: Vec::with_capacity(capacity),
++            discarded: 0,
++        }
++    }
++
++    #[test]
++    fn first_interval_is_blank_and_later_rows_keep_exact_aligned_durations()
++    -> Result<(), Box<dyn std::error::Error>> {
++        let mut frames = fixture(2);
++        frames.samples.push(Sample {
++            sequence: 1,
++            window_sequence: 242,
++            elapsed: Duration::from_nanos(100),
++            interval: None,
++            render: Duration::from_nanos(11),
++            prepare: Duration::from_nanos(12),
++            present: Duration::from_nanos(13),
++            sync: Duration::from_nanos(14),
++        });
++        frames.samples.push(Sample {
++            sequence: 2,
++            window_sequence: 243,
++            elapsed: Duration::from_secs(60),
++            interval: Some(Duration::from_nanos(59_999_999_900)),
++            render: Duration::from_nanos(21),
++            prepare: Duration::from_nanos(22),
++            present: Duration::from_nanos(23),
++            sync: Duration::from_nanos(24),
++        });
++        let mut bytes = Vec::new();
++        frames.write_to(&mut bytes, &metadata(2))?;
++        let csv = String::from_utf8(bytes)?;
++        assert!(csv.contains("# coverage=whole60\n# complete=true\n"));
++        assert!(
++            csv.ends_with("1,242,100,,11,12,13,14\n2,243,60000000000,59999999900,21,22,23,24\n")
++        );
++        assert!(csv.contains("# missing=deadline,wake,physical_scanout,input_to_pixel"));
++        Ok(())
++    }
++
++    #[test]
++    fn overflow_retains_initial_prefix_and_explicitly_rejects_whole60_coverage()
++    -> Result<(), Box<dyn std::error::Error>> {
++        let mut frames = fixture(2);
++        for sequence in 1..=3 {
++            frames.record(
++                sequence,
++                FrameStats::default(),
++                Duration::from_nanos(sequence as u64),
++                (sequence > 1).then_some(Duration::from_nanos(1)),
++            );
++        }
++        assert_eq!(frames.samples.len(), 2);
++        assert_eq!(frames.samples[0].sequence, 1);
++        assert_eq!(frames.samples[1].sequence, 2);
++        assert_eq!(frames.discarded, 1);
++        let mut bytes = Vec::new();
++        frames.write_to(&mut bytes, &metadata(3))?;
++        let csv = String::from_utf8(bytes)?;
++        assert!(csv.contains("# coverage=incomplete_prefix\n# complete=false\n"));
++        assert!(csv.contains("# discarded_frames=1\n"));
++        Ok(())
++    }
++
++    #[test]
++    fn missing_interval_or_row_and_short_run_cannot_claim_complete_coverage() {
++        let mut frames = fixture(2);
++        frames.record(1, FrameStats::default(), Duration::ZERO, None);
++        frames.record(2, FrameStats::default(), Duration::from_secs(60), None);
++        assert!(!frames.complete(&metadata(2)));
++        frames.samples[0].window_sequence = 242;
++        frames.samples[1].window_sequence = 243;
++        frames.samples[1].interval = Some(Duration::from_secs(60));
++        assert!(frames.complete(&metadata(2)));
++        frames.samples[1].window_sequence = 244;
++        assert!(!frames.complete(&metadata(2)));
++        frames.samples[1].window_sequence = 243;
++        assert!(!frames.complete(&metadata(3)));
++        let mut short = metadata(2);
++        short.elapsed = Duration::from_millis(59_999);
++        assert!(!frames.complete(&short));
++        let mut missing_tail = metadata(2);
++        missing_tail.elapsed = Duration::from_millis(60_001);
++        assert!(!frames.complete(&missing_tail));
++    }
++}
+--- /dev/null
++++ b/scripts/analyze-benchmark-frames.py
+@@ -0,0 +1,163 @@
++"""Validate whole60 CSV and report paired associations. This never replaces runtime acceptance."""
++import argparse
++import csv
++import io
++import json
++import math
++from pathlib import Path
++import statistics
++
++COLUMNS = ['sequence', 'window_sequence', 'elapsed_ns', 'interval_ns', 'render_ns', 'prepare_ns', 'present_ns', 'sync_ns']
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++def parse(text, expected_hz=120):
++    metadata = {}
++    lines = []
++    for line in text.splitlines():
++        if line.startswith('# '):
++            key, value = line[2:].split('=', 1)
++            require(key not in metadata, f'duplicate metadata {key}')
++            metadata[key] = value
++        else:
++            lines.append(line)
++    require(metadata.get('schema') == 'apex.benchmark.frames.v1', 'unsupported schema')
++    require(metadata.get('coverage') == 'whole60' and metadata.get('complete') == 'true', 'dataset is not complete whole60')
++    require(int(metadata['effective_hz']) == expected_hz, 'effective Hz differs from the fixed experiment target')
++    require(int(metadata['discarded_frames']) == 0, 'truncated dataset')
++    elapsed_ns = int(metadata['elapsed_ns'])
++    require(elapsed_ns >= 60_000_000_000, 'short measurement window')
++    seconds = float(metadata['seconds'])
++    require(math.isfinite(seconds) and abs(seconds - elapsed_ns / 1e9) <= 1e-8, 'end time metadata disagrees')
++    reader = csv.DictReader(lines)
++    require(reader.fieldnames == COLUMNS, 'missing or unexpected sample fields')
++    rows = []
++    for index, raw in enumerate(reader):
++        require(None not in raw and all(raw[key] is not None for key in COLUMNS), 'malformed CSV row')
++        row = {key: (None if key == 'interval_ns' and value == '' else int(value)) for key, value in raw.items()}
++        require(row['sequence'] == index + 1, 'sample sequence is not continuous')
++        require(row['window_sequence'] > 0, 'invalid native frame sequence')
++        require(all(value is None or value >= 0 for value in row.values()), 'negative sample duration')
++        if index == 0:
++            require(row['interval_ns'] is None, 'first sample must not fabricate an interval')
++        else:
++            previous = rows[-1]
++            require(row['window_sequence'] == previous['window_sequence'] + 1, 'native frame sequence has a gap or is out of order')
++            require(row['interval_ns'] is not None and row['interval_ns'] > 0, 'missing interval')
++            require(row['elapsed_ns'] - previous['elapsed_ns'] == row['interval_ns'], 'interval is not aligned with timestamps')
++        rows.append(row)
++    require(len(rows) == int(metadata['retained_frames']) == int(metadata['observed_frames']) and len(rows) > 1, 'sample count mismatch')
++    require(rows[-1]['elapsed_ns'] == elapsed_ns, 'missing final whole60 sample')
++    return metadata, rows
++
++def percentile95(values):
++    ordered = sorted(values)
++    return ordered[max(0, math.ceil(len(ordered) * 0.95) - 1)]
++
++def pearson(pairs):
++    if len(pairs) < 2:
++        return None
++    xs, ys = zip(*pairs)
++    xmean, ymean = statistics.mean(xs), statistics.mean(ys)
++    xx = sum((x - xmean) ** 2 for x in xs)
++    yy = sum((y - ymean) ** 2 for y in ys)
++    return None if not xx or not yy else sum((x - xmean) * (y - ymean) for x, y in pairs) / math.sqrt(xx * yy)
++
++def analyze(metadata, rows):
++    hz = int(metadata['effective_hz'])
++    budget_ns = 1e9 / hz
++    late = [row['interval_ns'] > budget_ns for row in rows[1:]]
++    consecutive = maximum = 0
++    for value in late:
++        consecutive = consecutive + 1 if value else 0
++        maximum = max(maximum, consecutive)
++    associations = {}
++    for stage in ['render_ns', 'prepare_ns', 'present_ns', 'sync_ns']:
++        paired = rows[1:]
++        late_values = [row[stage] for row, delayed in zip(paired, late) if delayed]
++        ontime_values = [row[stage] for row, delayed in zip(paired, late) if not delayed]
++        associations[stage] = {
++            'same_frame_pearson': pearson([(row['interval_ns'], row[stage]) for row in paired]),
++            'previous_frame_pearson': pearson([(row['interval_ns'], prior[stage]) for row, prior in zip(paired, rows)]),
++            'late_mean_ns': statistics.mean(late_values) if late_values else None,
++            'ontime_mean_ns': statistics.mean(ontime_values) if ontime_values else None,
++            'interpretation': 'association only; scheduling, prior work and queue state are unmeasured confounders',
++        }
++    fps = len(rows) / float(metadata['seconds'])
++    cadence_p95 = percentile95([row['interval_ns'] for row in rows[1:]])
++    checks = {
++        'fps': fps >= 0.9 * hz,
++        'interval_p95': cadence_p95 <= budget_ns,
++        'no_two_consecutive_over_budget': maximum < 2,
++        'sync_p95': percentile95([row['sync_ns'] for row in rows]) < 1_500_000,
++        'render_mean': statistics.mean(row['render_ns'] for row in rows) < 3_000_000,
++        'render_p95': percentile95([row['render_ns'] for row in rows]) < 4_000_000,
++        'render_at_least_95pct_within_4ms': sum(row['render_ns'] <= 4_000_000 for row in rows) / len(rows) >= 0.95,
++    }
++    return {'scope': 'validated whole60 native submission association; not physical or overall acceptance',
++            'metadata': metadata, 'sample_count': len(rows), 'fps': fps, 'cadence_p95_ns': cadence_p95,
++            'late_interval_count': sum(late), 'maximum_consecutive_late_intervals': maximum,
++            'unchanged_budget_checks_recomputable_from_export': checks,
++            'missing_acceptance_fields': ['requested_hz/run identity', 'GPU frame count/max draws', 'scrolled frame count',
++                                          'actual deadline/wake', 'physical scanout', 'input to pixel'],
++            'associations': associations, 'overall_acceptance': None, 'causal_conclusion': None}
++
++def fixture(two_late=False):
++    intervals = [8_333_333] * 7200
++    if two_late:
++        intervals[-2:] = [9_000_000, 9_000_000]
++        intervals[0] -= sum(intervals) - 60_000_000_000
++    else:
++        intervals[-1] += 60_000_000_000 - sum(intervals)
++    output = io.StringIO()
++    output.write('# schema=apex.benchmark.frames.v1\n# coverage=whole60\n# complete=true\n# effective_hz=120\n# discarded_frames=0\n# elapsed_ns=60000000000\n# seconds=60\n# retained_frames=7201\n# observed_frames=7201\n')
++    writer = csv.writer(output, lineterminator='\n')
++    writer.writerow(COLUMNS)
++    elapsed = 0
++    writer.writerow([1, 242, elapsed, '', 1_000_000, 200_000, 100_000, 300_000])
++    for index, interval in enumerate(intervals, 2):
++        elapsed += interval
++        writer.writerow([index, 241 + index, elapsed, interval, 1_000_000, 200_000, 100_000, 300_000])
++    return output.getvalue()
++
++def self_test():
++    text = fixture()
++    metadata, rows = parse(text)
++    result = analyze(metadata, rows)
++    require(result['maximum_consecutive_late_intervals'] == 1, 'strict single-late boundary changed')
++    require(all(result['unchanged_budget_checks_recomputable_from_export'].values()), 'valid synthetic subset failed')
++    require(result['associations']['render_ns']['same_frame_pearson'] is None, 'constant samples fabricated correlation')
++    metadata, rows = parse(fixture(True))
++    result = analyze(metadata, rows)
++    require(result['maximum_consecutive_late_intervals'] == 2 and not result['unchanged_budget_checks_recomputable_from_export']['no_two_consecutive_over_budget'], 'two-late boundary was relaxed')
++    for invalid in [text.replace('# complete=true', '# complete=false'),
++                    text.replace('# discarded_frames=0', '# discarded_frames=1'),
++                    text.replace('1,242,0,,', '1,242,0,0,'),
++                    text.replace('2,243,', '3,243,', 1),
++                    text.replace('2,243,', '2,244,', 1),
++                    text.replace('# observed_frames=7201', '# observed_frames=7200'),
++                    text.replace('present_ns,sync_ns', 'present_ns'),
++                    text.replace('# elapsed_ns=60000000000', '# elapsed_ns=60000000001')]:
++        try:
++            parse(invalid)
++        except (ValueError, KeyError):
++            pass
++        else:
++            raise AssertionError('incomplete or fabricated frame records accepted')
++    print('PASS 10 synthetic fidelity/strict-boundary cases; no native data or acceptance result')
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('csv', nargs='?', type=Path)
++    parser.add_argument('--expected-hz', type=int, default=120)
++    parser.add_argument('--self-test', action='store_true')
++    arguments = parser.parse_args()
++    if arguments.self_test:
++        self_test()
++    else:
++        if arguments.csv is None:
++            parser.error('provide a complete CSV or --self-test')
++        metadata, rows = parse(arguments.csv.read_text(encoding='utf-8'), arguments.expected_hz)
++        print(json.dumps(analyze(metadata, rows), indent=2))

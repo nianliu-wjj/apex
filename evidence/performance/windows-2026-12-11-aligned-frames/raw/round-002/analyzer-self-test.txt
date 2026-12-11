@@ -1,0 +1,1 @@
+PASS 10 synthetic fidelity/strict-boundary cases; no native data or acceptance result

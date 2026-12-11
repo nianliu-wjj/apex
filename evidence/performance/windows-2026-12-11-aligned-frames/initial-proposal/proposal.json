@@ -1,0 +1,135 @@
+{
+  "scope": "target-only optional aligned whole60 native submission diagnostics; no optimization or new pass",
+  "head": "c92ecca8d85176c8fd7079f6a8d83c771a169fb8",
+  "patch_bytes": 13568,
+  "patch_sha256": "f853f1e0df176db45172f931d930b6c408c76190846d05cf9f0c790ce1e22925",
+  "candidate_files": [
+    {
+      "path": "src/app.rs",
+      "candidate_sha256": "57c5b245212f727c4b8264f5bf5727cfef9cb225bdf30b623692cc0c3fc5238e",
+      "candidate_bytes": 36002,
+      "base_sha256": "894ffce6b6a66bd0a26d0b338afe34257e10bbd07e832ebfe94184fe35ad9e55"
+    },
+    {
+      "path": "src/app/benchmark_frames.rs",
+      "candidate_sha256": "2cddcd7e6c6fc2d87afc8f57eacf8a9c9cd96953d85723b123ef392fb1ab9c47",
+      "candidate_bytes": 9294,
+      "base_sha256": null
+    }
+  ],
+  "unchanged_budget_function_sha256": "60ecec9af18e9dad7534d923c8b1cbb898b1d313e93a1dec439169f08c0c6b2d",
+  "checks": [
+    {
+      "name": "rustfmt-owned",
+      "argv": [
+        "rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app.rs",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app\\benchmark_frames.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "rustfmt-owned-check",
+      "argv": [
+        "rustfmt",
+        "--check",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app.rs",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app\\benchmark_frames.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "existing-diff",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/src/app.rs",
+        "candidate/src/app.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\benchmark-frames-proposed",
+      "exit_code": 1,
+      "raw_bytes": 3889,
+      "raw_sha256": "2f79ae98aadc8c43dafd366f6243f1bb215d8594ba49755a7738cfa5aebeb71e"
+    },
+    {
+      "name": "apply-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "whitespace-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "csv-synthetic-self-tests",
+      "argv": [
+        "python",
+        "-B",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\analyze_frames.py",
+        "--self-test"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 86,
+      "raw_sha256": "a3ea5c68e482835f8da8567589d8e1c6c7b88a6c4f43d54efae2d6fec60d085f"
+    },
+    {
+      "name": "head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 41,
+      "raw_sha256": "968fd688243b6f2d1ea47b7611c7d747465f3e0ef72473fa5727dd37cbc13c1c"
+    }
+  ],
+  "new_test_names": [
+    "first_interval_is_blank_and_later_rows_keep_exact_aligned_durations",
+    "overflow_retains_initial_prefix_and_explicitly_rejects_whole60_coverage",
+    "missing_interval_or_row_and_short_run_cannot_claim_complete_coverage"
+  ],
+  "production_unchanged": true,
+  "cargo_run": false,
+  "unit_tests_run": false,
+  "native_run": false,
+  "full_goal_consecutive_passes": 0
+}

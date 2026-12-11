@@ -55,3 +55,6 @@
 /crates/apex-assets/tests/security_scope.rs text eol=lf
 /crates/apex-assets/tests/ico.rs text eol=lf
 /crates/apex-assets/tests/fixtures/*.ico -text
+/src/app.rs text eol=lf
+/src/app/benchmark_frames.rs text eol=lf
+/scripts/analyze-benchmark-frames.py text eol=lf

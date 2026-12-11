@@ -1,0 +1,19 @@
+[
+  {
+    "name": "workbench-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-workbench",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "098dc9986dc27cb5eb4b39dac8a7c10d4ba97c2abc5b095e67aa8656e22afaaa"
+  }
+]

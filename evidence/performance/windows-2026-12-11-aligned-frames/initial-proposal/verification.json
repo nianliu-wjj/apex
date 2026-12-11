@@ -1,0 +1,111 @@
+{
+  "hashes_and_base_verified": true,
+  "existing_budget_exactly_unchanged": true,
+  "record_has_no_IO_print_or_reserve": true,
+  "finalization_precedes_export": true,
+  "checks": [
+    {
+      "name": "rustfmt-owned",
+      "argv": [
+        "rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app.rs",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app\\benchmark_frames.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "rustfmt-owned-check",
+      "argv": [
+        "rustfmt",
+        "--check",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app.rs",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\candidate\\src\\app\\benchmark_frames.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "existing-diff",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/src/app.rs",
+        "candidate/src/app.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\benchmark-frames-proposed",
+      "exit_code": 1,
+      "raw_bytes": 3889,
+      "raw_sha256": "2f79ae98aadc8c43dafd366f6243f1bb215d8594ba49755a7738cfa5aebeb71e"
+    },
+    {
+      "name": "apply-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "whitespace-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "csv-synthetic-self-tests",
+      "argv": [
+        "python",
+        "-B",
+        "D:\\apex\\target\\reference\\benchmark-frames-proposed\\analyze_frames.py",
+        "--self-test"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 86,
+      "raw_sha256": "a3ea5c68e482835f8da8567589d8e1c6c7b88a6c4f43d54efae2d6fec60d085f"
+    },
+    {
+      "name": "head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "raw_bytes": 41,
+      "raw_sha256": "968fd688243b6f2d1ea47b7611c7d747465f3e0ef72473fa5727dd37cbc13c1c"
+    }
+  ],
+  "compiled_or_executed": false
+}
