@@ -30,3 +30,26 @@ python -B -c "import ast; from pathlib import Path; ast.parse(Path('scripts/meas
 [既有 165 Hz 实测](../windows-2026-12-11-srgb-lut/README.md)仍超过 p95 间隔门槛，
 发布体积、完整大文件编辑和其余刷新率尚未达标或缺完整实测。
 macOS/Linux 本轮不实测。
+
+## 四档原生测量脚本
+
+随后补齐 `measure-winc-windows.py` 的 `--target-hz 120/144/165/180` 与
+`--no-vsync`。默认调用继续测 165 Hz。每份样本分别记录请求目标、实际目标、
+显示器刷新率和 vsync；显示器将目标限速时拒绝该样本。每个后端必须有五份有效
+60 秒样本，才允许四档中的这个档位通过提交率与 p95 间隔子项。
+180 Hz 无垂直同步提交仍需另测物理显示，不计为 180 Hz 扫描输出。
+汇总另记实际 EXE 大小/SHA-256、Windows/架构/CPU/Python，以及测量时源码 HEAD
+和已跟踪改动；源码 HEAD 本身不证明 EXE 来自该提交，需与构建记录共同复核。
+
+Windows 上独立执行了四档阈值的 4 个精确边界通过、52 个无效/超限拒绝断言，
+并用既有原生日志复核显示器解析。未新增性能达标结论。
+
+```powershell
+python -B scripts/measure-winc-windows.py cadence target/winc-windows/recheck-120 --client-px 1620 1110 --target-hz 120
+python -B scripts/measure-winc-windows.py cadence target/winc-windows/recheck-144 --client-px 1620 1110 --target-hz 144
+python -B scripts/measure-winc-windows.py cadence target/winc-windows/recheck-165 --client-px 1620 1110 --target-hz 165
+python -B scripts/measure-winc-windows.py cadence target/winc-windows/recheck-180 --client-px 1620 1110 --target-hz 180 --no-vsync
+```
+
+目录必须不存在，客户区尺寸必须匹配当前设备的实际校准；上面的尺寸来自既有
+Windows 1.5× 环境，换设备须重新记录尺寸。

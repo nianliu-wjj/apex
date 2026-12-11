@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 import re
 from pathlib import Path
 import subprocess as sp
@@ -230,10 +231,20 @@ def startup(folder, backend, run, reference=None):
     return row
 
 
-def cadence_sample(folder, backend, attempt, extent):
+def cadence_budget_met(row, target_hz):
+    fps, interval = row["fps"], row["cadence_p95_ms"]
+    return (row["effective_hz"] == target_hz and math.isfinite(fps) and math.isfinite(interval)
+            and fps >= 0.9 * target_hz and 0 < interval <= 1000 / target_hz)
+
+
+def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True):
     name = f"{backend}-{attempt}"
-    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--benchmark-table", "--target-fps", "165"]
-    row = {"attempt": attempt, "expose_checks": 0, "occluded_checks": 0, "extents_px": []}
+    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--benchmark-table",
+            "--target-fps", str(target_hz)]
+    if not vsync:
+        args.append("--no-vsync")
+    row = {"attempt": attempt, "requested_hz": target_hz, "vsync": vsync,
+           "expose_checks": 0, "occluded_checks": 0, "extents_px": []}
     try:
         with child(args, folder, name) as (proc, start):
             window = None
@@ -262,9 +273,15 @@ def cadence_sample(folder, backend, attempt, extent):
         keys = ("effective_hz", "seconds", "fps", "gpu_frames", "scrolled_frames", "cadence_p95_ms",
                 "render_p95_ms", "prepare_p95_ms", "present_p95_ms")
         row.update({key: float(fields[key]) for key in keys})
+        require(all(math.isfinite(row[key]) and row[key] >= 0 for key in keys),
+                "nonfinite or negative native observation")
         row["workbench_internal_pass"] = fields["passed"] == "true"
         require((row["gpu_frames"] > 0) == (backend == "gpu"), "unexpected renderer")
-        require("monitor_hz=Some(165)" in log and row["effective_hz"] == 165, "wrong refresh rate")
+        monitors = re.findall(r"Workbench desktop window ready.*monitor_hz=Some\((\d+)\)", log)
+        require(monitors and len(set(monitors)) == 1, "missing or changing monitor refresh rate")
+        row["monitor_hz"] = int(monitors[0])
+        require(row["effective_hz"] == target_hz, "monitor capped the requested refresh rate")
+        row["cadence_budget_met"] = cadence_budget_met(row, target_hz)
         require(row["seconds"] >= 60 and row["scrolled_frames"] > 0, "short or stationary sample")
         require(row["extents_px"] == [extent], "client resized or did not match calibration")
         require(row["expose_checks"] >= 100 and not row["occluded_checks"], "window exposure not verified")
@@ -281,20 +298,22 @@ def cadence_sample(folder, backend, attempt, extent):
     return row
 
 
-def cadence(folder, extent):
+def cadence(folder, extent, target_hz=165, vsync=True):
     results = {}
     for backend in ("gpu", "software"):
         samples, rejected = [], []
         for attempt in range(1, N + 3):
-            row = cadence_sample(folder, backend, attempt, extent)
+            row = cadence_sample(folder, backend, attempt, extent, target_hz, vsync)
             (rejected if "rejected" in row else samples).append(row)
             if len(samples) == N:
                 break
-        results[backend] = {"samples": samples, "rejected": rejected, "complete": len(samples) == N}
+        results[backend] = {"samples": samples, "rejected": rejected, "complete": len(samples) == N,
+                            "cadence_all_samples_passed": len(samples) == N
+                            and all(row["cadence_budget_met"] for row in samples)}
         if len(samples) == N:
             results[backend].update(stats(samples, ("fps", "cadence_p95_ms", "render_p95_ms")))
     return {"scope": "native present callbacks during table scroll, not scanout, no input/photodiode",
-            "target_hz": 165, "client_px": extent, "results": results}
+            "target_hz": target_hz, "vsync": vsync, "client_px": extent, "results": results}
 
 
 def fixture(directory, size, runs):
@@ -387,6 +406,10 @@ def main():
     parser.add_argument("output", type=Path, help="new output directory under target/winc-windows")
     parser.add_argument("--client-px", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         help="fixed physical client extent for cadence")
+    parser.add_argument("--target-hz", type=int, choices=(120, 144, 165, 180),
+                        help="requested cadence tier (default: 165 Hz)")
+    parser.add_argument("--no-vsync", action="store_true",
+                        help="measure uncapped native submissions; record physical monitor separately")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--progressive", dest="file_mode", action="store_const", const="progressive",
                       help="measure 32 rows before indexing")
@@ -395,12 +418,19 @@ def main():
     args = parser.parse_args()
     if args.file_mode and args.phase != "files":
         parser.error("--progressive/--edit apply to files only")
+    if (args.target_hz or args.no_vsync) and args.phase != "cadence":
+        parser.error("--target-hz/--no-vsync apply to cadence only")
     if args.phase == "cadence" and (not args.client_px or min(args.client_px) <= 0):
         parser.error("cadence requires positive --client-px WIDTH HEIGHT")
     folder = args.output.resolve()
     require(folder.is_relative_to(ROOT / "target/winc-windows"), "output must stay in benchmark directory")
     folder.mkdir(parents=True, exist_ok=False)
     assert stats([{"n": n} for n in (9, 1, 3, 5, 7)], ("n",)) == {"n": {"p50": 5, "p95": 9}}
+    for hz in (120, 144, 165, 180):
+        row = {"effective_hz": hz, "fps": 0.9 * hz, "cadence_p95_ms": 1000 / hz}
+        assert cadence_budget_met(row, hz)
+        assert not cadence_budget_met({**row, "fps": math.nextafter(row["fps"], 0)}, hz)
+        assert not cadence_budget_met({**row, "cadence_p95_ms": math.nextafter(1000 / hz, math.inf)}, hz)
     if args.phase != "files":
         set_dpi = api("user32", "SetProcessDpiAwarenessContext", w.BOOL, w.HANDLE)
         checked(set_dpi(ct.c_void_p(-4)))  # Per Monitor v2, includes DWM screen coordinates.
@@ -417,13 +447,22 @@ def main():
                   "clock": "QPC to first matching composited screen sample, upper bound",
                   "exposure": "owned window placed topmost with no focus change", "results": results}
     elif args.phase == "cadence":
-        report = cadence(folder, args.client_px)
+        report = cadence(folder, args.client_px, args.target_hz or 165, not args.no_vsync)
     else:
         scopes = {None: "read-only index and first row, not editable or rendered",
                   "progressive": "32 read-only rows before indexing, then full index; not editable or rendered",
                   "edit": "first 4096 source bytes and in-memory edit/readback; no window, index or durable save"}
         report = {"cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
                   "scope": scopes[args.file_mode], "results": list(files(folder, args.file_mode))}
+    executable = RELEASE / ("examples/large_text_probe.exe" if args.phase == "files" else "apex-workbench.exe")
+    report["binary"] = {"path": str(executable.relative_to(ROOT)), "bytes": executable.stat().st_size,
+                        "sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
+    report["environment"] = {"windows": platform.win32_ver(), "architecture": platform.machine(),
+                             "processor": platform.processor(), "python": platform.python_version()}
+    report["source_at_measurement"] = {
+        "head": sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "tracked_changes": sp.check_output(["git", "status", "--short", "--untracked-files=no"],
+                                            cwd=ROOT, text=True).splitlines()}
     json_file(folder / "summary.json", report)
     print(json.dumps(report, indent=2), flush=True)
     if args.phase == "startup":
