@@ -159,17 +159,13 @@ pub(super) fn draw(
         };
         let [w, h] = quad.bounds().size();
         let half = [w * 0.5, h * 0.5];
-        // shortcut: bulk writes are limited to straight opaque fills; styled quads keep scalar coverage.
+        // shortcut: strokes and feathered edges keep scalar coverage until proven fully covered.
         let core = solid
-            .filter(|_| {
-                quad.radius() == 0.0
-                    && quad.stroke() == 0.0
-                    && feather == 0.0
-                    && (2.0 * aa).is_finite()
-            })
+            .filter(|_| quad.stroke() == 0.0 && feather == 0.0 && (2.0 * aa).is_finite())
             .and_then(|packed| {
-                let cols = opaque_span(columns.clone(), [l, r], [cl, cr], scale, aa)?;
-                let rows = opaque_span(rows.clone(), [t, b], [ct, cb], scale, aa)?;
+                let radius = quad.radius();
+                let cols = opaque_span(columns.clone(), [l, r], [cl, cr], scale, aa, radius)?;
+                let rows = opaque_span(rows.clone(), [t, b], [ct, cb], scale, aa, radius)?;
                 Some((packed, cols, rows))
             });
         for y in rows {
@@ -223,14 +219,20 @@ fn opaque_span(
     [cl, cr]: [f32; 2],
     scale: f32,
     aa: f32,
+    radius: f32,
 ) -> Option<Range<usize>> {
-    let start = limit.start.max(((lo + aa).max(cl) * scale).ceil() as usize);
-    let end = limit.end.min(((hi - aa).min(cr) * scale).floor() as usize);
+    let inset = aa + radius;
+    let start = limit
+        .start
+        .max(((lo + inset).max(cl) * scale).ceil() as usize);
+    let end = limit
+        .end
+        .min(((hi - inset).min(cr) * scale).floor() as usize);
     let half = (hi - lo) * 0.5;
-    // Check both extreme pixel centers in scalar coordinates: the interior is convex.
+    // Both extreme centers must be past the corner transition and at full coverage.
     let covers = |i| {
         let p = (i as f32 + 0.5) / scale;
-        (cl..cr).contains(&p) && (p - lo - half).abs() - half <= -aa
+        (cl..cr).contains(&p) && (p - lo - half).abs() - half + radius <= -aa
     };
     (start < end && covers(start) && covers(end - 1)).then_some(start..end)
 }
