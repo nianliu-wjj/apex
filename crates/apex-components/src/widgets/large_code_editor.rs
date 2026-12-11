@@ -65,9 +65,60 @@ impl LargeCodeEditor {
         if next == self.file.len_bytes() {
             return Ok(false);
         }
-        let (page, size) = load_page(&mut self.file, next)?;
+        self.mount_page(next)
+    }
+
+    /// Opens the page containing the requested byte after committing current edits. Prefers
+    /// a line start found within 32 KiB before that byte. On a longer line, opens a fragment
+    /// at a scalar boundary (without splitting CRLF). Neither operation scans the whole file.
+    /// Pass `0` to return to the first page, including for an empty document. Returns `false`
+    /// if the current page already starts at the computed position and contains the byte.
+    ///
+    /// # Errors
+    /// Rejects nonempty preedit, out-of-range requests, malformed page text and I/O failures
+    /// without switching the current page. Earlier edits remain in memory.
+    pub fn seek_page_at(&mut self, byte: u64) -> io::Result<bool> {
+        self.apply_page()?;
+        self.seek_committed_page(byte, false)
+    }
+
+    /// Opens a bounded final page that reaches EOF. Saves the active page in memory first.
+    ///
+    /// # Errors
+    /// The same as [`Self::seek_page_at`], except that the destination is always in range.
+    pub fn seek_last_page(&mut self) -> io::Result<bool> {
+        self.apply_page()?;
+        let byte = self
+            .file
+            .len_bytes()
+            .saturating_sub((PAGE_BYTES / 2) as u64);
+        self.seek_committed_page(byte, true)
+    }
+
+    fn seek_committed_page(&mut self, byte: u64, reach_eof: bool) -> io::Result<bool> {
+        let len = self.file.len_bytes();
+        if byte >= len && byte != 0 {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "byte outside document",
+            ));
+        }
+        let start = if byte == 0 {
+            0
+        } else {
+            page_start_near(&mut self.file, byte)?
+        };
+        let end = self.start + self.saved_bytes;
+        if start == self.start && (len == 0 || byte < end && (!reach_eof || end == len)) {
+            return Ok(false);
+        }
+        self.mount_page(start)
+    }
+
+    fn mount_page(&mut self, start: u64) -> io::Result<bool> {
+        let (page, size) = load_page(&mut self.file, start)?;
         self.page = page;
-        self.start = next;
+        self.start = start;
         self.saved_bytes = size;
         self.saved_revision = 0;
         Ok(true)
@@ -101,6 +152,35 @@ impl LargeCodeEditor {
         }
         Ok(())
     }
+}
+
+fn page_start_near(file: &mut LargeTextEdit, byte: u64) -> io::Result<u64> {
+    let base = byte.saturating_sub((PAGE_BYTES / 2) as u64);
+    let mut window = vec![0; (byte - base) as usize + 1];
+    file.read_at(base, &mut window)?;
+    let head = &window[..window.len() - 1];
+    if let Some(lf) = head.iter().rposition(|&value| value == b'\n') {
+        return Ok(base + lf as u64 + 1);
+    }
+    if base == 0 {
+        return Ok(0);
+    }
+    let mut back = window.iter().rev();
+    if window.last() == Some(&b'\n') && head.last() == Some(&b'\r') {
+        return Ok(byte - 1);
+    }
+    let continuation = back
+        .by_ref()
+        .take(4)
+        .take_while(|&&value| value & 0xc0 == 0x80)
+        .count();
+    if continuation == 4 {
+        return Err(io::Error::new(
+            ErrorKind::InvalidData,
+            "no UTF-8 scalar boundary",
+        ));
+    }
+    Ok(byte - continuation as u64)
 }
 
 fn load_page(file: &mut LargeTextEdit, start: u64) -> io::Result<(CodeEditor, u64)> {
@@ -212,6 +292,79 @@ mod tests {
     }
 
     #[test]
+    fn byte_jumps_revisit_and_edit_both_ends_without_changing_source() -> io::Result<()> {
+        let original = format!(
+            "let first = 1;\n{}let last = 9;\n",
+            "const BODY: u32 = 100;\n".repeat(10_000)
+        );
+        let source = Fixture::new("jump", original.as_bytes())?;
+        let mut disk = LargeCodeEditor::open_rust(&source.0)?;
+        assert!(
+            disk.page()
+                .set_value(&disk.page().text().replacen("first = 1", "first = 314", 1))
+        );
+        assert!(disk.seek_last_page()?);
+        assert!(disk.page_start() >= (original.len() - PAGE_BYTES) as u64);
+        assert!(disk.page().text().ends_with("let last = 9;\n"));
+        assert!(!disk.seek_last_page()?);
+        assert!(
+            disk.page()
+                .set_value(&disk.page().text().replace("last = 9", "last = 2"))
+        );
+        assert!(disk.seek_page_at(0)?);
+        assert!(disk.page().text().starts_with("let first = 314;\n"));
+        assert!(disk.seek_last_page()?);
+        assert!(disk.page().text().ends_with("let last = 2;\n"));
+        let mut copy = Vec::new();
+        disk.write_to(&mut copy)?;
+        let expected = original
+            .replacen("first = 1", "first = 314", 1)
+            .replace("last = 9", "last = 2");
+        assert_eq!(copy, expected.as_bytes());
+        assert_eq!(fs::read(&source.0)?, original.as_bytes());
+        Ok(())
+    }
+
+    #[test]
+    fn seeks_do_not_split_multibyte_scalars_or_crlf_inside_long_rows() -> io::Result<()> {
+        let long = "x".repeat(PAGE_BYTES * 2);
+        let unchanged = format!("{long}🙂\r\nlast\r\n");
+        let source = Fixture::new("jump-long", unchanged.as_bytes())?;
+        let mut disk = LargeCodeEditor::open_rust(&source.0)?;
+        let offset = long.len() as u64;
+        assert!(disk.seek_page_at(offset + 3)?);
+        assert_eq!(disk.page_start(), offset);
+        assert_eq!(disk.page().text(), "🙂\r\nlast\r\n");
+        assert!(disk.seek_page_at(offset + 5)?);
+        assert_eq!(disk.page_start(), offset + 4);
+        assert_eq!(disk.page().text(), "\r\nlast\r\n");
+        assert!(disk.seek_page_at(offset + 7)?);
+        assert_eq!(disk.page_start(), offset + 6);
+        assert_eq!(disk.page().text(), "last\r\n");
+        assert_eq!(
+            disk.seek_page_at(u64::MAX).unwrap_err().kind(),
+            ErrorKind::InvalidInput
+        );
+        assert_eq!(disk.page_start(), offset + 6);
+        Ok(())
+    }
+
+    #[test]
+    fn seek_can_repopulate_a_deleted_page_without_losing_following_bytes() -> io::Result<()> {
+        let original = format!("{}\ntail\n", "x".repeat(PAGE_BYTES - 1));
+        let source = Fixture::new("jump-empty-page", original.as_bytes())?;
+        let mut disk = LargeCodeEditor::open_rust(&source.0)?;
+        assert!(disk.page().set_value(""));
+        assert!(disk.seek_page_at(0)?);
+        assert_eq!(disk.page().text(), "tail\n");
+        assert!(!disk.seek_last_page()?);
+        assert!(disk.page().set_value(""));
+        assert!(!disk.seek_page_at(0)?);
+        assert!(!disk.seek_last_page()?);
+        Ok(())
+    }
+
+    #[test]
     fn pending_ime_cannot_be_discarded_by_page_switch_or_written_out() -> io::Result<()> {
         let source = Fixture::new("ime", b"x")?;
         let mut disk = LargeCodeEditor::open_rust(&source.0)?;
@@ -224,6 +377,14 @@ mod tests {
             false
         ));
         assert_eq!(disk.advance().unwrap_err().kind(), ErrorKind::WouldBlock);
+        assert_eq!(
+            disk.seek_page_at(0).unwrap_err().kind(),
+            ErrorKind::WouldBlock
+        );
+        assert_eq!(
+            disk.seek_last_page().unwrap_err().kind(),
+            ErrorKind::WouldBlock
+        );
         let mut copy = Vec::new();
         assert_eq!(
             disk.write_to(&mut copy).unwrap_err().kind(),

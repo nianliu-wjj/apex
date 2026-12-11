@@ -1,6 +1,6 @@
 //! A native editable Rust view. Try removing the opening `/*` and then undoing.
 
-use std::{cell::RefCell, path::Path, rc::Rc};
+use std::{cell::RefCell, io, path::Path, rc::Rc};
 
 use anyhow::Context;
 use apex_runtime::{
@@ -62,24 +62,31 @@ fn disk_host(graph: Reactive, editor: LargeCodeEditor) -> ViewHost {
             .view("Disk-backed Rust page", false)
             .height(242.0)
             .key(generation.to_string());
-        let (editor, status) = (editor.clone(), status.clone());
+        let control =
+            |caption: String, width, navigate: fn(&mut LargeCodeEditor) -> io::Result<bool>| {
+                let (editor, status) = (editor.clone(), status.clone());
+                Element::button(caption, move || {
+                    let mut editor = editor.borrow_mut();
+                    match navigate(&mut editor) {
+                        Ok(changed) => status.set((
+                            generation + u64::from(changed),
+                            format!("Next page (byte: {})", editor.page_start()),
+                        )),
+                        Err(error) => {
+                            status.set((generation, format!("Page not changed: {error}")))
+                        }
+                    }
+                })
+                .width(width)
+                .height(36.0)
+            };
         Element::column([
             page,
-            Element::button(caption, move || {
-                let mut editor = editor.borrow_mut();
-                match editor.advance() {
-                    Ok(true) => status.set((
-                        generation + 1,
-                        format!("Next page (current byte: {})", editor.page_start()),
-                    )),
-                    Ok(false) => status.set((
-                        generation,
-                        String::from("End of file (edits stay in memory)"),
-                    )),
-                    Err(error) => status.set((generation, format!("Page not changed: {error}"))),
-                }
-            })
-            .height(36.0),
+            Element::row([
+                control(caption, 330.0, LargeCodeEditor::advance),
+                control("First page".into(), 100.0, |editor| editor.seek_page_at(0)),
+                control("Last page".into(), 100.0, LargeCodeEditor::seek_last_page),
+            ]),
         ])
     })
 }

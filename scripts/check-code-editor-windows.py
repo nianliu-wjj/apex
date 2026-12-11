@@ -23,8 +23,9 @@ COLORS = {"keyword": (29, 80, 152), "number": (119, 84, 0),
           "string": (23, 97, 60), "comment": (71, 85, 105)}
 
 
-def run(exe, output, backend, source=None, memory=None):
+def run(exe, output, backend, source=None, memory=None, jumps=False):
     colors = {**COLORS, "text": TEXT} if source else COLORS
+
     def wait(probe, reason):
         until = time.monotonic() + 8
         while time.monotonic() < until and app.poll() is None:
@@ -41,11 +42,21 @@ def run(exe, output, backend, source=None, memory=None):
         send(0x0100, vk, flags)
         send(0x0101, vk, flags | (3 << 30))
 
-    def click(x, y):
+    def click(x, y, release=None):
         coords = px(x) | (px(y) << 16)
         send(0x0200, 0, coords)
         send(0x0201, 1, coords)
+        if release:
+            coords = px(release[0]) | (px(release[1]) << 16)
+            send(0x0200, 1, coords)
         send(0x0202, 0, coords)
+
+    def activate(x):
+        # Focus by pointer-down, release away from the button, then invoke by keyboard.
+        # This keeps posted clicks from racing with the desktop's real WM_MOUSELEAVE.
+        click(x, 260, release=(100, 200))
+        time.sleep(0.05)
+        key(0x0D)
 
     def caret(image):
         # After Delete, the row begins with a space. At the start of the
@@ -71,7 +82,11 @@ def run(exe, output, backend, source=None, memory=None):
             for row in range(5):
                 pixels = Counter(image.crop((px(48), px(22 * row), px(320), px(22 * (row + 1))))
                                  .get_flattened_data())
-                hits.append({role: pixels[rgb] for role, rgb in colors.items()})
+                counts = {role: pixels[rgb] for role, rgb in colors.items()}
+                if jumps:
+                    far = image.crop((px(300), px(22 * row), px(420), px(22 * (row + 1))))
+                    counts["far_text"] = Counter(far.get_flattened_data())[TEXT]
+                hits.append(counts)
             last_image = image
             same = hits == previous  # Avoid sampling a partial software blit.
             previous = hits
@@ -108,8 +123,9 @@ def run(exe, output, backend, source=None, memory=None):
             require(win["owner"](candidate, c.byref(pid)) and pid.value == app.pid, "unexpected PID")
             hwnd = candidate
             if source:
-                # Only the owned window; no repositioning, activation or OS-wide input.
-                require(win["resize"](hwnd, w.HWND(-1), 0, 0, 0, 0, 0x0213), "expose editor")
+                # Window-manager placement can cascade offscreen across fresh processes.
+                # Move only the owned window; do not activate it or move the desktop cursor.
+                require(win["resize"](hwnd, w.HWND(-1), 64, 64, 0, 0, 0x0211), "expose editor")
             dpi = win["get_dpi"](hwnd)
             require(dpi > 0, "read DPI")
             px = lambda logical: round(logical * dpi / 96)
@@ -121,8 +137,8 @@ def run(exe, output, backend, source=None, memory=None):
             key(0x24)  # Home, then two Delete presses remove /*.
             key(0x2E)
             key(0x2E)
-            observations.append(shot("edited", lambda h: h[1]["keyword"] > 0 and h[1]["number"] > 0
-                                     and h[1]["comment"] == 0, needs_caret=bool(source)))
+            edited = lambda h: h[1]["keyword"] > 0 and h[1]["number"] > 0 and h[1]["comment"] == 0
+            observations.append(shot("edited", edited, needs_caret=bool(source)))
             if source:
                 point = w.POINT(px(96), px(55))
                 send(0x0200, 0, point.x | (point.y << 16))  # A real WM_MOUSELEAVE can arrive after the click.
@@ -130,9 +146,15 @@ def run(exe, output, backend, source=None, memory=None):
                 send(0x020A, ((-720 & 0xffff) << 16), (point.x & 0xffff) | ((point.y & 0xffff) << 16))
                 observations.append(shot("scrolled", lambda h: all(
                     row["keyword"] > 0 and row["number"] > 0 and row["comment"] == 0 for row in h)))
-                click(110, 260)
+                activate(110)
                 observations.append(shot("next-page", lambda h: all(
                     row["text"] > 10 and not any(row[role] for role in COLORS) for row in h)))
+                if jumps:
+                    # Only the final 1024 fixture rows contain ink right of logical x=300.
+                    activate(480)
+                    observations.append(shot("last-page", lambda h: all(row["far_text"] > 10 for row in h)))
+                    activate(380)
+                    observations.append(shot("returned", lambda h: edited(h) and h[3]["string"] > 0))
         finally:
             if hwnd and app.poll() is None:
                 send(0x0010)

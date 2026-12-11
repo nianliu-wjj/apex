@@ -1,0 +1,624 @@
+{
+  "captured_at": "2026-12-11T13:01:52.677492+08:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "executable_sha256": "770497fa11433b39d1b73f26300431a75788e50dd2867bb490dc364d5c5ba6bc",
+  "scope": "bounded disk page, not a continuous full-file editor; includes byte jump to a unique tail marker and back to the edited first page",
+  "cache": "fresh processes after fixture generation or verification; OS cache not flushed",
+  "clock": "process launch to second matching visible window sample (25 ms polling); not scanout or input delay",
+  "results": [
+    {
+      "fixture": {
+        "bytes": 3900000000,
+        "lines": 41000000,
+        "sha256": "e0fb2957581191e5ac23bf6b2ad76a48281e646ac95ebef6abdc13cccef4e8e8"
+      },
+      "backend": "software",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 561.93,
+            "p95": 619.0751
+          },
+          "rss_bytes": {
+            "p50": 23121920,
+            "p95": 25001984
+          },
+          "peak_rss_bytes": {
+            "p50": 23121920,
+            "p95": 25157632
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 798.3195,
+            "p95": 811.4042
+          },
+          "rss_bytes": {
+            "p50": 25206784,
+            "p95": 25325568
+          },
+          "peak_rss_bytes": {
+            "p50": 25346048,
+            "p95": 25473024
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 1014.3809,
+            "p95": 1022.0523
+          },
+          "rss_bytes": {
+            "p50": 25591808,
+            "p95": 25694208
+          },
+          "peak_rss_bytes": {
+            "p50": 25595904,
+            "p95": 25694208
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 1262.847,
+            "p95": 1292.0737
+          },
+          "rss_bytes": {
+            "p50": 25653248,
+            "p95": 25845760
+          },
+          "peak_rss_bytes": {
+            "p50": 25845760,
+            "p95": 25968640
+          }
+        },
+        "last-page": {
+          "launch_to_match_ms": {
+            "p50": 1503.7798,
+            "p95": 1568.3351
+          },
+          "rss_bytes": {
+            "p50": 26083328,
+            "p95": 26165248
+          },
+          "peak_rss_bytes": {
+            "p50": 26083328,
+            "p95": 26165248
+          }
+        },
+        "returned": {
+          "launch_to_match_ms": {
+            "p50": 1784.5108,
+            "p95": 1830.5652
+          },
+          "rss_bytes": {
+            "p50": 26185728,
+            "p95": 26304512
+          },
+          "peak_rss_bytes": {
+            "p50": 26185728,
+            "p95": 26304512
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "3900000000-software-1",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "7eba5d86ab388dd22bc8df723bb35eb3b470044f0c55f8e13d5aff08320f1fab","launch_to_match_ms": 561.93,"rss_bytes": 24965120,"peak_rss_bytes": 25120768},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "f1250c167b427ff0104585123f1bcc34b5ebf3d0be11327ba4f873166b085e03","launch_to_match_ms": 798.3195,"rss_bytes": 25231360,"peak_rss_bytes": 25395200,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "fc7533afa929f05bca92c6c6d8f5541d2c87ec081be3a14aad185a8b7f553f7c","launch_to_match_ms": 1022.0523,"rss_bytes": 25591808,"peak_rss_bytes": 25591808},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "d5fd76b4dba40088e51585fc82ff9dcb3137d1b2b2811a33ab477459a44b2591","launch_to_match_ms": 1292.0737,"rss_bytes": 25608192,"peak_rss_bytes": 25874432},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "d697dba111e7cde872be486aa08f6c4df8e44a4050b8d82039fa7227d47d85b6","launch_to_match_ms": 1568.3351,"rss_bytes": 26062848,"peak_rss_bytes": 26062848},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "e1d5ec774b0371c6c6a4df85eb6dd8355078bcf2cbb45f12556b3719f624df95","launch_to_match_ms": 1830.5652,"rss_bytes": 26169344,"peak_rss_bytes": 26169344}
+          ]
+        },
+        {
+          "id": "3900000000-software-2",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "7eba5d86ab388dd22bc8df723bb35eb3b470044f0c55f8e13d5aff08320f1fab","launch_to_match_ms": 534.605,"rss_bytes": 25001984,"peak_rss_bytes": 25157632},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "f1250c167b427ff0104585123f1bcc34b5ebf3d0be11327ba4f873166b085e03","launch_to_match_ms": 747.3671,"rss_bytes": 25325568,"peak_rss_bytes": 25473024,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "fc7533afa929f05bca92c6c6d8f5541d2c87ec081be3a14aad185a8b7f553f7c","launch_to_match_ms": 981.2147,"rss_bytes": 25694208,"peak_rss_bytes": 25694208},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "d5fd76b4dba40088e51585fc82ff9dcb3137d1b2b2811a33ab477459a44b2591","launch_to_match_ms": 1242.3361,"rss_bytes": 25743360,"peak_rss_bytes": 25968640},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "d697dba111e7cde872be486aa08f6c4df8e44a4050b8d82039fa7227d47d85b6","launch_to_match_ms": 1500.9629,"rss_bytes": 26165248,"peak_rss_bytes": 26165248},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "e1d5ec774b0371c6c6a4df85eb6dd8355078bcf2cbb45f12556b3719f624df95","launch_to_match_ms": 1744.6868,"rss_bytes": 26234880,"peak_rss_bytes": 26234880}
+          ]
+        },
+        {
+          "id": "3900000000-software-3",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "7eba5d86ab388dd22bc8df723bb35eb3b470044f0c55f8e13d5aff08320f1fab","launch_to_match_ms": 618.0716,"rss_bytes": 23101440,"peak_rss_bytes": 23101440},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "f1250c167b427ff0104585123f1bcc34b5ebf3d0be11327ba4f873166b085e03","launch_to_match_ms": 811.4016,"rss_bytes": 23257088,"peak_rss_bytes": 23457792,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "fc7533afa929f05bca92c6c6d8f5541d2c87ec081be3a14aad185a8b7f553f7c","launch_to_match_ms": 1016.09,"rss_bytes": 23592960,"peak_rss_bytes": 23592960},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "d5fd76b4dba40088e51585fc82ff9dcb3137d1b2b2811a33ab477459a44b2591","launch_to_match_ms": 1262.847,"rss_bytes": 25600000,"peak_rss_bytes": 25665536},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "d697dba111e7cde872be486aa08f6c4df8e44a4050b8d82039fa7227d47d85b6","launch_to_match_ms": 1503.7798,"rss_bytes": 26128384,"peak_rss_bytes": 26128384},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "e1d5ec774b0371c6c6a4df85eb6dd8355078bcf2cbb45f12556b3719f624df95","launch_to_match_ms": 1784.5108,"rss_bytes": 26304512,"peak_rss_bytes": 26304512}
+          ]
+        },
+        {
+          "id": "3900000000-software-4",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "7eba5d86ab388dd22bc8df723bb35eb3b470044f0c55f8e13d5aff08320f1fab","launch_to_match_ms": 619.0751,"rss_bytes": 23121920,"peak_rss_bytes": 23121920},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "f1250c167b427ff0104585123f1bcc34b5ebf3d0be11327ba4f873166b085e03","launch_to_match_ms": 811.4042,"rss_bytes": 23371776,"peak_rss_bytes": 23547904,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "fc7533afa929f05bca92c6c6d8f5541d2c87ec081be3a14aad185a8b7f553f7c","launch_to_match_ms": 1014.3809,"rss_bytes": 25456640,"peak_rss_bytes": 25694208},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "d5fd76b4dba40088e51585fc82ff9dcb3137d1b2b2811a33ab477459a44b2591","launch_to_match_ms": 1290.6032,"rss_bytes": 25653248,"peak_rss_bytes": 25751552},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "d697dba111e7cde872be486aa08f6c4df8e44a4050b8d82039fa7227d47d85b6","launch_to_match_ms": 1549.8237,"rss_bytes": 26075136,"peak_rss_bytes": 26075136},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "e1d5ec774b0371c6c6a4df85eb6dd8355078bcf2cbb45f12556b3719f624df95","launch_to_match_ms": 1818.4601,"rss_bytes": 26185728,"peak_rss_bytes": 26185728}
+          ]
+        },
+        {
+          "id": "3900000000-software-5",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "7eba5d86ab388dd22bc8df723bb35eb3b470044f0c55f8e13d5aff08320f1fab","launch_to_match_ms": 539.9713,"rss_bytes": 23117824,"peak_rss_bytes": 23117824},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "f1250c167b427ff0104585123f1bcc34b5ebf3d0be11327ba4f873166b085e03","launch_to_match_ms": 768.9086,"rss_bytes": 25206784,"peak_rss_bytes": 25346048,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "fc7533afa929f05bca92c6c6d8f5541d2c87ec081be3a14aad185a8b7f553f7c","launch_to_match_ms": 979.0749,"rss_bytes": 25595904,"peak_rss_bytes": 25595904},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "d5fd76b4dba40088e51585fc82ff9dcb3137d1b2b2811a33ab477459a44b2591","launch_to_match_ms": 1217.5539,"rss_bytes": 25845760,"peak_rss_bytes": 25845760},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "d697dba111e7cde872be486aa08f6c4df8e44a4050b8d82039fa7227d47d85b6","launch_to_match_ms": 1488.8414,"rss_bytes": 26083328,"peak_rss_bytes": 26083328},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "e1d5ec774b0371c6c6a4df85eb6dd8355078bcf2cbb45f12556b3719f624df95","launch_to_match_ms": 1752.5029,"rss_bytes": 26161152,"peak_rss_bytes": 26161152}
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "fixture": {
+        "bytes": 3900000000,
+        "lines": 41000000,
+        "sha256": "e0fb2957581191e5ac23bf6b2ad76a48281e646ac95ebef6abdc13cccef4e8e8"
+      },
+      "backend": "dx12",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 677.2968,
+            "p95": 788.3626
+          },
+          "rss_bytes": {
+            "p50": 98377728,
+            "p95": 100540416
+          },
+          "peak_rss_bytes": {
+            "p50": 98377728,
+            "p95": 100540416
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 986.3775,
+            "p95": 1092.7116
+          },
+          "rss_bytes": {
+            "p50": 101736448,
+            "p95": 102658048
+          },
+          "peak_rss_bytes": {
+            "p50": 101736448,
+            "p95": 102752256
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 1194.8461,
+            "p95": 1401.6349
+          },
+          "rss_bytes": {
+            "p50": 102776832,
+            "p95": 102981632
+          },
+          "peak_rss_bytes": {
+            "p50": 102776832,
+            "p95": 103055360
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 1447.0963,
+            "p95": 1725.0374
+          },
+          "rss_bytes": {
+            "p50": 102924288,
+            "p95": 103002112
+          },
+          "peak_rss_bytes": {
+            "p50": 102936576,
+            "p95": 103055360
+          }
+        },
+        "last-page": {
+          "launch_to_match_ms": {
+            "p50": 1721.7367,
+            "p95": 2015.9047
+          },
+          "rss_bytes": {
+            "p50": 103178240,
+            "p95": 103284736
+          },
+          "peak_rss_bytes": {
+            "p50": 103178240,
+            "p95": 103284736
+          }
+        },
+        "returned": {
+          "launch_to_match_ms": {
+            "p50": 1972.8076,
+            "p95": 2287.9287
+          },
+          "rss_bytes": {
+            "p50": 103358464,
+            "p95": 103440384
+          },
+          "peak_rss_bytes": {
+            "p50": 103358464,
+            "p95": 103440384
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "3900000000-dx12-1",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a013155a2c9b240b980d876f7011ed27dc7fa2229f1215bd3d28fdb775477265","launch_to_match_ms": 788.3626,"rss_bytes": 100540416,"peak_rss_bytes": 100540416},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a1e6c8832577bbd9644113da6bada831208a338cab53e9ed66e3549cb302b08c","launch_to_match_ms": 1092.7116,"rss_bytes": 101736448,"peak_rss_bytes": 101736448,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "dd87db88f1ca3137f07745cc29d8d731413e0776918777089b02425530b564e4","launch_to_match_ms": 1401.6349,"rss_bytes": 102170624,"peak_rss_bytes": 102170624},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "dde5f566aa2ecf7a615a9ec8f4cfe680bd7c4ef48d307df5b43e6a56ee916374","launch_to_match_ms": 1725.0374,"rss_bytes": 102727680,"peak_rss_bytes": 102727680},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "00c94491dddeb8bce99c874fd4391c792854313d02ae3a61fa0357c27531ade6","launch_to_match_ms": 2015.9047,"rss_bytes": 103178240,"peak_rss_bytes": 103178240},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a4d98eb96c5bd64f3537ecf9972bc9d19e030de1a7a26fdebbf055ab01a7a9d0","launch_to_match_ms": 2287.9287,"rss_bytes": 103440384,"peak_rss_bytes": 103440384}
+          ]
+        },
+        {
+          "id": "3900000000-dx12-2",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a013155a2c9b240b980d876f7011ed27dc7fa2229f1215bd3d28fdb775477265","launch_to_match_ms": 678.5029,"rss_bytes": 98377728,"peak_rss_bytes": 98377728},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a1e6c8832577bbd9644113da6bada831208a338cab53e9ed66e3549cb302b08c","launch_to_match_ms": 1020.4587,"rss_bytes": 102658048,"peak_rss_bytes": 102752256,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "dd87db88f1ca3137f07745cc29d8d731413e0776918777089b02425530b564e4","launch_to_match_ms": 1243.0847,"rss_bytes": 102776832,"peak_rss_bytes": 102776832},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "dde5f566aa2ecf7a615a9ec8f4cfe680bd7c4ef48d307df5b43e6a56ee916374","launch_to_match_ms": 1484.563,"rss_bytes": 102936576,"peak_rss_bytes": 102936576},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "00c94491dddeb8bce99c874fd4391c792854313d02ae3a61fa0357c27531ade6","launch_to_match_ms": 1726.7629,"rss_bytes": 103268352,"peak_rss_bytes": 103268352},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a4d98eb96c5bd64f3537ecf9972bc9d19e030de1a7a26fdebbf055ab01a7a9d0","launch_to_match_ms": 1969.2516,"rss_bytes": 103350272,"peak_rss_bytes": 103350272}
+          ]
+        },
+        {
+          "id": "3900000000-dx12-3",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a013155a2c9b240b980d876f7011ed27dc7fa2229f1215bd3d28fdb775477265","launch_to_match_ms": 677.2968,"rss_bytes": 100061184,"peak_rss_bytes": 100147200},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a1e6c8832577bbd9644113da6bada831208a338cab53e9ed66e3549cb302b08c","launch_to_match_ms": 986.3775,"rss_bytes": 102199296,"peak_rss_bytes": 102199296,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "dd87db88f1ca3137f07745cc29d8d731413e0776918777089b02425530b564e4","launch_to_match_ms": 1194.8461,"rss_bytes": 102596608,"peak_rss_bytes": 102596608},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "dde5f566aa2ecf7a615a9ec8f4cfe680bd7c4ef48d307df5b43e6a56ee916374","launch_to_match_ms": 1447.0963,"rss_bytes": 102699008,"peak_rss_bytes": 102699008},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "00c94491dddeb8bce99c874fd4391c792854313d02ae3a61fa0357c27531ade6","launch_to_match_ms": 1721.7367,"rss_bytes": 103120896,"peak_rss_bytes": 103120896},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a4d98eb96c5bd64f3537ecf9972bc9d19e030de1a7a26fdebbf055ab01a7a9d0","launch_to_match_ms": 1972.8076,"rss_bytes": 103387136,"peak_rss_bytes": 103387136}
+          ]
+        },
+        {
+          "id": "3900000000-dx12-4",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a013155a2c9b240b980d876f7011ed27dc7fa2229f1215bd3d28fdb775477265","launch_to_match_ms": 630.9544,"rss_bytes": 98344960,"peak_rss_bytes": 98344960},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a1e6c8832577bbd9644113da6bada831208a338cab53e9ed66e3549cb302b08c","launch_to_match_ms": 835.3788,"rss_bytes": 100917248,"peak_rss_bytes": 100917248,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "dd87db88f1ca3137f07745cc29d8d731413e0776918777089b02425530b564e4","launch_to_match_ms": 1044.3825,"rss_bytes": 102981632,"peak_rss_bytes": 102981632},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "dde5f566aa2ecf7a615a9ec8f4cfe680bd7c4ef48d307df5b43e6a56ee916374","launch_to_match_ms": 1297.7761,"rss_bytes": 102924288,"peak_rss_bytes": 102981632},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "00c94491dddeb8bce99c874fd4391c792854313d02ae3a61fa0357c27531ade6","launch_to_match_ms": 1546.803,"rss_bytes": 103284736,"peak_rss_bytes": 103284736},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a4d98eb96c5bd64f3537ecf9972bc9d19e030de1a7a26fdebbf055ab01a7a9d0","launch_to_match_ms": 1809.0316,"rss_bytes": 103358464,"peak_rss_bytes": 103358464}
+          ]
+        },
+        {
+          "id": "3900000000-dx12-5",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {"name": "opened","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 645,"text": 0,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 302,"text": 0,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a013155a2c9b240b980d876f7011ed27dc7fa2229f1215bd3d28fdb775477265","launch_to_match_ms": 645.772,"rss_bytes": 98340864,"peak_rss_bytes": 98340864},
+            {"name": "edited","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 711,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a1e6c8832577bbd9644113da6bada831208a338cab53e9ed66e3549cb302b08c","launch_to_match_ms": 861.1902,"rss_bytes": 100921344,"peak_rss_bytes": 100921344,"caret_at_start": true},
+            {"name": "scrolled","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0},{"keyword": 97,"number": 89,"string": 0,"comment": 0,"text": 270,"far_text": 0}],"screenshot_sha256": "dd87db88f1ca3137f07745cc29d8d731413e0776918777089b02425530b564e4","launch_to_match_ms": 1153.264,"rss_bytes": 102961152,"peak_rss_bytes": 103055360},
+            {"name": "next-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 456,"far_text": 0}],"screenshot_sha256": "dde5f566aa2ecf7a615a9ec8f4cfe680bd7c4ef48d307df5b43e6a56ee916374","launch_to_match_ms": 1386.5264,"rss_bytes": 103002112,"peak_rss_bytes": 103055360},
+            {"name": "last-page","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276},{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 864,"far_text": 276}],"screenshot_sha256": "00c94491dddeb8bce99c874fd4391c792854313d02ae3a61fa0357c27531ade6","launch_to_match_ms": 1628.1991,"rss_bytes": 103129088,"peak_rss_bytes": 103129088},
+            {"name": "returned","client_px": [795,417],"palette_pixel_counts_by_row": [{"keyword": 0,"number": 0,"string": 0,"comment": 0,"text": 689,"far_text": 193},{"keyword": 86,"number": 42,"string": 0,"comment": 0,"text": 174,"far_text": 0},{"keyword": 41,"number": 0,"string": 0,"comment": 0,"text": 140,"far_text": 0},{"keyword": 86,"number": 0,"string": 124,"comment": 0,"text": 150,"far_text": 0},{"keyword": 86,"number": 89,"string": 0,"comment": 0,"text": 180,"far_text": 0}],"screenshot_sha256": "a4d98eb96c5bd64f3537ecf9972bc9d19e030de1a7a26fdebbf055ab01a7a9d0","launch_to_match_ms": 1977.6801,"rss_bytes": 103272448,"peak_rss_bytes": 103272448}
+          ]
+        }
+      ],
+      "failures": []
+    }
+  ]
+}
