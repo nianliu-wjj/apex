@@ -1,0 +1,16 @@
+
+running 5 tests
+test paths::tests::gpu_paths_prepare_fill_stroke_clips_reuse_buffers_and_encode_empty_and_nonempty_passes ... ok
+test quads::tests::quads_images_and_shaped_glyphs_match_software ... ok
+test retained::tests::retained_gpu_damage_matches_full_frame ... ok
+test surface::native_tests::hidden_surface_draws_resizes_tracks_damage_and_stops_submission_on_failure ... 
+running 1 test
+test surface::native_tests::hidden_surface_draws_resizes_tracks_damage_and_stops_submission_on_failure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.80s
+
+ok
+test textures::tests::gpu_texture_pages_upload_cache_share_fallback_and_reclaim_completed_layers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.62s
+

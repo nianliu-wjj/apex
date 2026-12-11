@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-11",
+  "platform": "Windows",
+  "full_workspace_source_head": "10f10fb",
+  "command": "cargo test --locked -j 1 --workspace --all-targets --all-features --no-fail-fast",
+  "exit_code": 0,
+  "reported_result_groups": 331,
+  "reported_counts": {
+    "passed": 905,
+    "failed": 0,
+    "ignored": 9
+  },
+  "counting_scope": "sum of test result records, not distinct tests or full feature coverage; subprocess output may contain nested records",
+  "expected_stderr": "invalid-manifest CLI tests print missing.toml errors; suite exit is zero",
+  "supplemental_native_checks": [
+    {
+      "command": "target/debug/deps/apex_render-67488aae0c187ce8.exe --ignored --test-threads=1",
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "target/debug/deps/apex_platform-484a106bcf7ab7a1.exe --ignored --exact desktop::tests::hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline",
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "remaining_ignored": [
+    "image clipboard: earlier dedicated safe Windows runner passed; not directly rerun here",
+    "router_complexity::nested_alias_link_resolution local timing",
+    "particle_system_10k release timing"
+  ],
+  "release": {
+    "command": "cargo build --locked -j 1 --release --bin apex-workbench",
+    "source_head": "79431f1",
+    "exit_code": 0,
+    "binary": {
+      "path": "target\\release\\apex-workbench.exe",
+      "bytes": 14041088,
+      "sha256": "21b5fbf4cca3f308b83e15c58d007f7d424c5183924ebb382e7e8a29a0b87f0e",
+      "build_source_head": "79431f1"
+    }
+  },
+  "later_changes": "Pinia factory checked separately (78 passed); this workspace run predates the factory diff, QR and CPUI production changes",
+  "not_run_in_this_record": [
+    "whole-workspace Clippy",
+    "workspace doc tests",
+    "macOS and Linux native tests"
+  ],
+  "performance_pass": false,
+  "complete_review_streak": 0,
+  "raw_sha256": {
+    "workspace-tests-final.txt": "732cf388604d03f6d0b326a164a39b939cd2861e67652f17dcebdc716b90871c",
+    "release-workbench-final.txt": "e632001a862bf3687d3165545a2f7f6b74997a6de3d467efb2c0f5debd3ce9da",
+    "gpu-ignored.txt": "4954418c18d17b44b76878f37f67be288fff5dbebd6b6784b6fb18508352929c",
+    "platform-ignored.txt": "366e1a0255aefda7d743676429b60c933059d1cd0b04ef816bbc27627ed00ed6"
+  }
+}

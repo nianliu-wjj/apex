@@ -1,0 +1,383 @@
+{
+  "target_hz": 120,
+  "vsync": true,
+  "scenario": "Table",
+  "client_px": [
+    1620,
+    1110
+  ],
+  "scope": "native present callbacks; not physical scanout or input",
+  "binary": {
+    "path": "target\\release\\apex-workbench.exe",
+    "bytes": 14041088,
+    "sha256": "21b5fbf4cca3f308b83e15c58d007f7d424c5183924ebb382e7e8a29a0b87f0e",
+    "build_source_head": "79431f1"
+  },
+  "environment": {
+    "windows": {
+      "major": 10,
+      "minor": 0,
+      "build": 26300,
+      "service_pack": ""
+    },
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.14.6",
+    "source": "sys.getwindowsversion and process environment"
+  },
+  "result": {
+    "samples": [
+      {
+        "attempt": 1,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 124,
+        "occluded_checks": 0,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0052052,
+        "fps": 119.97292528215536,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7199.0,
+        "cadence_p95_ms": 10.3024,
+        "render_p95_ms": 6.105,
+        "prepare_p95_ms": 4.6812,
+        "present_p95_ms": 1.4926,
+        "max_consecutive_late_intervals": 7.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-1.json"
+      },
+      {
+        "attempt": 7,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 0,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0061055,
+        "fps": 119.93779532984357,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7197.0,
+        "cadence_p95_ms": 10.3236,
+        "render_p95_ms": 6.1819,
+        "prepare_p95_ms": 4.857,
+        "present_p95_ms": 1.4781,
+        "max_consecutive_late_intervals": 8.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-7.json"
+      },
+      {
+        "attempt": 1,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 124,
+        "occluded_checks": 0,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0049739,
+        "fps": 119.99005302458768,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7200.0,
+        "cadence_p95_ms": 10.2863,
+        "render_p95_ms": 6.0573,
+        "prepare_p95_ms": 4.5286,
+        "present_p95_ms": 1.5076,
+        "max_consecutive_late_intervals": 7.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-software-supplement/software-1.json"
+      },
+      {
+        "attempt": 2,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 0,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.002803,
+        "fps": 119.81106949287019,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7189.0,
+        "cadence_p95_ms": 10.555800000000001,
+        "render_p95_ms": 6.6396,
+        "prepare_p95_ms": 5.0853,
+        "present_p95_ms": 1.6061,
+        "max_consecutive_late_intervals": 10.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-software-supplement/software-2.json"
+      },
+      {
+        "attempt": 4,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 124,
+        "occluded_checks": 0,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0048089,
+        "fps": 119.62374568948923,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7178.0,
+        "cadence_p95_ms": 10.3897,
+        "render_p95_ms": 6.6396,
+        "prepare_p95_ms": 5.2037,
+        "present_p95_ms": 1.4405,
+        "max_consecutive_late_intervals": 28.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-software-supplement/software-4.json"
+      }
+    ],
+    "rejected": [
+      {
+        "attempt": 2,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0048213,
+        "fps": 119.92369686467177,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7196.0,
+        "cadence_p95_ms": 10.3163,
+        "render_p95_ms": 6.1936,
+        "prepare_p95_ms": 4.7055,
+        "present_p95_ms": 1.824,
+        "max_consecutive_late_intervals": 6.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-2.json"
+      },
+      {
+        "attempt": 3,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 125,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0001267,
+        "fps": 117.9997508238595,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7080.0,
+        "cadence_p95_ms": 12.318000000000001,
+        "render_p95_ms": 9.4223,
+        "prepare_p95_ms": 7.6565,
+        "present_p95_ms": 3.8642,
+        "max_consecutive_late_intervals": 13.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-3.json"
+      },
+      {
+        "attempt": 4,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 125,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0081274,
+        "fps": 117.23411985690458,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7035.0,
+        "cadence_p95_ms": 12.383999999999999,
+        "render_p95_ms": 9.5427,
+        "prepare_p95_ms": 7.8797999999999995,
+        "present_p95_ms": 3.8324000000000003,
+        "max_consecutive_late_intervals": 24.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-4.json"
+      },
+      {
+        "attempt": 5,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 125,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0001752,
+        "fps": 117.73298955300383,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7064.0,
+        "cadence_p95_ms": 12.3799,
+        "render_p95_ms": 9.5089,
+        "prepare_p95_ms": 7.7573,
+        "present_p95_ms": 3.8922000000000003,
+        "max_consecutive_late_intervals": 17.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-5.json"
+      },
+      {
+        "attempt": 6,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 125,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0061829,
+        "fps": 116.97127963791878,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7019.0,
+        "cadence_p95_ms": 12.548,
+        "render_p95_ms": 9.809800000000001,
+        "prepare_p95_ms": 7.928299999999999,
+        "present_p95_ms": 3.9546,
+        "max_consecutive_late_intervals": 17.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-strict/software-6.json"
+      },
+      {
+        "attempt": 3,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 125,
+        "occluded_checks": 1,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0046255,
+        "fps": 119.87409203978783,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7193.0,
+        "cadence_p95_ms": 10.4009,
+        "render_p95_ms": 6.7376,
+        "prepare_p95_ms": 5.2924,
+        "present_p95_ms": 1.4924000000000002,
+        "max_consecutive_late_intervals": 14.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified",
+        "sample_file": "target/winc-windows/windows-2026-12-11-table-120-software-supplement/software-3.json"
+      }
+    ],
+    "complete": true,
+    "cadence_all_samples_passed": false,
+    "workbench_all_samples_passed": false,
+    "fps": {
+      "p50": 119.93779532984357,
+      "p95": 119.99005302458768
+    },
+    "cadence_p95_ms": {
+      "p50": 10.3236,
+      "p95": 10.555800000000001
+    },
+    "render_p95_ms": {
+      "p50": 6.1819,
+      "p95": 6.6396
+    }
+  },
+  "collector": {
+    "sha256": "be15831482633a9eff2cac9ebe7777b15a86eb1e07158b9f5bd2bc314d3cf2d1",
+    "head": "815f077c52686453e0e111a0e695f0a3ba9cb6c3"
+  },
+  "method": "Retain two valid original software samples; retain every rejected original and supplemental sample. Original collector was interrupted after all raw samples when platform.win32_ver blocked in WMI; original summary absent. Reassert topmost without removing exposure checks. Same release binary, no new build."
+}

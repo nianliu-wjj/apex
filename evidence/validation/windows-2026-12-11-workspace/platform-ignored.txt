@@ -1,0 +1,6 @@
+
+running 1 test
+test desktop::tests::hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.09s
+

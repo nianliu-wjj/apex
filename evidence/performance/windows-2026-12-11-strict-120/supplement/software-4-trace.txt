@@ -1,0 +1,28 @@
+1796983543390 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="持续刷新" target_hz=120
+1796983543390 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="持续刷新" target_hz=120
+1796983543390 INFO apex.workbench.state - - Switched active workbench tab tab="十万行虚拟表"
+1796983543467 INFO apex.render - - Apex software presenter ready
+1796983543467 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=120 vsync=true
+1796983543485 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=5.135599999999999
+1796983544544 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.531 budget_ms=8.333333333333334 frames=127
+1796983547211 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.7957 budget_ms=8.333333333333334 frames=447
+1796983549236 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.1615 budget_ms=8.333333333333334 frames=690
+1796983553623 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.3851 budget_ms=8.333333333333334 frames=1216
+1796983556337 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.8919 budget_ms=8.333333333333334 frames=1542
+1796983558438 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.4861 budget_ms=8.333333333333334 frames=1794
+1796983561170 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.3026 budget_ms=8.333333333333334 frames=2121
+1796983568404 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.341099999999999 budget_ms=8.333333333333334 frames=2989
+1796983571203 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.6908 budget_ms=8.333333333333334 frames=3325
+1796983573753 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.441 budget_ms=8.333333333333334 frames=3631
+1796983575936 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.4575 budget_ms=8.333333333333334 frames=3881
+1796983578103 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.840499999999999 budget_ms=8.333333333333334 frames=4140
+1796983580387 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.663 budget_ms=8.333333333333334 frames=4414
+1796983587785 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.3746 budget_ms=8.333333333333334 frames=5301
+1796983589842 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=10.4856 budget_ms=8.333333333333334 frames=5546
+1796983595478 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.6355 budget_ms=8.333333333333334 frames=6221
+1796983597546 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.3846 budget_ms=8.333333333333334 frames=6469
+1796983601561 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.6185 budget_ms=8.333333333333334 frames=6946
+1796983603721 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.1121 budget_ms=8.333333333333334 frames=7205
+1796983605491 INFO apex.workbench.benchmark - - Completed 60s native benchmark scenario=Table backend=Software debug=false effective_hz=120 seconds=60.0048089 fps=119.62374568948923 gpu_frames=0 scrolled_frames=7178 passed=false cadence_p95_ms=10.3897 max_consecutive_late_intervals=28 sync_p95_ms=1.3203 render_avg_ms=4.184360253552523 render_p95_ms=6.6396 render_under_4ms_pct=67.60936193925883 build_p95_ms=0.0434 reconcile_p95_ms=0.1313 layout_p95_ms=0.7916000000000001 paint_p95_ms=0.5065999999999999 prepare_p95_ms=5.2037 present_p95_ms=1.4405 max_draws=0 max_instances=0 instance_upload_bytes=0 texture_upload_bytes=0
+1796983605491 INFO apex.platform - - window close requested
+Error: Native release benchmark exceeded a performance budget; see the benchmark report

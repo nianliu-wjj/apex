@@ -1,0 +1,29 @@
+{
+  "attempt": 2,
+  "requested_hz": 120,
+  "vsync": true,
+  "scenario": "Table",
+  "expose_checks": 125,
+  "occluded_checks": 1,
+  "extents_px": [
+    [
+      1620,
+      1110
+    ]
+  ],
+  "exit_code": 1,
+  "effective_hz": 120.0,
+  "seconds": 60.0048213,
+  "fps": 119.92369686467177,
+  "gpu_frames": 0.0,
+  "scrolled_frames": 7196.0,
+  "cadence_p95_ms": 10.3163,
+  "render_p95_ms": 6.1936,
+  "prepare_p95_ms": 4.7055,
+  "present_p95_ms": 1.824,
+  "max_consecutive_late_intervals": 6.0,
+  "workbench_internal_pass": false,
+  "monitor_hz": 165,
+  "cadence_budget_met": false,
+  "rejected": "window exposure not verified"
+}

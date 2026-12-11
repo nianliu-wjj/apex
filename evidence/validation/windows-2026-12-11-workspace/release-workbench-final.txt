@@ -1,0 +1,28 @@
+   Compiling num-traits v0.2.19
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling half v2.7.1
+   Compiling naga v27.0.3
+   Compiling miniz_oxide v0.9.1
+   Compiling ordered-float v5.5.1
+   Compiling wgpu-hal v27.0.4
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling pxfm v0.1.30
+   Compiling moxcms v0.8.1
+   Compiling png v0.18.1
+   Compiling wgpu-core-deps-windows-linux-android v27.0.0
+   Compiling byteorder-lite v0.1.0
+   Compiling image v0.25.10
+   Compiling wgpu-core v27.0.3
+   Compiling wgpu v27.0.1
+   Compiling arboard v3.7.0
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+   Compiling apex-workbench v0.1.0 (D:\apex)
+    Finished `release` profile [optimized] target(s) in 3m 58s

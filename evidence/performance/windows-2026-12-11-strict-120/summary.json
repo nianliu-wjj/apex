@@ -1,0 +1,582 @@
+{
+  "date": "2026-12-11",
+  "scenario": "Table",
+  "target_hz": 120,
+  "budget_ms": 8.333333333333334,
+  "vsync": true,
+  "client_px": [
+    1620,
+    1110
+  ],
+  "physical_monitor_hz": 165,
+  "scope": "native presentation completion callbacks, not physical scanout or input",
+  "binary": {
+    "path": "target\\release\\apex-workbench.exe",
+    "bytes": 14041088,
+    "sha256": "21b5fbf4cca3f308b83e15c58d007f7d424c5183924ebb382e7e8a29a0b87f0e",
+    "build_source_head": "79431f1"
+  },
+  "environment": {
+    "windows": {
+      "major": 10,
+      "minor": 0,
+      "build": 26300,
+      "service_pack": ""
+    },
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.14.6",
+    "source": "sys.getwindowsversion and process environment"
+  },
+  "results": {
+    "gpu": {
+      "samples": [
+        {
+          "attempt": 1,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0034293,
+          "fps": 119.94314464956756,
+          "gpu_frames": 7197.0,
+          "scrolled_frames": 7197.0,
+          "cadence_p95_ms": 11.0052,
+          "render_p95_ms": 4.196400000000001,
+          "prepare_p95_ms": 0.1464,
+          "present_p95_ms": 3.8582,
+          "max_consecutive_late_intervals": 6.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/gpu-1.json"
+        },
+        {
+          "attempt": 2,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0016161,
+          "fps": 119.88010436272232,
+          "gpu_frames": 7193.0,
+          "scrolled_frames": 7193.0,
+          "cadence_p95_ms": 11.4009,
+          "render_p95_ms": 5.405799999999999,
+          "prepare_p95_ms": 0.21000000000000002,
+          "present_p95_ms": 5.0588,
+          "max_consecutive_late_intervals": 7.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/gpu-2.json"
+        },
+        {
+          "attempt": 3,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0018547,
+          "fps": 119.62963538192095,
+          "gpu_frames": 7178.0,
+          "scrolled_frames": 7178.0,
+          "cadence_p95_ms": 11.787799999999999,
+          "render_p95_ms": 5.8216,
+          "prepare_p95_ms": 0.2429,
+          "present_p95_ms": 5.389200000000001,
+          "max_consecutive_late_intervals": 9.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/gpu-3.json"
+        },
+        {
+          "attempt": 4,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0017272,
+          "fps": 119.66322196138381,
+          "gpu_frames": 7180.0,
+          "scrolled_frames": 7180.0,
+          "cadence_p95_ms": 11.9159,
+          "render_p95_ms": 6.0099,
+          "prepare_p95_ms": 0.2203,
+          "present_p95_ms": 5.6067,
+          "max_consecutive_late_intervals": 7.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/gpu-4.json"
+        },
+        {
+          "attempt": 5,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0047815,
+          "fps": 119.82378437625009,
+          "gpu_frames": 7190.0,
+          "scrolled_frames": 7190.0,
+          "cadence_p95_ms": 11.828399999999998,
+          "render_p95_ms": 5.4636,
+          "prepare_p95_ms": 0.1968,
+          "present_p95_ms": 5.11,
+          "max_consecutive_late_intervals": 7.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/gpu-5.json"
+        }
+      ],
+      "rejected": [],
+      "complete": true,
+      "cadence_all_samples_passed": false,
+      "workbench_all_samples_passed": false
+    },
+    "software": {
+      "samples": [
+        {
+          "attempt": 1,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 124,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0052052,
+          "fps": 119.97292528215536,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7199.0,
+          "cadence_p95_ms": 10.3024,
+          "render_p95_ms": 6.105,
+          "prepare_p95_ms": 4.6812,
+          "present_p95_ms": 1.4926,
+          "max_consecutive_late_intervals": 7.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/software-1.json"
+        },
+        {
+          "attempt": 7,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0061055,
+          "fps": 119.93779532984357,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7197.0,
+          "cadence_p95_ms": 10.3236,
+          "render_p95_ms": 6.1819,
+          "prepare_p95_ms": 4.857,
+          "present_p95_ms": 1.4781,
+          "max_consecutive_late_intervals": 8.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "original/software-7.json"
+        },
+        {
+          "attempt": 1,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 124,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0049739,
+          "fps": 119.99005302458768,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7200.0,
+          "cadence_p95_ms": 10.2863,
+          "render_p95_ms": 6.0573,
+          "prepare_p95_ms": 4.5286,
+          "present_p95_ms": 1.5076,
+          "max_consecutive_late_intervals": 7.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "supplement/software-1.json"
+        },
+        {
+          "attempt": 2,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.002803,
+          "fps": 119.81106949287019,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7189.0,
+          "cadence_p95_ms": 10.555800000000001,
+          "render_p95_ms": 6.6396,
+          "prepare_p95_ms": 5.0853,
+          "present_p95_ms": 1.6061,
+          "max_consecutive_late_intervals": 10.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "supplement/software-2.json"
+        },
+        {
+          "attempt": 4,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 124,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0048089,
+          "fps": 119.62374568948923,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7178.0,
+          "cadence_p95_ms": 10.3897,
+          "render_p95_ms": 6.6396,
+          "prepare_p95_ms": 5.2037,
+          "present_p95_ms": 1.4405,
+          "max_consecutive_late_intervals": 28.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "sample_file": "supplement/software-4.json"
+        }
+      ],
+      "rejected": [
+        {
+          "attempt": 2,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0048213,
+          "fps": 119.92369686467177,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7196.0,
+          "cadence_p95_ms": 10.3163,
+          "render_p95_ms": 6.1936,
+          "prepare_p95_ms": 4.7055,
+          "present_p95_ms": 1.824,
+          "max_consecutive_late_intervals": 6.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "original/software-2.json"
+        },
+        {
+          "attempt": 3,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 125,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0001267,
+          "fps": 117.9997508238595,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7080.0,
+          "cadence_p95_ms": 12.318000000000001,
+          "render_p95_ms": 9.4223,
+          "prepare_p95_ms": 7.6565,
+          "present_p95_ms": 3.8642,
+          "max_consecutive_late_intervals": 13.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "original/software-3.json"
+        },
+        {
+          "attempt": 4,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 125,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0081274,
+          "fps": 117.23411985690458,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7035.0,
+          "cadence_p95_ms": 12.383999999999999,
+          "render_p95_ms": 9.5427,
+          "prepare_p95_ms": 7.8797999999999995,
+          "present_p95_ms": 3.8324000000000003,
+          "max_consecutive_late_intervals": 24.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "original/software-4.json"
+        },
+        {
+          "attempt": 5,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 125,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0001752,
+          "fps": 117.73298955300383,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7064.0,
+          "cadence_p95_ms": 12.3799,
+          "render_p95_ms": 9.5089,
+          "prepare_p95_ms": 7.7573,
+          "present_p95_ms": 3.8922000000000003,
+          "max_consecutive_late_intervals": 17.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "original/software-5.json"
+        },
+        {
+          "attempt": 6,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 125,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0061829,
+          "fps": 116.97127963791878,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7019.0,
+          "cadence_p95_ms": 12.548,
+          "render_p95_ms": 9.809800000000001,
+          "prepare_p95_ms": 7.928299999999999,
+          "present_p95_ms": 3.9546,
+          "max_consecutive_late_intervals": 17.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "original/software-6.json"
+        },
+        {
+          "attempt": 3,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 1,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0046255,
+          "fps": 119.87409203978783,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7193.0,
+          "cadence_p95_ms": 10.4009,
+          "render_p95_ms": 6.7376,
+          "prepare_p95_ms": 5.2924,
+          "present_p95_ms": 1.4924000000000002,
+          "max_consecutive_late_intervals": 14.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false,
+          "rejected": "window exposure not verified",
+          "sample_file": "supplement/software-3.json"
+        }
+      ],
+      "complete": true,
+      "cadence_all_samples_passed": false,
+      "workbench_all_samples_passed": false,
+      "fps": {
+        "p50": 119.93779532984357,
+        "p95": 119.99005302458768
+      },
+      "cadence_p95_ms": {
+        "p50": 10.3236,
+        "p95": 10.555800000000001
+      },
+      "render_p95_ms": {
+        "p50": 6.1819,
+        "p95": 6.6396
+      }
+    }
+  },
+  "source": {
+    "release_build_head": "79431f1",
+    "original_collector_head": "755523e",
+    "supplement_collector_head": "815f077c52686453e0e111a0e695f0a3ba9cb6c3",
+    "supplement_collector_sha256": "be15831482633a9eff2cac9ebe7777b15a86eb1e07158b9f5bd2bc314d3cf2d1"
+  },
+  "original_summary": "absent: interrupted after all raw samples when environment query stalled; restored from raw rows without modifying them",
+  "binary_identity_limit": "original per-run rows do not persist binary identity; working executable was not replaced, and supplemental runner verified SHA256 before/after. Original main computes/checks identity but did not persist its summary.",
+  "method": "Five valid GPU rows plus two valid original and three valid supplemental software rows; preserve all six rejected software rows. Only collector topmost/environment changed; executable was not rebuilt.",
+  "raw_sha256": {
+    "original/gpu-1.json": "1f8648326a1882413a14953525ce2cf399d43adf0801f6b91f33278dabd7d65b",
+    "original/gpu-1-trace.txt": "09dfc929e2b3564811dede21dcbd30ca8cc5c17277edcc19b691b49892bdc886",
+    "original/gpu-2.json": "e7abc026bf49e74ffad027b53a699e2c8a8981993a6ecdc270701798da173175",
+    "original/gpu-2-trace.txt": "7167f8ac3e715a0338efaf5a4b0b5ed948db8943efcc7db3cd6601a772eebc5a",
+    "original/gpu-3.json": "4e58222e38f5f1177ef3ec232f1a77c3880bc519cc2c6464890eb9e165348a89",
+    "original/gpu-3-trace.txt": "845491e5ba28e2fb1125154d61c7153410da5946c36af1bc2011f30c6c2a5f01",
+    "original/gpu-4.json": "fd0d89865478da3e25f963b886e355f22d8822855059d1ebe3cdc9928cbd8869",
+    "original/gpu-4-trace.txt": "f2c4540ff836d9b8c8d8a8973166730a7204b99f3e606978c550d34673068ad0",
+    "original/gpu-5.json": "91d3093b2a1090f66d6be5e53b22d9d0878a92ce8ebdb5641de02d215af41053",
+    "original/gpu-5-trace.txt": "905ac4dea4548c9c75bc34d560b1499dd938427e0a79e24a48a8063dbb28fa53",
+    "original/software-1.json": "452bec2edc6ae2831684a16fb87bc5fc3ed4d57348995f439c7f490e6da9a9d7",
+    "original/software-1-trace.txt": "7b2b17b5ee003c7c42bea16f9392486b6ca6c6bfb660e5452c17ca62970f6c23",
+    "original/software-2.json": "b5cf737aa84c9d4f5ab6c9494881e77cdb64772cd88f289f67ed091ca9f2c100",
+    "original/software-2-trace.txt": "bdac899c0e826f5ee7e464990c7ac8cea60666e3653f85ee85591b5ad0b09ebc",
+    "original/software-3.json": "954205a5aea26765628d5fd0eb1c3ff422a020c0b7eb8b3ab80b0b89f0f6b86e",
+    "original/software-3-trace.txt": "6e3bb340cd26673f19d1331cfdb588cc74682deb1809a3e87d0918199ecbac6d",
+    "original/software-4.json": "5ed5c5aaedea1fb1b78554950d318712ac10c636d70b67fa85cd29478ea04c1d",
+    "original/software-4-trace.txt": "1c792121615478f81ce3ac761c0b1c6b119e669de75c967bcf7d6ac15ad6886c",
+    "original/software-5.json": "04306f9885153848b612be8edd9305ca90754c48e92827ce5b8a70e64ef9fa7d",
+    "original/software-5-trace.txt": "acfe2061d0ff1c8540b1fd78bef3707585f15d75264d3e8130a44a17343ed2ea",
+    "original/software-6.json": "c062a946991bb98fb6b41562982362b3284bddb6dc56157619968148a034b092",
+    "original/software-6-trace.txt": "c5c57f19526eaa8eafa679b115dbc99dd327c5dd5553551a9df26ed9ed9ad433",
+    "original/software-7.json": "c95344d7326f0304c126c3b68936edf71d67d0474947eff1f77f619f2a0c082d",
+    "original/software-7-trace.txt": "5bdfa998e567dedd5e44914798eafedae8cbe5c3a22e71db32f4e0da53b56bf1",
+    "supplement/software-1.json": "8716a6829a9074582e5129828dd70d83f037bb2f405a98962293f51071b4bd5a",
+    "supplement/software-1-trace.txt": "c61c92a70196bf83e7217ca0ec04f3725b77075ac7d3e13fa4167df90292b332",
+    "supplement/software-2.json": "9d033beebfb1511b8c06ae666e3c1b2d2a4361980556f9a6017d1a6ce82d9006",
+    "supplement/software-2-trace.txt": "da6245b45835d49cb057e5726fdc4ae6cc3b13cdb9fa6e0a4f188c724017ee5a",
+    "supplement/software-3.json": "6801271479fc17d5bf5eda235321584bae59f2b7e580c60889e126c7096ee011",
+    "supplement/software-3-trace.txt": "e63c0ae2d189823beb4387825e734f6e38f7a80e87f44b7ca87ae66d37666ed8",
+    "supplement/software-4.json": "dd2cfa1d366b7301efdbed65d0b09dd92b7e2ab74e7a45ad2927708af01e6160",
+    "supplement/software-4-trace.txt": "b0dff164316790c19df67ead4b1531a64f6f0adf132f44eb8422ec2c47fa643d",
+    "supplement/summary.json": "dbd6949bf4cc39ef3e49d3a09cf41a2738726abbc6f763ac3a44294b30e37d00"
+  },
+  "full_project_pass": false,
+  "complete_review_streak": 0
+}
