@@ -1,4 +1,18 @@
+use std::sync::LazyLock;
+
 use apex_macros::{AllArgsConstructor, Getter, Setter};
+
+// Every source channel is a byte; share the exact transfer curve between text, quads and contrast.
+static LINEAR_SRGB: LazyLock<[f64; 256]> = LazyLock::new(|| {
+    std::array::from_fn(|channel| {
+        let encoded = channel as f64 / 255.0;
+        if encoded <= 0.04045 {
+            encoded / 12.92
+        } else {
+            ((encoded + 0.055) / 1.055).powf(2.4)
+        }
+    })
+});
 
 /// An opaque sRGB color.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
@@ -24,14 +38,8 @@ impl Color {
     /// Returns RGB channels as normalized values in linear light.
     #[must_use]
     pub fn linear_rgb(self) -> [f64; 3] {
-        [self.red, self.green, self.blue].map(|channel| {
-            let encoded = f64::from(channel) / 255.0;
-            if encoded <= 0.04045 {
-                encoded / 12.92
-            } else {
-                ((encoded + 0.055) / 1.055).powf(2.4)
-            }
-        })
+        let table = &*LINEAR_SRGB;
+        [self.red, self.green, self.blue].map(|channel| table[usize::from(channel)])
     }
 
     /// Creates an sRGB [`Color`] from normalized linear-light `[r, g, b]` channels.
