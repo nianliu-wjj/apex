@@ -576,16 +576,21 @@ impl Scene {
         let visible = viewport.map_or(Some(clip), |viewport| clip.intersect(viewport));
         let before = items.len();
         if let Some(visible) = visible {
-            items.extend(batch.quads.iter().copied().filter_map(|quad| {
-                let draw = Primitive::Quad(quad);
-                (viewport.is_none() || primitive_intersects(&draw, visible)).then_some(PaintItem {
-                    id,
-                    layer,
-                    clip: Some(clip),
-                    draw,
-                    layer_spec,
-                })
-            }));
+            items.extend(
+                batch
+                    .quads
+                    .iter()
+                    .filter(|quad| {
+                        viewport.is_none() || quad_paint_bounds(quad).intersect(visible).is_some()
+                    })
+                    .map(|quad| PaintItem {
+                        id,
+                        layer,
+                        clip: Some(clip),
+                        draw: Primitive::Quad(quad.clone()),
+                        layer_spec,
+                    }),
+            );
         }
         batch.quads.len() - (items.len() - before)
     }
@@ -718,13 +723,15 @@ fn record_damage(damage: &mut DamageTracker, draw: &Option<Primitive>) {
     }
 }
 
+fn quad_paint_bounds(quad: &Quad) -> Rect {
+    let [l, t, r, b] = quad.bounds().edges();
+    let pad = quad.feather() + 1.0;
+    Rect::from_edges(l - pad, t - pad, r + pad, b + pad).unwrap_or(quad.bounds())
+}
+
 fn primitive_intersects(draw: &Primitive, viewport: Rect) -> bool {
     let bounds = match draw {
-        Primitive::Quad(q) => {
-            let [l, t, r, b] = q.bounds().edges();
-            let pad = q.feather() + 1.0;
-            Rect::from_edges(l - pad, t - pad, r + pad, b + pad).unwrap_or(q.bounds())
-        }
+        Primitive::Quad(q) => quad_paint_bounds(q),
         Primitive::Shadow(s) => s.expanded_bounds(),
         Primitive::Image(img) => img.bounds(),
         Primitive::Path(p) => {

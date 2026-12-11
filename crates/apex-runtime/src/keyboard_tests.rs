@@ -606,7 +606,9 @@ fn pointer_focus_and_keyboard_visible_focus_paint_different_states() -> anyhow::
             .paint_items()
             .iter()
             .find_map(|item| match item.draw() {
-                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => Some(quad.fill()),
+                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => {
+                    Some(quad.fill().clone())
+                }
                 _ => None,
             })
             .context("button background")
@@ -714,7 +716,9 @@ fn browser_button_enter_repeats_and_space_waits_for_release() -> anyhow::Result<
             .paint_items()
             .iter()
             .find_map(|item| match item.draw() {
-                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => Some(quad.fill()),
+                Primitive::Quad(quad) if quad.bounds().size() == [100.0, 40.0] => {
+                    Some(quad.fill().clone())
+                }
                 _ => None,
             })
             .context("button background")

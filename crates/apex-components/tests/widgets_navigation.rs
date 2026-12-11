@@ -760,7 +760,7 @@ fn assert_css(doc: &ThemeDocument, name: &str, palette: u32) {
 fn has_fill(scene: &Scene, bounds: Rect, color: Color) -> bool {
     scene.paint_items().iter().any(|item| {
         matches!(item.draw(),
-            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == Fill::Solid(color.into())
+            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == &Fill::Solid(color.into())
         )
     })
 }

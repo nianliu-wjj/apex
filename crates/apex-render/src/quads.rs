@@ -19,8 +19,16 @@ struct Instance {
     shape: [f32; 4],
 }
 
-impl From<&PaintItem> for Instance {
-    fn from(item: &PaintItem) -> Self {
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Pod, Zeroable)]
+struct GpuStop {
+    color: [f32; 4],
+    offset: f32,
+    _pad: [f32; 3],
+}
+
+impl Instance {
+    fn new(item: &PaintItem, stops: &mut Vec<GpuStop>) -> Self {
         let (bounds, top, bottom, shape) = match item.draw() {
             Primitive::Quad(quad) => {
                 let (top, bottom, mode) = match quad.fill() {
@@ -35,6 +43,20 @@ impl From<&PaintItem> for Instance {
                     ),
                     Fill::VerticalSrgb { top, bottom } => {
                         (top.srgb_premultiplied(), bottom.srgb_premultiplied(), 5.0)
+                    }
+                    Fill::LinearSrgb(gradient) => {
+                        let [dx, dy] = gradient.axis(quad.bounds().size());
+                        let from = stops.len();
+                        stops.extend(gradient.stops().iter().map(|&(offset, color)| GpuStop {
+                            color,
+                            offset,
+                            _pad: [0.0; 3],
+                        }));
+                        (
+                            [dx, dy, from as f32, stops.len() as f32],
+                            [1.0, 0.0, 0.0, 0.0],
+                            6.0,
+                        )
                     }
                 };
                 (
@@ -82,7 +104,7 @@ impl From<&PaintItem> for Instance {
             .layer_spec()
             .filter(|s| s.blend() == BlendMode::Normal && s.backdrop_blur() <= 0.0)
             .map_or(1.0, |s| s.opacity().clamp(0.0, 1.0));
-        let top = if opacity < 1.0 {
+        let top = if opacity < 1.0 && shape[2] != 6.0 {
             [
                 top[0] * opacity,
                 top[1] * opacity,
@@ -92,7 +114,9 @@ impl From<&PaintItem> for Instance {
         } else {
             top
         };
-        let bottom = if opacity < 1.0 && matches!(shape[2], 0.0 | 5.0) {
+        let bottom = if shape[2] == 6.0 {
+            [opacity, 0.0, 0.0, 0.0]
+        } else if opacity < 1.0 && matches!(shape[2], 0.0 | 5.0) {
             [
                 bottom[0] * opacity,
                 bottom[1] * opacity,
@@ -119,6 +143,9 @@ impl From<&PaintItem> for Instance {
 pub(super) struct QuadRenderer {
     pipeline: wgpu::RenderPipeline,
     viewport: wgpu::Buffer,
+    gradient_buffer: wgpu::Buffer,
+    gradient_stops: Vec<GpuStop>,
+    cached_stops: Vec<GpuStop>,
     bindings: wgpu::BindGroup,
     buffer: Option<wgpu::Buffer>,
     cache: Vec<Instance>,
@@ -175,19 +202,16 @@ impl QuadRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let bindings = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Apex viewport bindings"),
-            layout: &pipeline.get_bind_group_layout(0),
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: viewport.as_entire_binding(),
-            }],
-        });
+        let gradient_buffer = gradient_buffer(device, 1);
+        let bindings = viewport_bindings(device, &pipeline, &viewport, &gradient_buffer);
         let textures = Textures::new(device, pipeline.get_bind_group_layout(1));
         Self {
             textures,
             pipeline,
             viewport,
+            gradient_buffer,
+            gradient_stops: Vec::new(),
+            cached_stops: Vec::new(),
             bindings,
             buffer: None,
             cache: Vec::new(),
@@ -242,7 +266,8 @@ impl QuadRenderer {
     ) -> Result<GpuFrame, GpuError> {
         self.frame_seq = frame_seq;
         let stride = size_of::<Instance>() as u64;
-        let limit = (device.limits().max_buffer_size / stride).min(u64::from(u32::MAX));
+        let limits = device.limits();
+        let limit = (limits.max_buffer_size / stride).min(u64::from(u32::MAX));
         if items.len() as u64 > limit {
             return Err(GpuError::Instances {
                 count: items.len(),
@@ -282,13 +307,28 @@ impl QuadRenderer {
         // 第一趟确保所有可见纹理驻留并统计是否存在独立纹理绑定（存在交替独立纹理时启用 BatchPlannerV2 遮挡安全全局合批）。
         let mut previous_bitmap = None;
         let mut has_dedicated_binding = false;
+        let mut stop_count = 0_usize;
+        let stop_limit = (u64::from(limits.max_storage_buffer_binding_size)
+            .min(limits.max_buffer_size)
+            / size_of::<GpuStop>() as u64)
+            .min(1 << 24) as usize; // Instance attributes store exact integer indices in f32.
         for &index in &self.visible {
             let item = &items[index];
             let bitmap = match item.draw() {
-                Primitive::Quad(_)
-                | Primitive::Shadow(_)
-                | Primitive::Path(_)
-                | Primitive::Callback(_) => None,
+                Primitive::Quad(quad) => {
+                    if let Fill::LinearSrgb(gradient) = quad.fill() {
+                        stop_count = stop_count.saturating_add(gradient.stops().len());
+                        if stop_count > stop_limit {
+                            self.textures.end();
+                            return Err(GpuError::GradientStops {
+                                count: stop_count,
+                                limit: stop_limit,
+                            });
+                        }
+                    }
+                    None
+                }
+                Primitive::Shadow(_) | Primitive::Path(_) | Primitive::Callback(_) => None,
                 Primitive::Image(image) => Some(image.bitmap()),
             };
             if let Some(bitmap) = bitmap.filter(|_| bitmap != previous_bitmap) {
@@ -351,6 +391,8 @@ impl QuadRenderer {
         let Some(buffer) = &self.buffer else {
             return Ok(frame);
         };
+        self.gradient_stops.clear();
+        self.gradient_stops.reserve(stop_count);
         let mut start = None;
         let old_len = self.cache.len();
         self.cache.resize(count, Instance::zeroed());
@@ -374,7 +416,7 @@ impl QuadRenderer {
                 self.batches
                     .push((i as u32..i as u32 + 1, binding.cloned()));
             }
-            let mut next = Instance::from(item);
+            let mut next = Instance::new(item, &mut self.gradient_stops);
             if next.shape[2] == 1.0 || next.shape[2] == 2.0 {
                 next.shape[3] = layer.unwrap_or(0) as f32;
             }
@@ -396,6 +438,22 @@ impl QuadRenderer {
             );
             frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + uploaded);
         }
+        if stop_count != 0 && self.gradient_stops != self.cached_stops {
+            let data = bytemuck::cast_slice(&self.gradient_stops);
+            if self.gradient_buffer.size() < data.len() as u64 {
+                self.gradient_buffer =
+                    gradient_buffer(device, stop_count.next_power_of_two().min(stop_limit));
+                self.bindings = viewport_bindings(
+                    device,
+                    &self.pipeline,
+                    &self.viewport,
+                    &self.gradient_buffer,
+                );
+            }
+            queue.write_buffer(&self.gradient_buffer, 0, data);
+            frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + data.len() as u64);
+            std::mem::swap(&mut self.gradient_stops, &mut self.cached_stops);
+        }
         self.textures.end();
         Ok(frame)
     }
@@ -411,6 +469,37 @@ impl QuadRenderer {
         }
         self.batches.len() as u32
     }
+}
+
+fn gradient_buffer(device: &wgpu::Device, len: usize) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("Apex gradient stops"),
+        size: len as u64 * size_of::<GpuStop>() as u64,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
+fn viewport_bindings(
+    device: &wgpu::Device,
+    pipeline: &wgpu::RenderPipeline,
+    viewport: &wgpu::Buffer,
+    stops: &wgpu::Buffer,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("Apex viewport and gradient bindings"),
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: viewport.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: stops.as_entire_binding(),
+            },
+        ],
+    })
 }
 
 fn visible(item: &PaintItem, extent: [f32; 2], scale: f32) -> bool {

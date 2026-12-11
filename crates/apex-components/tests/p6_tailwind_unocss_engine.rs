@@ -138,7 +138,7 @@ fn element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync()
     let rest_bg = rest_items
         .iter()
         .find_map(|it| match it.draw() {
-            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill()),
+            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill().clone()),
             _ => None,
         })
         .ok_or("missing rest quad")?;
@@ -150,7 +150,7 @@ fn element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync()
         .paint_items()
         .iter()
         .find_map(|it| match it.draw() {
-            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill()),
+            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill().clone()),
             _ => None,
         })
         .ok_or("missing hover quad")?;
@@ -164,7 +164,7 @@ fn element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync()
         .paint_items()
         .iter()
         .find_map(|it| match it.draw() {
-            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill()),
+            Primitive::Quad(q) if q.bounds().size()[0] >= 150.0 => Some(q.fill().clone()),
             _ => None,
         })
         .ok_or("missing dark quad")?;
@@ -195,7 +195,11 @@ fn arbitrary_vertical_hex_gradient_resolves_on_pointer_focus() {
     for invalid in [
         "bg-[#1猫23]",
         "bg-[linear-gradient(#1猫23,#006bff)]",
-        "bg-[linear-gradient(#4faefc,#006bff,#abcdef)]",
+        "bg-[linear-gradient(#4faefc,#006bff,)]",
+        "bg-[linear-gradient(NaNdeg,#4faefc,#006bff)]",
+        "bg-[linear-gradient(20deg,blue_5px,aqua)]",
+        "bg-[linear-gradient(rgb(1,2,3,red)]",
+        "bg-[linear-gradient(red)]",
     ] {
         assert_eq!(
             compiler.evaluate(invalid, &normal).background_fill(),
@@ -203,4 +207,34 @@ fn arbitrary_vertical_hex_gradient_resolves_on_pointer_focus() {
             "{invalid}"
         );
     }
+}
+
+#[test]
+fn angular_gradient_resolves_hard_stops_and_hover() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_scene::Fill;
+
+    let compiler = UtilityCompiler::default();
+    let classes = "bg-[linear-gradient(135deg,purple,pink,blue,aqua)] hover:bg-[linear-gradient(.25turn,rgba(255,_0,_0,_0)_20%,pink,blue_60%,aqua_45%)]";
+    let normal = StyleState::new();
+    let fill = |state| match compiler.evaluate(classes, &state).background_fill() {
+        Some(Fill::LinearSrgb(gradient)) => Ok(gradient),
+        _ => Err("missing gradient"),
+    };
+    let resting = fill(normal.clone())?;
+    let offsets =
+        |g: &apex_scene::LinearGradient| g.stops().iter().map(|s| s.0).collect::<Vec<_>>();
+    assert_eq!(offsets(&resting), [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0]);
+    let [dx, dy] = resting.axis([160.0, 48.0]);
+    assert!((dx - 1.0 / 208.0).abs() < 1e-8 && (dy - dx).abs() < 1e-8);
+    let hover = fill(normal.with_hovered(true))?;
+    assert_eq!(hover.axis([160.0, 48.0]), [1.0 / 160.0, 0.0]);
+    assert!(
+        offsets(&hover)
+            .into_iter()
+            .zip([0.2, 0.4, 0.6, 0.6])
+            .all(|(a, b)| (a - b).abs() < f32::EPSILON)
+    );
+    assert_eq!(hover.srgb_at(0.0), [0.0; 4]);
+    assert_eq!(hover.srgb_at(0.6), [0.0, 1.0, 1.0, 1.0]);
+    Ok(())
 }

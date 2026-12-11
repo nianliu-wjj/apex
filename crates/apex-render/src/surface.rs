@@ -45,6 +45,14 @@ pub enum GpuError {
         /// Maximum number of drawable instances.
         limit: u64,
     },
+    /// Visible linear gradients exceed the device's stop-buffer capacity.
+    #[error("The frame contains {count} gradient stops; the device limit is {limit}.")]
+    GradientStops {
+        /// Number of submitted stops.
+        count: usize,
+        /// Maximum number of drawable stops.
+        limit: usize,
+    },
     /// The physical extent exceeds the GPU's texture dimension limit.
     #[error("The window size {0:?} exceeds the GPU surface dimension limit ({1}).")]
     Extent(PhysicalSize, u32),
@@ -68,6 +76,7 @@ pub struct GpuFrame {
     draw_calls: u32,
     /// Number of quad and image instances submitted after CPU clipping.
     instances: usize,
+    /// Bytes uploaded for draw instances, gradient stops and path geometry.
     instance_upload_bytes: u64,
     texture_upload_bytes: u64,
     /// CPU time preparing quad and path resources.

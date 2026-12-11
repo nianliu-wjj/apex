@@ -3,7 +3,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
-use apex_scene::{Bitmap, BitmapFormat, Fill, ImageQuad, Node, Quad, Scene};
+use apex_scene::{Bitmap, BitmapFormat, Fill, ImageQuad, LinearGradient, Node, Quad, Scene};
 use apex_software::Framebuffer;
 use apex_text::{TextStyle, TextSystem};
 
@@ -14,6 +14,14 @@ use super::QuadRenderer;
 fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>> {
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::from_env_or_default());
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
+    #[allow(
+        clippy::print_stderr,
+        reason = "native test evidence identifies the backend"
+    )]
+    {
+        let info = adapter.get_info();
+        eprintln!("Apex readback adapter: {:?} {}", info.backend, info.name);
+    }
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut renderer = QuadRenderer::new(&device, format);
@@ -123,10 +131,34 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             Node::default().with_draw(Some(glyph.into())).with_layer(1),
         )?;
     }
+    let draw_gradient = |index: usize, end_color: Rgba| -> Result<Node, Box<dyn Error>> {
+        let bounds =
+            Rect::from_xywh(21.0 + index as f32 * 11.0, 27.0, 8.0, 5.0).ok_or("angle bounds")?;
+        let gradient = LinearGradient::new(
+            135.0 - index as f32 * 80.0,
+            [
+                (0.0, Rgba::new(Color::rgb(222, 43, 5), 97)),
+                (0.30, Color::rgb(255, 137, 100).into()),
+                (0.30, Color::rgb(0, 180, 80).into()),
+                (1.0, end_color),
+            ],
+        )
+        .ok_or("angular gradient")?;
+        Ok(Node::default()
+            .with_draw(Some(
+                Quad::new(bounds, Fill::LinearSrgb(gradient))
+                    .rounded(2.0)
+                    .into(),
+            ))
+            .with_layer_spec(Some(apex_scene::LayerSpec::default().with_opacity(0.7))))
+    };
+    let end = Rgba::new(Color::rgb(90, 110, 255), 75);
+    let first_gradient = scene.insert(None, draw_gradient(0, end)?)?;
+    scene.insert(None, draw_gradient(1, end)?)?;
     let items = scene.paint_items();
     let bytes = renderer.prepare(&device, &queue, size, scale, &items)?;
-    assert_eq!(*bytes.instances(), 11);
-    assert_eq!(*bytes.instance_upload_bytes(), 880);
+    assert_eq!(*bytes.instances(), 13);
+    assert_eq!(*bytes.instance_upload_bytes(), 13 * 80 + 8 * 32);
     assert_eq!(*bytes.texture_upload_bytes(), 22 + atlas_bytes);
     let extent = wgpu::Extent3d {
         width: *size.width(),
@@ -221,6 +253,9 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
     let reused = renderer.prepare(&device, &queue, size, scale, &items)?;
     assert_eq!(*reused.instance_upload_bytes(), 0);
     assert_eq!(*reused.texture_upload_bytes(), 0);
+    scene.update(first_gradient, draw_gradient(0, Color::default().into())?)?;
+    let recolored = renderer.prepare(&device, &queue, size, scale, &scene.paint_items())?;
+    assert_eq!(*recolored.instance_upload_bytes(), 8 * 32);
     // Keep the 256-node gate deterministic: half are outside the viewport,
     // the remainder interleave solid and mask draws across different clip rectangles.
     let mut stress = Scene::default();

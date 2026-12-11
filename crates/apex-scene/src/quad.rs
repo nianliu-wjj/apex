@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use apex_core::{Rect, Rgba};
 
 /// Solid or gradient paint; colors are premultiplied in the selected interpolation space.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Fill {
     /// The same color across the whole rectangle.
     Solid(Rgba),
@@ -19,10 +21,97 @@ pub enum Fill {
         /// Color at the bottom edge.
         bottom: Rgba,
     },
+    /// Interpolates any number of ordered stops in encoded sRGB along a CSS angle.
+    LinearSrgb(LinearGradient),
+}
+
+type EncodedStop = (f32, [f32; 4]);
+
+/// A linear gradient with immutable shared stop data and CSS angle semantics.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinearGradient {
+    direction: [f32; 2],
+    stops: Arc<[EncodedStop]>,
+}
+
+impl LinearGradient {
+    /// Builds a gradient from an angle in degrees (0 points up, 90 to the right)
+    /// and ordered stop fractions, where 0 and 1 are the ends of the gradient line.
+    /// Returns `None` for fewer than two stops, descending offsets or non-finite data.
+    /// Equal offsets are allowed for hard edges; the last stop owns the exact offset.
+    #[must_use]
+    pub fn new(angle: f32, stops: impl IntoIterator<Item = (f32, Rgba)>) -> Option<Self> {
+        if !angle.is_finite() {
+            return None;
+        }
+        let mut encoded: Vec<EncodedStop> = Vec::new();
+        for (offset, color) in stops {
+            if !offset.is_finite()
+                || encoded.last().is_some_and(|&(previous, _)| {
+                    previous > offset || !(offset - previous).is_finite()
+                })
+            {
+                return None;
+            }
+            encoded.push((offset, color.srgb_premultiplied()));
+        }
+        if encoded.len() < 2 {
+            return None;
+        }
+        let direction = match angle % 360.0 {
+            0.0 => [0.0, -1.0],
+            90.0 | -270.0 => [1.0, 0.0],
+            180.0 | -180.0 => [0.0, 1.0],
+            270.0 | -90.0 => [-1.0, 0.0],
+            degrees => {
+                let (sin, cos) = degrees.to_radians().sin_cos();
+                [sin, -cos]
+            }
+        };
+        Some(Self {
+            direction,
+            stops: encoded.into(),
+        })
+    }
+
+    /// Returns ordered `(fraction, encoded sRGB premultiplied RGBA)` pairs.
+    #[must_use]
+    pub fn stops(&self) -> &[(f32, [f32; 4])] {
+        &self.stops
+    }
+
+    /// Projection axis for this rectangle: `0.5 + dot(point - center, axis)` is
+    /// the gradient fraction. Project the rectangle's extreme corners, not just its diagonal.
+    #[must_use]
+    pub fn axis(&self, [width, height]: [f32; 2]) -> [f32; 2] {
+        let [x, y] = self.direction;
+        let length = x.abs() * width + y.abs() * height;
+        if length > 0.0 && length.is_finite() {
+            [x / length, y / length]
+        } else {
+            [0.0, 0.0]
+        }
+    }
+
+    /// Samples in encoded, premultiplied sRGB, extending the first and last stop.
+    #[must_use]
+    pub fn srgb_at(&self, fraction: f32) -> [f32; 4] {
+        let stops = self.stops();
+        let next = stops.partition_point(|(offset, _)| *offset <= fraction);
+        if next == 0 {
+            return stops[0].1;
+        }
+        let (offset, color) = stops[next - 1];
+        let Some(&(after, end)) = stops.get(next) else {
+            return color;
+        };
+        let t = (fraction - offset) / (after - offset);
+        std::array::from_fn(|i| color[i] + t * (end[i] - color[i]))
+    }
 }
 
 /// A signed-distance rounded rectangle, optionally feathered for a shadow.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Quad {
     bounds: Rect,
     fill: Fill,
@@ -84,31 +173,31 @@ impl Quad {
 
     /// Inset stroke width in logical pixels, or zero for a filled rectangle.
     #[must_use]
-    pub const fn stroke(self) -> f32 {
+    pub const fn stroke(&self) -> f32 {
         self.stroke
     }
 
     /// Rectangle before feathering.
     #[must_use]
-    pub const fn bounds(self) -> Rect {
+    pub const fn bounds(&self) -> Rect {
         self.bounds
     }
 
     /// Solid or gradient paint.
     #[must_use]
-    pub const fn fill(self) -> Fill {
-        self.fill
+    pub const fn fill(&self) -> &Fill {
+        &self.fill
     }
 
     /// Corner radius in logical pixels.
     #[must_use]
-    pub const fn radius(self) -> f32 {
+    pub const fn radius(&self) -> f32 {
         self.radius
     }
 
     /// Outward falloff in logical pixels, excluding pixel antialiasing.
     #[must_use]
-    pub const fn feather(self) -> f32 {
+    pub const fn feather(&self) -> f32 {
         self.feather
     }
 }

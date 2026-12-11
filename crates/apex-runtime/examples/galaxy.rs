@@ -133,6 +133,28 @@ const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     focus_pixels: [0x0010_1010, 0x0058_cc02],
 };
 
+// Original by amralashi (Uiverse.io, MIT); CSS angle changes while hovered.
+const FAT_MULE: ButtonSample = ButtonSample {
+    title: "Galaxy · fat-mule-63",
+    label: "Button",
+    size: PhysicalSize::new(196, 86),
+    bounds: [8.0, 8.0, 168.0, 56.0],
+    padding: [6.0, 1.0, 6.0, 1.0],
+    radius: 48.0,
+    font_size: 16.0,
+    font_family: "Arial, sans-serif",
+    italic: false,
+    cursor: CursorStyle::Default,
+    background: Color::rgb(128, 0, 128),
+    foreground: WHITE,
+    classes: "bg-[linear-gradient(135deg,purple,pink,blue,aqua)] hover:bg-[linear-gradient(100deg,purple,pink,blue,aqua)] font-semibold",
+    raised_shadow: None,
+    focus_outline: None,
+    normal_pixels: [0x00d4_a0d4, 0x00c5_95d7],
+    hover_pixels: [0x0090_6ce2, 0x008d_6ae2],
+    focus_pixels: [0x0010_1010, 0x00c5_95d7],
+};
+
 impl ButtonSample {
     fn view(&self, activate: impl Fn() + 'static) -> Element {
         let [l, t, r, b] = self.bounds;
@@ -360,8 +382,9 @@ fn main() -> anyhow::Result<()> {
             Some("great-gecko-98") => &GREAT_GECKO,
             Some("cuddly-zebra-68") => &CUDDLY_ZEBRA,
             Some("unlucky-tiger-39") => &UNLUCKY_TIGER,
+            Some("fat-mule-63") => &FAT_MULE,
             _ => anyhow::bail!(
-                "expected --sample wet-ape-7, great-gecko-98, cuddly-zebra-68, or unlucky-tiger-39"
+                "expected --sample wet-ape-7, great-gecko-98, cuddly-zebra-68, unlucky-tiger-39, or fat-mule-63"
             ),
         };
         command = args.next();
@@ -416,4 +439,9 @@ fn cuddly_zebra_sample() -> anyhow::Result<()> {
 #[test]
 fn unlucky_tiger_sample() -> anyhow::Result<()> {
     capture(&UNLUCKY_TIGER, None)
+}
+
+#[test]
+fn fat_mule_sample() -> anyhow::Result<()> {
+    capture(&FAT_MULE, None)
 }

@@ -456,7 +456,7 @@ fn button_recipe_reacts_to_pointer_in_a_paint_only_update() -> anyhow::Result<()
         let expected = Fill::Solid(Theme::LIGHT.color(token).into());
         assert!(
             scene.paint_items().iter().any(|item| {
-                matches!(item.draw(), Primitive::Quad(quad) if quad.fill() == expected)
+                matches!(item.draw(), Primitive::Quad(quad) if quad.fill() == &expected)
             }),
             "missing {token:?} fill"
         );

@@ -5,7 +5,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use apex_core::{Color, Rgba};
-use apex_scene::{BlendMode, Fill, LayerSpec};
+use apex_scene::{BlendMode, Fill, LayerSpec, LinearGradient};
+
+use super::stylesheet::parse_color;
 
 use crate::ShadowSpec;
 
@@ -1062,8 +1064,8 @@ impl ResolvedUtilityStyle {
 
     /// Resolved single background fill, including `bg-[linear-gradient(#RRGGBB,#RRGGBB)]`.
     #[must_use]
-    pub const fn background_fill(&self) -> Option<Fill> {
-        self.background
+    pub fn background_fill(&self) -> Option<Fill> {
+        self.background.clone()
     }
 
     /// Resolved foreground/text RGBA color.
@@ -1670,15 +1672,101 @@ fn parse_arbitrary_px(raw: &str) -> Option<f32> {
 }
 
 fn parse_utility_gradient(raw: &str) -> Option<Fill> {
-    // shortcut: two implicit vertical stops; extend when arbitrary angles or stop positions are supported.
-    let (top, bottom) = raw
+    // shortcut: one legacy sRGB gradient, with optional angle and one percentage per stop;
+    // add corner directions, layout lengths, hints and other color spaces with their first samples.
+    let value = raw
         .strip_prefix("[linear-gradient(")?
         .strip_suffix(")]")?
-        .split_once(',')?;
-    Some(Fill::VerticalSrgb {
-        top: parse_hex_color(top.strip_prefix('#')?)?.into(),
-        bottom: parse_hex_color(bottom.strip_prefix('#')?)?.into(),
-    })
+        .replace('_', " ");
+    let mut start = 0;
+    let mut depth = 0_u32;
+    let mut args = Vec::new();
+    for (index, ch) in value.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                args.push(value[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    args.push(value[start..].trim());
+    let angle = args.first().and_then(|angle| gradient_angle(angle));
+    let mut stops = args[usize::from(angle.is_some())..]
+        .iter()
+        .map(|arg| {
+            if let Some(color) = parse_color(arg) {
+                return Some((None, color));
+            }
+            let (color, percent) = arg.rsplit_once(char::is_whitespace)?;
+            let offset = percent.strip_suffix('%')?.parse::<f32>().ok()? / 100.0;
+            offset
+                .is_finite()
+                .then_some((Some(offset), parse_color(color.trim_end())?))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    if stops.len() < 2 {
+        return None;
+    }
+    let angle = angle.unwrap_or(180.0);
+    let last = stops.len() - 1;
+    let mut from = stops[0].0.unwrap_or(0.0);
+    stops[0].0 = Some(from);
+    stops[last].0.get_or_insert(1.0);
+    let mut anchor = 0;
+    for index in 1..=last {
+        if let Some(to) = stops[index].0 {
+            let to = to.max(from);
+            let span = (index - anchor) as f32;
+            for (step, stop) in stops[anchor + 1..index].iter_mut().enumerate() {
+                let t = (step + 1) as f32 / span;
+                stop.0 = Some(from + (to - from) * t);
+            }
+            stops[index].0 = Some(to);
+            (anchor, from) = (index, to);
+        }
+    }
+    if let [(Some(0.0), top), (Some(1.0), bottom)] = stops.as_slice()
+        && (angle.abs() % 360.0) == 180.0
+    {
+        return Some(Fill::VerticalSrgb {
+            top: *top,
+            bottom: *bottom,
+        });
+    }
+    LinearGradient::new(
+        angle,
+        stops
+            .into_iter()
+            .filter_map(|(offset, color)| Some((offset?, color))),
+    )
+    .map(Fill::LinearSrgb)
+}
+
+fn gradient_angle(raw: &str) -> Option<f32> {
+    match raw {
+        "to top" => return Some(0.0),
+        "to right" => return Some(90.0),
+        "to bottom" => return Some(180.0),
+        "to left" => return Some(270.0),
+        _ => {}
+    }
+    for (unit, factor) in [
+        ("deg", 1.0),
+        ("turn", 360.0),
+        ("grad", 0.9),
+        ("rad", 180.0 / std::f32::consts::PI),
+    ] {
+        if let Some(angle) = raw.strip_suffix(unit) {
+            return Some(angle.parse::<f32>().ok()? * factor).filter(|a| a.is_finite());
+        }
+    }
+    None
 }
 
 fn parse_hex_color(hex: &str) -> Option<Color> {

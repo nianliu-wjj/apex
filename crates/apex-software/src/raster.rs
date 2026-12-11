@@ -121,7 +121,7 @@ pub(super) fn draw(
                 draw_shadow(pixels, size, scale, item, *shadow, region, layer_opacity);
                 continue;
             }
-            Primitive::Quad(quad) => *quad,
+            Primitive::Quad(quad) => quad,
         };
         let [l, t, r, b] = quad.bounds().edges();
         let aa = 0.5 / scale;
@@ -140,7 +140,7 @@ pub(super) fn draw(
         let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
         let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
         let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-        let paint = QuadPaint::from(quad.fill());
+        let paint = QuadPaint::new(quad);
         let solid = match quad.fill() {
             Fill::Solid(color)
                 if *color.alpha() == 255
@@ -170,8 +170,14 @@ pub(super) fn draw(
                     let pixel = &mut pixels[y * stride + x];
                     *pixel = match solid {
                         Some(packed) if coverage >= 1.0 => packed,
-                        _ if blend_mode == BlendMode::Normal => blend(*pixel, color, coverage),
-                        _ => blend_with_mode(*pixel, color, coverage, blend_mode),
+                        _ => {
+                            let color = paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
+                            if blend_mode == BlendMode::Normal {
+                                blend(*pixel, color, coverage)
+                            } else {
+                                blend_with_mode(*pixel, color, coverage, blend_mode)
+                            }
+                        }
                     };
                 }
             }
@@ -180,14 +186,16 @@ pub(super) fn draw(
 }
 
 #[derive(Clone, Copy)]
-struct QuadPaint {
+struct QuadPaint<'a> {
     top: [f32; 4],
     bottom: Option<[f32; 4]>,
     srgb: bool,
+    gradient: Option<(&'a apex_scene::LinearGradient, [f32; 2])>,
 }
 
-impl From<Fill> for QuadPaint {
-    fn from(fill: Fill) -> Self {
+impl<'a> QuadPaint<'a> {
+    fn new(quad: &'a apex_scene::Quad) -> Self {
+        let fill = quad.fill();
         let (top, bottom) = match fill {
             Fill::Solid(color) => (color.linear_premultiplied(), None),
             Fill::Vertical { top, bottom } => (
@@ -197,40 +205,59 @@ impl From<Fill> for QuadPaint {
             Fill::VerticalSrgb { top, bottom } => {
                 (top.srgb_premultiplied(), Some(bottom.srgb_premultiplied()))
             }
+            Fill::LinearSrgb(_) => ([0.0; 4], None),
         };
         Self {
             top,
             bottom,
             srgb: matches!(fill, Fill::VerticalSrgb { .. }),
+            gradient: match fill {
+                Fill::LinearSrgb(gradient) => Some((gradient, gradient.axis(quad.bounds().size()))),
+                _ => None,
+            },
         }
     }
-}
 
-impl QuadPaint {
+    #[inline]
+    fn at_pixel(self, row_color: [f32; 4], [x, y]: [f32; 2]) -> [f32; 4] {
+        if let Some((gradient, [dx, dy])) = self.gradient {
+            linearize_srgb(gradient.srgb_at(0.5 + (x * dx + y * dy)))
+        } else {
+            row_color
+        }
+    }
+
     fn at_row(self, u: f32) -> [f32; 4] {
         let Some(bottom) = self.bottom else {
             return self.top;
         };
-        let mut color: [f32; 4] =
-            std::array::from_fn(|i| self.top[i] + u * (bottom[i] - self.top[i]));
-        let alpha = color[3];
-        if self.srgb && alpha > 0.0 {
-            for channel in &mut color[..3] {
-                let encoded = *channel / alpha;
-                *channel = alpha
-                    * if encoded <= 0.04045 {
-                        encoded / 12.92
-                    } else {
-                        ((encoded + 0.055) / 1.055).powf(2.4)
-                    };
-            }
+        let color = std::array::from_fn(|i| self.top[i] + u * (bottom[i] - self.top[i]));
+        if self.srgb {
+            linearize_srgb(color)
+        } else {
+            color
         }
-        color
     }
 }
 
+fn linearize_srgb(mut color: [f32; 4]) -> [f32; 4] {
+    let alpha = color[3];
+    if alpha > 0.0 {
+        for channel in &mut color[..3] {
+            let encoded = *channel / alpha;
+            *channel = alpha
+                * if encoded <= 0.04045 {
+                    encoded / 12.92
+                } else {
+                    ((encoded + 0.055) / 1.055).powf(2.4)
+                };
+        }
+    }
+    color
+}
+
 #[inline]
-fn quad_coverage(quad: apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32) -> f32 {
+fn quad_coverage(quad: &apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32) -> f32 {
     let x = (p[0] - w).abs() - w;
     let y = (p[1] - h).abs() - h;
     let radius = quad.radius();
@@ -642,7 +669,7 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
         );
         match item.draw() {
             Primitive::Quad(quad) => {
-                draw_rgba_quad(rgba, stride, extent, scale, [cl, ct, cr, cb], *quad);
+                draw_rgba_quad(rgba, stride, extent, scale, [cl, ct, cr, cb], quad);
             }
             Primitive::Shadow(shadow) => {
                 draw_rgba_shadow(rgba, stride, extent, scale, [cl, ct, cr, cb], *shadow);
@@ -740,9 +767,13 @@ pub(super) fn draw_band(
         return;
     }
     for item in items {
+        let shadow_quad;
         let quad = match item.draw() {
-            Primitive::Quad(quad) => *quad,
-            Primitive::Shadow(shadow) => shadow.to_analytic_quad(),
+            Primitive::Quad(quad) => quad,
+            Primitive::Shadow(shadow) => {
+                shadow_quad = shadow.to_analytic_quad();
+                &shadow_quad
+            }
             Primitive::Image(image) => {
                 draw_image_band(
                     band_pixels,
@@ -786,7 +817,7 @@ pub(super) fn draw_band(
         let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
         let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
         let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-        let paint = QuadPaint::from(quad.fill());
+        let paint = QuadPaint::new(quad);
         let solid = match quad.fill() {
             Fill::Solid(color) if *color.alpha() == 255 => Some(color.color().rgb32()),
             _ => None,
@@ -811,7 +842,11 @@ pub(super) fn draw_band(
                     let pixel = &mut band_pixels[local_row + x];
                     *pixel = match solid {
                         Some(packed) if coverage >= 1.0 => packed,
-                        _ => blend(*pixel, color, coverage),
+                        _ => blend(
+                            *pixel,
+                            paint.at_pixel(color, [px - l - half[0], py - t - half[1]]),
+                            coverage,
+                        ),
                     };
                 }
             }
@@ -985,7 +1020,7 @@ fn draw_rgba_quad(
     extent: [f32; 2],
     scale: f32,
     [cl, ct, cr, cb]: [f32; 4],
-    quad: apex_scene::Quad,
+    quad: &apex_scene::Quad,
 ) {
     let [l, t, r, b] = quad.bounds().edges();
     let aa = 0.5 / scale;
@@ -995,7 +1030,7 @@ fn draw_rgba_quad(
     let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
     let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
     let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
-    let paint = QuadPaint::from(quad.fill());
+    let paint = QuadPaint::new(quad);
     let [w, h] = quad.bounds().size();
     let half = [w * 0.5, h * 0.5];
     for y in y0..y1 {
@@ -1012,6 +1047,7 @@ fn draw_rgba_quad(
             }
             let coverage = quad_coverage(quad, [px - l, py - t], half, aa);
             if coverage > 0.0 {
+                let color = paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
                 blend_rgba_premul(rgba, (y * stride + x) * 4, color, coverage);
             }
         }

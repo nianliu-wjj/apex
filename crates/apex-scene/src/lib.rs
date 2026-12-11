@@ -32,7 +32,7 @@ pub use paint_cache::{
 };
 pub use particles::{Particle, ParticleEmitter, ParticleSystem};
 pub use path::{AaVertex, LineCap, LineJoin, PathPrim, PathStroke};
-pub use quad::{Fill, Quad};
+pub use quad::{Fill, LinearGradient, Quad};
 pub use shadow::{
     LayerSpec, MAX_BACKDROP_BLUR_RADIUS, MAX_OFFSCREEN_LAYERS, RenderGraph, RenderPassOp,
     ShadowQuad, Subsurface, SubsurfaceHost, SubsurfaceInputPolicy, SubsurfaceKind,

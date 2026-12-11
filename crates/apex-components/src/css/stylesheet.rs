@@ -602,9 +602,9 @@ fn parse_value(raw: &str) -> CssValue {
     CssValue::Keyword(trimmed.to_owned())
 }
 
-fn parse_color(raw: &str) -> Option<Rgba> {
+pub(super) fn parse_color(raw: &str) -> Option<Rgba> {
     if let Some(hex) = raw.strip_prefix('#') {
-        if !hex.is_ascii() {
+        if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
         let bytes: Vec<u8> = match hex.len() {
@@ -631,7 +631,11 @@ fn parse_color(raw: &str) -> Option<Rgba> {
             let r = parts[0].parse::<u8>().ok()?;
             let g = parts[1].parse::<u8>().ok()?;
             let b = parts[2].parse::<u8>().ok()?;
-            let a_f = parts[3].parse::<f32>().ok()?.clamp(0.0, 1.0);
+            let a_f = parts[3]
+                .parse::<f32>()
+                .ok()
+                .filter(|a| a.is_finite())?
+                .clamp(0.0, 1.0);
             return Some(Rgba::new(Color::rgb(r, g, b), (a_f * 255.0).round() as u8));
         }
     }
@@ -650,7 +654,10 @@ fn parse_color(raw: &str) -> Option<Rgba> {
         "black" => Some(Rgba::new(Color::rgb(0, 0, 0), 255)),
         "red" => Some(Rgba::new(Color::rgb(255, 0, 0), 255)),
         "green" => Some(Rgba::new(Color::rgb(0, 128, 0), 255)),
-        "blue" => Some(Rgba::new(Color::rgb(0, 0, 255), 255)),
+        "blue" => Some(Color::rgb(0, 0, 255).into()),
+        "purple" => Some(Color::rgb(128, 0, 128).into()),
+        "pink" => Some(Color::rgb(255, 192, 203).into()),
+        "aqua" | "cyan" => Some(Color::rgb(0, 255, 255).into()),
         _ => None,
     }
 }

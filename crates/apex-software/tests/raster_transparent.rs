@@ -83,14 +83,14 @@ fn rounded_strokes_leave_the_middle_and_outer_corners_transparent()
 -> Result<(), Box<dyn std::error::Error>> {
     let size = PhysicalSize::new(32, 24);
     let bounds = Rect::from_xywh(2.0, 2.0, 28.0, 20.0).ok_or("bounds")?;
-    let fill = Fill::Solid(Color::rgb(0, 128, 255).into());
+    let color = Color::rgb(0, 128, 255).into();
     let mut fb = Framebuffer::default();
     for (radius, stroke) in [(8.0, 2.0), (2.0, 5.0), (8.0, 12.0)] {
         let mut scene = Scene::default();
         scene.insert(
             None,
             Node::default().with_draw(Some(
-                Quad::new(bounds, fill)
+                Quad::new(bounds, Fill::Solid(color))
                     .rounded(radius)
                     .stroked(stroke)
                     .into(),
@@ -148,5 +148,50 @@ fn srgb_gradient_interpolates_before_linear_compositing() -> Result<(), Box<dyn 
     let mut parallel = Framebuffer::default();
     parallel.draw_parallel(size, Color::default(), 1.0, &items, 2)?;
     assert_eq!(parallel.pixels(), frame.pixels());
+    Ok(())
+}
+
+#[test]
+fn angular_srgb_gradient_matches_across_software_paths() -> Result<(), Box<dyn std::error::Error>> {
+    let size = PhysicalSize::new(4, 2);
+    let bounds = Rect::from_xywh(0.0, 0.0, 4.0, 2.0).ok_or("bounds")?;
+    let [red, green, blue] = [
+        Color::rgb(255, 0, 0),
+        Color::rgb(0, 255, 0),
+        Color::rgb(0, 0, 255),
+    ]
+    .map(Rgba::from);
+    let fill = Fill::LinearSrgb(
+        apex_scene::LinearGradient::new(
+            90.0,
+            [
+                (0.0, red),
+                (0.25, red),
+                (0.25, green),
+                (0.75, blue),
+                (1.0, blue),
+            ],
+        )
+        .ok_or("gradient")?,
+    );
+    let mut scene = Scene::default();
+    scene.insert(
+        None,
+        Node::default().with_draw(Some(Quad::new(bounds, fill).into())),
+    )?;
+    let items = scene.paint_items();
+    let mut frame = Framebuffer::default();
+    let expected = [0x00ff_0000, 0x0000_bf40, 0x0000_40bf, 0x0000_00ff].repeat(2);
+    let rgba = frame.draw_transparent(size, 1.0, &items)?;
+    assert!(
+        rgba.chunks_exact(4)
+            .map(|p| u32::from_be_bytes([0, p[0], p[1], p[2]]))
+            .eq(expected.iter().copied())
+    );
+    assert!(rgba.chunks_exact(4).all(|p| p[3] == 255));
+    frame.draw(size, Color::default(), 1.0, &items)?;
+    assert_eq!(frame.pixels(), expected);
+    frame.draw_parallel(size, Color::default(), 1.0, &items, 2)?;
+    assert_eq!(frame.pixels(), expected);
     Ok(())
 }

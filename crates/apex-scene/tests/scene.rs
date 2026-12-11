@@ -167,7 +167,7 @@ fn bounded_quad_batch_keeps_painter_order_inherited_clip_and_damage()
     let parent_clip = rect(0.0, 0.0, 20.0, 20.0)?;
     let batch_clip = rect(10.0, 0.0, 20.0, 20.0)?;
     let fill = Fill::Solid(apex_core::Color::rgb(127, 90, 32).into());
-    let quad = |bounds| Quad::new(bounds, fill);
+    let quad = |bounds| Quad::new(bounds, fill.clone());
     let parent = scene.insert(None, Node::default().with_clip(Some(parent_clip)))?;
     let id = scene.insert(
         Some(parent),
@@ -181,7 +181,7 @@ fn bounded_quad_batch_keeps_painter_order_inherited_clip_and_damage()
     let offscreen = quad(rect(25.0, 1.0, 4.0, 4.0)?);
     scene.clear_damage();
     scene.take_changes();
-    scene.set_quads(id, Some(batch_clip), [visible, offscreen])?;
+    scene.set_quads(id, Some(batch_clip), [visible.clone(), offscreen])?;
     assert_eq!(scene.take_changes(), [SceneChange::Update(id)]);
     assert_eq!(scene.damage().rects().len(), 1);
     let items = scene.paint_items();

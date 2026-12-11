@@ -739,10 +739,9 @@ fn paint(
                 .map(|(src, w)| (src.resolve(appearance.theme), w))
         });
         if let Some((ring_color, width)) = ring_draw.filter(|(_, width)| *width > 0.0) {
-            let fill = Fill::Solid(ring_color);
             if effective_radius > 0.0 {
                 ink.push(visual(
-                    Quad::new(bounds, fill)
+                    Quad::new(bounds, Fill::Solid(ring_color))
                         .rounded(effective_radius)
                         .stroked(width),
                     None,
@@ -756,7 +755,7 @@ fn paint(
                     [(r - width).max(l + width), t + width, r, b - width],
                 ] {
                     if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
-                        ink.push(visual(Quad::new(rect, fill), None));
+                        ink.push(visual(Quad::new(rect, Fill::Solid(ring_color)), None));
                     }
                 }
             }
@@ -902,7 +901,7 @@ fn paint(
         };
         for (inset, width, token) in [(0.0, 2.0, outer), (2.0, 1.0, ColorToken::FocusInner)] {
             let [l, t, r, b] = [l + inset, t + inset, r - inset, b - inset];
-            let fill = Fill::Solid(appearance.theme.color(token).into());
+            let color = appearance.theme.color(token).into();
             for [x0, y0, x1, y1] in [
                 [l, t, r, (t + width).min(b)],
                 [l, (b - width).max(t + width), r, b],
@@ -910,7 +909,7 @@ fn paint(
                 [(r - width).max(l + width), t + width, r, b - width],
             ] {
                 if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
-                    ink.push(visual(Quad::new(rect, fill), None));
+                    ink.push(visual(Quad::new(rect, Fill::Solid(color)), None));
                 }
             }
         }

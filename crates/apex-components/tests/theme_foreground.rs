@@ -341,7 +341,7 @@ fn check_pair(
 fn assert_fill(scene: &Scene, bounds: Rect, color: Color) {
     assert!(
         scene.paint_items().iter().any(|item| matches!(item.draw(),
-            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == Fill::Solid(color.into())
+            Primitive::Quad(q) if q.bounds() == bounds && q.fill() == &Fill::Solid(color.into())
         )),
         "no {color:?} fill at {bounds:?}"
     );

@@ -128,7 +128,7 @@ fn switching_presets_repaints_buttons_and_retains_focused_input() -> anyhow::Res
         let theme = preset.theme();
         let paint = scene.paint_items();
         assert!(paint.iter().any(|item| matches!(item.draw(), Primitive::Quad(q)
-            if q.bounds() == button && q.fill() == Fill::Solid(theme.color(ColorToken::Action).into())
+            if q.bounds() == button && q.fill() == &Fill::Solid(theme.color(ColorToken::Action).into())
              && q.radius() == theme.metrics().radius_md()
         )), "{preset:?}: button did not use the profile's palette and radius");
         assert!(paint.iter().any(|item| matches!(item.draw(), Primitive::Image(glyph)

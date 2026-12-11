@@ -7,6 +7,12 @@ struct Viewport {
 @group(0) @binding(0) var<uniform> viewport: Viewport;
 @group(1) @binding(0) var bitmap: texture_2d_array<f32>;
 
+struct GradientStop {
+    color: vec4f,
+    offset: f32,
+};
+@group(0) @binding(1) var<storage, read> gradient_stops: array<GradientStop>;
+
 struct Vertex {
     @builtin(position) position: vec4f,
     @location(0) @interpolate(flat) bounds: vec4f,
@@ -102,12 +108,45 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         }
         coverage = max(coverage - clamp((aa - inner_dist) / (2 * aa), 0, 1), 0.0);
     }
+    if mode == 6.0 {
+        let u = 0.5 + dot((point - v.bounds.xy) - half, v.top.xy);
+        return srgb_to_linear(gradient_at(u, u32(v.top.z), u32(v.top.w))) * (coverage * v.bottom.x);
+    }
     let u = clamp((point.y - v.bounds.y) / size.y, 0, 1);
     let color = mix(v.top, v.bottom, u);
-    if mode == 5.0 && color.a > 0.0 {
-        let srgb = color.rgb / color.a;
-        let linear = select(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3f(2.4)), srgb > vec3f(0.04045));
-        return vec4f(linear * color.a, color.a) * coverage;
+    if mode == 5.0 {
+        return srgb_to_linear(color) * coverage;
     }
     return color * coverage;
+}
+
+fn srgb_to_linear(color: vec4f) -> vec4f {
+    if color.a <= 0.0 {
+        return color;
+    }
+    let srgb = color.rgb / color.a;
+    let linear = select(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3f(2.4)), srgb > vec3f(0.04045));
+    return vec4f(linear * color.a, color.a);
+}
+
+fn gradient_at(u: f32, first: u32, end: u32) -> vec4f {
+    var lo = first;
+    var hi = end;
+    while lo < hi {
+        let mid = (lo + hi) / 2u;
+        if gradient_stops[mid].offset <= u {
+            lo = mid + 1u;
+        } else {
+            hi = mid;
+        }
+    }
+    if lo == first {
+        return gradient_stops[first].color;
+    }
+    let prev = gradient_stops[lo - 1u];
+    if lo == end {
+        return prev.color;
+    }
+    let next = gradient_stops[lo];
+    return mix(prev.color, next.color, (u - prev.offset) / (next.offset - prev.offset));
 }

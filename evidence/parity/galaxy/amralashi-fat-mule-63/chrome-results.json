@@ -1,0 +1,162 @@
+{
+  "viewport": {
+    "width": 196,
+    "height": 86
+  },
+  "dpr": 1,
+  "aria": "- button \"Button\"",
+  "states": {
+    "default": {
+      "box": [
+        8,
+        8,
+        160,
+        48
+      ],
+      "labelBox": [
+        62.234375,
+        23,
+        51.53125,
+        17
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(135deg, rgb(128, 0, 128), rgb(255, 192, 203), rgb(0, 0, 255), rgb(0, 255, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "48px",
+      "padding": "1px 6px",
+      "font": "600 16px Arial",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(255, 255, 255) none 3px",
+      "outlineOffset": "0px",
+      "shadow": "none",
+      "transform": "none",
+      "focus": false,
+      "focusVisible": false,
+      "active": false
+    },
+    "hover": {
+      "box": [
+        8,
+        8,
+        160,
+        48
+      ],
+      "labelBox": [
+        62.234375,
+        23,
+        51.53125,
+        17
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(100deg, rgb(128, 0, 128), rgb(255, 192, 203), rgb(0, 0, 255), rgb(0, 255, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "48px",
+      "padding": "1px 6px",
+      "font": "600 16px Arial",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(255, 255, 255) none 3px",
+      "outlineOffset": "0px",
+      "shadow": "none",
+      "transform": "none",
+      "focus": false,
+      "focusVisible": false,
+      "active": false
+    },
+    "pressed": {
+      "box": [
+        8,
+        8,
+        160,
+        48
+      ],
+      "labelBox": [
+        62.234375,
+        23,
+        51.53125,
+        17
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(100deg, rgb(128, 0, 128), rgb(255, 192, 203), rgb(0, 0, 255), rgb(0, 255, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "48px",
+      "padding": "1px 6px",
+      "font": "600 16px Arial",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(255, 255, 255) none 3px",
+      "outlineOffset": "0px",
+      "shadow": "none",
+      "transform": "none",
+      "focus": true,
+      "focusVisible": false,
+      "active": true
+    },
+    "focus": {
+      "box": [
+        8,
+        8,
+        160,
+        48
+      ],
+      "labelBox": [
+        62.234375,
+        23,
+        51.53125,
+        17
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(135deg, rgb(128, 0, 128), rgb(255, 192, 203), rgb(0, 0, 255), rgb(0, 255, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "48px",
+      "padding": "1px 6px",
+      "font": "600 16px Arial",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(16, 16, 16) auto 1px",
+      "outlineOffset": "0px",
+      "shadow": "none",
+      "transform": "none",
+      "focus": true,
+      "focusVisible": true,
+      "active": false
+    },
+    "space": {
+      "box": [
+        8,
+        8,
+        160,
+        48
+      ],
+      "labelBox": [
+        62.234375,
+        23,
+        51.53125,
+        17
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "gradient": "linear-gradient(135deg, rgb(128, 0, 128), rgb(255, 192, 203), rgb(0, 0, 255), rgb(0, 255, 255))",
+      "border": "0px none rgb(255, 255, 255)",
+      "radius": "48px",
+      "padding": "1px 6px",
+      "font": "600 16px Arial",
+      "foreground": "rgb(255, 255, 255)",
+      "cursor": "default",
+      "outline": "rgb(16, 16, 16) auto 1px",
+      "outlineOffset": "0px",
+      "shadow": "none",
+      "transform": "none",
+      "focus": true,
+      "focusVisible": true,
+      "active": true
+    }
+  },
+  "pointer": [
+    1
+  ],
+  "keyboard": [
+    0,
+    0
+  ]
+}
