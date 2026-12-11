@@ -328,13 +328,15 @@ def fixture(directory, size, runs):
     return path, digest.hexdigest()
 
 
-def files(folder, progressive):
+def files(folder, mode):
     directory = folder.parent / "fixtures"
     directory.mkdir(exist_ok=True)
     metrics = ("index_ms", "first_read_ms", "rss_bytes", "peak_rss_bytes")
-    if progressive:
+    if mode == "progressive":
         metrics = ("open_ms", "first_viewport_ms", "viewport_rss_bytes", "viewport_peak_rss_bytes",
                    "index_ms", "rss_bytes", "peak_rss_bytes")
+    elif mode == "edit":
+        metrics = ("open_ms", "first_viewport_ms", "first_edit_ms", "rss_bytes", "peak_rss_bytes")
     for size, runs in ((100_000_000, ((100, 1_000_000),)),
                        (3_900_000_000, ((95, 36_000_000), (96, 5_000_000)))):
         path, digest = fixture(directory, size, runs)
@@ -343,14 +345,14 @@ def files(folder, progressive):
         for run in range(1, N + 1):
             name = f"{size}-{run}"
             args = [RELEASE / "examples/large_text_probe.exe"]
-            if progressive:
-                args.append("--progressive")
+            if mode:
+                args.append(f"--{mode}")
             args.append(path)
             with ThreadPoolExecutor(max_workers=1) as reader, child(args, folder, name, probe=True) as (proc, _):
                 raw = reader.submit(proc.stdout.readline).result(timeout=120)
                 require(raw, f"{name}: missing probe output")
                 row = json.loads(raw)
-                if progressive:
+                if mode == "progressive":
                     require(row["rows"] == 32 and row["indexed_bytes_before"] == 0,
                             "first viewport was incomplete or built an index")
                     row.update({f"viewport_{key}": value for key, value in memory(proc.pid).items()})
@@ -360,7 +362,14 @@ def files(folder, progressive):
                     require(raw, f"{name}: missing completed index")
                     row.update(json.loads(raw))
                     require(row["indexed_bytes_after"] == size, "index did not cover the fixture")
-                require(row["lines"] == lines, "wrong line count")
+                if mode == "edit":
+                    require(row["source_bytes"] == size and row["edited_bytes"] == size + 8
+                            and row["window_bytes"] == 4096 and row["complete_rows"] >= 32,
+                            "incomplete first page or wrong byte length after edit")
+                    require(0 <= row["open_ms"] <= row["first_viewport_ms"] <= row["first_edit_ms"],
+                            "unordered edit probe times")
+                else:
+                    require(row["lines"] == lines, "wrong line count")
                 row.update(memory(proc.pid))
                 proc.stdin.write(b"\n")
                 proc.stdin.flush()
@@ -378,10 +387,14 @@ def main():
     parser.add_argument("output", type=Path, help="new output directory under target/winc-windows")
     parser.add_argument("--client-px", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         help="fixed physical client extent for cadence")
-    parser.add_argument("--progressive", action="store_true", help="measure 32 rows before indexing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--progressive", dest="file_mode", action="store_const", const="progressive",
+                      help="measure 32 rows before indexing")
+    mode.add_argument("--edit", dest="file_mode", action="store_const", const="edit",
+                      help="measure a bounded page and first kernel edit, not rendered readiness")
     args = parser.parse_args()
-    if args.progressive and args.phase != "files":
-        parser.error("--progressive applies to files only")
+    if args.file_mode and args.phase != "files":
+        parser.error("--progressive/--edit apply to files only")
     if args.phase == "cadence" and (not args.client_px or min(args.client_px) <= 0):
         parser.error("cadence requires positive --client-px WIDTH HEIGHT")
     folder = args.output.resolve()
@@ -406,10 +419,11 @@ def main():
     elif args.phase == "cadence":
         report = cadence(folder, args.client_px)
     else:
-        scope = ("32 read-only rows before indexing, then full index; not editable or rendered"
-                 if args.progressive else "read-only index and first row, not editable or rendered")
+        scopes = {None: "read-only index and first row, not editable or rendered",
+                  "progressive": "32 read-only rows before indexing, then full index; not editable or rendered",
+                  "edit": "first 4096 source bytes and in-memory edit/readback; no window, index or durable save"}
         report = {"cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
-                  "scope": scope, "results": list(files(folder, args.progressive))}
+                  "scope": scopes[args.file_mode], "results": list(files(folder, args.file_mode))}
     json_file(folder / "summary.json", report)
     print(json.dumps(report, indent=2), flush=True)
     if args.phase == "startup":

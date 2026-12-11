@@ -150,15 +150,7 @@ impl ProgressiveLargeText {
     /// # Errors
     /// Propagates open/metadata errors and rejects non-files.
     pub fn open(path: &Path) -> io::Result<Self> {
-        let file = File::open(path)?;
-        let meta = file.metadata()?;
-        if !meta.is_file() {
-            return Err(io::Error::new(
-                ErrorKind::InvalidInput,
-                "expected a regular file",
-            ));
-        }
-        let file_len = meta.len();
+        let (file, file_len) = open_regular_file(path)?;
         Ok(Self {
             file: BufReader::with_capacity(INDEX_BLOCK_BYTES, file),
             lines_through_block: Vec::new(),
@@ -267,6 +259,18 @@ impl ProgressiveLargeText {
         }
         Ok(input)
     }
+}
+
+pub(crate) fn open_regular_file(path: &Path) -> io::Result<(File, u64)> {
+    let file = File::open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "expected a regular file",
+        ));
+    }
+    Ok((file, meta.len()))
 }
 
 fn line_out_of_bounds() -> io::Error {
@@ -601,8 +605,9 @@ mod tests {
             assert_eq!(text.read_lines(4, 1)?, ["last�"]);
             assert_eq!(text.indexed_bytes(), bytes.len() as u64);
             assert_eq!(text.line_count(), Some(5));
-            let err = text.read_lines(5, 1).expect_err("there is no sixth row");
-            assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+            assert!(
+                matches!(text.read_lines(5, 1), Err(error) if error.kind() == io::ErrorKind::InvalidInput)
+            );
         }
         fs::write(&path, b"a\n")?;
         {
@@ -635,15 +640,15 @@ mod tests {
                 .write(true)
                 .open(&path)?
                 .set_len((block + 1) as u64)?;
-            let err = text.advance_index(2).expect_err("expected short I/O");
-            assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
+            assert!(
+                matches!(text.advance_index(2), Err(error) if error.kind() == io::ErrorKind::UnexpectedEof)
+            );
             assert_eq!(text.indexed_bytes(), block as u64);
             assert_eq!(text.line_count(), None);
             assert_eq!(text.read_lines(0, 1)?, ["x"]);
-            let err = text
-                .read_lines(1, 1)
-                .expect_err("the last row was truncated");
-            assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
+            assert!(
+                matches!(text.read_lines(1, 1), Err(error) if error.kind() == io::ErrorKind::UnexpectedEof)
+            );
         }
         fs::remove_file(path)
     }

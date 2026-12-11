@@ -8,6 +8,7 @@ mod decoration;
 mod error;
 mod features;
 mod large_and_views;
+mod large_text_edit;
 mod pro_v3;
 mod rich_doc;
 mod rope;
@@ -27,6 +28,7 @@ pub use large_and_views::{
     MultiFileCasTransaction, ProgressiveLargeText, SharedDoc, decode_with_format,
     encode_with_format, multi_selection_paste,
 };
+pub use large_text_edit::LargeTextEdit;
 pub use pro_v3::{
     CompletionItem, CompletionKind, CompletionList, EditorKeymapPreset, IndentEngine,
     RichHtmlCodec, SearchReplaceState, SymbolEntry, SymbolIndex,

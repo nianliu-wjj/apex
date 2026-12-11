@@ -1,18 +1,23 @@
-//! Release probe for the existing read-only large-file index (not an editor-readiness test).
+//! Release probe for the disk text kernel (not an editor-window readiness test).
 
 use std::error::Error;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::Instant;
 
-use apex_editor::{LargeText, ProgressiveLargeText};
+use apex_editor::{LargeText, LargeTextEdit, ProgressiveLargeText};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
     let first = args.next().ok_or("expected a fixture path")?;
-    if first == "--progressive" {
+    if first == "--progressive" || first == "--edit" {
         let path = args.next().ok_or("expected a fixture path")?;
-        return progressive(Path::new(&path));
+        let path = Path::new(&path);
+        return if first == "--edit" {
+            edit(path)
+        } else {
+            progressive(path)
+        };
     }
     let path = Path::new(&first);
     let started = Instant::now();
@@ -78,6 +83,59 @@ fn progressive(path: &Path) -> Result<(), Box<dyn Error>> {
         "{{\"lines\":{lines},\"index_ms\":{},\"indexed_bytes_after\":{}}}",
         indexed.as_secs_f64() * 1000.0,
         text.indexed_bytes(),
+    )?;
+    out.flush()?;
+    io::stdin().read_exact(&mut [0])?;
+    drop(text);
+    Ok(())
+}
+
+fn edit(path: &Path) -> Result<(), Box<dyn Error>> {
+    const FIRST: &[u8] = b"apex-winc-first ";
+    const INSERT: &str = "界🦀 ";
+
+    let started = Instant::now();
+    let mut text = LargeTextEdit::open(path)?;
+    let source_bytes = text.len_bytes();
+    let opened = started.elapsed();
+    let mut page = [0; 4096];
+    let window_bytes = text.read_at(0, &mut page)?;
+    let complete_rows = memchr::memchr_iter(b'\n', &page[..window_bytes]).count();
+    if complete_rows < 32 || !page.starts_with(FIRST) {
+        return Err("unexpected bounded first page".into());
+    }
+    let viewport = started.elapsed();
+
+    let at = FIRST.len();
+    let after = at + INSERT.len();
+    text.replace(at as u64..at as u64, INSERT)?;
+    let mut prefix = [0; 32];
+    if text.read_at(0, &mut prefix)? != prefix.len()
+        || &prefix[..at] != FIRST
+        || &prefix[at..after] != INSERT.as_bytes()
+        || prefix[after..] != page[at..prefix.len() - INSERT.len()]
+    {
+        return Err("unexpected first edited window".into());
+    }
+    let edited = started.elapsed();
+
+    let edited_bytes = text.len_bytes();
+    let mut tail = [0; 128];
+    let tail_at = edited_bytes.saturating_sub(tail.len() as u64);
+    if edited_bytes != source_bytes + INSERT.len() as u64
+        || text.read_at(tail_at, &mut tail)? != tail.len()
+        || memchr::memmem::find(&tail, b"apex-winc-tail ").is_none()
+    {
+        return Err("unexpected length or tail after insertion".into());
+    }
+
+    let mut out = io::stdout().lock();
+    writeln!(
+        out,
+        "{{\"source_bytes\":{source_bytes},\"edited_bytes\":{edited_bytes},\"window_bytes\":{window_bytes},\"complete_rows\":{complete_rows},\"open_ms\":{},\"first_viewport_ms\":{},\"first_edit_ms\":{}}}",
+        opened.as_secs_f64() * 1000.0,
+        viewport.as_secs_f64() * 1000.0,
+        edited.as_secs_f64() * 1000.0,
     )?;
     out.flush()?;
     io::stdin().read_exact(&mut [0])?;

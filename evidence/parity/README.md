@@ -15,8 +15,8 @@
 | 门槛 | 已知证据与尚缺验收 |
 | --- | --- |
 | 冷启动到可见首帧 ≤95 ms；空闲 RSS ≤35 MB（35,000,000 B） | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md)软件/DX12 屏幕匹配观测上界 p95 为 441.51/708.37 ms；启动峰值工作集 p95 为 36,884,480/112,173,056 B。这不等于冷启动扫描输出、稳定空闲 RSS 或 100 MB 完整编辑器峰值。 |
-| 100 MB 完整编辑器打开后 RSS ≤35 MB，同时记录峰值 | 只读探针不是完整编辑器；编辑、滚动、保存状态的 RSS 和峰值未测。 |
-| 3.9 GB / 4100 万行 ≤154 ms 且可编辑 | [Windows release 逐步索引](../performance/windows-2026-12-11-progressive-text/README.md)：读 32 行而不等索引 p95 0.1933 ms；随后索引 p95 945.6344 ms。均不含光标、首屏语法与可编辑窗口，门禁未通过。 |
+| 100 MB 完整编辑器打开后 RSS ≤35 MB，同时记录峰值 | [Windows 内核编辑探针](../performance/windows-2026-12-11-large-edit/README.md)首次编辑读回后 RSS 与峰值 p95 均为 3,936,256 B；未测完整窗口编辑、滚动、保存状态。 |
+| 3.9 GB / 4100 万行 ≤154 ms 且可编辑 | [Windows release 逐步索引](../performance/windows-2026-12-11-progressive-text/README.md)：读 32 行而不等索引 p95 0.1933 ms，随后索引 p95 945.6344 ms。[磁盘分片内核探针](../performance/windows-2026-12-11-large-edit/README.md)首次编辑并读回 p95 0.1022 ms，不扫全文件；未接入窗口、光标、滚动与首屏语法，门禁未通过。 |
 | 120 / 144 / 165 / 180 Hz，FPS ≥ 目标的 90%，p95 帧时间 ≤ 1/刷新率 | FPS 下限为 108 / 129.6 / 148.5 / 162。[Windows 165 Hz 滚动](../performance/windows-2026-12-08/README.md)软件/DX12 的帧间隔 p95 跨五轮 p95 为 65.74/11.66 ms，均超过 6.061 ms。[同尺寸软件优化对照](../performance/windows-2026-12-11-opaque-spans/README.md)由 30.91 提交/s、38.302 ms 到跳过非角区距离计算后的 77.22–79.86 提交/s、16.067–17.569 ms；与圆角填充复测相比，准备时间下降、帧间隔改善不稳定，仍未过门禁。[原生缓冲分带复测](../performance/windows-2026-12-11-software-bands/README.md)两轮为 158.02/105.28 提交/s、间隔 p95 8.345/14.300 ms，皆未达间隔门槛。[截止时间修复复测](../performance/windows-2026-12-11-frame-deadlines/README.md)两轮达 163.50/148.60 提交/s，但间隔 p95 7.128/9.702 ms，仍未通过。[sRGB 查表复测](../performance/windows-2026-12-11-srgb-lut/README.md)两轮达 164.42/159.93 提交/s，间隔 p95 7.013/8.642 ms，仍未通过。其余档位和物理刷新仍待测。 |
 | 输入到像素 p95 ≤1 帧；p99 ≤3 帧 | 未实测。保留更严的既有 p95 口径。 |
 | 完整 release ≤7,830,000 B | [Windows 工作台](../performance/windows-2026-12-09-workbench-idle/README.md) 13,986,816 B；[sRGB 查表复测产物](../performance/windows-2026-12-11-srgb-lut/binary.json) 14,049,280 B，未通过。 |

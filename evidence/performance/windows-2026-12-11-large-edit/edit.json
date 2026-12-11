@@ -1,0 +1,182 @@
+{
+  "cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
+  "scope": "first 4096 source bytes and in-memory edit/readback; no window, index or durable save",
+  "results": [
+    {
+      "file": "fixture-v1-100000000.txt",
+      "bytes": 100000000,
+      "sha256": "550388edb4db94ebc82803500787d683ea45ae51514b8c8d577e3fb428410e11",
+      "lines": 1000000,
+      "samples": [
+        {
+          "source_bytes": 100000000,
+          "edited_bytes": 100000008,
+          "window_bytes": 4096,
+          "complete_rows": 40,
+          "open_ms": 0.0733,
+          "first_viewport_ms": 0.101,
+          "first_edit_ms": 0.1086,
+          "rss_bytes": 3928064,
+          "peak_rss_bytes": 3928064,
+          "run": 1
+        },
+        {
+          "source_bytes": 100000000,
+          "edited_bytes": 100000008,
+          "window_bytes": 4096,
+          "complete_rows": 40,
+          "open_ms": 0.07160000000000001,
+          "first_viewport_ms": 0.0931,
+          "first_edit_ms": 0.0998,
+          "rss_bytes": 3915776,
+          "peak_rss_bytes": 3915776,
+          "run": 2
+        },
+        {
+          "source_bytes": 100000000,
+          "edited_bytes": 100000008,
+          "window_bytes": 4096,
+          "complete_rows": 40,
+          "open_ms": 0.0698,
+          "first_viewport_ms": 0.0909,
+          "first_edit_ms": 0.0975,
+          "rss_bytes": 3936256,
+          "peak_rss_bytes": 3936256,
+          "run": 3
+        },
+        {
+          "source_bytes": 100000000,
+          "edited_bytes": 100000008,
+          "window_bytes": 4096,
+          "complete_rows": 40,
+          "open_ms": 0.0606,
+          "first_viewport_ms": 0.08220000000000001,
+          "first_edit_ms": 0.0886,
+          "rss_bytes": 3911680,
+          "peak_rss_bytes": 3911680,
+          "run": 4
+        },
+        {
+          "source_bytes": 100000000,
+          "edited_bytes": 100000008,
+          "window_bytes": 4096,
+          "complete_rows": 40,
+          "open_ms": 0.0776,
+          "first_viewport_ms": 0.0996,
+          "first_edit_ms": 0.1066,
+          "rss_bytes": 3919872,
+          "peak_rss_bytes": 3919872,
+          "run": 5
+        }
+      ],
+      "open_ms": {
+        "p50": 0.07160000000000001,
+        "p95": 0.0776
+      },
+      "first_viewport_ms": {
+        "p50": 0.0931,
+        "p95": 0.101
+      },
+      "first_edit_ms": {
+        "p50": 0.0998,
+        "p95": 0.1086
+      },
+      "rss_bytes": {
+        "p50": 3919872,
+        "p95": 3936256
+      },
+      "peak_rss_bytes": {
+        "p50": 3919872,
+        "p95": 3936256
+      }
+    },
+    {
+      "file": "fixture-v1-3900000000.txt",
+      "bytes": 3900000000,
+      "sha256": "4e756860cc9b93cb1ef33e0ce7164c3fd9cd4a37d9dcf39f24f588d8dec4f3bb",
+      "lines": 41000000,
+      "samples": [
+        {
+          "source_bytes": 3900000000,
+          "edited_bytes": 3900000008,
+          "window_bytes": 4096,
+          "complete_rows": 43,
+          "open_ms": 0.058699999999999995,
+          "first_viewport_ms": 0.0843,
+          "first_edit_ms": 0.09119999999999999,
+          "rss_bytes": 3915776,
+          "peak_rss_bytes": 3915776,
+          "run": 1
+        },
+        {
+          "source_bytes": 3900000000,
+          "edited_bytes": 3900000008,
+          "window_bytes": 4096,
+          "complete_rows": 43,
+          "open_ms": 0.0713,
+          "first_viewport_ms": 0.095,
+          "first_edit_ms": 0.1022,
+          "rss_bytes": 3932160,
+          "peak_rss_bytes": 3932160,
+          "run": 2
+        },
+        {
+          "source_bytes": 3900000000,
+          "edited_bytes": 3900000008,
+          "window_bytes": 4096,
+          "complete_rows": 43,
+          "open_ms": 0.07150000000000001,
+          "first_viewport_ms": 0.0935,
+          "first_edit_ms": 0.1,
+          "rss_bytes": 3932160,
+          "peak_rss_bytes": 3932160,
+          "run": 3
+        },
+        {
+          "source_bytes": 3900000000,
+          "edited_bytes": 3900000008,
+          "window_bytes": 4096,
+          "complete_rows": 43,
+          "open_ms": 0.0684,
+          "first_viewport_ms": 0.0902,
+          "first_edit_ms": 0.0965,
+          "rss_bytes": 3928064,
+          "peak_rss_bytes": 3928064,
+          "run": 4
+        },
+        {
+          "source_bytes": 3900000000,
+          "edited_bytes": 3900000008,
+          "window_bytes": 4096,
+          "complete_rows": 43,
+          "open_ms": 0.0674,
+          "first_viewport_ms": 0.0886,
+          "first_edit_ms": 0.0953,
+          "rss_bytes": 3936256,
+          "peak_rss_bytes": 3936256,
+          "run": 5
+        }
+      ],
+      "open_ms": {
+        "p50": 0.0684,
+        "p95": 0.07150000000000001
+      },
+      "first_viewport_ms": {
+        "p50": 0.0902,
+        "p95": 0.095
+      },
+      "first_edit_ms": {
+        "p50": 0.0965,
+        "p95": 0.1022
+      },
+      "rss_bytes": {
+        "p50": 3932160,
+        "p95": 3936256
+      },
+      "peak_rss_bytes": {
+        "p50": 3932160,
+        "p95": 3936256
+      }
+    }
+  ]
+}
