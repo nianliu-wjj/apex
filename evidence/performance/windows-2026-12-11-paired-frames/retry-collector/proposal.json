@@ -1,0 +1,12 @@
+{
+  "scope": "new target-only collector exception and actual point diagnostics",
+  "production_paths": [],
+  "original_candidate_unchanged": true,
+  "initial_collector_sha256": "2a1bf8f93c5983d8e6c820c8c1031e48d4adff2fa9e48c76f75fb257bb0c6ce2",
+  "initial_manifest_sha256": "88a378aca3e997e8b5a108c89a7e08d016833365779c991c0652aeb67bf1d65d",
+  "unchanged_identity_helper_sha256": "577ca868603307121efdb89dbcf2c0c9b751d49baa19fbaf9177b3842e4755d2",
+  "legacy_sampling_gate_unchanged": true,
+  "additional_diagnostic_win32_overhead": "uncalibrated; does not substitute for legacy any() queries",
+  "performance_native_cargo_executed_here": false,
+  "physical_or_overall_acceptance": null
+}

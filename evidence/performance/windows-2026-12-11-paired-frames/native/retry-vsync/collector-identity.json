@@ -1,0 +1,22 @@
+{
+  "D:\\apex\\target\\reference\\paired-cadence-retry-proposed\\collect-paired.py": {
+    "bytes": 16102,
+    "sha256": "f85649c6fca6545770dd470a9404232bd1812deb8bedca96a37b8a725fae7f96"
+  },
+  "D:\\apex\\target\\reference\\paired-cadence-retry-proposed\\paired_identity.py": {
+    "bytes": 4424,
+    "sha256": "577ca868603307121efdb89dbcf2c0c9b751d49baa19fbaf9177b3842e4755d2"
+  },
+  "D:\\apex\\scripts\\measure-winc-windows.py": {
+    "bytes": 33236,
+    "sha256": "be15831482633a9eff2cac9ebe7777b15a86eb1e07158b9f5bd2bc314d3cf2d1"
+  },
+  "D:\\apex\\scripts\\test_measure_winc_windows.py": {
+    "bytes": 4919,
+    "sha256": "9ce97c396d07d8808173c9a2d39922532fd7cd145d661d1195df272b9a298eb9"
+  },
+  "D:\\apex\\scripts\\analyze-benchmark-frames.py": {
+    "bytes": 8939,
+    "sha256": "3084f0c939ea529984f998218701d793f75ab8d8561af43e6a797def25f82e32"
+  }
+}

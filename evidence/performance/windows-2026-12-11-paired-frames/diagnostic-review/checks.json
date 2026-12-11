@@ -1,0 +1,53 @@
+[
+  {
+    "name": "original-software",
+    "command": [
+      "python",
+      "-B",
+      "scripts/analyze-benchmark-frames.py",
+      "target/reference/windows-2026-12-11-paired-120-vsync/software/frames.csv",
+      "--expected-hz",
+      "120"
+    ],
+    "exit_code": 0,
+    "csv_sha256": "a38709636911795806afd3075f8e97d4d143fb042e385a581250dbf76d662ec0",
+    "stdout_sha256": "a582ef9b31c9084403d19a297e365a68c7769820037e68fcc3269710b7356eef",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "exposure_valid": false,
+    "performance_passed": false
+  },
+  {
+    "name": "retry-gpu",
+    "command": [
+      "python",
+      "-B",
+      "scripts/analyze-benchmark-frames.py",
+      "target/reference/windows-2026-12-11-paired-120-vsync-retry-001/gpu/frames.csv",
+      "--expected-hz",
+      "120"
+    ],
+    "exit_code": 0,
+    "csv_sha256": "798d844e67265f17f2242f2c928d6b36995569093f0e15b149302d23fadd6c33",
+    "stdout_sha256": "061be28b19bb9a182adb6a2691506ff2a6db65d76b416d09a10aa2bd4f49a51f",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "exposure_valid": false,
+    "performance_passed": false
+  },
+  {
+    "name": "retry-software",
+    "command": [
+      "python",
+      "-B",
+      "scripts/analyze-benchmark-frames.py",
+      "target/reference/windows-2026-12-11-paired-120-vsync-retry-001/software/frames.csv",
+      "--expected-hz",
+      "120"
+    ],
+    "exit_code": 0,
+    "csv_sha256": "a93ed9433e20d84e50a23f37af0cb5f4be47c10df319da0f4ddcca3ba48a9dcc",
+    "stdout_sha256": "3cb13d9108f499da8f5df3b043d8957efd7f2530e08384b33d3aba303c9ecd8b",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "exposure_valid": true,
+    "performance_passed": false
+  }
+]

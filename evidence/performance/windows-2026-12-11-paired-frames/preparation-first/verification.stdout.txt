@@ -1,0 +1,9 @@
+{
+  "storage": "worktree",
+  "source": "worktree",
+  "checks": 205,
+  "failures": [
+    "verification error: [Errno 2] No such file or directory: 'D:\\\\apex\\\\src\\\\app\\\\benchmark_budget.rs'"
+  ],
+  "whole_goal_passes": 0
+}

@@ -1,0 +1,13 @@
+{
+  "command": [
+    "D:\\apex\\target\\reference\\windows-2026-12-11-aligned-release\\apex-workbench.exe",
+    "--gpu",
+    "--benchmark-table",
+    "--target-fps",
+    "120"
+  ],
+  "csv_environment": "D:\\apex\\target\\reference\\windows-2026-12-11-paired-120-vsync\\gpu\\frames.csv",
+  "pid": 10488,
+  "qpc_start_ns": 13456908516200,
+  "exit_code": 1
+}

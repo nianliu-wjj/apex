@@ -2,6 +2,8 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
+[Windows 六十秒逐帧配对诊断](../performance/windows-2026-12-11-paired-frames/README.md)已冻结六次 GPU/Software 原生采集及历史 674 路径 release 身份。仅一组 Software 满足完整采集和无遮挡要求，原预算仍失败；其余五组保留遮挡、实际尺寸变化或缺少完整记录的拒绝结果。三份完整 CSV 已独立重算严格连续判据，不把被拒绝样本转换为通过。显示器 165 Hz，180 Hz 物理显示仍未通过；后续功能改动尚需新的 release 全场景实测。
+
 2026-12-11 用户确认新增 MirUI 后的[十框架完整范围](acceptance-scope-2026-12-11.md)，`ui` 指 `shadcn/ui`；对标版本继续截至 **2026-12-11 的各项目最新稳定版**。MirUI 沿用裸机 MCU、NuttX、ESP32、MIRX 格式四项旧排除，其余完整覆盖。[原九框架](framework-versions-2026-12-11.md)与[组件/生态](ecosystem-versions-2026-12-11.md)的官方版本和源码身份已核对冻结，MirUI 完整源码与契约另行补齐。Galaxy 没有稳定发布，用户明确批准 `adbd2adde0a299a3956ea288fb444ec01891ca41` 公开快照为完整基线。版本冻结不证明功能覆盖；下面收录的旧固定版本差分是独立子项证据，不能替代最新稳定版全量验收，也不缩减验收范围。
 
 - 十个框架均须完整验收：**GPUI、CPUI、Floem、Fluent-Qt、NSH、MyGo、Viva、egui、Jalium.UI、MirUI**。当前没有一个框架具有覆盖完整上游范围的验收证据。[GPUI 0.3.0 全仓](gpui/README.md)已核对 533 个文件身份与公共 API 候选，图像剪贴板已完成 Windows 原生读写及原格式恢复验收；[CPUI 0.2.1 全仓](cpui/README.md)已核对 451 个文件并确认软件多缓冲损伤追补、Fluent 国际化和触摸文本选区缺口。[Floem 0.2.0 全仓](floem/README.md)已核对全部 243 个文件与官方完整 Git tree，建立 19 行选定定位并确认 ICO、作用域跨线程唤醒、终止回调等实际边界；原生 Reopen 在冻结上游是空分支。三者仍须展开宏、检查可达性和平台条件，再逐项建立行为与 Apex 映射；词法候选不是功能分母。其他项目继续补齐完整上游清单，不得用已实现的 Atlas 子集折算全量覆盖。

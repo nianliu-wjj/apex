@@ -1,0 +1,72 @@
+{
+  "backend": "gpu",
+  "requested_hz": 120,
+  "vsync": true,
+  "legacy_cadence_sample": {
+    "attempt": 1,
+    "requested_hz": 120,
+    "vsync": true,
+    "scenario": "Table",
+    "expose_checks": 125,
+    "occluded_checks": 1,
+    "topmost_requests": 2,
+    "extents_px": [
+      [
+        1620,
+        1110
+      ]
+    ],
+    "exit_code": 1,
+    "effective_hz": 120.0,
+    "seconds": 60.0043013,
+    "fps": 113.8918352841482,
+    "gpu_frames": 6834.0,
+    "scrolled_frames": 6830.0,
+    "cadence_p95_ms": 12.1882,
+    "render_p95_ms": 9.4716,
+    "prepare_p95_ms": 0.2499,
+    "present_p95_ms": 9.011800000000001,
+    "max_consecutive_late_intervals": 21.0,
+    "workbench_internal_pass": false,
+    "monitor_hz": 165,
+    "cadence_budget_met": false,
+    "rejected": "window exposure not verified"
+  },
+  "collection_complete": false,
+  "workbench_internal_pass": false,
+  "legacy_cadence_subset_passed": false,
+  "additional_window_point_diagnostics": "8 fresh queries per validated sample; overhead uncalibrated; never used by legacy gates",
+  "physical_display_acceptance": null,
+  "overall_acceptance": null,
+  "collection_error": "legacy cadence rejected: window exposure not verified",
+  "artifacts": {
+    "frames.csv": {
+      "bytes": 398000,
+      "sha256": "798d844e67265f17f2242f2c928d6b36995569093f0e15b149302d23fadd6c33"
+    },
+    "gpu-1.json": {
+      "bytes": 691,
+      "sha256": "f771def580229a6267a3732c7dba1af59e64e246f83447ddbe08e9a3ba38be19"
+    },
+    "gpu-1.log": {
+      "bytes": 5125,
+      "sha256": "1fb57c5ccd7d0a26b741948ade99debc4560f655614073336a5e2a4bacd8db42"
+    },
+    "gpu-1.stdout.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "process.json": {
+      "bytes": 423,
+      "sha256": "8a7b11796aedd9decee370e63d79f7ad85febd218d5aafd4eb3d662946559a7b"
+    },
+    "window-observations.json": {
+      "bytes": 17468,
+      "sha256": "8ee1a975c2e283bb25c040c4484077d3661447974c8c54b9c624d480a3dbeb2d"
+    },
+    "window-samples.json": {
+      "bytes": 819323,
+      "sha256": "52f64f6b69ebddcaf854fa2c84e500400b43d5ffb20c915349b169b7326ebff8"
+    }
+  }
+}

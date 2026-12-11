@@ -1,0 +1,10 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\paired-cadence-proposed\\verify-artifacts.py"
+  ],
+  "exit_code": 0,
+  "raw_sha256": "ce8b4d8cf1624485147a6109d29e326e8fde32f2b75f08ef7c04276afb724347",
+  "frozen_manifest_sha256": "88a378aca3e997e8b5a108c89a7e08d016833365779c991c0652aeb67bf1d65d"
+}

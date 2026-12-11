@@ -1,0 +1,4 @@
+{
+  "exit_code": 1,
+  "reason": "used a nonexistent budget file path; original hash identifies the budget_met method in src/app.rs"
+}

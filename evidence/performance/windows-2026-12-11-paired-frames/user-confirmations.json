@@ -1,0 +1,9 @@
+{
+  "window_resize_reply": "有人或程序调整过窗口",
+  "question_scope": "two no-vsync attempts changed client size around 21 seconds",
+  "no_vsync_external_adjustment_reported_by_user": true,
+  "gpu_original_failure_cause": null,
+  "gpu_retry_vsync_observed_foreign_owner_pid": 36296,
+  "display": "165 Hz observed; user currently has no >=180 Hz display",
+  "physical_180_hz_passed": false
+}

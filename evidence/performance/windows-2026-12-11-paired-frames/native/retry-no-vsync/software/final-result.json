@@ -1,0 +1,63 @@
+{
+  "backend": "software",
+  "requested_hz": 120,
+  "vsync": false,
+  "legacy_cadence_sample": {
+    "attempt": 1,
+    "requested_hz": 120,
+    "vsync": false,
+    "scenario": "Table",
+    "expose_checks": 42,
+    "occluded_checks": 0,
+    "topmost_requests": 1,
+    "extents_px": [
+      [
+        1620,
+        1110
+      ]
+    ],
+    "rejected": "actual client/DPI differs from 1620x1110/DPI144"
+  },
+  "collection_complete": false,
+  "workbench_internal_pass": null,
+  "legacy_cadence_subset_passed": null,
+  "additional_window_point_diagnostics": "8 fresh queries per validated sample; overhead uncalibrated; never used by legacy gates",
+  "physical_display_acceptance": null,
+  "overall_acceptance": null,
+  "collection_error": "missing owned HWND/client/DPI observations",
+  "artifacts": {
+    "process.json": {
+      "bytes": 456,
+      "sha256": "c954dbd967e88569217b629b4be320a86b74be52d061e22a40d905daf157aff8"
+    },
+    "software-1.json": {
+      "bytes": 294,
+      "sha256": "d7970d7c38227873f45814897aea95f800ad3fed47e65b3c7dbcdf4fecfac977"
+    },
+    "software-1.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "software-1.stdout.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "window-observations.json": {
+      "bytes": 5939,
+      "sha256": "35bb6d9abbbcfeee3d0574246b0ebe5faff58712a8ac775d51811fda86ba2c96"
+    },
+    "window-samples.json": {
+      "bytes": 279104,
+      "sha256": "72190e56b8f8412624ff15ba49f8b385137f3baea7c417edae8e6d357c752682"
+    }
+  },
+  "binary_before": {
+    "bytes": 14076928,
+    "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+  },
+  "binary_after": {
+    "bytes": 14076928,
+    "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+  },
+  "source_binary_unchanged": true
+}

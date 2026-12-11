@@ -1,0 +1,132 @@
+{
+  "scope": "validated whole60 native submission association; not physical or overall acceptance",
+  "metadata": {
+    "schema": "apex.benchmark.frames.v1",
+    "coverage": "whole60",
+    "complete": "true",
+    "scenario": "Table",
+    "backend": "Software",
+    "effective_hz": "120",
+    "seconds": "60.0048596",
+    "elapsed_ns": "60004859600",
+    "observed_frames": "6742",
+    "retained_frames": "6742",
+    "discarded_frames": "0",
+    "first_interval": "unavailable",
+    "missing": "deadline,wake,physical_scanout,input_to_pixel,vsync,source_identity,binary_identity",
+    "timestamp": "UI-thread native presentation callback; not physical scanout"
+  },
+  "sample_count": 6742,
+  "fps": 112.35756645283442,
+  "cadence_p95_ns": 10837800,
+  "late_interval_count": 3473,
+  "maximum_consecutive_late_intervals": 23,
+  "unchanged_budget_checks_recomputable_from_export": {
+    "fps": true,
+    "interval_p95": false,
+    "no_two_consecutive_over_budget": false,
+    "sync_p95": true,
+    "render_mean": false,
+    "render_p95": false,
+    "render_at_least_95pct_within_4ms": false
+  },
+  "missing_acceptance_fields": [
+    "requested_hz/run identity",
+    "GPU frame count/max draws",
+    "scrolled frame count",
+    "actual deadline/wake",
+    "physical scanout",
+    "input to pixel"
+  ],
+  "associations": {
+    "render_ns": {
+      "same_frame_pearson": 0.2320609074831364,
+      "previous_frame_pearson": 0.21860062823458387,
+      "late_mean_ns": 4909793.492657645,
+      "ontime_mean_ns": 4030440.9730722154,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "prepare_ns": {
+      "same_frame_pearson": 0.0555855135224894,
+      "previous_frame_pearson": 0.0022893389395398627,
+      "late_mean_ns": 3892287.3020443423,
+      "ontime_mean_ns": 3461513.463892289,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "present_ns": {
+      "same_frame_pearson": 0.2289767440072264,
+      "previous_frame_pearson": 0.22583063325180805,
+      "late_mean_ns": 968081.8888568961,
+      "ontime_mean_ns": 524077.6927784578,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "sync_ns": {
+      "same_frame_pearson": 0.19331090211490176,
+      "previous_frame_pearson": -0.0035197496123922072,
+      "late_mean_ns": 910976.5044630003,
+      "ontime_mean_ns": 658828.0599755202,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    }
+  },
+  "overall_acceptance": null,
+  "causal_conclusion": null,
+  "legacy_cadence_sample": {
+    "attempt": 1,
+    "requested_hz": 120,
+    "vsync": true,
+    "scenario": "Table",
+    "expose_checks": 124,
+    "occluded_checks": 0,
+    "topmost_requests": 1,
+    "extents_px": [
+      [
+        1620,
+        1110
+      ]
+    ],
+    "exit_code": 1,
+    "effective_hz": 120.0,
+    "seconds": 60.0048596,
+    "fps": 112.35756645283442,
+    "gpu_frames": 0.0,
+    "scrolled_frames": 6739.0,
+    "cadence_p95_ms": 10.8378,
+    "render_p95_ms": 7.2286,
+    "prepare_p95_ms": 5.5977,
+    "present_p95_ms": 2.3335,
+    "max_consecutive_late_intervals": 23.0,
+    "workbench_internal_pass": false,
+    "monitor_hz": 165,
+    "cadence_budget_met": false
+  },
+  "completed_fields": {
+    "scenario": "Table",
+    "backend": "Software",
+    "debug": "false",
+    "effective_hz": "120",
+    "seconds": "60.0048596",
+    "fps": "112.35756645283442",
+    "gpu_frames": "0",
+    "scrolled_frames": "6739",
+    "passed": "false",
+    "cadence_p95_ms": "10.8378",
+    "max_consecutive_late_intervals": "23",
+    "sync_p95_ms": "1.4304000000000001",
+    "render_avg_ms": "4.483351705725304",
+    "render_p95_ms": "7.2286",
+    "render_under_4ms_pct": "55.621477306437264",
+    "build_p95_ms": "0.0457",
+    "reconcile_p95_ms": "0.1372",
+    "layout_p95_ms": "0.8633",
+    "paint_p95_ms": "0.5428",
+    "prepare_p95_ms": "5.5977",
+    "present_p95_ms": "2.3335",
+    "max_draws": "0",
+    "max_instances": "0",
+    "instance_upload_bytes": "0",
+    "texture_upload_bytes": "0"
+  },
+  "legacy_p95_scope": "recent profiler samples, at most 4096; not replaced by whole60 CSV P95",
+  "whole60_streak_matches_runtime": true,
+  "physical_display_acceptance": null
+}

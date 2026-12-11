@@ -1,0 +1,49 @@
+{
+  "backend": "gpu",
+  "requested_hz": 120,
+  "vsync": true,
+  "legacy_cadence_sample": {
+    "attempt": 1,
+    "requested_hz": 120,
+    "vsync": true,
+    "scenario": "Table",
+    "expose_checks": 68,
+    "occluded_checks": 0,
+    "topmost_requests": 1,
+    "extents_px": [
+      [
+        1620,
+        1110
+      ]
+    ],
+    "rejected": "actual client/DPI differs from 1620x1110/DPI144"
+  },
+  "collection_complete": false,
+  "workbench_internal_pass": null,
+  "legacy_cadence_subset_passed": null,
+  "physical_display_acceptance": null,
+  "overall_acceptance": null,
+  "collection_error": "missing owned HWND/client/DPI observations",
+  "artifacts": {
+    "gpu-1.json": {
+      "bytes": 293,
+      "sha256": "9f5e1f2e03ff4086e0db30f432dc70ac50e2233287079b8cd5e8208017bac644"
+    },
+    "gpu-1.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gpu-1.stdout.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "process.json": {
+      "bytes": 356,
+      "sha256": "342c73607eeffb5a691ec06d6cd44d21ea89f5de6b45bbf86abc3b2c7cc26b01"
+    },
+    "window-observations.json": {
+      "bytes": 9557,
+      "sha256": "b21899ed3a0c7f53f686681ce2f587c6d83f46204019a3ff63f8aaedf3c8db89"
+    }
+  }
+}

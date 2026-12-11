@@ -1,0 +1,73 @@
+{
+  "scope": "validated whole60 native submission association; not physical or overall acceptance",
+  "metadata": {
+    "schema": "apex.benchmark.frames.v1",
+    "coverage": "whole60",
+    "complete": "true",
+    "scenario": "Table",
+    "backend": "Gpu",
+    "effective_hz": "120",
+    "seconds": "60.0043013",
+    "elapsed_ns": "60004301300",
+    "observed_frames": "6834",
+    "retained_frames": "6834",
+    "discarded_frames": "0",
+    "first_interval": "unavailable",
+    "missing": "deadline,wake,physical_scanout,input_to_pixel,vsync,source_identity,binary_identity",
+    "timestamp": "UI-thread native presentation callback; not physical scanout"
+  },
+  "sample_count": 6834,
+  "fps": 113.8918352841482,
+  "cadence_p95_ns": 12188200,
+  "late_interval_count": 3403,
+  "maximum_consecutive_late_intervals": 21,
+  "unchanged_budget_checks_recomputable_from_export": {
+    "fps": true,
+    "interval_p95": false,
+    "no_two_consecutive_over_budget": false,
+    "sync_p95": false,
+    "render_mean": true,
+    "render_p95": false,
+    "render_at_least_95pct_within_4ms": false
+  },
+  "missing_acceptance_fields": [
+    "requested_hz/run identity",
+    "GPU frame count/max draws",
+    "scrolled frame count",
+    "actual deadline/wake",
+    "physical scanout",
+    "input to pixel"
+  ],
+  "associations": {
+    "render_ns": {
+      "same_frame_pearson": 0.06980473543929924,
+      "previous_frame_pearson": -0.004020835285914926,
+      "late_mean_ns": 2794037.966500147,
+      "ontime_mean_ns": 1327337.7259475219,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "prepare_ns": {
+      "same_frame_pearson": 0.04802764203818146,
+      "previous_frame_pearson": -0.00529369866827069,
+      "late_mean_ns": 140229.38583602704,
+      "ontime_mean_ns": 113937.84256559766,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "present_ns": {
+      "same_frame_pearson": 0.0650973622369058,
+      "previous_frame_pearson": -0.007767394661538426,
+      "late_mean_ns": 2350871.9952982664,
+      "ontime_mean_ns": 979457.6384839651,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    },
+    "sync_ns": {
+      "same_frame_pearson": 0.15418318715484722,
+      "previous_frame_pearson": -0.007762272143443574,
+      "late_mean_ns": 864892.7710843374,
+      "ontime_mean_ns": 672680.9037900874,
+      "interpretation": "association only; scheduling, prior work and queue state are unmeasured confounders"
+    }
+  },
+  "overall_acceptance": null,
+  "causal_conclusion": null
+}

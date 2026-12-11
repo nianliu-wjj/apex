@@ -1,0 +1,145 @@
+{
+  "scope": "one whole60 native Table submission diagnostic per selected backend; no overall or physical pass",
+  "requested_hz": 120,
+  "vsync": true,
+  "results": [
+    {
+      "backend": "gpu",
+      "requested_hz": 120,
+      "vsync": true,
+      "legacy_cadence_sample": {
+        "attempt": 1,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 68,
+        "occluded_checks": 0,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "rejected": "actual client/DPI differs from 1620x1110/DPI144"
+      },
+      "collection_complete": false,
+      "workbench_internal_pass": null,
+      "legacy_cadence_subset_passed": null,
+      "physical_display_acceptance": null,
+      "overall_acceptance": null,
+      "collection_error": "missing owned HWND/client/DPI observations",
+      "artifacts": {
+        "gpu-1.json": {
+          "bytes": 293,
+          "sha256": "9f5e1f2e03ff4086e0db30f432dc70ac50e2233287079b8cd5e8208017bac644"
+        },
+        "gpu-1.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "gpu-1.stdout.raw": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "process.json": {
+          "bytes": 356,
+          "sha256": "342c73607eeffb5a691ec06d6cd44d21ea89f5de6b45bbf86abc3b2c7cc26b01"
+        },
+        "window-observations.json": {
+          "bytes": 9557,
+          "sha256": "b21899ed3a0c7f53f686681ce2f587c6d83f46204019a3ff63f8aaedf3c8db89"
+        }
+      },
+      "binary_before": {
+        "bytes": 14076928,
+        "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+      },
+      "binary_after": {
+        "bytes": 14076928,
+        "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+      },
+      "source_binary_unchanged": true
+    },
+    {
+      "backend": "software",
+      "requested_hz": 120,
+      "vsync": true,
+      "legacy_cadence_sample": {
+        "attempt": 1,
+        "requested_hz": 120,
+        "vsync": true,
+        "scenario": "Table",
+        "expose_checks": 124,
+        "occluded_checks": 1,
+        "topmost_requests": 1,
+        "extents_px": [
+          [
+            1620,
+            1110
+          ]
+        ],
+        "exit_code": 1,
+        "effective_hz": 120.0,
+        "seconds": 60.0050725,
+        "fps": 116.92344843013065,
+        "gpu_frames": 0.0,
+        "scrolled_frames": 7015.0,
+        "cadence_p95_ms": 11.049,
+        "render_p95_ms": 7.4954,
+        "prepare_p95_ms": 5.9391,
+        "present_p95_ms": 2.8343000000000003,
+        "max_consecutive_late_intervals": 25.0,
+        "workbench_internal_pass": false,
+        "monitor_hz": 165,
+        "cadence_budget_met": false,
+        "rejected": "window exposure not verified"
+      },
+      "collection_complete": false,
+      "workbench_internal_pass": false,
+      "legacy_cadence_subset_passed": false,
+      "physical_display_acceptance": null,
+      "overall_acceptance": null,
+      "collection_error": "legacy cadence rejected: window exposure not verified",
+      "artifacts": {
+        "frames.csv": {
+          "bytes": 421691,
+          "sha256": "a38709636911795806afd3075f8e97d4d143fb042e385a581250dbf76d662ec0"
+        },
+        "process.json": {
+          "bytes": 366,
+          "sha256": "3e8cabc26697439541c071b4c898bc2795be6b57efe4cb8e6a19f403b972fac5"
+        },
+        "software-1.json": {
+          "bytes": 689,
+          "sha256": "bc9bb677338775485d92819c112dffdf45653a09fbce1a4cdc5c51c1817a6aef"
+        },
+        "software-1.log": {
+          "bytes": 4560,
+          "sha256": "cc6b73457fcc70596d6e6c62f1e7072de0a09d4bc0420093336644eb4aa1107a"
+        },
+        "software-1.stdout.raw": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "window-observations.json": {
+          "bytes": 17585,
+          "sha256": "91d6cbf481b26d24df8fc9e74309a24f12be28405907f90fefd32f65c24f8d86"
+        }
+      },
+      "binary_before": {
+        "bytes": 14076928,
+        "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+      },
+      "binary_after": {
+        "bytes": 14076928,
+        "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+      },
+      "source_binary_unchanged": true
+    }
+  ],
+  "collection_complete": false,
+  "workbench_all_internal_passed": false,
+  "physical_display_acceptance": null,
+  "overall_acceptance": null
+}

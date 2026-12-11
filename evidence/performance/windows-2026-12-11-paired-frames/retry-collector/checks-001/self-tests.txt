@@ -1,0 +1,17 @@
+gpu-1: rejected (window exposure not verified)
+..gpu-1: rejected (Command 'mocked executable' timed out after 5 seconds)
+..gpu-1: rejected (sampled HWND belongs to another process)
+gpu-1: rejected (actual client/DPI differs from 1620x1110/DPI144)
+gpu-1: rejected (actual client/DPI differs from 1620x1110/DPI144)
+..gpu-1: 0.067 presents/s; p95 cadence 8.000 ms
+..gpu-1: rejected (client resized or did not match calibration)
+.gpu-1: 0.067 presents/s; p95 cadence 8.000 ms
+..gpu-1: 0.067 presents/s; p95 cadence 8.000 ms
+..gpu-1: rejected (client resized or did not match calibration)
+gpu-1: rejected (client resized or did not match calibration)
+gpu-1: rejected (client resized or did not match calibration)
+.......
+----------------------------------------------------------------------
+Ran 20 tests in 0.830s
+
+OK

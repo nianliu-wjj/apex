@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\apex\\target\\reference\\windows-2026-12-11-aligned-release\\apex-workbench.exe",
+    "--software",
+    "--benchmark-table",
+    "--target-fps",
+    "120"
+  ],
+  "csv_environment": "D:\\apex\\target\\reference\\windows-2026-12-11-paired-120-vsync-retry-001\\software\\frames.csv",
+  "pid": 10912,
+  "qpc_start_ns": 14644696029200,
+  "cleanup_before_poll": 1,
+  "collector_killed": false,
+  "exit_code": 1
+}

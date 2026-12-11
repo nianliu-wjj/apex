@@ -1,0 +1,145 @@
+{
+  "scope": "fixed retry candidate and preserved initial raw observations",
+  "files": {
+    ".gitattributes": {
+      "bytes": 83,
+      "sha256": "94df87c29288b8fda7530bdbb8ae366bfa67192cab0ef6bfc74889f108c7e85f"
+    },
+    "checks-001/ast.txt": {
+      "bytes": 25,
+      "sha256": "e8b7bf5227b0065a0cb9e62998194429a0c545bf398f8582a84c58b3a5dea0d6"
+    },
+    "checks-001/checks.json": {
+      "bytes": 1387,
+      "sha256": "cccddbeb2488195022bf169876e4dec3dfed484661b625287d3e193697441f0e"
+    },
+    "checks-001/collector-help.txt": {
+      "bytes": 644,
+      "sha256": "5379082fe5d7b52139d7d376224aa7b31f16ede18237193a3866984e8ea4afad"
+    },
+    "checks-001/frozen-help.txt": {
+      "bytes": 333,
+      "sha256": "db4d55113a71da2f2bfbf4eecdde49b8140584f70734c41ac227df0b8aa028ea"
+    },
+    "checks-001/self-tests.txt": {
+      "bytes": 831,
+      "sha256": "aaf26ea7ea304e24ff3143e903bfad2ddb789ea9e1bc07d081a012c0fe11d4f2"
+    },
+    "checks-002/ast.txt": {
+      "bytes": 25,
+      "sha256": "e8b7bf5227b0065a0cb9e62998194429a0c545bf398f8582a84c58b3a5dea0d6"
+    },
+    "checks-002/checks.json": {
+      "bytes": 1387,
+      "sha256": "b6fa64cd21526daa7fbdd454763dbb574d645bd495b2a17497031a9fb29771fc"
+    },
+    "checks-002/collector-help.txt": {
+      "bytes": 644,
+      "sha256": "5379082fe5d7b52139d7d376224aa7b31f16ede18237193a3866984e8ea4afad"
+    },
+    "checks-002/frozen-help.txt": {
+      "bytes": 333,
+      "sha256": "db4d55113a71da2f2bfbf4eecdde49b8140584f70734c41ac227df0b8aa028ea"
+    },
+    "checks-002/old-proposal-unchanged.txt": {
+      "bytes": 85,
+      "sha256": "ce8b4d8cf1624485147a6109d29e326e8fde32f2b75f08ef7c04276afb724347"
+    },
+    "checks-002/self-tests.txt": {
+      "bytes": 893,
+      "sha256": "ccd9cc94c93d5dc45d0baba45474b9a2017cb7d16966063f2e877b7abc617aa9"
+    },
+    "collect-paired.py": {
+      "bytes": 16102,
+      "sha256": "f85649c6fca6545770dd470a9404232bd1812deb8bedca96a37b8a725fae7f96"
+    },
+    "collector.diff": {
+      "bytes": 7857,
+      "sha256": "e61c982b5ed8fc93910768ab737fc99f8fa5b8e2a6428dc950ff94cd421367e4"
+    },
+    "old-proposal-unchanged.json": {
+      "bytes": 344,
+      "sha256": "1f3bf537c0c8b3ccd68ddca537440a96514f260c392cee3c367088ec4e92839e"
+    },
+    "paired_identity.py": {
+      "bytes": 4424,
+      "sha256": "577ca868603307121efdb89dbcf2c0c9b751d49baa19fbaf9177b3842e4755d2"
+    },
+    "peer-review.json": {
+      "bytes": 609,
+      "sha256": "71604e48ee17d1c5c8334b049f70a945b0dee22c1c97190d680ca2f6126d6fe8"
+    },
+    "proposal.json": {
+      "bytes": 688,
+      "sha256": "583c330c16ad26770c74d102ca20d63118bbe227cdf49065088341d0d9831039"
+    },
+    "README.md": {
+      "bytes": 4449,
+      "sha256": "c4573080b42f18ebaa3ae5a916907c363005a1942f152f7d178031cec44ff611"
+    },
+    "reference/first-vsync/gpu/gpu-1.json": {
+      "bytes": 293,
+      "sha256": "9f5e1f2e03ff4086e0db30f432dc70ac50e2233287079b8cd5e8208017bac644"
+    },
+    "reference/first-vsync/gpu/gpu-1.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reference/first-vsync/gpu/gpu-1.stdout.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reference/first-vsync/gpu/process.json": {
+      "bytes": 356,
+      "sha256": "342c73607eeffb5a691ec06d6cd44d21ea89f5de6b45bbf86abc3b2c7cc26b01"
+    },
+    "reference/first-vsync/gpu/window-observations.json": {
+      "bytes": 9557,
+      "sha256": "b21899ed3a0c7f53f686681ce2f587c6d83f46204019a3ff63f8aaedf3c8db89"
+    },
+    "reference/first-vsync/software/software-1.json": {
+      "bytes": 689,
+      "sha256": "bc9bb677338775485d92819c112dffdf45653a09fbce1a4cdc5c51c1817a6aef"
+    },
+    "reference/first-vsync/software/software-1.log": {
+      "bytes": 4560,
+      "sha256": "cc6b73457fcc70596d6e6c62f1e7072de0a09d4bc0420093336644eb4aa1107a"
+    },
+    "reference/first-vsync/software/window-observations.json": {
+      "bytes": 17585,
+      "sha256": "91d6cbf481b26d24df8fc9e74309a24f12be28405907f90fefd32f65c24f8d86"
+    },
+    "reference/first-vsync/summary.json": {
+      "bytes": 4684,
+      "sha256": "eb6ae310b8a970b377800dafd7f94950ba1914cdb877229edf5a699f06cfc3e2"
+    },
+    "reference/initial/collect-paired.py": {
+      "bytes": 11632,
+      "sha256": "2a1bf8f93c5983d8e6c820c8c1031e48d4adff2fa9e48c76f75fb257bb0c6ce2"
+    },
+    "reference/initial/manifest.json": {
+      "bytes": 5556,
+      "sha256": "88a378aca3e997e8b5a108c89a7e08d016833365779c991c0652aeb67bf1d65d"
+    },
+    "run-static.py": {
+      "bytes": 1528,
+      "sha256": "2f22d1900b7b4f78625b8e774407136dd92dce8b56e5a12066c5935e028b0b8a"
+    },
+    "test-paired.py": {
+      "bytes": 19865,
+      "sha256": "0a8a4b01d0a849d2cda78c58a76d95b2b74d2046a832b396db12bd23f13bbf31"
+    },
+    "verification.json": {
+      "bytes": 1910,
+      "sha256": "8cf368d20dc566186a9fe0bcc470cdf91be53a1437a66a010e989d2099cf9103"
+    },
+    "verify-artifacts.py": {
+      "bytes": 1035,
+      "sha256": "a99a8116403a483579012815980b97bc2fba12bb2a7a323095b3f1b27e5bcc96"
+    },
+    "verify-frozen.py": {
+      "bytes": 673,
+      "sha256": "874a15967afbadd31500733fec923cc67c54b84a02ec0384e4b2603ac8c2199b"
+    }
+  }
+}

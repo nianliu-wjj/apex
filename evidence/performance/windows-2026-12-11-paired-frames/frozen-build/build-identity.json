@@ -1,0 +1,35 @@
+{
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "-j1",
+    "--release",
+    "-p",
+    "apex-workbench",
+    "--bin",
+    "apex-workbench"
+  ],
+  "exit_code": 0,
+  "source_unchanged": true,
+  "head_at_start": "867c9a301cf5e8ff587328edd7d79897a493e5d6",
+  "source_is_dirty": true,
+  "source_count": 674,
+  "build_sha256": "022a0dc14e9f63d0e0978956fac9fc8e295e65ee6f2543cee85fbd1a1b6cff10",
+  "compiler": "rustc 1.96.1 (31fca3adb 2026-06-26)\nbinary: rustc\ncommit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd\ncommit-date: 2026-06-26\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.1\nLLVM version: 22.1.2\n",
+  "windows_version": [
+    10,
+    0,
+    26300,
+    2,
+    ""
+  ],
+  "architecture": "AMD64",
+  "profile": "unmodified Cargo.toml default release profile",
+  "binary": {
+    "path": "target/reference/windows-2026-12-11-aligned-release/apex-workbench.exe",
+    "bytes": 14076928,
+    "sha256": "ad5200b360613d194b589c1ddae4bf38eb5442cb7edf74e79998cd3a8126e320"
+  }
+}

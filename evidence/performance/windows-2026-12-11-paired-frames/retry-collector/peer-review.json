@@ -1,0 +1,14 @@
+{
+  "reviewer": "/root/floem_inventory",
+  "mode": "read-only; no edits or execution",
+  "material_false_pass_found": false,
+  "confirmed": [
+    "exception samples precede queries/require",
+    "foreign PID and nonzero client/DPI changes still rejected",
+    "closed path still requires old completion/exposure/timeout/fidelity",
+    "legacy WindowFromPoint queried afresh and returned unchanged",
+    "extra8 diagnostics never substitute for old gate",
+    "cleanup poll/killed/exit retained"
+  ],
+  "performance_equivalence_without_diagnostics": "not established: additional Win32 overhead uncalibrated"
+}

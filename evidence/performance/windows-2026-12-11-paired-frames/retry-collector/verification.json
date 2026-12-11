@@ -1,0 +1,57 @@
+{
+  "rounds": [
+    "checks-001",
+    "checks-002"
+  ],
+  "final_checks": [
+    {
+      "name": "ast",
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "-c",
+        "import ast,pathlib; p=pathlib.Path(r'target/reference/paired-cadence-retry-proposed'); files=sorted(p.glob('*.py')); [ast.parse(f.read_text(encoding='utf-8'),filename=str(f)) for f in files]; print('PASS AST',len(files),'Python files')"
+      ],
+      "exit_code": 0,
+      "raw_sha256": "e8b7bf5227b0065a0cb9e62998194429a0c545bf398f8582a84c58b3a5dea0d6"
+    },
+    {
+      "name": "self-tests",
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\paired-cadence-retry-proposed\\test-paired.py"
+      ],
+      "exit_code": 0,
+      "raw_sha256": "ccd9cc94c93d5dc45d0baba45474b9a2017cb7d16966063f2e877b7abc617aa9"
+    },
+    {
+      "name": "collector-help",
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\paired-cadence-retry-proposed\\collect-paired.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "raw_sha256": "5379082fe5d7b52139d7d376224aa7b31f16ede18237193a3866984e8ea4afad"
+    },
+    {
+      "name": "frozen-help",
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\paired-cadence-retry-proposed\\verify-frozen.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "raw_sha256": "db4d55113a71da2f2bfbf4eecdde49b8140584f70734c41ac227df0b8aa028ea"
+    }
+  ],
+  "final_pure_mock_tests": 21,
+  "old_proposal_verifier_exit": 0,
+  "no_native_dll_or_executable_called_in_tests": true,
+  "gpu_prior_failure_cause": "unknown: failed actual state and cleanup poll/killed missing in old data",
+  "raw_first_batch_directory": "D:\\apex\\target\\reference\\windows-2026-12-11-paired-120-vsync",
+  "performance_acceptance": null
+}
