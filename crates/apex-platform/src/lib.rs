@@ -25,7 +25,10 @@ pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
 pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput, caps_lock_observation};
-pub use multi_window::{MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic};
+pub use multi_window::{
+    MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic,
+    run_multi_dynamic_with_options,
+};
 pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
     MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,

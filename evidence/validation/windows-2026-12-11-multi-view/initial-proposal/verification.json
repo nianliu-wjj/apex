@@ -1,0 +1,287 @@
+{
+  "candidate_base_patch_hashes_verified": true,
+  "checks": [
+    {
+      "name": "rustfmt-version",
+      "argv": [
+        "rustfmt",
+        "--version"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 45,
+      "raw_sha256": "ba1a77bc6a2ecf6f1f5d93f1411a77fb6df839f6b7734e6a4ba723dc9641f2af"
+    },
+    {
+      "name": "rustfmt-owned",
+      "argv": [
+        "rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\lib.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\multi_window.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\multi_window_tests.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\examples\\multi_view.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\examples\\multi_view_failure.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\desktop.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\desktop_tests.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\lib.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\presenter.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\view.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "rustfmt-owned-check",
+      "argv": [
+        "rustfmt",
+        "--check",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\lib.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\multi_window.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-platform\\src\\multi_window_tests.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\examples\\multi_view.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\examples\\multi_view_failure.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\desktop.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\desktop_tests.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\lib.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\presenter.rs",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\candidate\\crates\\apex-runtime\\src\\view.rs"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "diff-00",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-platform/src/lib.rs",
+        "candidate/crates/apex-platform/src/lib.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 957,
+      "raw_sha256": "479ddca23e543b3f8ae760b1af0bcd3e72f42b5750594ebd1d6d002cb23eeab0"
+    },
+    {
+      "name": "diff-01",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-platform/src/multi_window.rs",
+        "candidate/crates/apex-platform/src/multi_window.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 5234,
+      "raw_sha256": "a667b60f82cbe9a4a31ddb64c8c6dd259b11d0d1888a5baca05cb221cb73267f"
+    },
+    {
+      "name": "diff-02",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-platform/src/multi_window_tests.rs",
+        "candidate/crates/apex-platform/src/multi_window_tests.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 2805,
+      "raw_sha256": "e88729633bbc6517378a069daa07fe652a3c06894fdfa2815cca97b8badfdc98"
+    },
+    {
+      "name": "diff-05",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-runtime/src/desktop.rs",
+        "candidate/crates/apex-runtime/src/desktop.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 5345,
+      "raw_sha256": "1323bddd9e5d559c06e47bcde37a7de8241aa5808468d8cbf95b4aa312aa38b7"
+    },
+    {
+      "name": "diff-06",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-runtime/src/desktop_tests.rs",
+        "candidate/crates/apex-runtime/src/desktop_tests.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 2602,
+      "raw_sha256": "d5e62854ff6f758f284f12813ee6c110e8edf5c185964a221cac6e75ce9d7002"
+    },
+    {
+      "name": "diff-07",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-runtime/src/lib.rs",
+        "candidate/crates/apex-runtime/src/lib.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 1233,
+      "raw_sha256": "31a12004717ae3fd0dfa7f41647727deefdb41fabe81d98bfa680371587483ef"
+    },
+    {
+      "name": "diff-08",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-runtime/src/presenter.rs",
+        "candidate/crates/apex-runtime/src/presenter.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 715,
+      "raw_sha256": "fc8f71f6be77c7454d784273859497b742d895d95cc10e61dbfd4c7966afd00f"
+    },
+    {
+      "name": "diff-09",
+      "argv": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "diff",
+        "--no-index",
+        "--",
+        "patch-base/crates/apex-runtime/src/view.rs",
+        "candidate/crates/apex-runtime/src/view.rs"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\runtime-multi-view-proposed",
+      "exit_code": 1,
+      "expected_exit_codes": [
+        1
+      ],
+      "raw_bytes": 18586,
+      "raw_sha256": "9d9381a9a506a0a93e7a4cbc740f604123804de10723fb900209c9cffeac5179"
+    },
+    {
+      "name": "apply-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "patch-whitespace-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "D:\\apex\\target\\reference\\runtime-multi-view-proposed\\changes.patch"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "D:\\apex",
+      "exit_code": 0,
+      "expected_exit_codes": [
+        0
+      ],
+      "raw_bytes": 41,
+      "raw_sha256": "e38ba1c9aff0a5b677e8d1653c15cf704d3c85746c833f0741fa4225071aa200"
+    }
+  ],
+  "formatted_candidate_files": 10,
+  "production_untouched": true,
+  "new_paths_unapplied": true,
+  "static_contract_assertions": true,
+  "typecheck_or_execution_claimed": false
+}

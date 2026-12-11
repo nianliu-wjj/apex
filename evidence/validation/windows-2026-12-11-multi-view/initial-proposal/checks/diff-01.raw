@@ -1,0 +1,114 @@
+diff --git a/patch-base/crates/apex-platform/src/multi_window.rs b/candidate/crates/apex-platform/src/multi_window.rs
+index 990f4cd..8fd0542 100644
+--- a/patch-base/crates/apex-platform/src/multi_window.rs
++++ b/candidate/crates/apex-platform/src/multi_window.rs
+@@ -36,6 +36,7 @@ pub enum WindowCommand {
+ pub struct MultiWindowControl {
+     dispatcher: Dispatcher,
+     next_id: Arc<AtomicU64>,
++    accessibility: bool,
+ }
+ 
+ impl MultiWindowControl {
+@@ -43,9 +44,18 @@ impl MultiWindowControl {
+         Self {
+             dispatcher,
+             next_id: Arc::new(AtomicU64::new(start_id.max(1))),
++            accessibility: false,
+         }
+     }
+ 
++    /// Enables the accessibility bridge for windows subsequently opened through this handle.
++    /// Existing windows and other clones retain their configuration.
++    #[must_use]
++    pub fn with_accessibility(mut self) -> Self {
++        self.accessibility = true;
++        self
++    }
++
+     /// Requests opening a new native window with an automatically allocated logical ID.
+     ///
+     /// # Errors
+@@ -61,6 +71,11 @@ impl MultiWindowControl {
+     /// # Errors
+     /// Returns [`DispatchError`] if the event loop queue is full or closed.
+     pub fn open_with_id(&self, id: u64, options: WindowOptions) -> Result<(), DispatchError> {
++        let options = if self.accessibility {
++            options.with_accessibility()
++        } else {
++            options
++        };
+         self.dispatcher
+             .send_window_command(WindowCommand::Open { id, options })
+     }
+@@ -142,7 +157,7 @@ struct WindowSlot<A: DesktopApp> {
+     retry_requested: bool,
+ }
+ 
+-struct MultiHandler<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> {
++struct MultiHandler<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> {
+     initial: Vec<(u64, WindowOptions)>,
+     factory: F,
+     dispatcher: Dispatcher,
+@@ -152,7 +167,7 @@ struct MultiHandler<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> {
+     error: Option<DesktopError<A::Error>>,
+ }
+ 
+-impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {
++impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> MultiHandler<A, F> {
+     fn open_slot(&mut self, event_loop: &ActiveEventLoop, logical_id: u64, options: WindowOptions) {
+         if self.logical_map.contains_key(&logical_id) || event_loop.exiting() {
+             return;
+@@ -172,7 +187,7 @@ impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {
+                     None
+                 };
+                 let window = Window(Arc::new(native));
+-                let mut app = (self.factory)(logical_id, self.control.clone());
++                let mut app = (self.factory)(logical_id, &options, self.control.clone());
+                 match app.ready(&window, &self.dispatcher) {
+                     Ok(()) => {
+                         window.request_redraw();
+@@ -259,8 +274,8 @@ impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {
+     }
+ }
+ 
+-impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> ApplicationHandler<Message>
+-    for MultiHandler<A, F>
++impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
++    ApplicationHandler<Message> for MultiHandler<A, F>
+ {
+     fn new_events(&mut self, event_loop: &ActiveEventLoop, _cause: StartCause) {
+         if !event_loop.exiting() {
+@@ -339,13 +354,30 @@ impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> ApplicationHandler<M
+ /// Returns platform errors or the first application callback error.
+ pub fn run_multi_dynamic<A: DesktopApp>(
+     initial: Vec<(u64, WindowOptions)>,
+-    factory: impl FnMut(u64, MultiWindowControl) -> A,
++    mut factory: impl FnMut(u64, MultiWindowControl) -> A,
+ ) -> Result<(), DesktopError<A::Error>> {
++    run_multi_dynamic_with_options(initial, move |id, _options, control| factory(id, control))
++}
++
++/// Runs dynamic windows while forwarding each window's effective configuration to its factory.
++/// The factory runs once after native creation for each newly opened logical ID. Duplicate live
++/// IDs are ignored. An empty initial list returns immediately without creating an event loop.
++///
++/// # Errors
++/// Returns platform errors or the first application callback error. Remaining slots are dropped
++/// before returning an error, including failures while initializing a dynamically opened window.
++pub fn run_multi_dynamic_with_options<A: DesktopApp>(
++    initial: Vec<(u64, WindowOptions)>,
++    factory: impl FnMut(u64, &WindowOptions, MultiWindowControl) -> A,
++) -> Result<(), DesktopError<A::Error>> {
++    if initial.is_empty() {
++        return Ok(());
++    }
+     let event_loop = EventLoop::with_user_event().build()?;
+     event_loop.set_control_flow(ControlFlow::Wait);
+     let dispatcher = Dispatcher::new(event_loop.create_proxy());
+     let max_initial = initial.iter().map(|(id, _)| *id).max().unwrap_or(0);
+-    let control = MultiWindowControl::new(dispatcher.clone(), max_initial + 1);
++    let control = MultiWindowControl::new(dispatcher.clone(), max_initial.saturating_add(1));
+     let mut handler = MultiHandler {
+         initial,
+         factory,

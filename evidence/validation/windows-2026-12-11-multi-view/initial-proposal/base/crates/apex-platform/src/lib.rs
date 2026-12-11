@@ -1,0 +1,37 @@
+//! Desktop window lifecycle, dynamic multi-window control, native system services,
+//! logical input, and cross-thread dispatch.
+
+mod chrome;
+mod clipboard;
+mod desktop;
+mod dispatcher;
+mod event;
+mod multi_window;
+mod services;
+mod surface_ext;
+mod window;
+
+pub use accesskit;
+pub use accesskit_winit::WindowEvent as AccessibilityEvent;
+pub use arboard::{Error as ClipboardError, ImageData as ClipboardImage};
+pub use chrome::{
+    AutoLaunchPolicy, ChromeHitResult, CutoutWindowMask, DockBadgeSpec, FileAssociationSpec,
+    HiddenWindowHeartbeat, ImeReplaceRequest, MAX_SURROUNDING_RUNES, MenuReservedRole,
+    NotificationCategory, OsColorScheme, SurfaceBackend, SurfaceContract, SurfaceFidelity,
+    SurfaceMode, SurroundingTextReply, SystemAppearance, TitleBarHitRegion, UrlSchemeSpec,
+    resolve_surface_contract,
+};
+pub use clipboard::{Clipboard, SystemClipboard};
+pub use desktop::{DesktopApp, DesktopError, run_window};
+pub use dispatcher::{DispatchError, Dispatcher};
+pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput, caps_lock_observation};
+pub use multi_window::{MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic};
+pub use services::{
+    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
+    MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
+    ServiceError, ShortcutSpec, SystemServices, TraySpec, escape_notification_text,
+};
+pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
+pub use window::{Window, WindowOptions};
+pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
+pub use winit::keyboard::{Key, ModifiersState, NamedKey};

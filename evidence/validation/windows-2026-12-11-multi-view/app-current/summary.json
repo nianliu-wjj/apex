@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "name": "app-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-j1",
+        "-p",
+        "apex-app",
+        "--all-targets",
+        "--all-features"
+      ],
+      "exit_code": 0,
+      "source_unchanged": true,
+      "raw_sha256": "c6047090a1230ddf8dcc8bba4703d557ccda9231c462febc3fc5b79eabb1af0d"
+    },
+    {
+      "name": "app-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--offline",
+        "-j1",
+        "-p",
+        "apex-app",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "source_unchanged": true,
+      "raw_sha256": "429a8cbcebdc1de2ae7ba72a2b1ed2e5f8cd12772be3f319a5260433d4f51774"
+    },
+    {
+      "name": "probe-build",
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--offline",
+        "-j1",
+        "-p",
+        "apex-app",
+        "--features",
+        "i18n-fluent",
+        "--example",
+        "fluent_view"
+      ],
+      "exit_code": 0,
+      "source_unchanged": true,
+      "raw_sha256": "78929e5f0536e84cab825681ee29dac0c96171bd02590a45cda920fea5249ec1"
+    },
+    {
+      "name": "owned-format",
+      "command": [
+        "rustfmt",
+        "--edition",
+        "2024",
+        "--check",
+        "--config",
+        "skip_children=true",
+        "crates/apex-app/src/fluent_i18n.rs",
+        "crates/apex-app/src/lib.rs",
+        "crates/apex-app/src/fluent_i18n/binding.rs",
+        "crates/apex-app/tests/fluent_binding.rs",
+        "crates/apex-app/examples/fluent_view.rs"
+      ],
+      "exit_code": 0,
+      "source_unchanged": true,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_count": 672,
+  "source_before_equals_after": true,
+  "source_equals_multi_view_frozen": true,
+  "source_snapshot_bytes_equal_multi_view_frozen": true,
+  "test_programs": 41,
+  "passed": 103,
+  "failed": 0,
+  "ignored": 1,
+  "measured": 0,
+  "filtered_out": 0,
+  "native_records": [
+    {
+      "name": "gpu-normal",
+      "exit_code": 0,
+      "passed": true,
+      "timed_out": false,
+      "visible_owned_samples": 58,
+      "pids": [
+        37780
+      ],
+      "hwnds": [
+        1575504
+      ],
+      "logged_presentation_lines": 4,
+      "pass_lines": [
+        "PASS tracked-message worker-locale worker-replacement register-race=false idle-200ms closed-weak-handle backend=Gpu"
+      ]
+    },
+    {
+      "name": "gpu-register-race",
+      "exit_code": 0,
+      "passed": true,
+      "timed_out": false,
+      "visible_owned_samples": 58,
+      "pids": [
+        32280
+      ],
+      "hwnds": [
+        854592
+      ],
+      "logged_presentation_lines": 3,
+      "pass_lines": [
+        "PASS tracked-message worker-locale worker-replacement register-race=true idle-200ms closed-weak-handle backend=Gpu"
+      ]
+    },
+    {
+      "name": "software-normal",
+      "exit_code": 0,
+      "passed": true,
+      "timed_out": false,
+      "visible_owned_samples": 28,
+      "pids": [
+        10260
+      ],
+      "hwnds": [
+        985708
+      ],
+      "logged_presentation_lines": 4,
+      "pass_lines": [
+        "PASS tracked-message worker-locale worker-replacement register-race=false idle-200ms closed-weak-handle backend=Software"
+      ]
+    },
+    {
+      "name": "software-register-race",
+      "exit_code": 0,
+      "passed": true,
+      "timed_out": false,
+      "visible_owned_samples": 27,
+      "pids": [
+        37540
+      ],
+      "hwnds": [
+        2361940
+      ],
+      "logged_presentation_lines": 3,
+      "pass_lines": [
+        "PASS tracked-message worker-locale worker-replacement register-race=true idle-200ms closed-weak-handle backend=Software"
+      ]
+    }
+  ],
+  "native_runs": 4,
+  "old_fluent_binding_archive_updated": false,
+  "performance_acceptance": false,
+  "physical_scanout_verified": false,
+  "pixel_reference_verified": false
+}

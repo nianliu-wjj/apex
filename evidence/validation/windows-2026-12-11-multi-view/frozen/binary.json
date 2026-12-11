@@ -1,0 +1,39 @@
+{
+  "binaries": {
+    "multi_view": {
+      "sha256": "e2e957b88ae4dddd729109ada95190b067db1b7e459192eb46506a97574c292a",
+      "bytes": 17567744
+    },
+    "multi_view_failure": {
+      "sha256": "2b383414c026ec4b59678882d440e5907d15df5143e1ca79338dc12abd3799d0",
+      "bytes": 17517056
+    }
+  },
+  "source_snapshot_sha256": "7c4bac87319ac52174b9c9c592ccc2cd381afad1200be5ecbc7312ac442cd54c",
+  "source_file_count": 672,
+  "head": "671ed71c2650f8223dcc9b2e5d951965c8e21ad7",
+  "dirty_worktree": true,
+  "build_command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "-j1",
+    "-p",
+    "apex-runtime",
+    "--example",
+    "multi_view",
+    "--example",
+    "multi_view_failure"
+  ],
+  "build_exit_code": 0,
+  "windows_version": [
+    10,
+    0,
+    26300,
+    2,
+    ""
+  ],
+  "processor_identifier": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "release_size_acceptance": false
+}

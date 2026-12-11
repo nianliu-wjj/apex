@@ -1,0 +1,332 @@
+use std::sync::{
+    Arc, Weak,
+    atomic::{AtomicBool, Ordering},
+};
+use std::time::{Duration, Instant};
+
+use apex_platform::{DesktopApp, DesktopError, run_window};
+use apex_scene::{PaintItem, PaintScratch, Scene};
+
+use apex_platform::accesskit::TreeUpdate;
+
+use crate::presenter::{Draw, Presenter};
+use crate::{
+    Backend, Clock, Color, Dispatcher, Event, FrameStats, RealClock, RenderError, Window,
+    WindowOptions,
+};
+
+/// Window notifications delivered to the application's UI-thread callback.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum AppEvent {
+    /// The window and presenter are ready, before the first draw.
+    Ready,
+    /// A native input or window event.
+    Window(Event),
+    /// A requested or scheduled frame is about to draw. A due deadline was consumed.
+    Frame(Instant),
+    /// A frame has been presented with the indicated backend and cumulative counters.
+    Presented(Backend, FrameStats),
+}
+
+struct FrameRequestState {
+    window: Window,
+    pending: AtomicBool,
+}
+
+/// Requests UI-thread frame synchronization from any thread without keeping a window alive.
+#[derive(Clone)]
+pub struct FrameRequester(Weak<FrameRequestState>);
+
+impl FrameRequester {
+    /// Coalesces pending requests and wakes the native event loop.
+    /// Returns `false` after the application owning this window has been dropped.
+    #[must_use]
+    pub fn request_frame(&self) -> bool {
+        let Some(state) = self.0.upgrade() else {
+            return false;
+        };
+        if !state.pending.swap(true, Ordering::AcqRel) {
+            state.window.request_redraw();
+        }
+        true
+    }
+}
+
+/// Application access to the current desktop window and its state.
+pub struct WindowContext<'a> {
+    window: &'a Window,
+    dispatcher: &'a Dispatcher,
+    background: &'a mut Color,
+    scene: &'a mut Scene,
+    scene_dirty: &'a mut bool,
+    animation_at: &'a mut Option<Instant>,
+    accessibility: &'a mut Option<TreeUpdate>,
+    frame_requests: &'a Arc<FrameRequestState>,
+    inside_frame: bool,
+}
+
+impl WindowContext<'_> {
+    /// Native window hosting this application.
+    #[must_use]
+    pub const fn window(&self) -> &Window {
+        self.window
+    }
+
+    /// Clone this handle to post work from other threads.
+    #[must_use]
+    pub const fn dispatcher(&self) -> &Dispatcher {
+        self.dispatcher
+    }
+
+    /// A weak handle for synchronizing a view after external state changes.
+    #[must_use]
+    pub fn frame_requester(&self) -> FrameRequester {
+        FrameRequester(Arc::downgrade(self.frame_requests))
+    }
+
+    /// Edits the retained scene, scheduling a draw only if an edit changes it.
+    pub fn update_scene<T>(&mut self, apply: impl FnOnce(&mut Scene) -> T) -> T {
+        let revision = self.scene.revision();
+        let result = apply(self.scene);
+        if self.scene.revision() != revision {
+            *self.scene_dirty = true;
+            self.request_draw();
+        }
+        result
+    }
+
+    /// Reads the retained scene without invalidating the frame.
+    #[must_use]
+    pub const fn scene(&self) -> &Scene {
+        self.scene
+    }
+
+    /// Borrows the retained scene to edit it and requests a redraw.
+    pub fn scene_mut(&mut self) -> &mut Scene {
+        *self.scene_dirty = true;
+        self.request_draw();
+        self.scene
+    }
+
+    /// Changes the window background and invalidates the frame only when the color changes.
+    pub fn set_background(&mut self, color: Color) {
+        if *self.background != color {
+            *self.background = color;
+            self.request_draw();
+        }
+    }
+
+    /// Schedules one [`AppEvent::Frame`] at or after a monotonic deadline. Replaces any
+    /// pending deadline; `None` cancels it. Only schedule another tick while work remains.
+    pub fn schedule_frame_at(&mut self, at: Option<Instant>) {
+        *self.animation_at = at;
+    }
+
+    /// Publishes a semantic tree update without requesting a visual frame.
+    /// Custom hosts must enable the bridge in [`WindowOptions`] and send a full tree on
+    /// `InitialTreeRequested`. A second publish in the same callback replaces the first.
+    pub fn publish_accessibility(&mut self, update: TreeUpdate) {
+        *self.accessibility = Some(update);
+    }
+
+    fn request_draw(&self) {
+        if !self.inside_frame {
+            self.window.request_redraw();
+        }
+    }
+}
+
+/// Runs a single desktop window on the main thread and returns its presentation counters on exit.
+/// # Errors
+/// Returns an error if the event loop, native window or renderer fails.
+pub fn run(
+    options: WindowOptions,
+    backend: Backend,
+    background: Color,
+    mut callback: impl FnMut(&mut WindowContext<'_>, AppEvent),
+) -> Result<FrameStats, DesktopError<RenderError>> {
+    run_with(options, backend, background, move |context, event| {
+        callback(context, event);
+        Ok(())
+    })
+}
+
+/// Runs a desktop window with fallible callbacks. The first error closes the window
+/// and is returned instead of presentation counters.
+/// # Errors
+/// Returns platform, rendering, or callback errors.
+pub fn run_with(
+    options: WindowOptions,
+    backend: Backend,
+    background: Color,
+    callback: impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>,
+) -> Result<FrameStats, DesktopError<RenderError>> {
+    let mut app = App {
+        backend,
+        vsync: options.vsync(),
+        background,
+        callback,
+        graphics: None,
+        frame_requests: None,
+        scene: Scene::default(),
+        items: Vec::new(),
+        paint_scratch: PaintScratch::with_capacity(128),
+        scene_dirty: false,
+        occluded: false,
+        retry_at: None,
+        animation_at: None,
+        accessibility: None,
+        drawable: false,
+        stats: FrameStats::default(),
+    };
+    run_window(options, &mut app)?;
+    Ok(app.stats)
+}
+
+struct App<F> {
+    backend: Backend,
+    vsync: bool,
+    background: Color,
+    callback: F,
+    graphics: Option<(Dispatcher, Presenter)>,
+    frame_requests: Option<Arc<FrameRequestState>>,
+    scene: Scene,
+    items: Vec<PaintItem>,
+    paint_scratch: PaintScratch,
+    scene_dirty: bool,
+    occluded: bool,
+    retry_at: Option<Instant>,
+    animation_at: Option<Instant>,
+    accessibility: Option<TreeUpdate>,
+    drawable: bool,
+    stats: FrameStats,
+}
+
+impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> DesktopApp for App<F> {
+    type Error = RenderError;
+
+    fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {
+        let presenter = Presenter::new(window, self.backend, self.vsync)?;
+        let requests = self.frame_requests.insert(Arc::new(FrameRequestState {
+            window: window.clone(),
+            pending: AtomicBool::new(false),
+        }));
+        let mut context = WindowContext {
+            window,
+            dispatcher,
+            background: &mut self.background,
+            scene: &mut self.scene,
+            scene_dirty: &mut self.scene_dirty,
+            animation_at: &mut self.animation_at,
+            accessibility: &mut self.accessibility,
+            frame_requests: requests,
+            inside_frame: false,
+        };
+        (self.callback)(&mut context, AppEvent::Ready)?;
+        self.drawable = window.physical_size().is_drawable();
+        self.graphics = Some((dispatcher.clone(), presenter));
+        Ok(())
+    }
+
+    fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {
+        self.accessibility.take()
+    }
+
+    fn retry_redraw_at(&self) -> Option<Instant> {
+        if self.drawable && !self.occluded {
+            self.retry_at.or(self.animation_at)
+        } else {
+            None
+        }
+    }
+
+    fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error> {
+        let Some((dispatcher, presenter)) = &mut self.graphics else {
+            return Ok(());
+        };
+        let Some(requests) = &self.frame_requests else {
+            return Ok(());
+        };
+        let mut context = WindowContext {
+            window,
+            dispatcher,
+            background: &mut self.background,
+            scene: &mut self.scene,
+            scene_dirty: &mut self.scene_dirty,
+            animation_at: &mut self.animation_at,
+            accessibility: &mut self.accessibility,
+            frame_requests: requests,
+            inside_frame: false,
+        };
+        self.drawable = window.physical_size().is_drawable();
+        match event {
+            Event::Redraw => {
+                let now = RealClock.now();
+                if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {
+                    return Ok(());
+                }
+                self.retry_at = None;
+                let scheduled = context.animation_at.is_some_and(|at| now >= at);
+                let requested = requests.pending.swap(false, Ordering::AcqRel);
+                if scheduled {
+                    *context.animation_at = None;
+                }
+                if scheduled || requested {
+                    context.inside_frame = true;
+                    (self.callback)(&mut context, AppEvent::Frame(now))?;
+                    context.inside_frame = false;
+                }
+                let started = Instant::now();
+                let started_paint_list = *context.scene_dirty;
+                if started_paint_list {
+                    context.scene.take_changes();
+                    *context.scene_dirty = false;
+                    // 复用遍历栈与绘制项缓冲，消除稳态帧每次重扫场景树的堆分配。
+                    context
+                        .scene
+                        .collect_paint_items_with_scratch(&mut self.items, &mut self.paint_scratch);
+                }
+                let paint_list = if started_paint_list {
+                    started.elapsed()
+                } else {
+                    Duration::ZERO
+                };
+                match presenter.draw(
+                    window,
+                    *context.background,
+                    &self.items,
+                    context.scene.damage(),
+                )? {
+                    Draw::Presented(backend, gpu, prepare, present) => {
+                        context.scene.clear_damage();
+                        let finished = Instant::now();
+                        self.stats.record(gpu, finished - now, finished - started);
+                        self.stats.set_render_stages(paint_list, prepare, present);
+                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
+                    }
+                    Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),
+                    Draw::Idle => {}
+                }
+            }
+            event => {
+                if let Event::Occluded(occluded) = event {
+                    self.occluded = occluded;
+                    self.retry_at = None;
+                }
+                if matches!(
+                    event,
+                    Event::Resized(_) | Event::ScaleFactorChanged(_) | Event::Occluded(false)
+                ) {
+                    window.request_redraw();
+                }
+                (self.callback)(&mut context, AppEvent::Window(event))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "desktop_tests.rs"]
+mod tests;

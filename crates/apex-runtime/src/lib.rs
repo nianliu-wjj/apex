@@ -68,7 +68,7 @@ pub use apex_platform::{
     PlatformCapabilities, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, ServiceError,
     ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec, Window, WindowCommand,
     WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle, accesskit,
-    escape_notification_text, run_multi_dynamic,
+    escape_notification_text, run_multi_dynamic, run_multi_dynamic_with_options,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
@@ -107,4 +107,4 @@ pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_o
 pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use transition::{FlipAnimator, StyleTransition};
-pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer};
+pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer, run_views_with_observer};

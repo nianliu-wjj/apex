@@ -1,0 +1,601 @@
+{
+  "source": "raw/round-005/platform-runtime-tests.txt",
+  "crate_totals": {
+    "apex-platform": {
+      "programs": 6,
+      "passed": 27,
+      "failed": 0,
+      "ignored": 2,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "apex-runtime": {
+      "programs": 57,
+      "passed": 197,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    }
+  },
+  "programs": [
+    {
+      "crate": "apex-platform",
+      "program": "Running unittests src\\lib.rs (target\\debug\\deps\\apex_platform-b94294a802f029a6.exe)",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 2,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-platform",
+      "program": "Running tests\\chrome_and_services.rs (target\\debug\\deps\\chrome_and_services-881b9e102b60bf54.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-platform",
+      "program": "Running tests\\service_specs.rs (target\\debug\\deps\\service_specs-5dcf145bc59c94b6.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-platform",
+      "program": "Running tests\\services.rs (target\\debug\\deps\\services-1c0ae48ba91036cc.exe)",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-platform",
+      "program": "Running tests\\surface_ext.rs (target\\debug\\deps\\surface_ext-3e1fc77b3f4a866e.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-platform",
+      "program": "Running tests\\window_slots.rs (target\\debug\\deps\\window_slots-ad8973c6592ce808.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests src\\lib.rs (target\\debug\\deps\\apex_runtime-488c3f5a468644a5.exe)",
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\accessibility.rs (target\\debug\\deps\\accessibility-82166514ca2d0845.exe)",
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\animation.rs (target\\debug\\deps\\animation-7e2064e00740f6d8.exe)",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\animejs_positions.rs (target\\debug\\deps\\animejs_positions-c208454c77f82159.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\component_hooks.rs (target\\debug\\deps\\component_hooks-c89bc24d98283353.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\dnd.rs (target\\debug\\deps\\dnd-73dae793c9af7b72.exe)",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\dnd_modules.rs (target\\debug\\deps\\dnd_modules-54cfc9b172fe938e.exe)",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\headless.rs (target\\debug\\deps\\headless-a98f62f469a91232.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\hotswap.rs (target\\debug\\deps\\hotswap-84ba497b4b08b154.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\input_routing.rs (target\\debug\\deps\\input_routing-45fb8f43b0542d9d.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\keymap.rs (target\\debug\\deps\\keymap-4321d3666ca70bb9.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\m2_enhancements.rs (target\\debug\\deps\\m2_enhancements-dacf7200f998f9aa.exe)",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\m3_enhancements.rs (target\\debug\\deps\\m3_enhancements-1a64f42a0442bd47.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\m5_pacer_multiwindow.rs (target\\debug\\deps\\m5_pacer_multiwindow-465fa5d51fe2256a.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\m5_runtime.rs (target\\debug\\deps\\m5_runtime-be920b5ef579ac8f.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\motion_orchestration_a11y.rs (target\\debug\\deps\\motion_orchestration_a11y-6180c90e4fe53d0e.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\presence.rs (target\\debug\\deps\\presence-eace7c898abf521b.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\presenter.rs (target\\debug\\deps\\presenter-65e9ac8e7bfc2104.exe)",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\reactive_view.rs (target\\debug\\deps\\reactive_view-1e64e6a6b9f99275.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\snapshot.rs (target\\debug\\deps\\snapshot-a70dcbadcba60509.exe)",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\text_input.rs (target\\debug\\deps\\text_input-a08c2f883a387b9e.exe)",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\theme.rs (target\\debug\\deps\\theme-5a32330a066dfb19.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\transition.rs (target\\debug\\deps\\transition-6260c66d5f6504a1.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\v2_a11y_roles.rs (target\\debug\\deps\\v2_a11y_roles-97f7085fa0296538.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\v4_animation_gestures.rs (target\\debug\\deps\\v4_animation_gestures-2ba9569a60bb6bf6.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\v5_pointer_coalescing.rs (target\\debug\\deps\\v5_pointer_coalescing-f819c9c2a5f30353.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\view_host.rs (target\\debug\\deps\\view_host-b96cda0285b29883.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\view_lifecycle.rs (target\\debug\\deps\\view_lifecycle-2e5aa78ef562b7cf.exe)",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\viewport.rs (target\\debug\\deps\\viewport-9538d271dd6fa771.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\virtual_grid.rs (target\\debug\\deps\\virtual_grid-324ffa0aabe504f6.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\virtual_list.rs (target\\debug\\deps\\virtual_list-a4d3b30fad421ab0.exe)",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\virtual_table.rs (target\\debug\\deps\\virtual_table-b327ca6eb35ed70f.exe)",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running tests\\virtual_tree.rs (target\\debug\\deps\\virtual_tree-124c36514436b379.exe)",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\animation.rs (target\\debug\\examples\\animation-c933537b591515d5.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\catalog.rs (target\\debug\\examples\\catalog-2a501f490ab9d6f5.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\code_editor.rs (target\\debug\\examples\\code_editor-825ef9d2524a9f82.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\counter.rs (target\\debug\\examples\\counter-9c667c7c16ca3d5d.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\file_drop.rs (target\\debug\\examples\\file_drop-cfcd957813251fdf.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\form.rs (target\\debug\\examples\\form-939e94e9109b1e58.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\frame_request.rs (target\\debug\\examples\\frame_request-06b91ffc93dde9de.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\galaxy.rs (target\\debug\\examples\\galaxy-cffe26609c057166.exe)",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\galaxy_pattern.rs (target\\debug\\examples\\galaxy_pattern-651f561e37b0d170.exe)",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\hello.rs (target\\debug\\examples\\hello-9899f21836c8d177.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\input_routing.rs (target\\debug\\examples\\input_routing-3f00eeb608d9c7d5.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\keymap.rs (target\\debug\\examples\\keymap-b970916922df823a.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\list.rs (target\\debug\\examples\\list-f4055f2e586a09de.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\multi_view.rs (target\\debug\\examples\\multi_view-46ea52d87f83906a.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\multi_view_failure.rs (target\\debug\\examples\\multi_view_failure-6dba11e56d219de5.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\native_view.rs (target\\debug\\examples\\native_view-67fbd5c74b2f4680.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\qr_code.rs (target\\debug\\examples\\qr_code-3493e145a14a2141.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\responsive.rs (target\\debug\\examples\\responsive-1d815d0eb059adbd.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\static_cards.rs (target\\debug\\examples\\static_cards-de04f1c9b3cbbb38.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\text_scroll.rs (target\\debug\\examples\\text_scroll-5e00f65e332dd196.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\virtual_grid.rs (target\\debug\\examples\\virtual_grid-c46313af8323a464.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\virtual_list.rs (target\\debug\\examples\\virtual_list-04f08d536edf8764.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\virtual_table.rs (target\\debug\\examples\\virtual_table-ae70575836b4107f.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "crate": "apex-runtime",
+      "program": "Running unittests examples\\virtual_tree.rs (target\\debug\\examples\\virtual_tree-7afefa110613033d.exe)",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    }
+  ],
+  "program_count": 63,
+  "ignored_tests": [
+    {
+      "name": "clipboard::tests::windows_native_image_roundtrip_preserves_rgba_and_rejects_bad_pixels",
+      "reason": "Run through scripts/test-clipboard-windows.ps1 to preserve the user's clipboard"
+    },
+    {
+      "name": "desktop::tests::hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline",
+      "reason": "requires a Windows desktop session; creates only hidden windows"
+    }
+  ]
+}

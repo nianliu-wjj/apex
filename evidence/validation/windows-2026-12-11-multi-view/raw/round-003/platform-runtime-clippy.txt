@@ -1,0 +1,12 @@
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+error: unnecessary `>= y + 1` or `x - 1 >=`
+   --> crates\apex-runtime\examples\multi_view.rs:327:49
+    |
+327 |             stats.frames() == outcome.frames && stats.frames() >= u64::from(stage) + 1,
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change it to: `stats.frames() > u64::from(stage)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#int_plus_one
+    = note: `-D clippy::int-plus-one` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::int_plus_one)]`
+
+error: could not compile `apex-runtime` (example "multi_view") due to 1 previous error

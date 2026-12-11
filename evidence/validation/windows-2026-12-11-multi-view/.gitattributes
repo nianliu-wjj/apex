@@ -1,0 +1,7 @@
+* -text
+*.md text eol=lf
+*.py text eol=lf
+.gitattributes text eol=lf
+initial-proposal/** -text
+collector-support/** -text
+app-current/** -text

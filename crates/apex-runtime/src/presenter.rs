@@ -27,6 +27,9 @@ pub enum Backend {
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum RenderError {
+    /// A request to close this window could not be posted to the native event loop.
+    #[error("Could not dispatch the window close request.")]
+    Dispatch(#[from] apex_platform::DispatchError),
     /// The view could not be synchronized with the native window.
     #[error("Could not update the window view.")]
     Ui(#[from] apex_components::UiError),

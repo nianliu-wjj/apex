@@ -1,0 +1,27 @@
+    Blocking waiting for file lock on build directory
+    Checking arboard v3.7.0
+    Checking naga v27.0.3
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking wgpu-hal v27.0.4
+    Checking wgpu-core-deps-windows-linux-android v27.0.0
+    Checking wgpu-core v27.0.3
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking wgpu v27.0.1
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\apex-runtime\src\view.rs:391:6
+    |
+391 |   ) -> (
+    |  ______^
+392 | |     impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError> + 'static,
+393 | |     Rc<Cell<FrameStats>>,
+394 | | ) {
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: could not compile `apex-runtime` (lib) due to 1 previous error

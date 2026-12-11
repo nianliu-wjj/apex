@@ -1,0 +1,2 @@
+   Compiling apex-app v0.1.0 (D:\apex\crates\apex-app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 36.32s

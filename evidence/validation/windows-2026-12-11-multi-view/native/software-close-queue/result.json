@@ -1,0 +1,41 @@
+{
+  "backend_requested": "software",
+  "mode": "close-queue",
+  "command": [
+    "target\\reference\\windows-2026-12-11-multi-view\\multi_view_failure.exe",
+    "--software",
+    "--close-queue"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "binary_sha256": "2b383414c026ec4b59678882d440e5907d15df5143e1ca79338dc12abd3799d0",
+  "visible_owned_windows": [
+    {
+      "hwnd": 592498,
+      "pid": 5552,
+      "title": "Apex failure first",
+      "dpi": 144,
+      "client": [
+        280,
+        140
+      ],
+      "samples": 10,
+      "first_ms": 92.56749999985914,
+      "last_ms": 191.23799999943003
+    },
+    {
+      "hwnd": 658014,
+      "pid": 5552,
+      "title": "Apex dynamic failure",
+      "dpi": 144,
+      "client": [
+        280,
+        140
+      ],
+      "samples": 6,
+      "first_ms": 136.35179999982938,
+      "last_ms": 191.2328999987949
+    }
+  ],
+  "passed": true
+}

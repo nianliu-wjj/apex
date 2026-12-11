@@ -1,16 +1,16 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use apex_platform::DesktopError;
+use apex_platform::{DesktopError, MultiWindowControl, run_multi_dynamic_with_options};
 use apex_text::TextSystem;
 
-use crate::desktop::run_with;
+use crate::desktop::{App, run_with};
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameRequester,
     FrameStats, Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, ViewSyncTiming,
-    Window, WindowOptions,
+    Window, WindowContext, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -286,7 +286,8 @@ pub trait ViewObserver {
         true
     }
 
-    /// Requests that the native window close after a successful presentation.
+    /// Requests closure of this window after presentation or a requested/scheduled frame.
+    /// The frame check also closes an unchanged view when its renderer returns idle.
     fn should_close(&self) -> bool {
         false
     }
@@ -335,167 +336,226 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
     options: WindowOptions,
     backend: Backend,
     background: Color,
+    host: ViewHost,
+    observer: O,
+) -> Result<FrameStats, DesktopError<RenderError>> {
+    let captured = Rc::new(Cell::new(FrameStats::default()));
+    let callback = view_callback(
+        options.title().to_owned(),
+        host,
+        observer,
+        Rc::clone(&captured),
+    );
+    let mut final_stats = run_with(options.with_accessibility(), backend, background, callback)?;
+    final_stats.set_view_sync(captured.get().view_sync());
+    Ok(final_stats)
+}
+
+/// Runs independent reactive views on a shared native desktop event loop. The factory receives each
+/// logical ID and a control handle for opening or closing windows while that loop is running.
+/// Dynamically opened views inherit the accessibility bridge through the provided control.
+/// Each view owns its input, observer, reactive graph, scene and weak frame requester.
+///
+/// Returns full presentation counters and the last view synchronization timing for every created
+/// window in factory order, including windows closed before the loop exits. Reusing a closed
+/// logical ID appends a separate entry. An empty initial list returns an empty list immediately.
+///
+/// # Errors
+/// Returns the first native, rendering, view or close-dispatch failure. All windows are dropped
+/// before an error returns; successful per-window observer samples are still delivered beforehand.
+pub fn run_views_with_observer<O: ViewObserver + 'static>(
+    initial: Vec<(u64, WindowOptions)>,
+    backend: Backend,
+    background: Color,
+    mut factory: impl FnMut(u64, MultiWindowControl) -> (ViewHost, O),
+) -> Result<Vec<(u64, FrameStats)>, DesktopError<RenderError>> {
+    let mut captures = Vec::new();
+    run_multi_dynamic_with_options(
+        initial
+            .into_iter()
+            .map(|(id, options)| (id, options.with_accessibility()))
+            .collect(),
+        |id, options, control| {
+            let control = control.with_accessibility();
+            let (host, observer) = factory(id, control.clone());
+            let captured = Rc::new(Cell::new(FrameStats::default()));
+            let callback = view_callback(
+                options.title().to_owned(),
+                host,
+                observer,
+                Rc::clone(&captured),
+            );
+            captures.push((id, Rc::clone(&captured)));
+            App::new(backend, options.vsync(), background, callback)
+                .with_window_scope(id, control, captured)
+        },
+    )?;
+    Ok(captures
+        .into_iter()
+        .map(|(id, stats)| (id, stats.get()))
+        .collect())
+}
+
+fn view_callback<O: ViewObserver + 'static>(
+    title: String,
     mut host: ViewHost,
     mut observer: O,
-) -> Result<FrameStats, DesktopError<RenderError>> {
+    reported: Rc<Cell<FrameStats>>,
+) -> impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError> + 'static {
     let mut input = NativeInput::new(std::mem::take(&mut host.keymap));
     let mut projection = Accessibility::default();
     let mut accessible = false;
-    let title = options.title().to_owned();
     let mut observer_deadline = None;
-    let mut last_sync = ViewSyncTiming::default();
-    let mut final_stats = run_with(
-        options.with_accessibility(),
-        backend,
-        background,
-        |window, event| {
-            let now = Instant::now();
-            let sync = match event {
-                AppEvent::Ready => {
-                    observer.on_frame_requester(window.frame_requester());
-                    // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
-                    observer.on_ready(window.window());
-                    true
+    move |window: &mut WindowContext<'_>, event: AppEvent| {
+        let now = Instant::now();
+        let requested_frame = matches!(&event, AppEvent::Frame(_));
+        let sync = match event {
+            AppEvent::Ready => {
+                observer.on_frame_requester(window.frame_requester());
+                // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
+                observer.on_ready(window.window());
+                true
+            }
+            AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
+                observer.on_window_metrics_changed(window.window(), now);
+                true
+            }
+            AppEvent::Window(Event::Moved) => {
+                observer.on_window_metrics_changed(window.window(), now)
+            }
+            AppEvent::Frame(frame_now) => {
+                if observer_deadline.is_some_and(|at| at <= frame_now) {
+                    observer_deadline = None;
                 }
-                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
-                    observer.on_window_metrics_changed(window.window(), now);
-                    true
+                let pointer_flushed = if let Some(ui) = host.ui_mut() {
+                    input.flush_coalesced(ui)?
+                } else {
+                    false
+                };
+                let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
+                let observer_dirty = observer.on_frame(frame_now);
+                if observer_dirty && let Some(ui) = host.ui_mut() {
+                    let started = Instant::now();
+                    observer.animate_view(ui)?;
+                    host.pending_sync.reconcile += started.elapsed();
                 }
-                AppEvent::Window(Event::Moved) => {
-                    observer.on_window_metrics_changed(window.window(), now)
+                let animation_due = host
+                    .ui()
+                    .and_then(Ui::animation_deadline)
+                    .is_some_and(|at| at <= frame_now);
+                pointer_flushed
+                    || timed_out
+                    || observer_dirty
+                    || animation_due
+                    || host.has_pending_work()
+            }
+            AppEvent::Presented(presented_backend, mut stats) => {
+                stats.set_view_sync(std::mem::take(&mut host.pending_sync));
+                reported.set(stats);
+                // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
+                observer.on_presented(presented_backend, stats, now);
+                if let Some(ui) = host.ui() {
+                    observer.inspect_presented_view(ui, window.scene(), stats, now);
                 }
-                AppEvent::Frame(frame_now) => {
-                    if observer_deadline.is_some_and(|at| at <= frame_now) {
-                        observer_deadline = None;
-                    }
-                    let pointer_flushed = if let Some(ui) = host.ui_mut() {
-                        input.flush_coalesced(ui)?
-                    } else {
-                        false
-                    };
-                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
-                    let observer_dirty = observer.on_frame(frame_now);
-                    if observer_dirty && let Some(ui) = host.ui_mut() {
-                        let started = Instant::now();
-                        observer.animate_view(ui)?;
-                        host.pending_sync.reconcile += started.elapsed();
-                    }
-                    let animation_due = host
-                        .ui()
-                        .and_then(Ui::animation_deadline)
-                        .is_some_and(|at| at <= frame_now);
-                    pointer_flushed
-                        || timed_out
-                        || observer_dirty
-                        || animation_due
-                        || host.has_pending_work()
-                }
-                AppEvent::Presented(presented_backend, mut stats) => {
-                    last_sync = std::mem::take(&mut host.pending_sync);
-                    stats.set_view_sync(last_sync);
-                    // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
-                    observer.on_presented(presented_backend, stats, now);
-                    if let Some(ui) = host.ui() {
-                        observer.inspect_presented_view(ui, window.scene(), stats, now);
-                    }
-                    if observer.should_close() {
-                        let _ = window.dispatcher().request_close();
-                        return Ok(());
-                    }
-                    let reactive_deadline = if host.has_pending_work() {
-                        Some(now)
-                    } else {
-                        host.ui().and_then(|ui| {
-                            combine_deadlines(input.deadline(ui), ui.animation_deadline())
-                        })
-                    };
-                    observer_deadline = observer.next_frame_deadline(now);
-                    window
-                        .schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
+                if observer.should_close() {
+                    window.request_close()?;
                     return Ok(());
                 }
-                AppEvent::Window(Event::Accessibility(event)) => match event {
-                    AccessibilityEvent::InitialTreeRequested => {
-                        projection.reset();
-                        accessible = true;
-                        true
-                    }
-                    AccessibilityEvent::AccessibilityDeactivated => {
-                        projection.reset();
-                        accessible = false;
-                        false
-                    }
-                    AccessibilityEvent::ActionRequested(request) => {
-                        observer.accepts_input()
-                            && host
-                                .ui_mut()
-                                .is_some_and(|ui| projection.perform(ui, request))
-                    }
-                },
-                AppEvent::Window(_) if !observer.accepts_input() => false,
-                AppEvent::Window(Event::PointerMoved(position)) => {
-                    // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
-                    input.queue_pointer_moved(position);
-                    false
-                }
-                AppEvent::Window(event) => {
-                    let Some(ui) = host.ui_mut() else {
-                        return Ok(());
-                    };
-                    input.handle(ui, event)?
-                }
-            };
-            let scale = window.window().scale_factor();
-            if sync {
-                let size = window.window().physical_size();
-                window.update_scene(|scene| {
-                    host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
-                        .map(|_| ())
-                })?;
-            }
-            if let Some(ui) = host.ui() {
-                if sync {
-                    observer.on_view_layout(window.window(), ui);
-                }
-                // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
-                let input_deadline = if input.has_pending_pointer() {
+                let reactive_deadline = if host.has_pending_work() {
                     Some(now)
                 } else {
-                    input.deadline(ui)
+                    host.ui().and_then(|ui| {
+                        combine_deadlines(input.deadline(ui), ui.animation_deadline())
+                    })
                 };
-                let host_deadline = if host.has_pending_work() {
-                    Some(Instant::now())
-                } else {
-                    combine_deadlines(input_deadline, ui.animation_deadline())
-                };
-                window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
-                input.refresh_cursor(ui, window.window());
-                if !sync {
-                    return Ok(());
-                }
-                input.refresh_ime(ui, window.window());
-                // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
-                let units = if cfg!(target_os = "macos") {
-                    1.0
-                } else {
-                    scale
-                };
-                if accessible && let Some(update) = projection.update(ui, &title, units) {
-                    window.publish_accessibility(update);
-                }
+                observer_deadline = observer.next_frame_deadline(now);
+                window.schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
+                return Ok(());
             }
-            Ok(())
-        },
-    )?;
-    final_stats.set_view_sync(last_sync);
-    Ok(final_stats)
+            AppEvent::Window(Event::Accessibility(event)) => match event {
+                AccessibilityEvent::InitialTreeRequested => {
+                    projection.reset();
+                    accessible = true;
+                    true
+                }
+                AccessibilityEvent::AccessibilityDeactivated => {
+                    projection.reset();
+                    accessible = false;
+                    false
+                }
+                AccessibilityEvent::ActionRequested(request) => {
+                    observer.accepts_input()
+                        && host
+                            .ui_mut()
+                            .is_some_and(|ui| projection.perform(ui, request))
+                }
+            },
+            AppEvent::Window(_) if !observer.accepts_input() => false,
+            AppEvent::Window(Event::PointerMoved(position)) => {
+                // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
+                input.queue_pointer_moved(position);
+                false
+            }
+            AppEvent::Window(event) => {
+                let Some(ui) = host.ui_mut() else {
+                    return Ok(());
+                };
+                input.handle(ui, event)?
+            }
+        };
+        let scale = window.window().scale_factor();
+        if sync {
+            let size = window.window().physical_size();
+            window.update_scene(|scene| {
+                host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
+                    .map(|_| ())
+            })?;
+        }
+        if requested_frame && observer.should_close() {
+            window.request_close()?;
+            return Ok(());
+        }
+        if let Some(ui) = host.ui() {
+            if sync {
+                observer.on_view_layout(window.window(), ui);
+            }
+            // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
+            let input_deadline = if input.has_pending_pointer() {
+                Some(now)
+            } else {
+                input.deadline(ui)
+            };
+            let host_deadline = if host.has_pending_work() {
+                Some(Instant::now())
+            } else {
+                combine_deadlines(input_deadline, ui.animation_deadline())
+            };
+            window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
+            input.refresh_cursor(ui, window.window());
+            if !sync {
+                return Ok(());
+            }
+            input.refresh_ime(ui, window.window());
+            // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
+            let units = if cfg!(target_os = "macos") {
+                1.0
+            } else {
+                scale
+            };
+            if accessible && let Some(update) = projection.update(ui, &title, units) {
+                window.publish_accessibility(update);
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
 
-    use super::{NoopObserver, ViewObserver, combine_deadlines};
+    use super::{NoopObserver, ViewHost, ViewObserver, combine_deadlines, run_views_with_observer};
+    use crate::{Backend, Color, Element, Reactive, WindowOptions};
 
     #[test]
     fn combine_deadlines_picks_earliest_present_instant() {
@@ -508,6 +568,25 @@ mod tests {
         assert_eq!(combine_deadlines(None, Some(later)), Some(later));
         assert_eq!(combine_deadlines(Some(later), Some(earlier)), Some(earlier));
         assert_eq!(combine_deadlines(Some(earlier), Some(later)), Some(earlier));
+    }
+
+    #[test]
+    fn empty_multi_view_does_not_create_an_event_loop_or_call_the_factory() {
+        let mut calls = 0;
+        let result = run_views_with_observer(
+            Vec::<(u64, WindowOptions)>::new(),
+            Backend::Software,
+            Color::default(),
+            |_, _| {
+                calls += 1;
+                (
+                    ViewHost::new(Reactive::default(), || Element::text("unused")),
+                    NoopObserver,
+                )
+            },
+        );
+        assert!(result.is_ok_and(|stats| stats.is_empty()));
+        assert_eq!(calls, 0);
     }
 
     #[test]

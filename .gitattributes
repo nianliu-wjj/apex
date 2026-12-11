@@ -37,3 +37,9 @@
 /scripts/audit-viva.py text eol=lf
 /scripts/audit-viva-review.py text eol=lf
 /scripts/audit-viva-artifacts.py text eol=lf
+/crates/apex-platform/src/lib.rs text eol=lf
+/crates/apex-platform/src/multi_window.rs text eol=lf
+/crates/apex-platform/src/multi_window_tests.rs text eol=lf
+/crates/apex-runtime/src/presenter.rs text eol=lf
+/crates/apex-runtime/examples/multi_view.rs text eol=lf
+/crates/apex-runtime/examples/multi_view_failure.rs text eol=lf

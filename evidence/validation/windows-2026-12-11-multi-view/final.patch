@@ -1,0 +1,1452 @@
+diff --git a/crates/apex-platform/src/lib.rs b/crates/apex-platform/src/lib.rs
+--- a/crates/apex-platform/src/lib.rs
++++ b/crates/apex-platform/src/lib.rs
+@@ -25,7 +25,10 @@
+ pub use desktop::{DesktopApp, DesktopError, run_window};
+ pub use dispatcher::{DispatchError, Dispatcher};
+ pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput, caps_lock_observation};
+-pub use multi_window::{MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic};
++pub use multi_window::{
++    MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic,
++    run_multi_dynamic_with_options,
++};
+ pub use services::{
+     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
+     MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
+diff --git a/crates/apex-platform/src/multi_window.rs b/crates/apex-platform/src/multi_window.rs
+--- a/crates/apex-platform/src/multi_window.rs
++++ b/crates/apex-platform/src/multi_window.rs
+@@ -36,6 +36,7 @@
+ pub struct MultiWindowControl {
+     dispatcher: Dispatcher,
+     next_id: Arc<AtomicU64>,
++    accessibility: bool,
+ }
+ 
+ impl MultiWindowControl {
+@@ -43,7 +44,16 @@
+         Self {
+             dispatcher,
+             next_id: Arc::new(AtomicU64::new(start_id.max(1))),
+-        }
++            accessibility: false,
++        }
++    }
++
++    /// Enables the accessibility bridge for windows subsequently opened through this handle.
++    /// Existing windows and other clones retain their configuration.
++    #[must_use]
++    pub fn with_accessibility(mut self) -> Self {
++        self.accessibility = true;
++        self
+     }
+ 
+     /// Requests opening a new native window with an automatically allocated logical ID.
+@@ -61,6 +71,11 @@
+     /// # Errors
+     /// Returns [`DispatchError`] if the event loop queue is full or closed.
+     pub fn open_with_id(&self, id: u64, options: WindowOptions) -> Result<(), DispatchError> {
++        let options = if self.accessibility {
++            options.with_accessibility()
++        } else {
++            options
++        };
+         self.dispatcher
+             .send_window_command(WindowCommand::Open { id, options })
+     }
+@@ -142,7 +157,7 @@
+     retry_requested: bool,
+ }
+ 
+-struct MultiHandler<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> {
++struct MultiHandler<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> {
+     initial: Vec<(u64, WindowOptions)>,
+     factory: F,
+     dispatcher: Dispatcher,
+@@ -152,7 +167,7 @@
+     error: Option<DesktopError<A::Error>>,
+ }
+ 
+-impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {
++impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> MultiHandler<A, F> {
+     fn open_slot(&mut self, event_loop: &ActiveEventLoop, logical_id: u64, options: WindowOptions) {
+         if self.logical_map.contains_key(&logical_id) || event_loop.exiting() {
+             return;
+@@ -172,7 +187,7 @@
+                     None
+                 };
+                 let window = Window(Arc::new(native));
+-                let mut app = (self.factory)(logical_id, self.control.clone());
++                let mut app = (self.factory)(logical_id, &options, self.control.clone());
+                 match app.ready(&window, &self.dispatcher) {
+                     Ok(()) => {
+                         window.request_redraw();
+@@ -259,8 +274,8 @@
+     }
+ }
+ 
+-impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> ApplicationHandler<Message>
+-    for MultiHandler<A, F>
++impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
++    ApplicationHandler<Message> for MultiHandler<A, F>
+ {
+     fn new_events(&mut self, event_loop: &ActiveEventLoop, _cause: StartCause) {
+         if !event_loop.exiting() {
+@@ -339,13 +354,30 @@
+ /// Returns platform errors or the first application callback error.
+ pub fn run_multi_dynamic<A: DesktopApp>(
+     initial: Vec<(u64, WindowOptions)>,
+-    factory: impl FnMut(u64, MultiWindowControl) -> A,
++    mut factory: impl FnMut(u64, MultiWindowControl) -> A,
+ ) -> Result<(), DesktopError<A::Error>> {
++    run_multi_dynamic_with_options(initial, move |id, _options, control| factory(id, control))
++}
++
++/// Runs dynamic windows while forwarding each window's effective configuration to its factory.
++/// The factory runs once after native creation for each newly opened logical ID. Duplicate live
++/// IDs are ignored. An empty initial list returns immediately without creating an event loop.
++///
++/// # Errors
++/// Returns platform errors or the first application callback error. Remaining slots are dropped
++/// before returning an error, including failures while initializing a dynamically opened window.
++pub fn run_multi_dynamic_with_options<A: DesktopApp>(
++    initial: Vec<(u64, WindowOptions)>,
++    factory: impl FnMut(u64, &WindowOptions, MultiWindowControl) -> A,
++) -> Result<(), DesktopError<A::Error>> {
++    if initial.is_empty() {
++        return Ok(());
++    }
+     let event_loop = EventLoop::with_user_event().build()?;
+     event_loop.set_control_flow(ControlFlow::Wait);
+     let dispatcher = Dispatcher::new(event_loop.create_proxy());
+     let max_initial = initial.iter().map(|(id, _)| *id).max().unwrap_or(0);
+-    let control = MultiWindowControl::new(dispatcher.clone(), max_initial + 1);
++    let control = MultiWindowControl::new(dispatcher.clone(), max_initial.saturating_add(1));
+     let mut handler = MultiHandler {
+         initial,
+         factory,
+diff --git a/crates/apex-platform/src/multi_window_tests.rs b/crates/apex-platform/src/multi_window_tests.rs
+--- a/crates/apex-platform/src/multi_window_tests.rs
++++ b/crates/apex-platform/src/multi_window_tests.rs
+@@ -37,7 +37,7 @@
+     let control = MultiWindowControl::new(dispatcher.clone(), 1);
+     let mut handler = MultiHandler {
+         initial: Vec::new(),
+-        factory: |_, _| App::default(),
++        factory: |_, _: &WindowOptions, _| App::default(),
+         dispatcher: dispatcher.clone(),
+         control,
+         slots: HashMap::new(),
+@@ -131,6 +131,51 @@
+     assert!(!event_loop.exiting());
+     assert_eq!(handler.request_due_redraw(now), ControlFlow::Wait);
+     assert!(handler.error.is_none());
++    // Exercise the actual native factory, not the pure tracker. Keep one existing slot alive
++    // so closing the newly created slot cannot exit the process's shared native test loop.
++    let received = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
++    let observed = std::rc::Rc::clone(&received);
++    let mut factory_handler = MultiHandler {
++        initial: Vec::new(),
++        factory: move |id, options: &WindowOptions, control: MultiWindowControl| {
++            observed.borrow_mut().push((
++                id,
++                options.title().to_owned(),
++                options.vsync(),
++                options.accessibility,
++            ));
++            assert!(!control.accessibility);
++            assert!(control.with_accessibility().accessibility);
++            App::default()
++        },
++        dispatcher: dispatcher.clone(),
++        control: MultiWindowControl::new(dispatcher.clone(), 3),
++        slots: std::mem::take(&mut handler.slots),
++        logical_map: std::mem::take(&mut handler.logical_map),
++        error: None,
++    };
++    factory_handler.open_slot(
++        event_loop,
++        3,
++        WindowOptions::new("Factory options", 40, 40)
++            .with_vsync(false)
++            .with_accessibility(),
++    );
++    factory_handler.open_slot(
++        event_loop,
++        3,
++        WindowOptions::new("Ignored duplicate", 40, 40),
++    );
++    assert_eq!(
++        &*received.borrow(),
++        &[(3, "Factory options".to_owned(), false, true)]
++    );
++    assert!(factory_handler.error.is_none());
++    let new_id = factory_handler.logical_map[&3];
++    assert!(factory_handler.slots[&new_id].accessibility.is_some());
++    factory_handler.close_slot(event_loop, new_id);
++    assert_eq!(factory_handler.slots.len(), 1);
++    assert!(!event_loop.exiting());
+     // Drop the remaining owned test slot without closing the shared event loop.
+     Ok(())
+ }
+diff --git a/crates/apex-runtime/examples/multi_view.rs b/crates/apex-runtime/examples/multi_view.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/apex-runtime/examples/multi_view.rs
+@@ -0,0 +1,357 @@
++//! Two real native ViewHosts: dynamic open, worker wake, idle local close and continued rendering.
++//! Run each backend in its own process because Winit permits one event loop per process.
++
++use std::cell::{Cell, RefCell};
++use std::io::Write;
++use std::rc::Rc;
++use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
++use std::sync::{Arc, Mutex, mpsc};
++use std::thread;
++use std::time::{Duration, Instant};
++
++use apex_runtime::{
++    Backend, Color, Element, FrameRequester, FrameStats, MultiWindowControl, Reactive, Signal, Ui,
++    ViewHost, ViewObserver, WindowOptions, run_views_with_observer,
++};
++
++enum Notice {
++    SecondReady,
++    BothChanged,
++    FirstClosed,
++    LastClosed,
++    Abort,
++}
++
++#[derive(Default)]
++struct Shared {
++    stage: AtomicU8,
++    changed: AtomicU8,
++    close_first: AtomicBool,
++    requesters: Mutex<Vec<(u64, FrameRequester)>>,
++}
++
++impl Shared {
++    fn requester(&self, id: u64) -> Result<FrameRequester, String> {
++        self.requesters
++            .lock()
++            .map_err(|_| "requester lock poisoned".to_owned())?
++            .iter()
++            .find_map(|(window_id, requester)| (*window_id == id).then(|| requester.clone()))
++            .ok_or_else(|| format!("missing requester for window {id}"))
++    }
++}
++
++#[derive(Default)]
++struct Outcome {
++    id: u64,
++    stage: u8,
++    frames: u64,
++    label: String,
++    failed: bool,
++}
++
++struct Probe {
++    id: u64,
++    value: Signal<u8>,
++    control: MultiWindowControl,
++    shared: Arc<Shared>,
++    notices: mpsc::Sender<Notice>,
++    outcomes: Rc<RefCell<Vec<Outcome>>>,
++    deadline: Option<Instant>,
++    stage: u8,
++    label: String,
++    frames: u64,
++    started: bool,
++    close: Cell<bool>,
++    failed: bool,
++}
++
++impl Probe {
++    fn notify(&mut self, notice: Notice) {
++        if self.notices.send(notice).is_err() {
++            self.failed = true;
++            self.close.set(true);
++        }
++    }
++}
++
++impl ViewObserver for Probe {
++    fn on_frame_requester(&mut self, requester: FrameRequester) {
++        match self.shared.requesters.lock() {
++            Ok(mut requesters) => requesters.push((self.id, requester)),
++            Err(_) => {
++                self.failed = true;
++                self.close.set(true);
++            }
++        }
++        self.deadline = Some(Instant::now() + Duration::from_secs(10));
++    }
++
++    fn on_frame(&mut self, now: Instant) -> bool {
++        if self.deadline.is_some_and(|at| at <= now) {
++            self.failed = true;
++            self.close.set(true);
++        }
++        // First closure is intentionally requested with no changed visual content. The software
++        // renderer may return Draw::Idle, so runtime closure must not depend on another Presented.
++        if self.id == 1 && self.shared.close_first.load(Ordering::Acquire) {
++            self.close.set(true);
++        }
++        let stage = self.shared.stage.load(Ordering::Acquire);
++        if self.stage == stage {
++            return false;
++        }
++        self.stage = stage;
++        self.value.set(stage);
++        true
++    }
++
++    fn on_view_layout(&mut self, _window: &apex_runtime::Window, ui: &Ui) {
++        if let Some(label) = ui.find_by_key("title").and_then(|id| ui.label(id)) {
++            self.label = label.to_owned();
++        } else {
++            self.failed = true;
++            self.close.set(true);
++        }
++    }
++
++    fn on_presented(&mut self, backend: Backend, stats: FrameStats, _now: Instant) {
++        self.frames = stats.frames();
++        if self.label != format!("window {} stage {}", self.id, self.stage) {
++            self.failed = true;
++            self.close.set(true);
++        }
++        if writeln!(
++            std::io::stdout().lock(),
++            "present window={} label={:?} backend={backend:?} frames={} gpu={} sync_ns={}",
++            self.id,
++            self.label,
++            stats.frames(),
++            stats.gpu_submissions(),
++            stats.view_sync().total().as_nanos(),
++        )
++        .is_err()
++        {
++            self.failed = true;
++            self.close.set(true);
++        }
++        if !self.started {
++            self.started = true;
++            if self.id == 1 {
++                if self
++                    .control
++                    .open_with_id(
++                        2,
++                        WindowOptions::new("Apex multi-view second", 320, 160)
++                            .with_position(440.0, 100.0)
++                            .with_vsync(false),
++                    )
++                    .is_err()
++                {
++                    self.failed = true;
++                    self.close.set(true);
++                }
++            } else {
++                self.notify(Notice::SecondReady);
++            }
++        }
++        if self.stage == 1 {
++            let bit = if self.id == 1 { 1 } else { 2 };
++            let before = self.shared.changed.fetch_or(bit, Ordering::AcqRel);
++            if before != 3 && (before | bit) == 3 {
++                self.notify(Notice::BothChanged);
++            }
++        }
++        if self.id == 2 && self.stage == 2 {
++            self.deadline = None;
++            self.close.set(true);
++        }
++    }
++
++    fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
++        // One watchdog per window; there is no recurring UI timer or idle polling.
++        self.deadline
++    }
++
++    fn should_close(&self) -> bool {
++        self.close.get()
++    }
++}
++
++impl Drop for Probe {
++    fn drop(&mut self) {
++        // Runtime invalidates the weak requester before dropping this observer.
++        if self
++            .shared
++            .requester(self.id)
++            .is_ok_and(|requester| requester.request_frame())
++        {
++            self.failed = true;
++        }
++        self.outcomes.borrow_mut().push(Outcome {
++            id: self.id,
++            stage: self.stage,
++            frames: self.frames,
++            label: self.label.clone(),
++            failed: self.failed,
++        });
++        let _ = self.notices.send(if self.id == 1 {
++            Notice::FirstClosed
++        } else {
++            Notice::LastClosed
++        });
++    }
++}
++
++fn worker(shared: Arc<Shared>, notices: mpsc::Receiver<Notice>) -> Result<(), String> {
++    let mut opened = false;
++    let mut both_changed = false;
++    let mut first_closed = false;
++    loop {
++        let notice = notices
++            .recv_timeout(Duration::from_secs(12))
++            .map_err(|error| format!("native progress timeout: {error}"))?;
++        match notice {
++            Notice::SecondReady if !opened => {
++                opened = true;
++                thread::sleep(Duration::from_millis(100));
++                shared.stage.store(1, Ordering::Release);
++                for id in [1, 2] {
++                    if !shared.requester(id)?.request_frame() {
++                        return Err(format!("window {id} lost its worker wake"));
++                    }
++                }
++            }
++            Notice::BothChanged if opened && !both_changed => {
++                both_changed = true;
++                shared.close_first.store(true, Ordering::Release);
++                if !shared.requester(1)?.request_frame() {
++                    return Err("first window closed before its idle-close request".to_owned());
++                }
++            }
++            Notice::FirstClosed if both_changed && !first_closed => {
++                first_closed = true;
++                if shared.requester(1)?.request_frame() {
++                    return Err("closed first window still accepts requests".to_owned());
++                }
++                shared.stage.store(2, Ordering::Release);
++                if !shared.requester(2)?.request_frame() {
++                    return Err("local first closure also closed the second window".to_owned());
++                }
++            }
++            Notice::LastClosed if first_closed => return Ok(()),
++            Notice::Abort => return Err("native event loop returned an error".to_owned()),
++            _ => return Err("unexpected native lifecycle order".to_owned()),
++        }
++    }
++}
++
++fn main() -> anyhow::Result<()> {
++    let arguments = std::env::args().skip(1).collect::<Vec<_>>();
++    let backend = match arguments.as_slice() {
++        [argument] if argument == "--gpu" => Backend::Gpu,
++        [argument] if argument == "--software" => Backend::Software,
++        _ => anyhow::bail!("usage: multi_view --gpu|--software"),
++    };
++    let shared = Arc::new(Shared::default());
++    let outcomes = Rc::new(RefCell::new(Vec::<Outcome>::new()));
++    let (notices, receiver) = mpsc::channel();
++    let worker_shared = Arc::clone(&shared);
++    let worker = thread::spawn(move || worker(worker_shared, receiver));
++    let view_shared = Arc::clone(&shared);
++    let view_outcomes = Rc::clone(&outcomes);
++    let view_notices = notices.clone();
++    let result = run_views_with_observer(
++        vec![(
++            1,
++            WindowOptions::new("Apex multi-view first", 320, 160)
++                .with_position(100.0, 100.0)
++                .with_vsync(true),
++        )],
++        backend,
++        Color::rgb(245, 248, 252),
++        move |id, control| {
++            let graph = Reactive::default();
++            let value = graph.signal(0_u8);
++            let tracked = value.clone();
++            let host = ViewHost::new(graph, move || {
++                Element::text(format!("window {id} stage {}", tracked.get()))
++                    .key("title")
++                    .padding(16.0)
++            });
++            (
++                host,
++                Probe {
++                    id,
++                    value,
++                    control,
++                    shared: Arc::clone(&view_shared),
++                    notices: view_notices.clone(),
++                    outcomes: Rc::clone(&view_outcomes),
++                    deadline: None,
++                    stage: 0,
++                    label: String::new(),
++                    frames: 0,
++                    started: false,
++                    close: Cell::new(false),
++                    failed: false,
++                },
++            )
++        },
++    );
++    if result.is_err() {
++        let _ = notices.send(Notice::Abort);
++    }
++    let worker_result = worker
++        .join()
++        .map_err(|_| anyhow::anyhow!("native worker panicked"))?;
++    worker_result.map_err(|error| anyhow::anyhow!(error))?;
++    let stats = result.map_err(|error| anyhow::anyhow!("{error:#}"))?;
++    anyhow::ensure!(stats.len() == 2, "both actual windows must return counters");
++    let outcomes = outcomes.borrow();
++    for (id, stats) in &stats {
++        let outcome = outcomes
++            .iter()
++            .find(|outcome| outcome.id == *id)
++            .ok_or_else(|| anyhow::anyhow!("missing dropped window {id}"))?;
++        let stage = if *id == 1 { 1 } else { 2 };
++        anyhow::ensure!(
++            !outcome.failed && outcome.stage == stage,
++            "window {id} lifecycle failed"
++        );
++        anyhow::ensure!(
++            outcome.label == format!("window {id} stage {stage}"),
++            "window {id} actual mounted label was not updated"
++        );
++        anyhow::ensure!(
++            stats.frames() == outcome.frames && stats.frames() > u64::from(stage),
++            "window {id} lost its complete final presentation counters"
++        );
++        anyhow::ensure!(
++            (backend == Backend::Gpu) == (stats.gpu_submissions() > 0),
++            "window {id} did not present using the requested renderer"
++        );
++        anyhow::ensure!(
++            !shared
++                .requester(*id)
++                .map_err(|error| anyhow::anyhow!(error))?
++                .request_frame(),
++            "window {id} requester kept its closed slot alive"
++        );
++        writeln!(
++            std::io::stdout().lock(),
++            "final window={id} frames={} gpu={} total_ns={} prepare_ns={} present_ns={} sync_ns={}",
++            stats.frames(),
++            stats.gpu_submissions(),
++            stats.last_frame_time().as_nanos(),
++            stats.prepare().as_nanos(),
++            stats.present().as_nanos(),
++            stats.view_sync().total().as_nanos(),
++        )?;
++    }
++    writeln!(
++        std::io::stdout().lock(),
++        "PASS actual-two-windows dynamic-open worker-wake idle-local-close second-continues closed-weak backend={backend:?}"
++    )?;
++    Ok(())
++}
+diff --git a/crates/apex-runtime/examples/multi_view_failure.rs b/crates/apex-runtime/examples/multi_view_failure.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/apex-runtime/examples/multi_view_failure.rs
+@@ -0,0 +1,208 @@
++//! Native failure cleanup for dynamic ViewHosts. Run each mode in a separate process.
++
++use std::cell::RefCell;
++use std::io::Write;
++use std::rc::Rc;
++use std::time::{Duration, Instant};
++
++use apex_runtime::{
++    Backend, Color, DispatchError, Element, FrameRequester, FrameStats, MultiWindowControl,
++    Reactive, RenderError, Signal, UiError, ViewHost, ViewObserver, WindowOptions,
++    run_views_with_observer,
++};
++
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++enum Failure {
++    Ready,
++    Frame,
++    CloseQueue,
++}
++
++struct Probe {
++    id: u64,
++    failure: Failure,
++    invalid: Signal<bool>,
++    control: MultiWindowControl,
++    handles: Rc<RefCell<Vec<(u64, FrameRequester)>>>,
++    dropped: Rc<RefCell<Vec<(u64, u64, bool)>>>,
++    deadline: Option<Instant>,
++    frames: u64,
++    opened: bool,
++    close: bool,
++    injected: bool,
++}
++
++impl ViewObserver for Probe {
++    fn on_frame_requester(&mut self, requester: FrameRequester) {
++        self.handles.borrow_mut().push((self.id, requester));
++        self.deadline = Some(Instant::now() + Duration::from_secs(5));
++    }
++
++    fn on_frame(&mut self, now: Instant) -> bool {
++        if self.id == 2 && self.failure == Failure::Frame {
++            self.injected = true;
++            self.invalid.set(true);
++            true
++        } else {
++            if self.deadline.is_some_and(|at| at <= now) {
++                self.close = true;
++            }
++            false
++        }
++    }
++
++    fn on_presented(&mut self, _backend: Backend, stats: FrameStats, now: Instant) {
++        self.frames = stats.frames();
++        if self.id == 1 && !self.opened {
++            self.opened = true;
++            if self
++                .control
++                .open_with_id(2, WindowOptions::new("Apex dynamic failure", 280, 140))
++                .is_err()
++            {
++                self.close = true;
++            }
++        }
++        if self.id == 2 {
++            match self.failure {
++                Failure::Frame => self.deadline = Some(now),
++                Failure::CloseQueue if !self.injected => {
++                    // Fill only this event loop's bounded command queue with harmless unknown IDs.
++                    // The runtime's subsequent scoped-close request must propagate Full.
++                    let mut sent = 0;
++                    loop {
++                        match self.control.close(u64::MAX) {
++                            Ok(()) if sent < 256 => sent += 1,
++                            Err(DispatchError::Full) => {
++                                self.injected = true;
++                                self.close = true;
++                                break;
++                            }
++                            _ => {
++                                self.close = true;
++                                break;
++                            }
++                        }
++                    }
++                }
++                _ => {}
++            }
++        }
++    }
++
++    fn should_close(&self) -> bool {
++        self.close
++    }
++
++    fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
++        self.deadline
++    }
++}
++
++impl Drop for Probe {
++    fn drop(&mut self) {
++        let alive = self
++            .handles
++            .borrow()
++            .iter()
++            .any(|(id, handle)| *id == self.id && handle.request_frame());
++        self.dropped
++            .borrow_mut()
++            .push((self.id, self.frames, alive));
++    }
++}
++
++fn main() -> anyhow::Result<()> {
++    let arguments = std::env::args().skip(1).collect::<Vec<_>>();
++    let (backend, failure) = match arguments.as_slice() {
++        [backend, failure] => (
++            match backend.as_str() {
++                "--gpu" => Backend::Gpu,
++                "--software" => Backend::Software,
++                _ => anyhow::bail!("expected --gpu or --software"),
++            },
++            match failure.as_str() {
++                "--ready" => Failure::Ready,
++                "--frame" => Failure::Frame,
++                "--close-queue" => Failure::CloseQueue,
++                _ => anyhow::bail!("expected --ready, --frame or --close-queue"),
++            },
++        ),
++        _ => anyhow::bail!(
++            "usage: multi_view_failure --gpu|--software --ready|--frame|--close-queue"
++        ),
++    };
++    let handles = Rc::new(RefCell::new(Vec::new()));
++    let dropped = Rc::new(RefCell::new(Vec::new()));
++    let factory_handles = Rc::clone(&handles);
++    let factory_dropped = Rc::clone(&dropped);
++    let result = run_views_with_observer(
++        vec![(1, WindowOptions::new("Apex failure first", 280, 140))],
++        backend,
++        Color::rgb(245, 248, 252),
++        move |id, control| {
++            let graph = Reactive::default();
++            let invalid = graph.signal(id == 2 && failure == Failure::Ready);
++            let tracked = invalid.clone();
++            let host = ViewHost::new(graph, move || {
++                if tracked.get() {
++                    Element::column([
++                        Element::text("first").key("duplicate"),
++                        Element::text("second").key("duplicate"),
++                    ])
++                } else {
++                    Element::text(format!("window {id}: ready"))
++                }
++            });
++            (
++                host,
++                Probe {
++                    id,
++                    failure,
++                    invalid,
++                    control,
++                    handles: Rc::clone(&factory_handles),
++                    dropped: Rc::clone(&factory_dropped),
++                    deadline: None,
++                    frames: 0,
++                    opened: false,
++                    close: false,
++                    injected: false,
++                },
++            )
++        },
++    );
++    let expected = match result {
++        Err(apex_platform::DesktopError::Callback(RenderError::Ui(UiError::DuplicateKey(key)))) => {
++            failure != Failure::CloseQueue && key == "duplicate"
++        }
++        Err(apex_platform::DesktopError::Callback(RenderError::Dispatch(DispatchError::Full))) => {
++            failure == Failure::CloseQueue
++        }
++        _ => false,
++    };
++    anyhow::ensure!(expected, "the first native callback error was not returned");
++    let dropped = dropped.borrow();
++    anyhow::ensure!(
++        dropped.len() == 2 && dropped.iter().all(|(_, _, alive)| !alive),
++        "failed dynamic initialization or callback leaked a window slot"
++    );
++    anyhow::ensure!(
++        dropped
++            .iter()
++            .any(|(id, frames, _)| *id == 1 && *frames >= 1),
++        "the first actual window was not presented before the dynamic failure"
++    );
++    anyhow::ensure!(
++        handles
++            .borrow()
++            .iter()
++            .all(|(_, handle)| !handle.request_frame()),
++        "a retained weak requester still keeps a failed slot alive"
++    );
++    writeln!(
++        std::io::stdout().lock(),
++        "PASS actual-dynamic-window failure={failure:?} first-error returned all-slots-dropped weak-closed backend={backend:?}"
++    )?;
++    Ok(())
++}
+diff --git a/crates/apex-runtime/src/desktop.rs b/crates/apex-runtime/src/desktop.rs
+--- a/crates/apex-runtime/src/desktop.rs
++++ b/crates/apex-runtime/src/desktop.rs
+@@ -1,10 +1,12 @@
++use std::cell::Cell;
++use std::rc::Rc;
+ use std::sync::{
+     Arc, Weak,
+     atomic::{AtomicBool, Ordering},
+ };
+ use std::time::{Duration, Instant};
+ 
+-use apex_platform::{DesktopApp, DesktopError, run_window};
++use apex_platform::{DesktopApp, DesktopError, DispatchError, MultiWindowControl, run_window};
+ use apex_scene::{PaintItem, PaintScratch, Scene};
+ 
+ use apex_platform::accesskit::TreeUpdate;
+@@ -64,6 +66,7 @@
+     accessibility: &'a mut Option<TreeUpdate>,
+     frame_requests: &'a Arc<FrameRequestState>,
+     inside_frame: bool,
++    window_scope: Option<(u64, &'a MultiWindowControl)>,
+ }
+ 
+ impl WindowContext<'_> {
+@@ -77,6 +80,19 @@
+     #[must_use]
+     pub const fn dispatcher(&self) -> &Dispatcher {
+         self.dispatcher
++    }
++
++    /// Requests closure of this window. In a multi-window loop, other windows remain open.
++    /// The dispatcher's existing global-close operation retains its original semantics.
++    ///
++    /// # Errors
++    /// Returns an error when the event loop queue is full or closed.
++    pub fn request_close(&self) -> Result<(), DispatchError> {
++        if let Some((id, control)) = self.window_scope {
++            control.close(id)
++        } else {
++            self.dispatcher.request_close()
++        }
+     }
+ 
+     /// A weak handle for synchronizing a view after external state changes.
+@@ -162,29 +178,12 @@
+     background: Color,
+     callback: impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>,
+ ) -> Result<FrameStats, DesktopError<RenderError>> {
+-    let mut app = App {
+-        backend,
+-        vsync: options.vsync(),
+-        background,
+-        callback,
+-        graphics: None,
+-        frame_requests: None,
+-        scene: Scene::default(),
+-        items: Vec::new(),
+-        paint_scratch: PaintScratch::with_capacity(128),
+-        scene_dirty: false,
+-        occluded: false,
+-        retry_at: None,
+-        animation_at: None,
+-        accessibility: None,
+-        drawable: false,
+-        stats: FrameStats::default(),
+-    };
++    let mut app = App::new(backend, options.vsync(), background, callback);
+     run_window(options, &mut app)?;
+     Ok(app.stats)
+ }
+ 
+-struct App<F> {
++pub(crate) struct App<F> {
+     backend: Backend,
+     vsync: bool,
+     background: Color,
+@@ -201,6 +200,56 @@
+     accessibility: Option<TreeUpdate>,
+     drawable: bool,
+     stats: FrameStats,
++    window_scope: Option<(u64, MultiWindowControl)>,
++    stats_sink: Option<Rc<Cell<FrameStats>>>,
++}
++
++impl<F> App<F> {
++    pub(crate) fn new(backend: Backend, vsync: bool, background: Color, callback: F) -> Self {
++        Self {
++            backend,
++            vsync,
++            background,
++            callback,
++            graphics: None,
++            frame_requests: None,
++            scene: Scene::default(),
++            items: Vec::new(),
++            paint_scratch: PaintScratch::with_capacity(128),
++            scene_dirty: false,
++            occluded: false,
++            retry_at: None,
++            animation_at: None,
++            accessibility: None,
++            drawable: false,
++            stats: FrameStats::default(),
++            window_scope: None,
++            stats_sink: None,
++        }
++    }
++
++    pub(crate) fn with_window_scope(
++        mut self,
++        id: u64,
++        control: MultiWindowControl,
++        stats_sink: Rc<Cell<FrameStats>>,
++    ) -> Self {
++        self.window_scope = Some((id, control));
++        self.stats_sink = Some(stats_sink);
++        self
++    }
++}
++
++impl<F> Drop for App<F> {
++    fn drop(&mut self) {
++        if let Some(sink) = &self.stats_sink {
++            let mut stats = self.stats;
++            stats.set_view_sync(sink.get().view_sync());
++            sink.set(stats);
++        }
++        // Invalidate weak wake handles before the view/observer callback's captures are dropped.
++        self.frame_requests = None;
++    }
+ }
+ 
+ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> DesktopApp for App<F> {
+@@ -222,6 +271,10 @@
+             accessibility: &mut self.accessibility,
+             frame_requests: requests,
+             inside_frame: false,
++            window_scope: self
++                .window_scope
++                .as_ref()
++                .map(|(id, control)| (*id, control)),
+         };
+         (self.callback)(&mut context, AppEvent::Ready)?;
+         self.drawable = window.physical_size().is_drawable();
+@@ -258,6 +311,10 @@
+             accessibility: &mut self.accessibility,
+             frame_requests: requests,
+             inside_frame: false,
++            window_scope: self
++                .window_scope
++                .as_ref()
++                .map(|(id, control)| (*id, control)),
+         };
+         self.drawable = window.physical_size().is_drawable();
+         match event {
+diff --git a/crates/apex-runtime/src/desktop_tests.rs b/crates/apex-runtime/src/desktop_tests.rs
+--- a/crates/apex-runtime/src/desktop_tests.rs
++++ b/crates/apex-runtime/src/desktop_tests.rs
+@@ -4,24 +4,13 @@
+ fn desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_are_consumed_once()
+ {
+     let now = Instant::now();
+-    let mut app = App {
+-        backend: Backend::Software,
+-        vsync: true,
+-        background: Color::default(),
+-        callback: |_: &mut WindowContext<'_>, _: AppEvent| Ok(()),
+-        graphics: None,
+-        frame_requests: None,
+-        scene: Scene::default(),
+-        items: Vec::new(),
+-        paint_scratch: PaintScratch::default(),
+-        scene_dirty: false,
+-        occluded: false,
+-        retry_at: None,
+-        animation_at: Some(now),
+-        accessibility: None,
+-        drawable: false,
+-        stats: FrameStats::default(),
+-    };
++    let mut app = App::new(
++        Backend::Software,
++        true,
++        Color::default(),
++        |_: &mut WindowContext<'_>, _: AppEvent| Ok(()),
++    );
++    app.animation_at = Some(now);
+     assert_eq!(app.retry_redraw_at(), None);
+     app.drawable = true;
+     assert_eq!(app.retry_redraw_at(), Some(now));
+@@ -54,3 +43,33 @@
+     assert!(!requester.request_frame());
+     assert!(!requester.clone().request_frame());
+ }
++
++#[test]
++fn dropping_window_preserves_full_final_stats_and_last_view_sync() {
++    let sink = Rc::new(Cell::new(FrameStats::default()));
++    let timing = crate::ViewSyncTiming {
++        build: Duration::from_nanos(11),
++        reconcile: Duration::from_nanos(12),
++        layout: Duration::from_nanos(13),
++        paint: Duration::from_nanos(14),
++    };
++    let mut reported = FrameStats::default();
++    reported.set_view_sync(timing);
++    sink.set(reported);
++    let mut app = App::new(Backend::Software, false, Color::default(), ());
++    app.stats
++        .record(None, Duration::from_nanos(101), Duration::from_nanos(100));
++    app.stats
++        .record(None, Duration::from_nanos(201), Duration::from_nanos(200));
++    app.stats.set_render_stages(
++        Duration::from_nanos(21),
++        Duration::from_nanos(22),
++        Duration::from_nanos(23),
++    );
++    let mut expected = app.stats;
++    expected.set_view_sync(timing);
++    app.stats_sink = Some(Rc::clone(&sink));
++    drop(app);
++    assert_eq!(sink.get(), expected);
++    assert_eq!(sink.get().frames(), 2);
++}
+diff --git a/crates/apex-runtime/src/lib.rs b/crates/apex-runtime/src/lib.rs
+--- a/crates/apex-runtime/src/lib.rs
++++ b/crates/apex-runtime/src/lib.rs
+@@ -68,7 +68,7 @@
+     PlatformCapabilities, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, ServiceError,
+     ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec, Window, WindowCommand,
+     WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle, accesskit,
+-    escape_notification_text, run_multi_dynamic,
++    escape_notification_text, run_multi_dynamic, run_multi_dynamic_with_options,
+ };
+ pub use apex_reactive::{
+     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
+@@ -107,4 +107,4 @@
+ pub use stats::{FrameStats, ViewSyncTiming};
+ pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
+ pub use transition::{FlipAnimator, StyleTransition};
+-pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer};
++pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer, run_views_with_observer};
+diff --git a/crates/apex-runtime/src/presenter.rs b/crates/apex-runtime/src/presenter.rs
+--- a/crates/apex-runtime/src/presenter.rs
++++ b/crates/apex-runtime/src/presenter.rs
+@@ -27,6 +27,9 @@
+ #[derive(Debug, Error)]
+ #[non_exhaustive]
+ pub enum RenderError {
++    /// A request to close this window could not be posted to the native event loop.
++    #[error("Could not dispatch the window close request.")]
++    Dispatch(#[from] apex_platform::DispatchError),
+     /// The view could not be synchronized with the native window.
+     #[error("Could not update the window view.")]
+     Ui(#[from] apex_components::UiError),
+diff --git a/crates/apex-runtime/src/view.rs b/crates/apex-runtime/src/view.rs
+--- a/crates/apex-runtime/src/view.rs
++++ b/crates/apex-runtime/src/view.rs
+@@ -1,16 +1,16 @@
+-use std::cell::RefCell;
++use std::cell::{Cell, RefCell};
+ use std::rc::Rc;
+ use std::time::{Duration, Instant};
+ 
+-use apex_platform::DesktopError;
++use apex_platform::{DesktopError, MultiWindowControl, run_multi_dynamic_with_options};
+ use apex_text::TextSystem;
+ 
+-use crate::desktop::run_with;
++use crate::desktop::{App, run_with};
+ use crate::input::NativeInput;
+ use crate::{
+     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameRequester,
+     FrameStats, Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, ViewSyncTiming,
+-    Window, WindowOptions,
++    Window, WindowContext, WindowOptions,
+ };
+ 
+ const EFFECT_BUDGET: usize = 4096;
+@@ -286,7 +286,8 @@
+         true
+     }
+ 
+-    /// Requests that the native window close after a successful presentation.
++    /// Requests closure of this window after presentation or a requested/scheduled frame.
++    /// The frame check also closes an unchanged view when its renderer returns idle.
+     fn should_close(&self) -> bool {
+         false
+     }
+@@ -335,167 +336,226 @@
+     options: WindowOptions,
+     backend: Backend,
+     background: Color,
++    host: ViewHost,
++    observer: O,
++) -> Result<FrameStats, DesktopError<RenderError>> {
++    let captured = Rc::new(Cell::new(FrameStats::default()));
++    let callback = view_callback(
++        options.title().to_owned(),
++        host,
++        observer,
++        Rc::clone(&captured),
++    );
++    let mut final_stats = run_with(options.with_accessibility(), backend, background, callback)?;
++    final_stats.set_view_sync(captured.get().view_sync());
++    Ok(final_stats)
++}
++
++/// Runs independent reactive views on a shared native desktop event loop. The factory receives each
++/// logical ID and a control handle for opening or closing windows while that loop is running.
++/// Dynamically opened views inherit the accessibility bridge through the provided control.
++/// Each view owns its input, observer, reactive graph, scene and weak frame requester.
++///
++/// Returns full presentation counters and the last view synchronization timing for every created
++/// window in factory order, including windows closed before the loop exits. Reusing a closed
++/// logical ID appends a separate entry. An empty initial list returns an empty list immediately.
++///
++/// # Errors
++/// Returns the first native, rendering, view or close-dispatch failure. All windows are dropped
++/// before an error returns; successful per-window observer samples are still delivered beforehand.
++pub fn run_views_with_observer<O: ViewObserver + 'static>(
++    initial: Vec<(u64, WindowOptions)>,
++    backend: Backend,
++    background: Color,
++    mut factory: impl FnMut(u64, MultiWindowControl) -> (ViewHost, O),
++) -> Result<Vec<(u64, FrameStats)>, DesktopError<RenderError>> {
++    let mut captures = Vec::new();
++    run_multi_dynamic_with_options(
++        initial
++            .into_iter()
++            .map(|(id, options)| (id, options.with_accessibility()))
++            .collect(),
++        |id, options, control| {
++            let control = control.with_accessibility();
++            let (host, observer) = factory(id, control.clone());
++            let captured = Rc::new(Cell::new(FrameStats::default()));
++            let callback = view_callback(
++                options.title().to_owned(),
++                host,
++                observer,
++                Rc::clone(&captured),
++            );
++            captures.push((id, Rc::clone(&captured)));
++            App::new(backend, options.vsync(), background, callback)
++                .with_window_scope(id, control, captured)
++        },
++    )?;
++    Ok(captures
++        .into_iter()
++        .map(|(id, stats)| (id, stats.get()))
++        .collect())
++}
++
++fn view_callback<O: ViewObserver + 'static>(
++    title: String,
+     mut host: ViewHost,
+     mut observer: O,
+-) -> Result<FrameStats, DesktopError<RenderError>> {
++    reported: Rc<Cell<FrameStats>>,
++) -> impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError> + 'static {
+     let mut input = NativeInput::new(std::mem::take(&mut host.keymap));
+     let mut projection = Accessibility::default();
+     let mut accessible = false;
+-    let title = options.title().to_owned();
+     let mut observer_deadline = None;
+-    let mut last_sync = ViewSyncTiming::default();
+-    let mut final_stats = run_with(
+-        options.with_accessibility(),
+-        backend,
+-        background,
+-        |window, event| {
+-            let now = Instant::now();
+-            let sync = match event {
+-                AppEvent::Ready => {
+-                    observer.on_frame_requester(window.frame_requester());
+-                    // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
+-                    observer.on_ready(window.window());
+-                    true
+-                }
+-                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
+-                    observer.on_window_metrics_changed(window.window(), now);
+-                    true
+-                }
+-                AppEvent::Window(Event::Moved) => {
+-                    observer.on_window_metrics_changed(window.window(), now)
+-                }
+-                AppEvent::Frame(frame_now) => {
+-                    if observer_deadline.is_some_and(|at| at <= frame_now) {
+-                        observer_deadline = None;
+-                    }
+-                    let pointer_flushed = if let Some(ui) = host.ui_mut() {
+-                        input.flush_coalesced(ui)?
+-                    } else {
+-                        false
+-                    };
+-                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
+-                    let observer_dirty = observer.on_frame(frame_now);
+-                    if observer_dirty && let Some(ui) = host.ui_mut() {
+-                        let started = Instant::now();
+-                        observer.animate_view(ui)?;
+-                        host.pending_sync.reconcile += started.elapsed();
+-                    }
+-                    let animation_due = host
+-                        .ui()
+-                        .and_then(Ui::animation_deadline)
+-                        .is_some_and(|at| at <= frame_now);
+-                    pointer_flushed
+-                        || timed_out
+-                        || observer_dirty
+-                        || animation_due
+-                        || host.has_pending_work()
+-                }
+-                AppEvent::Presented(presented_backend, mut stats) => {
+-                    last_sync = std::mem::take(&mut host.pending_sync);
+-                    stats.set_view_sync(last_sync);
+-                    // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
+-                    observer.on_presented(presented_backend, stats, now);
+-                    if let Some(ui) = host.ui() {
+-                        observer.inspect_presented_view(ui, window.scene(), stats, now);
+-                    }
+-                    if observer.should_close() {
+-                        let _ = window.dispatcher().request_close();
+-                        return Ok(());
+-                    }
+-                    let reactive_deadline = if host.has_pending_work() {
+-                        Some(now)
+-                    } else {
+-                        host.ui().and_then(|ui| {
+-                            combine_deadlines(input.deadline(ui), ui.animation_deadline())
+-                        })
+-                    };
+-                    observer_deadline = observer.next_frame_deadline(now);
+-                    window
+-                        .schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
++    move |window: &mut WindowContext<'_>, event: AppEvent| {
++        let now = Instant::now();
++        let requested_frame = matches!(&event, AppEvent::Frame(_));
++        let sync = match event {
++            AppEvent::Ready => {
++                observer.on_frame_requester(window.frame_requester());
++                // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
++                observer.on_ready(window.window());
++                true
++            }
++            AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {
++                observer.on_window_metrics_changed(window.window(), now);
++                true
++            }
++            AppEvent::Window(Event::Moved) => {
++                observer.on_window_metrics_changed(window.window(), now)
++            }
++            AppEvent::Frame(frame_now) => {
++                if observer_deadline.is_some_and(|at| at <= frame_now) {
++                    observer_deadline = None;
++                }
++                let pointer_flushed = if let Some(ui) = host.ui_mut() {
++                    input.flush_coalesced(ui)?
++                } else {
++                    false
++                };
++                let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));
++                let observer_dirty = observer.on_frame(frame_now);
++                if observer_dirty && let Some(ui) = host.ui_mut() {
++                    let started = Instant::now();
++                    observer.animate_view(ui)?;
++                    host.pending_sync.reconcile += started.elapsed();
++                }
++                let animation_due = host
++                    .ui()
++                    .and_then(Ui::animation_deadline)
++                    .is_some_and(|at| at <= frame_now);
++                pointer_flushed
++                    || timed_out
++                    || observer_dirty
++                    || animation_due
++                    || host.has_pending_work()
++            }
++            AppEvent::Presented(presented_backend, mut stats) => {
++                stats.set_view_sync(std::mem::take(&mut host.pending_sync));
++                reported.set(stats);
++                // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
++                observer.on_presented(presented_backend, stats, now);
++                if let Some(ui) = host.ui() {
++                    observer.inspect_presented_view(ui, window.scene(), stats, now);
++                }
++                if observer.should_close() {
++                    window.request_close()?;
+                     return Ok(());
+                 }
+-                AppEvent::Window(Event::Accessibility(event)) => match event {
+-                    AccessibilityEvent::InitialTreeRequested => {
+-                        projection.reset();
+-                        accessible = true;
+-                        true
+-                    }
+-                    AccessibilityEvent::AccessibilityDeactivated => {
+-                        projection.reset();
+-                        accessible = false;
+-                        false
+-                    }
+-                    AccessibilityEvent::ActionRequested(request) => {
+-                        observer.accepts_input()
+-                            && host
+-                                .ui_mut()
+-                                .is_some_and(|ui| projection.perform(ui, request))
+-                    }
+-                },
+-                AppEvent::Window(_) if !observer.accepts_input() => false,
+-                AppEvent::Window(Event::PointerMoved(position)) => {
+-                    // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
+-                    input.queue_pointer_moved(position);
+-                    false
+-                }
+-                AppEvent::Window(event) => {
+-                    let Some(ui) = host.ui_mut() else {
+-                        return Ok(());
+-                    };
+-                    input.handle(ui, event)?
+-                }
+-            };
+-            let scale = window.window().scale_factor();
+-            if sync {
+-                let size = window.window().physical_size();
+-                window.update_scene(|scene| {
+-                    host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
+-                        .map(|_| ())
+-                })?;
+-            }
+-            if let Some(ui) = host.ui() {
+-                if sync {
+-                    observer.on_view_layout(window.window(), ui);
+-                }
+-                // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
+-                let input_deadline = if input.has_pending_pointer() {
++                let reactive_deadline = if host.has_pending_work() {
+                     Some(now)
+                 } else {
+-                    input.deadline(ui)
++                    host.ui().and_then(|ui| {
++                        combine_deadlines(input.deadline(ui), ui.animation_deadline())
++                    })
+                 };
+-                let host_deadline = if host.has_pending_work() {
+-                    Some(Instant::now())
+-                } else {
+-                    combine_deadlines(input_deadline, ui.animation_deadline())
++                observer_deadline = observer.next_frame_deadline(now);
++                window.schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
++                return Ok(());
++            }
++            AppEvent::Window(Event::Accessibility(event)) => match event {
++                AccessibilityEvent::InitialTreeRequested => {
++                    projection.reset();
++                    accessible = true;
++                    true
++                }
++                AccessibilityEvent::AccessibilityDeactivated => {
++                    projection.reset();
++                    accessible = false;
++                    false
++                }
++                AccessibilityEvent::ActionRequested(request) => {
++                    observer.accepts_input()
++                        && host
++                            .ui_mut()
++                            .is_some_and(|ui| projection.perform(ui, request))
++                }
++            },
++            AppEvent::Window(_) if !observer.accepts_input() => false,
++            AppEvent::Window(Event::PointerMoved(position)) => {
++                // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
++                input.queue_pointer_moved(position);
++                false
++            }
++            AppEvent::Window(event) => {
++                let Some(ui) = host.ui_mut() else {
++                    return Ok(());
+                 };
+-                window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
+-                input.refresh_cursor(ui, window.window());
+-                if !sync {
+-                    return Ok(());
+-                }
+-                input.refresh_ime(ui, window.window());
+-                // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
+-                let units = if cfg!(target_os = "macos") {
+-                    1.0
+-                } else {
+-                    scale
+-                };
+-                if accessible && let Some(update) = projection.update(ui, &title, units) {
+-                    window.publish_accessibility(update);
+-                }
+-            }
+-            Ok(())
+-        },
+-    )?;
+-    final_stats.set_view_sync(last_sync);
+-    Ok(final_stats)
++                input.handle(ui, event)?
++            }
++        };
++        let scale = window.window().scale_factor();
++        if sync {
++            let size = window.window().physical_size();
++            window.update_scene(|scene| {
++                host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
++                    .map(|_| ())
++            })?;
++        }
++        if requested_frame && observer.should_close() {
++            window.request_close()?;
++            return Ok(());
++        }
++        if let Some(ui) = host.ui() {
++            if sync {
++                observer.on_view_layout(window.window(), ui);
++            }
++            // 若时间片耗尽仍有剩余 Effect，或有待刷新的合并指针事件，立即预约下一帧。
++            let input_deadline = if input.has_pending_pointer() {
++                Some(now)
++            } else {
++                input.deadline(ui)
++            };
++            let host_deadline = if host.has_pending_work() {
++                Some(Instant::now())
++            } else {
++                combine_deadlines(input_deadline, ui.animation_deadline())
++            };
++            window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
++            input.refresh_cursor(ui, window.window());
++            if !sync {
++                return Ok(());
++            }
++            input.refresh_ime(ui, window.window());
++            // Cocoa exposes points; UIA and the Unix adapter use physical coordinates.
++            let units = if cfg!(target_os = "macos") {
++                1.0
++            } else {
++                scale
++            };
++            if accessible && let Some(update) = projection.update(ui, &title, units) {
++                window.publish_accessibility(update);
++            }
++        }
++        Ok(())
++    }
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use std::time::{Duration, Instant};
+ 
+-    use super::{NoopObserver, ViewObserver, combine_deadlines};
++    use super::{NoopObserver, ViewHost, ViewObserver, combine_deadlines, run_views_with_observer};
++    use crate::{Backend, Color, Element, Reactive, WindowOptions};
+ 
+     #[test]
+     fn combine_deadlines_picks_earliest_present_instant() {
+@@ -508,6 +568,25 @@
+         assert_eq!(combine_deadlines(None, Some(later)), Some(later));
+         assert_eq!(combine_deadlines(Some(later), Some(earlier)), Some(earlier));
+         assert_eq!(combine_deadlines(Some(earlier), Some(later)), Some(earlier));
++    }
++
++    #[test]
++    fn empty_multi_view_does_not_create_an_event_loop_or_call_the_factory() {
++        let mut calls = 0;
++        let result = run_views_with_observer(
++            Vec::<(u64, WindowOptions)>::new(),
++            Backend::Software,
++            Color::default(),
++            |_, _| {
++                calls += 1;
++                (
++                    ViewHost::new(Reactive::default(), || Element::text("unused")),
++                    NoopObserver,
++                )
++            },
++        );
++        assert!(result.is_ok_and(|stats| stats.is_empty()));
++        assert_eq!(calls, 0);
+     }
+ 
+     #[test]

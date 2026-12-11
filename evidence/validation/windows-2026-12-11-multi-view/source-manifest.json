@@ -1,0 +1,92 @@
+{
+  "scope": "final ten owned production paths",
+  "files": [
+    {
+      "path": "crates/apex-platform/src/lib.rs",
+      "raw_bytes": 1818,
+      "raw_sha256": "7c500d84aa0d99287153951812f6b4acff4835f87a91aecf74588865b2a2f5bf",
+      "lf_bytes": 1778,
+      "lf_sha256": "e786cda79a8b2ed5296afd712d60dbc5c5e5b38ac0754a327166beeda41e7e9c",
+      "initial_candidate_raw_sha256": "e786cda79a8b2ed5296afd712d60dbc5c5e5b38ac0754a327166beeda41e7e9c"
+    },
+    {
+      "path": "crates/apex-platform/src/multi_window.rs",
+      "raw_bytes": 14954,
+      "raw_sha256": "2f2c53ea1297807ed4eb4c658066d0e0f591d9b4352962617857b53dd256d65b",
+      "lf_bytes": 14555,
+      "lf_sha256": "7175d991ff472cd31e4cf4c157a3ee01a1dbf01eb70c933be096163bc3f0e8c9",
+      "initial_candidate_raw_sha256": "7175d991ff472cd31e4cf4c157a3ee01a1dbf01eb70c933be096163bc3f0e8c9"
+    },
+    {
+      "path": "crates/apex-platform/src/multi_window_tests.rs",
+      "raw_bytes": 6563,
+      "raw_sha256": "6388882235150fc1c207bed4035850710d5d5138e20346cc063c00bc07bb5087",
+      "lf_bytes": 6382,
+      "lf_sha256": "b9e9a3954da4a85722c5da9dc3fef56afb04204174f1d83c8ae12f4d0088fc74",
+      "initial_candidate_raw_sha256": "b9e9a3954da4a85722c5da9dc3fef56afb04204174f1d83c8ae12f4d0088fc74"
+    },
+    {
+      "path": "crates/apex-runtime/examples/multi_view.rs",
+      "raw_bytes": 12556,
+      "raw_sha256": "5355bfa9a6dca68bfeffeafb94eadd252bdec8d5c0299ca14790247a14838508",
+      "lf_bytes": 12199,
+      "lf_sha256": "1d2bd9f31f6397afee53c2905ca903d6f98f3172085b6494cf1a1529b6cc77eb",
+      "initial_candidate_raw_sha256": "da946e2bea7e6e6c0a6b9e794b43e407823c812ef8b760e489023aaa2f4016df"
+    },
+    {
+      "path": "crates/apex-runtime/examples/multi_view_failure.rs",
+      "raw_bytes": 7213,
+      "raw_sha256": "101e0e2eaca6be8fee878be3460fce10d51c20c14d267aafab0f65a44543c828",
+      "lf_bytes": 7005,
+      "lf_sha256": "580b40983aa84460db271a5d6b4c1f3c89309dd31a4fc561e46031c74125ca01",
+      "initial_candidate_raw_sha256": "580b40983aa84460db271a5d6b4c1f3c89309dd31a4fc561e46031c74125ca01"
+    },
+    {
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "raw_bytes": 13362,
+      "raw_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "lf_bytes": 13362,
+      "lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "initial_candidate_raw_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    },
+    {
+      "path": "crates/apex-runtime/src/desktop_tests.rs",
+      "raw_bytes": 2549,
+      "raw_sha256": "2637ecc3fb8af086245380b52735fcb2b944b5da5d3168271c56ecc648591083",
+      "lf_bytes": 2549,
+      "lf_sha256": "2637ecc3fb8af086245380b52735fcb2b944b5da5d3168271c56ecc648591083",
+      "initial_candidate_raw_sha256": "2637ecc3fb8af086245380b52735fcb2b944b5da5d3168271c56ecc648591083"
+    },
+    {
+      "path": "crates/apex-runtime/src/lib.rs",
+      "raw_bytes": 5452,
+      "raw_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779",
+      "lf_bytes": 5452,
+      "lf_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779",
+      "initial_candidate_raw_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779"
+    },
+    {
+      "path": "crates/apex-runtime/src/presenter.rs",
+      "raw_bytes": 9313,
+      "raw_sha256": "2008eb55d3a9aa889ca98d4fee8b694964eee7ba1260e107b31dfad38fd886a3",
+      "lf_bytes": 9056,
+      "lf_sha256": "d12f8592398fd16c0a9bab0590c45f1d5fb4e6b76fd15e480988e6519f8beaf4",
+      "initial_candidate_raw_sha256": "d12f8592398fd16c0a9bab0590c45f1d5fb4e6b76fd15e480988e6519f8beaf4"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "raw_bytes": 23661,
+      "raw_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "lf_bytes": 23661,
+      "lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "initial_candidate_raw_sha256": "c5390571f345604ab51054ca5e778ae1cb63c9504b675473783d1a98b08681b0"
+    }
+  ],
+  "initial_candidate_changed_paths": [
+    "crates/apex-runtime/examples/multi_view.rs",
+    "crates/apex-runtime/src/view.rs"
+  ],
+  "baseline_head": "3644d8cae39f4ff46632fb7eebc0a50f99b4a6b5",
+  "freeze_head": "671ed71c2650f8223dcc9b2e5d951965c8e21ad7",
+  "raw_snapshot_path": "raw/round-005/source-after.json"
+}

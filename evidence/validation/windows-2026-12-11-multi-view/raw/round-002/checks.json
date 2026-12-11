@@ -1,0 +1,43 @@
+[
+  {
+    "name": "platform-runtime-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "-p",
+      "apex-runtime",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "2f2a2978b93a1d8d81da19f4a9ea21b0cd5caaf3de3d66f314059295f05cad15"
+  },
+  {
+    "name": "platform-runtime-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "-p",
+      "apex-runtime",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "1d0e9874d0ae3c44b9620c9487bd64e732796b085274df05a5d2f7c21bb246b5"
+  }
+]
