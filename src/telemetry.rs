@@ -798,7 +798,7 @@ pub enum ScheduleAction {
 pub struct FrameScheduleState {
     mode: SamplingMode,
     pacer: FramePacer,
-    last_continuous_deadline: Option<Instant>,
+    continuous_deadline: Option<Instant>,
     last_hud_publish: Option<Instant>,
     hud_dirty: bool,
     settling_hud: bool,
@@ -813,7 +813,7 @@ impl FrameScheduleState {
         Self {
             mode,
             pacer: FramePacer::new(target_rate.hz()).with_vsync_cap(vsync, None),
-            last_continuous_deadline: None,
+            continuous_deadline: None,
             last_hud_publish: None,
             hud_dirty: false,
             settling_hud: false,
@@ -833,7 +833,7 @@ impl FrameScheduleState {
     ) {
         self.mode = mode;
         self.pacer = FramePacer::new(target_rate.hz()).with_vsync_cap(vsync, monitor_hz);
-        self.last_continuous_deadline = None;
+        self.continuous_deadline = None;
         self.settling_hud = false;
         match mode {
             SamplingMode::Continuous => {
@@ -872,6 +872,9 @@ impl FrameScheduleState {
     pub fn on_frame(&mut self, now: Instant, force_hud_publish: bool) -> (ScheduleAction, bool) {
         match self.mode {
             SamplingMode::Continuous => {
+                if let Some(due) = self.continuous_deadline.filter(|&at| at <= now) {
+                    self.continuous_deadline = Some(self.pacer.schedule(Some(due), now));
+                }
                 self.settling_hud = false;
                 let hud_due = force_hud_publish
                     || self.last_hud_publish.is_none_or(|prev| {
@@ -913,9 +916,12 @@ impl FrameScheduleState {
     pub fn next_deadline(&mut self, now: Instant) -> Option<Instant> {
         match self.mode {
             SamplingMode::Continuous => {
-                let next = self.pacer.schedule(self.last_continuous_deadline, now);
-                self.last_continuous_deadline = Some(next);
-                Some(next)
+                // A presentation may be early or late; only a due callback consumes the slot.
+                Some(
+                    *self
+                        .continuous_deadline
+                        .get_or_insert_with(|| self.pacer.schedule(None, now)),
+                )
             }
             SamplingMode::OnDemandIdle => {
                 if let Some(hud_at) = self.pending_hud_deadline {
@@ -1120,6 +1126,33 @@ mod tests {
         sched.on_presented(t_idle, true);
         sched.clear_settling_hud();
         assert_eq!(sched.next_deadline(t_idle), None);
+    }
+
+    #[test]
+    fn continuous_deadline_is_consumed_by_a_due_frame_not_by_a_query_or_present() {
+        let mut sched =
+            FrameScheduleState::new(SamplingMode::Continuous, TargetRefreshRate::Hz165, true);
+        let t0 = Instant::now();
+        let interval = sched.pacer.interval();
+        let first = t0 + interval;
+        assert_eq!(sched.next_deadline(t0), Some(first));
+
+        // An unrelated reactive frame presents early; keep the observer's pending slot.
+        let early = t0 + interval / 2;
+        sched.on_frame(early, false);
+        sched.on_presented(early, false);
+        assert_eq!(sched.next_deadline(early), Some(first));
+
+        sched.on_frame(first, false);
+        let second = first + interval;
+        let late = second + interval + interval / 2;
+        // The preceding draw ran long. Presenting it must not silently drop the due slot.
+        sched.on_presented(late, false);
+        assert_eq!(sched.next_deadline(late), Some(second));
+
+        sched.on_frame(late, false);
+        // Consume one late frame, not a burst of all the missed slots.
+        assert_eq!(sched.next_deadline(late), Some(second + 2 * interval));
     }
 
     #[test]

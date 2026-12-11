@@ -1,0 +1,11 @@
+{
+  "sha256": "318a8756be35637320e42fbf0bc6ad7bd7acbff9ac427bfe11499c60b2813ccc",
+  "bytes": 14049280,
+  "backend": "software",
+  "client_px": [
+    1620,
+    1110
+  ],
+  "hz": 165,
+  "requested_rounds": 2
+}
