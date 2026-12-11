@@ -1,0 +1,1 @@
+Verified complete qrcodegen/Naive archives, stable version, Git identity, MIT and zero dependencies; no upstream code executed.

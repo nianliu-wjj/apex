@@ -19,6 +19,7 @@ apex-reactive.workspace = true
 apex-scene.workspace = true
 apex-text.workspace = true
 apex-virtual.workspace = true
+qrcodegen.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
 

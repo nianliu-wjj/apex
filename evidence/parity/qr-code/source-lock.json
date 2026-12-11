@@ -1,0 +1,68 @@
+{
+  "as_of": "2026-12-11",
+  "package": "qrcodegen",
+  "version": "1.8.0",
+  "published_at": "2022-04-17T04:30:08.593991Z",
+  "crate_sha256": "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142",
+  "git_tag": "v1.8.0",
+  "git_commit": "720f62bddb7226106071d4728c292cb1df519ceb",
+  "crate_rust_equals_git_source": true,
+  "license": "MIT",
+  "dependencies": [],
+  "official_algorithm": "Git-tag TypeScript transformed using existing Node builtin; crate Rust byte-identical to same tag",
+  "official_site_javascript": "untagged site asset, separately checked against stable-tag matrices; no version identity inferred from its URL",
+  "naive_ui_version": "2.45.3",
+  "naive_archive": "target/reference/latest-2026-12-11/ecosystem/naive-ui-2.45.3.tgz",
+  "naive_archive_bytes": 9353666,
+  "naive_archive_sha256": "66d5641c5a47ef3422cad2fa427f404c89392a3ea5e7184f43ebe1cf01be7709",
+  "naive_archive_sha1": "7be6e163f1b04e0290302742e20853eec1650dd6",
+  "naive_archive_integrity": "sha512-D83gJ+6zUdkQ5DuUbmlfyaM1t8pV5WMPa6KmL9mByqQuiL12qBdA0n/iEIth4dQw1x/duNGpOS2anpt5FKO1kw==",
+  "naive_member": "package/es/qr-code/src/qrcodegen.mjs",
+  "files": [
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/crates.json",
+      "bytes": 12131,
+      "sha256": "4c81b1c7f75e31c57ab37dc371f6c170378d7b9f1e7863e87b293774c8f13241"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/downloads.json",
+      "bytes": 1026,
+      "sha256": "b3c20bd4e8e6cb64a793743bbeec383498328f3c07716157b3b456c82ee1726e"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/github-tags.json",
+      "bytes": 5233,
+      "sha256": "fc2514b9e0a5d0176e54a6f9e98089039000c9ff576d892aa4d76c53e99015a8"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/naive-qrcodegen-2.45.3.mjs",
+      "bytes": 21209,
+      "sha256": "825f8418707bfd0f67a585daa788ece43b39d53f08c995260bf8968826da564d"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/nayuki.html",
+      "bytes": 55835,
+      "sha256": "38652960c3ebe251b5af89c2626048cf070566c6451d1110243032599f7e3d06"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/qrcodegen-1.8.0.crate",
+      "bytes": 15014,
+      "sha256": "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/qrcodegen.js",
+      "bytes": 45350,
+      "sha256": "2511bc17f40a3c41d4a0578995db956b38997334d3d20113a5d4dc5c49c69480"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/qrcodegen.rs",
+      "bytes": 46056,
+      "sha256": "a4546464799faaea27393dd60a24be08349618fb98333decbaf686d4c98ca410"
+    },
+    {
+      "path": "target/reference/latest-2026-12-11/qrcodegen/qrcodegen.ts",
+      "bytes": 41025,
+      "sha256": "c4749095a91bf9696e3a303998b9905e467094f53041e64393e65e6d887737fd"
+    }
+  ]
+}

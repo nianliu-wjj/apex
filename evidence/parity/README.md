@@ -8,7 +8,7 @@
 - 组件与生态：Element Plus、Naive UI、**shadcn/ui**、Pinia、mitt、Vue Router、Less、Anime.js、Galaxy。须分别补齐公开组件、变体、状态、交互及适用的辅助功能，或生态库的完整可观察行为。同一个 Apex 实现可复用，但须逐项证明各参考契约。[Crema 台账](../crema/README.md)只证明其独立范围；不替代各上游组件目录。Less 已补嵌套与局部变量，并通过 [4.9.1 父选择器与变量插值差分](less/README.md)；复杂函数、mixin、guard、import、extend 等仍未完整覆盖。[mitt 原生同步派发](mitt/README.md)已与冻结源码完成 38 行差分；TS 类型/API 和浏览器发行未覆盖。[Pinia 4.1.0 选项式 store](pinia/README.md)已通过 6 步状态与补丁通知差分、9 步同步/异步动作订阅差分；已补动态状态工厂与可重入重置，官方 22 个基本场景中原生核对 21 个投影场景，另 7 个工厂副作用场景完整核对；首次抛错后保留半成品注册实例、共享根状态、hydrate/SSR、Setup store、销毁与 Vue 集成仍未完整覆盖。[Vue Router 5.7.0](vue-router/README.md)已复跑 63 步 URL/重定向、59 步记录与嵌套别名身份、82 步斜杠/大小写选项及 44 个链接激活与 ARIA 差分，补齐 46 步动态注册、移除、替换及历史重匹配差分；完整路径语法与优先级、完整 RouterLink 与对象/函数重定向、锚点滚动与浏览器/Vue 集成仍待验收。[Anime.js 5.0.1 时间轴定位](animejs/README.md)已复跑 16 组原定位差分，补齐 80 组有符号分数定位与 28 组数值边界差分；嵌套、时间单位、属性、回调及浏览器后端等尚未完整覆盖。
 - [Galaxy](galaxy/README.md)：先逐个复刻并验收 Atlas §53 的 **3,802 个样例**；全部通过后再验收互不相同的视觉与交互能力。目前 Windows 样例通过 1/3,802、三平台通过 0/3,802。不把抽样、样式原语命中或文件收录计为复刻通过。
 
-[最新稳定版组件入口清单](component-catalog/README.md)已核对 Element Plus / Naive UI 完整发布包、公共入口及局部 Apex API 映射；没有组件功能通过结论。二维码、水印与上传已确认实际实现缺口，其他组件仍须逐项提取属性、事件、插槽、模型与无障碍契约并完成行为验收。
+[最新稳定版组件入口清单](component-catalog/README.md)已核对 Element Plus / Naive UI 完整发布包、公共入口及局部 Apex API 映射；没有组件功能通过结论。[二维码标准编码与原生图像子集](qr-code/README.md)已替换伪矩阵和占位文字，105 份矩阵/错误与四份完整 RGBA 差分、场景 ImageQuad/可访问角色及缓存验证通过；原生可见像素、Naive 精确 size/padding、alpha、SVG/icon 等仍未完成。旧组件目录是 `755523e` 的源码定位快照，二维码声明路径已变化，不将旧 hash 用于新实现。水印与上传仍有实际缺口，其他组件须逐项提取属性、事件、插槽、模型与无障碍契约并验收。
 
 [Windows 全工作区测试](../validation/windows-2026-12-11-workspace/README.md)在生产源码 `10f10fb` 的全目标/全功能运行退出 0，输出累计 905 通过、9 忽略；另补测原生 GPU 5/5、隐藏桌面窗口 1/1。Pinia 工厂另行测试，不含之后的 QR/CPUI 补丁；这些正确性结果不替代全功能或性能验收。
 

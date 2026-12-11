@@ -1,0 +1,3 @@
+Verified 105 complete matrices/errors across stable-tag Nayuki, Naive UI 2.45.3 and official site asset; 4 reference RGBA fixtures. Apex Rust/Windows/GPU not run.
+(node:25440) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

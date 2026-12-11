@@ -105,9 +105,9 @@ fn all_27_core_missing_widgets_model_and_mount_cleanly() -> Result<(), Box<dyn s
     let _ = countdown_view(&cd, &cfg);
     let _ = descriptions_view(&[DescriptionsItem::new("OS", "Windows 11")], 2, &cfg);
     let _ = watermark_view(&WatermarkSpec::new("CONFIDENTIAL", -22.0, 0.12), &cfg);
-    let qr = QrCodeModel::encode("https://apex.dev", 21);
+    let qr = QrCodeModel::encode("https://apex.dev", 21)?;
     assert_eq!(qr.modules().len(), 21 * 21);
-    let _ = qr_code_view(&qr, &cfg);
+    let _ = qr_code_view(&qr, &cfg)?;
 
     // 导航与展示 D (6)
     let mut mention = MentionModel::new('@', vec!["alice".into(), "bob".into()]);

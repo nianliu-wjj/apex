@@ -1,0 +1,23 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-virtual v0.1.0 (D:\apex\crates\apex-virtual)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+   Compiling apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+   Compiling apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 23s
+     Running unittests src\lib.rs (target\debug\deps\apex_components-1d6dbfdaedcaf21b.exe)
+
+running 7 tests
+test widgets::qr_code::tests::bounded_cache_reuses_identity_and_evicts_previous_configuration ... ok
+test widgets::qr_code::tests::render_extent_quiet_zone_and_colors_preserve_allowed_low_contrast ... ok
+test widgets::qr_code::tests::concurrent_cache_requests_share_one_asset ... ok
+test widgets::qr_code::tests::official_four_complete_rgba_images ... ok
+test widgets::qr_code::tests::mounted_view_is_one_accessible_image_and_repeated_builds_keep_scene_stable ... ok
+test widgets::qr_code::tests::fixed_and_automatic_public_encoding_rejects_invalid_sizes_and_capacity ... ok
+test widgets::qr_code::tests::official_105_full_matrices_and_failures ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.10s
+

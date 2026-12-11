@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-11",
+  "platform": "Windows x86_64-pc-windows-msvc",
+  "capture": "Original tool-captured output text, LF-normalized; sequential chunks of the same command combined; no checks rerun to generate logs",
+  "checks": [
+    {
+      "path": "checks/01-incremental-crash.txt",
+      "command": "cargo test --locked -j 1 -p apex-components --lib widgets::qr_code::tests",
+      "environment": {},
+      "tool_exit_code": 1,
+      "result": "rustc STATUS_ACCESS_VIOLATION; not a source test result",
+      "bytes": 2167,
+      "sha256": "9460956edb1a906c18f13e2dc365af5f93fc59bcf2b040f5fe91736abb63f89c"
+    },
+    {
+      "path": "checks/02-qr-focused.txt",
+      "command": "cargo test --locked -j 1 -p apex-components --lib widgets::qr_code::tests",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "7 passed; 105 complete matrix/error fixtures and 4 RGBA fixtures",
+      "bytes": 1482,
+      "sha256": "91368481a14bd74ee144227e61a1f803b2b86314c8b13ee0350443fb84c92f0c"
+    },
+    {
+      "path": "checks/03-v2-caller.txt",
+      "command": "cargo test --locked -j 1 -p apex-components --all-features --test v2_widgets_and_views",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "2 passed",
+      "bytes": 545,
+      "sha256": "2624e9e084e96c0c336152be08c621b9480f4e25404c304879e1cd9ed3adc52b"
+    },
+    {
+      "path": "checks/04-token-steady.txt",
+      "command": "cargo test --locked -j 1 -p apex-components --all-features --test v5_perf_and_token_lint",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "2 passed; not native frame-rate acceptance",
+      "bytes": 529,
+      "sha256": "88d4e44131537e36b95b8b225dc50850346769df6d7e839e9c134b7861b9cd4e"
+    },
+    {
+      "path": "checks/06-clippy.txt",
+      "command": "cargo clippy --locked -j 1 -p apex-components --all-targets --all-features -- -D warnings",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "passed after separate existing test-lint correction",
+      "bytes": 140,
+      "sha256": "0cd6aa37af70e98bdc340b399e3807f57e43189a4e0541119edb252baf4a5fa5"
+    },
+    {
+      "path": "checks/07-component-lib.txt",
+      "command": "cargo test --locked -j 1 -p apex-components --all-features --lib",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "45 passed including QR 7 and existing editor 6",
+      "bytes": 4620,
+      "sha256": "f232e6599b7001ea071297f6d1ca95146b6652a36c0884b58c29cd05d7ed26f1"
+    },
+    {
+      "path": "checks/08-architecture.txt",
+      "command": "cargo test --locked -j 1 -p apex-macros --test workspace_no_pub_fields",
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "tool_exit_code": 0,
+      "result": "1 passed",
+      "bytes": 421,
+      "sha256": "42e46f15f79f61680be80ef701da29f7e3bf090f22dba75706c4ace5e9801b51"
+    },
+    {
+      "path": "checks/09-reference.txt",
+      "command": "node evidence/parity/qr-code/probe.mjs",
+      "environment": {},
+      "tool_exit_code": 0,
+      "result": "105 reference matrices/errors and 4 RGBA fixtures; this probe does not execute Apex",
+      "bytes": 346,
+      "sha256": "ac4f01923d37e8cb5511b5a5036e4516b11d51d9cf1f1445bf743a15cffb0aff"
+    },
+    {
+      "path": "checks/09-node-check.txt",
+      "command": "node --check evidence/parity/qr-code/probe.mjs",
+      "environment": {},
+      "tool_exit_code": 0,
+      "result": "passed; empty output",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/10-source-audit.txt",
+      "command": "python evidence/parity/qr-code/audit-sources.py",
+      "environment": {},
+      "tool_exit_code": 0,
+      "result": "complete archives and source identity passed",
+      "bytes": 128,
+      "sha256": "268bccb63aca7d9a28d21930c6583f515db318c502bbfa381254dcedc72e85fc"
+    },
+    {
+      "path": "checks/10-source-audit-optimized-rejection.txt",
+      "command": "python -O evidence/parity/qr-code/audit-sources.py",
+      "environment": {},
+      "tool_exit_code": 1,
+      "result": "expected rejection: audit assertions may not be disabled",
+      "bytes": 81,
+      "sha256": "271a8add5648576868d4b5b87d82655044ea612fd4e37b2d5da3a9db0f146757"
+    },
+    {
+      "path": "checks/11-fmt-check.txt",
+      "command": "cargo fmt -p apex-components --check",
+      "environment": {},
+      "tool_exit_code": 0,
+      "result": "passed; empty output",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

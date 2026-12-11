@@ -1,0 +1,59 @@
+{
+  "as_of": "2026-12-11",
+  "scope": "Standard QR matrix and native opaque-RGB image subset; not complete Naive QRCode compatibility",
+  "qrcodegen": "1.8.0",
+  "prior_component_catalog_snapshot": "755523e",
+  "prior_component_catalog_regenerated": false,
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 3513,
+      "sha256": "13a149dcbcd69183f5ab1ed6b837c733473d4b587722479d8388accfb879097e"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 140175,
+      "sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9"
+    },
+    {
+      "path": "crates/apex-components/Cargo.toml",
+      "bytes": 706,
+      "sha256": "2c31d9250f179ad64fd037a38239064b18704aa0ede0aa348a34e885f1ebe360"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/qr_code.rs",
+      "bytes": 10517,
+      "sha256": "a961d5c0986b84099813db66e350fd6587c785b8036e7c65a2093b828fa12875"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/qr_code/tests.rs",
+      "bytes": 11835,
+      "sha256": "9a5fc91de11e667c570ffa00334035cfdce4853eebeed4c75fe30b6984ced01c"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/mod.rs",
+      "bytes": 8972,
+      "sha256": "c84c3f62b5d78fc3b2d8c0a6ec180c939666b4c007d9fc13884acd212d32bf32"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/catalog_v2.rs",
+      "bytes": 31252,
+      "sha256": "86606f299187191f2a297d22993dbe7e2d60e8e51a4121018bb7d4037c5cbf3a"
+    },
+    {
+      "path": "crates/apex-components/tests/v2_widgets_and_views.rs",
+      "bytes": 10440,
+      "sha256": "f323e01f9035cc8a7b1e0065eaf4ef768921ac529b78766669a7713afa2c7813"
+    }
+  ],
+  "test_lint_files": [
+    {
+      "path": "crates/apex-components/src/widgets/large_code_editor.rs",
+      "bytes": 15276,
+      "sha256": "1e33542c12213f79c780c985aade85b95cac07bbff3bb88421704b2bf18060b4",
+      "scope": "Separate prior-stage correction of six existing unwrap_err test assertions; production behavior unchanged",
+      "commit": "964227b"
+    }
+  ],
+  "source_bytes": "Windows stage working-tree bytes; source or line-ending changes invalidate this snapshot"
+}

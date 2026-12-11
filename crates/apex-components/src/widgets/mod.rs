@@ -25,6 +25,11 @@ pub(crate) mod particle_system;
 pub use number_animation::sample_number;
 pub use particle_system::{ParticleEmitter, ParticleSystem};
 pub mod primitives_v2;
+mod qr_code;
+pub use qr_code::{
+    QrCodeCorrection, QrCodeError, QrCodeModel, QrCodeRenderOptions, qr_code_view,
+    qr_code_view_with_options,
+};
 mod search;
 pub(crate) mod shared_element;
 pub use shared_element::SharedElement;

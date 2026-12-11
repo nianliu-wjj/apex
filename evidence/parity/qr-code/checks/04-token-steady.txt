@@ -1,0 +1,10 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.90s
+     Running tests\v5_perf_and_token_lint.rs (target\debug\deps\v5_perf_and_token_lint-6ff1a14fa4b187a7.exe)
+
+running 2 tests
+test token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules ... ok
+test ui_wires_measurement_cache_relayout_boundaries_and_steady_frame_invariance ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

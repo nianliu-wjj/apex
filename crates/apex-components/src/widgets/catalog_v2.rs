@@ -8,6 +8,11 @@ use std::collections::HashSet;
 
 use crate::{ColorToken, Element, Role, UiConfig};
 
+pub use super::qr_code::{
+    QrCodeCorrection, QrCodeError, QrCodeModel, QrCodeRenderOptions, qr_code_view,
+    qr_code_view_with_options,
+};
+
 /// Uploaded file entry tracked by [`UploadModel`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct UploadFile {
@@ -914,58 +919,6 @@ impl WatermarkSpec {
 pub fn watermark_view(spec: &WatermarkSpec, _config: &UiConfig) -> Element {
     let _ = (spec.angle_deg, spec.opacity);
     Element::text(spec.text.as_str()).foreground_token(ColorToken::TextTertiary)
-}
-
-/// Deterministic square QR matrix encoder model (`size x size` binary modules).
-#[derive(Debug, Clone)]
-pub struct QrCodeModel {
-    size: usize,
-    modules: Vec<bool>,
-}
-
-impl QrCodeModel {
-    /// Encodes `payload` into a deterministic `size x size` QR module grid with 3 finder patterns.
-    #[must_use]
-    pub fn encode(payload: &str, size: usize) -> Self {
-        let n = size.clamp(21, 65);
-        let mut modules = vec![false; n * n];
-        // 绘制标准 QR 左上、右上、左下三个 7×7 定位角标。
-        for (ox, oy) in [(0, 0), (n - 7, 0), (0, n - 7)] {
-            for y in 0..7 {
-                for x in 0..7 {
-                    let border = x == 0 || x == 6 || y == 0 || y == 6;
-                    let center = (2..=4).contains(&x) && (2..=4).contains(&y);
-                    modules[(oy + y) * n + (ox + x)] = border || center;
-                }
-            }
-        }
-        // 按载荷字节确定性填充数据区模块。
-        let bytes = payload.as_bytes();
-        for y in 0..n {
-            for x in 0..n {
-                let in_finder = ((x < 7 || x >= n - 7) && y < 7) || (x < 7 && y >= n - 7);
-                if !in_finder && !bytes.is_empty() {
-                    let idx = (y * n + x) % (bytes.len() * 8);
-                    let bit = (bytes[idx / 8] >> (idx % 8)) & 1;
-                    modules[y * n + x] = (bit == 1) ^ ((x + y).is_multiple_of(2));
-                }
-            }
-        }
-        Self { size: n, modules }
-    }
-
-    /// Flattened `size * size` module flags.
-    #[must_use]
-    pub fn modules(&self) -> &[bool] {
-        &self.modules
-    }
-}
-
-/// Renders a QRCode widget view.
-pub fn qr_code_view(model: &QrCodeModel, _config: &UiConfig) -> Element {
-    Element::text(format!("QR {}x{}", model.size, model.size))
-        .padding(8.0)
-        .background_token(ColorToken::Surface)
 }
 
 /// Trigger-character mention suggestion model (`@user`, `#issue`).
