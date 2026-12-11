@@ -309,6 +309,16 @@ fn linearize_srgb(mut color: [f32; 4]) -> [f32; 4] {
 }
 
 #[inline]
+fn box_distance(x: f32, y: f32) -> f32 {
+    // The Euclidean term is only needed outside both axes, at a corner.
+    if x <= 0.0 || y <= 0.0 {
+        x.max(y)
+    } else {
+        x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0)
+    }
+}
+
+#[inline]
 fn quad_coverage(quad: &apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32) -> f32 {
     let x = (p[0] - w).abs() - w;
     let y = (p[1] - h).abs() - h;
@@ -316,7 +326,7 @@ fn quad_coverage(quad: &apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32
     let feather = quad.feather();
     let qx = x + radius;
     let qy = y + radius;
-    let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
+    let distance = box_distance(qx, qy) - radius;
     let coverage = ((aa + feather - distance) / (2.0 * aa + feather)).clamp(0.0, 1.0);
     let stroke = quad.stroke();
     if stroke <= 0.0 || stroke >= w.min(h) || coverage == 0.0 {
@@ -327,7 +337,7 @@ fn quad_coverage(quad: &apex_scene::Quad, p: [f32; 2], [w, h]: [f32; 2], aa: f32
     } else {
         let x = x + stroke;
         let y = y + stroke;
-        x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0)
+        box_distance(x, y)
     };
     (coverage - ((aa - inner) / (2.0 * aa)).clamp(0.0, 1.0)).max(0.0)
 }
@@ -384,7 +394,7 @@ fn draw_shadow(
             let rad = corner_radius(dx, dy, corners);
             let qx = dx.abs() - w * 0.5 + rad;
             let qy = dy.abs() - h * 0.5 + rad;
-            let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - rad;
+            let d = box_distance(qx, qy) - rad;
             let alpha = if shadow.is_inset() {
                 let inside = ((aa - d) / (2.0 * aa)).clamp(0.0, 1.0);
                 inside * smoothstep(-blur, 0.0, d + spread)
@@ -1052,7 +1062,7 @@ fn draw_rgba_shadow(
             let rad = corner_radius(dx, dy, corners);
             let qx = dx.abs() - w * 0.5 + rad;
             let qy = dy.abs() - h * 0.5 + rad;
-            let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - rad;
+            let d = box_distance(qx, qy) - rad;
             let alpha = if shadow.is_inset() {
                 let inside = ((aa - d) / (2.0 * aa)).clamp(0.0, 1.0);
                 inside * smoothstep(-blur, 0.0, d + spread)
@@ -1120,7 +1130,38 @@ fn blend_rgba_premul(rgba: &mut [u8], idx: usize, src: [f32; 4], coverage: f32) 
 
 #[cfg(test)]
 mod tests {
-    use super::{ENCODE, ENCODE_STEPS, encode_byte, encode_reference};
+    use super::{ENCODE, ENCODE_STEPS, box_distance, encode_byte, encode_reference};
+
+    #[test]
+    fn box_distance_matches_scalar_formula() {
+        let values = [
+            f32::NEG_INFINITY,
+            -f32::MAX,
+            -1.0,
+            -0.125,
+            -f32::MIN_POSITIVE,
+            -f32::from_bits(1),
+            -0.0,
+            0.0,
+            f32::from_bits(1),
+            f32::MIN_POSITIVE,
+            0.125,
+            1.0,
+            f32::MAX,
+            f32::INFINITY,
+            f32::NAN,
+        ];
+        for x in values {
+            for y in values {
+                let expected = x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0);
+                let actual = box_distance(x, y);
+                assert!(
+                    actual == expected || (actual.is_nan() && expected.is_nan()),
+                    "{x}, {y}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn blend_encoding_matches_srgb_rounding_at_every_byte_transition() {

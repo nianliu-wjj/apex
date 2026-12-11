@@ -1,0 +1,35 @@
+{
+  "binary": {
+    "sha256": "327e0fdda0e7221cdc33851d285f0380d7a0fed5e186c3ef5b9eeda118464e49",
+    "bytes": 14038528,
+    "backend": "software",
+    "client_px": [
+      1620,
+      1110
+    ],
+    "hz": 165,
+    "requested_rounds": 1
+  },
+  "sample": {
+    "attempt": 1,
+    "expose_checks": 124,
+    "occluded_checks": 0,
+    "extents_px": [
+      [
+        1620,
+        1110
+      ]
+    ],
+    "exit_code": 0,
+    "effective_hz": 165.0,
+    "seconds": 60.001945,
+    "fps": 79.86407773947995,
+    "gpu_frames": 0.0,
+    "scrolled_frames": 4792.0,
+    "cadence_p95_ms": 16.0667,
+    "render_p95_ms": 10.953600000000002,
+    "prepare_p95_ms": 9.755099999999999,
+    "present_p95_ms": 1.1864,
+    "workbench_internal_pass": false
+  }
+}

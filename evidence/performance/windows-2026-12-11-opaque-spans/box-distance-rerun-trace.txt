@@ -1,0 +1,41 @@
+1796952776825 INFO apex.workbench.cli - - Launching Apex Workbench headless=false backend=Software vsync=true mode="持续刷新" target_hz=165
+1796952776826 INFO apex.workbench.lifecycle - - Starting Apex Workbench desktop session backend=Software vsync=true mode="持续刷新" target_hz=165
+1796952776826 INFO apex.workbench.state - - Switched active workbench tab tab="十万行虚拟表"
+1796952776925 INFO apex.render - - Apex software presenter ready
+1796952776925 INFO apex.workbench.lifecycle - - Workbench desktop window ready width=1620 height=1110 scale=1.5 monitor_hz=Some(165) effective_hz=165 vsync=true
+1796952776952 INFO apex.workbench.lifecycle - - First workbench frame presented backend=Software frames=1 render_ms=13.1198
+1796952776952 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=13.1198 budget_ms=6.0606060606060606 frames=1
+1796952778960 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=6.7393 budget_ms=6.0606060606060606 frames=162
+1796952780969 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.3543 budget_ms=6.0606060606060606 frames=326
+1796952782979 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.2177 budget_ms=6.0606060606060606 frames=484
+1796952784983 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=21.061799999999998 budget_ms=6.0606060606060606 frames=606
+1796952786992 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.7593000000000005 budget_ms=6.0606060606060606 frames=743
+1796952788998 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.060599999999999 budget_ms=6.0606060606060606 frames=897
+1796952790998 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=13.2354 budget_ms=6.0606060606060606 frames=1060
+1796952792999 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=9.4202 budget_ms=6.0606060606060606 frames=1222
+1796952795009 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.2728 budget_ms=6.0606060606060606 frames=1373
+1796952797015 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.3804 budget_ms=6.0606060606060606 frames=1526
+1796952799018 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=10.633999999999999 budget_ms=6.0606060606060606 frames=1681
+1796952801022 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.1545 budget_ms=6.0606060606060606 frames=1835
+1796952803028 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.356599999999999 budget_ms=6.0606060606060606 frames=1994
+1796952805040 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.3901 budget_ms=6.0606060606060606 frames=2159
+1796952807045 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.0583 budget_ms=6.0606060606060606 frames=2317
+1796952809054 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.890500000000001 budget_ms=6.0606060606060606 frames=2473
+1796952811061 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=10.5698 budget_ms=6.0606060606060606 frames=2612
+1796952813064 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.2123 budget_ms=6.0606060606060606 frames=2765
+1796952815070 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.3122 budget_ms=6.0606060606060606 frames=2921
+1796952817074 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=12.145 budget_ms=6.0606060606060606 frames=3076
+1796952819082 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.0425 budget_ms=6.0606060606060606 frames=3230
+1796952821097 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=10.9588 budget_ms=6.0606060606060606 frames=3385
+1796952823109 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.950899999999999 budget_ms=6.0606060606060606 frames=3540
+1796952825118 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.1953 budget_ms=6.0606060606060606 frames=3696
+1796952827132 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.256499999999999 budget_ms=6.0606060606060606 frames=3857
+1796952829140 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=11.1731 budget_ms=6.0606060606060606 frames=4019
+1796952831142 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=6.8103 budget_ms=6.0606060606060606 frames=4178
+1796952833149 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=8.0449 budget_ms=6.0606060606060606 frames=4335
+1796952835155 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=7.545299999999999 budget_ms=6.0606060606060606 frames=4491
+1796952837163 WARN apex.workbench.telemetry - - Frame render duration exceeded target budget render_ms=10.232899999999999 budget_ms=6.0606060606060606 frames=4649
+1796952838961 INFO apex.workbench.benchmark - - Completed 60s native benchmark scenario=Table debug=false effective_hz=165 seconds=60.0080973 fps=77.22291171528279 gpu_frames=0 scrolled_frames=4634 passed=false cadence_p95_ms=17.5688 sync_p95_ms=2.1028000000000002 render_avg_ms=8.33223957703928 render_p95_ms=11.952900000000001 render_under_4ms_pct=0.0 build_p95_ms=0.0482 reconcile_p95_ms=0.1482 layout_p95_ms=0.9072 paint_p95_ms=0.8001 prepare_p95_ms=11.0704 present_p95_ms=1.042 max_draws=0 max_instances=0 instance_upload_bytes=0 texture_upload_bytes=0
+1796952838961 INFO apex.platform - - window close requested
+1796952838966 INFO apex.workbench.lifecycle - - Apex Workbench desktop session closed cleanly frames=4795 gpu_submissions=0 last_render_ms=7.1438
+1796952838966 INFO apex.workbench.cli - - Apex Workbench exited cleanly frames=4795 gpu_submissions=0
