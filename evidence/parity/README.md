@@ -12,6 +12,8 @@
 
 [Naive UI 文本水印](watermark/text-tiles-windows/README.md)已从占位文字接入实际字形、透明 RGBA 重复图集、原点旋转、gap/offset、分数 DPI、挂载节点缓存和叶节点命中透传。九项聚焦测试通过，最终组件回归为 191 通过，应用回归为 93 通过、1 已有忽略，Clippy/格式检查通过；该应用回归在后续 Fluent binding 应用之前执行。完整 Naive 水印、浏览器像素对照、原生显示与性能仍待验收。
 
+[Naive 水印真实浏览器参考](watermark/browser-reference-windows/README.md)已运行未经修改的 Naive 2.45.3 / Vue 3.5.34，六案例 × 五档 deviceScale 共 30 组，173 次 CLI 操作成功。原 PNG、浏览器解码 RGBA、截图、trace、身份和失败记录完整保存；514 项原记录检查及 1,178 项正式 artifact 核验通过。底层点击、空/零 alpha 和 gap 墨迹都有实际参考，Canvas 最终字体文件仍未独立确认；CLI 传递工具链含 alpha。该 deviceScale 为浏览器仿真，尚未比较 Apex、验收原生五 DPI、物理显示或帧率。
+
 [NSH 0.9.0 全仓](nsh/README.md)已核对全部 3,894 个文件与 495 个官方 Git tree，保存完整多语言源码清单、43 个 Cargo manifest 与 32 个选定语义定位。实际缺口包括 QuickJS/TSX 运行链、字符终端 UI 宿主、Ed25519 证书和持久撤销、平台嵌入与 cssVars/theme 导入；词法候选不作为功能分母。原始 dirty 源码快照与日志保留不变，三个正式只读审计通过。
 
 [Viva 0.6.12 全仓](viva/README.md)已核对全部 3,320 个文件与 277 个官方 Git tree，保存 Go/原生/构建元数据和 43 个选定源码定位。原始候选与正式归档的 whole/review/artifact 审计均通过，14 份 dirty Apex 源码快照及准备期失败记录保持原字节。Dock、Table 输入与排序、worker 热更新、Web、秘密存储和 WebView 生命周期仍有实际缺口；现有路径几何缓存不再沿用旧 REA 文档列为缺失。源码文件和公开 API 候选不是功能分母。

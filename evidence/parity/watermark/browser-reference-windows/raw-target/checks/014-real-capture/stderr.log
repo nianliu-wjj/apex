@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "D:\apex\target\reference\watermark-browser-reference-proposed\capture-cases.py", line 73, in <module>
+    fonts_text = command(session, f"platform-fonts-dpi-{tag}", "--raw", "run-code", FONT_CODE)
+  File "D:\apex\target\reference\watermark-browser-reference-proposed\capture-cases.py", line 46, in command
+    raise RuntimeError(f"{folder.name} failed: {result.returncode}")
+RuntimeError: 023-platform-fonts-dpi-1 failed: 1

@@ -1,0 +1,26 @@
+{
+  "version": "0.1.26",
+  "dist": {
+    "shasum": "5a20f24bddc162df7843f9404aeac65cc880b078",
+    "tarball": "https://registry.npmjs.org/@playwright/cli/-/cli-0.1.26.tgz",
+    "fileCount": 16,
+    "integrity": "sha512-8MtcuWmPapsavTuDiT1Es1f4IQmxKPUoUIhyutUjVNfz2hSoB6xti9PV8TLqV8qw2QH0STv+4MbS75AF4shBCA==",
+    "signatures": [
+      {
+        "sig": "MEYCIQDtmB6QtrUkYliiWQ52Yk/RgWU3IXZAJxmElgPDUSek4gIhAJ1lZHyzTnhMhxYawkYVwannPEc2sTXuUAomPMNYCxHn",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      },
+      {
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "sig": "MEUCIQC7dNRLxaIbY6vj58Dt/J+hCZVZmDBhFyZJoUXxseMTuQIgewdz4GOA6XPmeX+V7TKE+Z3y6sL+2VZDYCCr8hu9uPc="
+      }
+    ],
+    "attestations": {
+      "url": "https://registry.npmjs.org/-/npm/v1/attestations/@playwright%2fcli@0.1.26",
+      "provenance": {
+        "predicateType": "https://slsa.dev/provenance/v1"
+      }
+    },
+    "unpackedSize": 139010
+  }
+}

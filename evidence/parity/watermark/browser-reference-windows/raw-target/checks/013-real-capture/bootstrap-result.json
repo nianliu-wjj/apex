@@ -1,0 +1,8 @@
+{
+  "origin": "copied tool-returned exec_command output; not captured child stderr",
+  "command": ["C:/Users/nianliu/AppData/Local/Programs/Python/Python313/python.exe", "capture-cases.py"],
+  "outer_exit_code": 1,
+  "child_started": false,
+  "failure": "FileNotFoundError WinError 2: guessed Python path absent",
+  "correction": "C:/Python314/python.exe; run-command.py now catches OSError and records actual future stderr/exit127"
+}

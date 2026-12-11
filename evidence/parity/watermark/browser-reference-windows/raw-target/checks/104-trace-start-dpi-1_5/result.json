@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+    "--prefix",
+    "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+    "--no-install",
+    "playwright-cli",
+    "-s=watermark1_5",
+    "tracing-start"
+  ],
+  "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+  "started_utc": "2026-12-11T13:35:10.181235+00:00",
+  "finished_utc": "2026-12-11T13:35:10.935551+00:00",
+  "exit_code": 0
+}

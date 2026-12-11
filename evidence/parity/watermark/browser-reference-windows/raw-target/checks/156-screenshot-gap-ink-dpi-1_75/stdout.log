@@ -1,0 +1,11 @@
+### Result
+- [Screenshot of element](dpi-1.75\gap-ink.frame.png)
+### Ran Playwright code
+```js
+// Screenshot element and save it as dpi-1.75\gap-ink.frame.png
+await page.getByLabel('Reference frame').screenshot({
+  path: 'dpi-1.75\\gap-ink.frame.png',
+  scale: 'device',
+  type: 'png'
+});
+```

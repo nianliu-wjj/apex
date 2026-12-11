@@ -1,0 +1,10 @@
+{
+  "recorded_utc": "2026-12-11T13:51:12.667141+00:00",
+  "server_pid": 36636,
+  "process_handle_exists": true,
+  "open_process_error": 0,
+  "exit_code": 4294967295,
+  "process_active": false,
+  "listener_verification": "Get-CimInstance reports absent; Get-NetTCPConnection -LocalPort 18763 -State Listen returns zero",
+  "named_browser_sessions": []
+}

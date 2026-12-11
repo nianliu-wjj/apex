@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+    "--prefix",
+    "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+    "--no-install",
+    "playwright-cli",
+    "-s=watermark1_25",
+    "--raw",
+    "run-code",
+    "--filename=D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\fonts.cdp.js"
+  ],
+  "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+  "started_utc": "2026-12-11T13:34:33.151736+00:00",
+  "finished_utc": "2026-12-11T13:34:34.365254+00:00",
+  "exit_code": 0
+}

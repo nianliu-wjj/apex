@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+    "--prefix",
+    "D:/apex/target/reference/watermark-browser-reference-proposed",
+    "--no-install",
+    "playwright-cli",
+    "-s=watermark1",
+    "--raw",
+    "run-code",
+    "const c = await page.context().newCDPSession(page); await c.send(\"DOM.enable\"); await c.send(\"CSS.enable\"); const d = await c.send(\"DOM.getDocument\"); const n = await c.send(\"DOM.querySelector\", {nodeId:d.root.nodeId,selector:\"#font-proof\"}); const fonts = await c.send(\"CSS.getPlatformFontsForNode\", {nodeId:n.nodeId}); console.log(JSON.stringify({fonts,version:await c.send(\"Browser.getVersion\")})); await c.detach();"
+  ],
+  "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+  "started_utc": "2026-12-11T13:29:29.309382+00:00",
+  "finished_utc": "2026-12-11T13:29:30.192958+00:00",
+  "exit_code": 1
+}

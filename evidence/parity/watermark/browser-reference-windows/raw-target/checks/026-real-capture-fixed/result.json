@@ -1,0 +1,10 @@
+{
+  "command": [
+    "C:/Python314/python.exe",
+    "capture-cases.py"
+  ],
+  "cwd": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+  "started_utc": "2026-12-11T13:32:57.719869+00:00",
+  "finished_utc": "2026-12-11T13:33:05.436861+00:00",
+  "exit_code": 1
+}

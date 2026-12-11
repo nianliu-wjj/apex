@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "C:/nodejs/node_modules/npm/bin/npm-cli.js",
+    "install",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund"
+  ],
+  "cwd": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+  "started_utc": "2026-12-11T13:23:19.239619+00:00",
+  "finished_utc": "2026-12-11T13:24:44.362114+00:00",
+  "exit_code": 0
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "--version"
+  ],
+  "cwd": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+  "started_utc": "2026-12-11T13:37:58.997756+00:00",
+  "finished_utc": "2026-12-11T13:37:59.030526+00:00",
+  "exit_code": 0
+}

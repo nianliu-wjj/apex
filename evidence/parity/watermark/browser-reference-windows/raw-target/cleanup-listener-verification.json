@@ -1,0 +1,7 @@
+{
+  "origin": "tool-returned exec_command result",
+  "command": "Get-CimInstance Win32_Process -Filter 'ProcessId = 36636'; Get-NetTCPConnection -LocalPort 18763 -State Listen",
+  "exit_code": 0,
+  "ProcessObserved": false,
+  "ListenerCount": 0
+}

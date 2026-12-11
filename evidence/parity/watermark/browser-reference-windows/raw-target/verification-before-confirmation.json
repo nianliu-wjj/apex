@@ -1,0 +1,2192 @@
+{
+  "recorded_utc": "2026-12-11T13:47:43.916446+00:00",
+  "reference_integrity_passed": true,
+  "checks": [
+    {
+      "name": "source:D:\\apex\\target\\reference\\latest-2026-12-11\\ecosystem\\naive-ui-2.45.3.tgz",
+      "passed": true
+    },
+    {
+      "name": "source:C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\.npmrc",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\package.json",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\package-lock.json",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\index.html",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\reference.css",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\reference.js",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\cases.json",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\server.mjs",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\capture-cases.py",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\fonts.cdp.js",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\run-command.py",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\source-identity.py",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vue\\dist\\vue.global.prod.js",
+      "passed": true
+    },
+    {
+      "name": "source:D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@playwright\\cli\\playwright-cli.js",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/package.json",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/dist/index.prod.js",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/es/watermark/src/Watermark.mjs",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/es/watermark/src/Watermark.d.ts",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/es/watermark/src/styles/index.cssr.mjs",
+      "passed": true
+    },
+    {
+      "name": "frozen_member:package/es/watermark/styles/light.mjs",
+      "passed": true
+    },
+    {
+      "name": "only_naive_vue_cli_dependencies",
+      "passed": true
+    },
+    {
+      "name": "ignore_scripts_config",
+      "passed": true
+    },
+    {
+      "name": "thirty_reference_captures",
+      "passed": true
+    },
+    {
+      "name": "all_cli_operations_succeeded",
+      "passed": true
+    },
+    {
+      "name": "five_named_sessions_closed",
+      "passed": true
+    },
+    {
+      "name": "five_complete_traces_stopped",
+      "passed": true
+    },
+    {
+      "name": "no_apex_equivalence_or_tolerance",
+      "passed": true
+    },
+    {
+      "name": "execution:034-snapshot-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:035-platform-fonts-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:036-select-default-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:037-snapshot-default-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:038-capture-default-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:039-screenshot-default-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:040-select-rotated-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:041-snapshot-rotated-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:042-capture-rotated-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:043-screenshot-rotated-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:044-select-fractional-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:045-snapshot-fractional-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:046-capture-fractional-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:047-screenshot-fractional-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:048-select-gap-ink-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:049-snapshot-gap-ink-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:050-capture-gap-ink-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:051-screenshot-gap-ink-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:052-select-empty-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:053-snapshot-empty-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:054-capture-empty-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:055-screenshot-empty-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:056-select-alpha0-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:057-snapshot-alpha0-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:058-capture-alpha0-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:059-screenshot-alpha0-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:060-activate-under-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:061-snapshot-click-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:062-capture-click-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:063-console-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:064-requests-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:065-trace-stop-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "trace_files:065-trace-stop-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:066-close-dpi-1",
+      "passed": true
+    },
+    {
+      "name": "execution:067-open-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:068-snapshot-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:069-trace-start-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:070-platform-fonts-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:071-select-default-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:072-snapshot-default-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:073-capture-default-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:074-screenshot-default-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:075-select-rotated-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:076-snapshot-rotated-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:077-capture-rotated-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:078-screenshot-rotated-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:079-select-fractional-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:080-snapshot-fractional-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:081-capture-fractional-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:082-screenshot-fractional-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:083-select-gap-ink-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:084-snapshot-gap-ink-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:085-capture-gap-ink-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:086-screenshot-gap-ink-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:087-select-empty-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:088-snapshot-empty-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:089-capture-empty-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:090-screenshot-empty-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:091-select-alpha0-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:092-snapshot-alpha0-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:093-capture-alpha0-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:094-screenshot-alpha0-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:095-activate-under-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:096-snapshot-click-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:097-capture-click-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:098-console-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:099-requests-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:100-trace-stop-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "trace_files:100-trace-stop-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:101-close-dpi-1_25",
+      "passed": true
+    },
+    {
+      "name": "execution:102-open-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:103-snapshot-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:104-trace-start-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:105-platform-fonts-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:106-select-default-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:107-snapshot-default-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:108-capture-default-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:109-screenshot-default-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:110-select-rotated-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:111-snapshot-rotated-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:112-capture-rotated-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:113-screenshot-rotated-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:114-select-fractional-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:115-snapshot-fractional-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:116-capture-fractional-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:117-screenshot-fractional-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:118-select-gap-ink-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:119-snapshot-gap-ink-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:120-capture-gap-ink-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:121-screenshot-gap-ink-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:122-select-empty-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:123-snapshot-empty-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:124-capture-empty-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:125-screenshot-empty-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:126-select-alpha0-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:127-snapshot-alpha0-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:128-capture-alpha0-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:129-screenshot-alpha0-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:130-activate-under-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:131-snapshot-click-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:132-capture-click-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:133-console-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:134-requests-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:135-trace-stop-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "trace_files:135-trace-stop-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:136-close-dpi-1_5",
+      "passed": true
+    },
+    {
+      "name": "execution:137-open-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:138-snapshot-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:139-trace-start-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:140-platform-fonts-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:141-select-default-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:142-snapshot-default-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:143-capture-default-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:144-screenshot-default-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:145-select-rotated-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:146-snapshot-rotated-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:147-capture-rotated-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:148-screenshot-rotated-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:149-select-fractional-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:150-snapshot-fractional-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:151-capture-fractional-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:152-screenshot-fractional-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:153-select-gap-ink-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:154-snapshot-gap-ink-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:155-capture-gap-ink-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:156-screenshot-gap-ink-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:157-select-empty-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:158-snapshot-empty-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:159-capture-empty-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:160-screenshot-empty-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:161-select-alpha0-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:162-snapshot-alpha0-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:163-capture-alpha0-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:164-screenshot-alpha0-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:165-activate-under-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:166-snapshot-click-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:167-capture-click-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:168-console-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:169-requests-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:170-trace-stop-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "trace_files:170-trace-stop-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:171-close-dpi-1_75",
+      "passed": true
+    },
+    {
+      "name": "execution:172-open-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:173-snapshot-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:174-trace-start-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:175-platform-fonts-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:176-select-default-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:177-snapshot-default-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:178-capture-default-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:179-screenshot-default-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:180-select-rotated-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:181-snapshot-rotated-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:182-capture-rotated-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:183-screenshot-rotated-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:184-select-fractional-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:185-snapshot-fractional-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:186-capture-fractional-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:187-screenshot-fractional-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:188-select-gap-ink-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:189-snapshot-gap-ink-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:190-capture-gap-ink-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:191-screenshot-gap-ink-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:192-select-empty-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:193-snapshot-empty-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:194-capture-empty-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:195-screenshot-empty-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:196-select-alpha0-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:197-snapshot-alpha0-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:198-capture-alpha0-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:199-screenshot-alpha0-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:200-activate-under-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:201-snapshot-click-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:202-capture-click-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:203-console-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:204-requests-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:205-trace-stop-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "trace_files:205-trace-stop-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "execution:206-close-dpi-2",
+      "passed": true
+    },
+    {
+      "name": "six_shared_cases",
+      "passed": true
+    },
+    {
+      "name": "context_dpi:1",
+      "passed": true
+    },
+    {
+      "name": "actual_arial_probe:1",
+      "passed": true
+    },
+    {
+      "name": "actual_under_click:1",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:default",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:default",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:default",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:default",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:default",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:default",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:default",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:default",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:default",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:rotated",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:fractional",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:empty",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:empty",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:empty",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:empty",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:empty",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:empty",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:empty",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1:alpha0",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_png:1",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_frame:1",
+      "passed": true
+    },
+    {
+      "name": "actual_ink_in_gap:1",
+      "passed": true
+    },
+    {
+      "name": "context_dpi:1.25",
+      "passed": true
+    },
+    {
+      "name": "actual_arial_probe:1.25",
+      "passed": true
+    },
+    {
+      "name": "actual_under_click:1.25",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:default",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:rotated",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:fractional",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:empty",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.25:alpha0",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_png:1.25",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_frame:1.25",
+      "passed": true
+    },
+    {
+      "name": "actual_ink_in_gap:1.25",
+      "passed": true
+    },
+    {
+      "name": "context_dpi:1.5",
+      "passed": true
+    },
+    {
+      "name": "actual_arial_probe:1.5",
+      "passed": true
+    },
+    {
+      "name": "actual_under_click:1.5",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:default",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:rotated",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:fractional",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:empty",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.5:alpha0",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_png:1.5",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_frame:1.5",
+      "passed": true
+    },
+    {
+      "name": "actual_ink_in_gap:1.5",
+      "passed": true
+    },
+    {
+      "name": "context_dpi:1.75",
+      "passed": true
+    },
+    {
+      "name": "actual_arial_probe:1.75",
+      "passed": true
+    },
+    {
+      "name": "actual_under_click:1.75",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:default",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:rotated",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:fractional",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:empty",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:1.75:alpha0",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_png:1.75",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_frame:1.75",
+      "passed": true
+    },
+    {
+      "name": "actual_ink_in_gap:1.75",
+      "passed": true
+    },
+    {
+      "name": "context_dpi:2",
+      "passed": true
+    },
+    {
+      "name": "actual_arial_probe:2",
+      "passed": true
+    },
+    {
+      "name": "actual_under_click:2",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:default",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:default",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:default",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:default",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:default",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:default",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:default",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:default",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:default",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:rotated",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:fractional",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:gap-ink",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:empty",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:empty",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:empty",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:empty",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:empty",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:empty",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:empty",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:empty",
+      "passed": true
+    },
+    {
+      "name": "case_and_dpi:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_dom:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "no_component_error:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "original_data_url:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "browser_rgba:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "tile_png_dimensions:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "hires_screenshot_dimensions:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "actual_alpha:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "saved_tile_identity:2:alpha0",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_png:2",
+      "passed": true
+    },
+    {
+      "name": "empty_and_zero_alpha_same_frame:2",
+      "passed": true
+    },
+    {
+      "name": "actual_ink_in_gap:2",
+      "passed": true
+    },
+    {
+      "name": "session_list_empty",
+      "passed": true
+    },
+    {
+      "name": "server_explicitly_stopped",
+      "passed": true
+    },
+    {
+      "name": "raw_failures_preserved",
+      "passed": true
+    },
+    {
+      "name": "bootstrap_provenance_preserved",
+      "passed": true
+    }
+  ],
+  "captured_cases": 30,
+  "cli_operations": 173,
+  "observations": [
+    {
+      "deviceScale": 1,
+      "fractional_tile_px": [
+        34,
+        36
+      ],
+      "actual_background_size": "34.3px auto",
+      "gap_ink_right_of_nominal_width": 88,
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Edg/158.0.4370.61",
+        "revision": "@933a6f1fcbadb6aa7d2048f66b7228145e38e68d",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "jsVersion": "15.8.13.5"
+      }
+    },
+    {
+      "deviceScale": 1.25,
+      "fractional_tile_px": [
+        42,
+        45
+      ],
+      "actual_background_size": "34.3px auto",
+      "gap_ink_right_of_nominal_width": 145,
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Edg/158.0.4370.61",
+        "revision": "@933a6f1fcbadb6aa7d2048f66b7228145e38e68d",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "jsVersion": "15.8.13.5"
+      }
+    },
+    {
+      "deviceScale": 1.5,
+      "fractional_tile_px": [
+        51,
+        54
+      ],
+      "actual_background_size": "34.3px auto",
+      "gap_ink_right_of_nominal_width": 182,
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Edg/158.0.4370.61",
+        "revision": "@933a6f1fcbadb6aa7d2048f66b7228145e38e68d",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "jsVersion": "15.8.13.5"
+      }
+    },
+    {
+      "deviceScale": 1.75,
+      "fractional_tile_px": [
+        60,
+        64
+      ],
+      "actual_background_size": "34.3px auto",
+      "gap_ink_right_of_nominal_width": 244,
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Edg/158.0.4370.61",
+        "revision": "@933a6f1fcbadb6aa7d2048f66b7228145e38e68d",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "jsVersion": "15.8.13.5"
+      }
+    },
+    {
+      "deviceScale": 2,
+      "fractional_tile_px": [
+        68,
+        73
+      ],
+      "actual_background_size": "34.3px auto",
+      "gap_ink_right_of_nominal_width": 302,
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Edg/158.0.4370.61",
+        "revision": "@933a6f1fcbadb6aa7d2048f66b7228145e38e68d",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "jsVersion": "15.8.13.5"
+      }
+    }
+  ],
+  "traces": [
+    {
+      "check": "065-trace-stop-dpi-1",
+      "files": [
+        "traces\\trace-1796995981642.trace",
+        "traces\\trace-1796995981642.network"
+      ]
+    },
+    {
+      "check": "100-trace-stop-dpi-1_25",
+      "files": [
+        "traces\\trace-1796996073109.trace",
+        "traces\\trace-1796996073109.network"
+      ]
+    },
+    {
+      "check": "135-trace-stop-dpi-1_5",
+      "files": [
+        "traces\\trace-1796996110896.trace",
+        "traces\\trace-1796996110896.network"
+      ]
+    },
+    {
+      "check": "170-trace-stop-dpi-1_75",
+      "files": [
+        "traces\\trace-1796996149057.trace",
+        "traces\\trace-1796996149057.network"
+      ]
+    },
+    {
+      "check": "205-trace-stop-dpi-2",
+      "files": [
+        "traces\\trace-1796996186560.trace",
+        "traces\\trace-1796996186560.network"
+      ]
+    }
+  ],
+  "reference_authority": "actual unmodified frozen Naive NWatermark, Vue, browser Canvas/CSS",
+  "boundaries": {
+    "apex_loaded": false,
+    "apex_pixel_equivalence_evaluated": false,
+    "epsilon_or_pixel_tolerance_used": false,
+    "native_watermark_acceptance": false,
+    "frame_rate_acceptance": false,
+    "physical_monitor_dpi_acceptance": false,
+    "all_watermark_features_complete": false,
+    "whole_project_full_parity": false,
+    "macos_tested": false,
+    "linux_tested": false,
+    "exact_canvas_font_file_independently_exposed": false,
+    "browser_distribution_fully_locked": false
+  },
+  "source_identity": "source-identity.json",
+  "reference_results": "capture-results.json"
+}

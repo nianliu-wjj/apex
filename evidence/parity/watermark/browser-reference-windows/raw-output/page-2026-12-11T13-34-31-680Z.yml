@@ -1,0 +1,12 @@
+- main [ref=e2]:
+  - generic "Reference frame" [ref=e3]:
+    - button "Activate background" [ref=e5]
+  - navigation "Watermark cases" [ref=e6]:
+    - button "default" [ref=e7]
+    - button "rotated" [ref=e8]
+    - button "fractional" [ref=e9]
+    - button "gap-ink" [ref=e10]
+    - button "empty" [ref=e11]
+    - button "alpha0" [ref=e12]
+  - generic [ref=e13]: Arial font probe A CONFIDENTIAL
+  - status [ref=e14]: default; changes=0; clicks=0

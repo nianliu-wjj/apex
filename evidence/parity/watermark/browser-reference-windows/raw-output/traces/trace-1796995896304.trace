@@ -1,0 +1,9 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"chromium","playwrightVersion":"1.66.0-alpha-2026-12-10","options":{"viewport":{"width":560,"height":360},"deviceScaleFactor":1},"platform":"win32","wallTime":1796995896305,"monotonicTime":313754.909,"sdkLanguage":"javascript","testIdAttributeName":"data-testid","channel":"msedge"}
+{"type":"event","time":313755.044,"class":"BrowserContext","method":"page","params":{"pageId":"page@dd35516880d3f34d7bb5c3329d23e407"}}
+{"type":"before","callId":"ewgw@54","startTime":313767.543,"class":"Frame","method":"title","params":{}}
+{"type":"after","callId":"ewgw@54","endTime":313768.953,"result":{"value":"Frozen Naive UI 2.45.3 Watermark reference"}}
+{"type":"before","callId":"ewgw@56","startTime":313769.619,"class":"Page","method":"consoleMessages","params":{"filter":"since-navigation"}}
+{"type":"after","callId":"ewgw@56","endTime":313769.689,"result":{"messages":[{"type":"error","text":"Failed to load resource: the server responded with a status of 404 (Not Found)","args":[],"location":{"url":"http://127.0.0.1:18763/favicon.ico","lineNumber":0,"columnNumber":0},"timestamp":1796995583353.527}]}}
+{"type":"before","callId":"ewgw@58","startTime":313769.87,"class":"Page","method":"pageErrors","params":{"filter":"since-navigation"}}
+{"type":"after","callId":"ewgw@58","endTime":313769.898,"result":{"errors":[]}}
+{"type":"screencast-frame","pageId":"page@dd35516880d3f34d7bb5c3329d23e407","file":"screencast/page@dd35516880d3f34d7bb5c3329d23e407-1796995896350.jpeg","width":560,"height":360,"timestamp":313799.552,"frameSwapWallTime":1796995896307.617}

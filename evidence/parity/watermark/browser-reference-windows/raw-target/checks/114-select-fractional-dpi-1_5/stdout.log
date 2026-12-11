@@ -1,0 +1,21 @@
+### Ran Playwright code
+```js
+await page.getByRole('button', { name: 'fractional' }).click();
+```
+### Page
+- Page URL: http://127.0.0.1:18763/
+- Page Title: Frozen Naive UI 2.45.3 Watermark reference
+- Console: 1 errors, 0 warnings
+### Snapshot r4
+- [Snapshot](./page-2026-12-11T13-35-22-628Z.yml)
+### Snapshot changes since r3
+```diff
+  - main [ref=e2]:
+    - navigation "Watermark cases" [ref=e6]:
+-     - button "rotated" [active] [ref=e8]
++     - button "rotated" [ref=e8]
+-     - button "fractional" [ref=e9]
++     - button "fractional" [active] [ref=e9]
+-   - status [ref=e14]: rotated; changes=2; clicks=0
++   - status [ref=e14]: fractional; changes=3; clicks=0
+```

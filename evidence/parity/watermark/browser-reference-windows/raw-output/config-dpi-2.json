@@ -1,0 +1,17 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "launchOptions": {
+      "channel": "msedge",
+      "headless": true
+    },
+    "contextOptions": {
+      "viewport": {
+        "width": 560,
+        "height": 360
+      },
+      "deviceScaleFactor": 2
+    }
+  },
+  "outputDir": "D:\\apex\\output\\playwright\\watermark-reference"
+}

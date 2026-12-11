@@ -1,0 +1,14 @@
+{
+  "command": ["C:/nodejs/node.exe", "target/reference/watermark-browser-reference-proposed/server.mjs", "18763"],
+  "cwd": "D:/apex",
+  "start_output_origin": "tool-returned exec_command output",
+  "start_output": "{\"kind\":\"server-ready\",\"url\":\"http://127.0.0.1:18763\",\"pid\":36636}\n",
+  "session_id": 45694,
+  "close_attempt": "write_stdin Ctrl-C after all 30 cases; tool session exited but Node child remained",
+  "close_attempt_exit_code": 1,
+  "close_attempt_output": "",
+  "final_close_action": "verify exact owned node.exe/server.mjs/18763 command then Stop-Process -Id 36636",
+  "final_close_exit_code": 0,
+  "final_confirmation": "cleanup-confirmation-final.json and cleanup-listener-verification.json",
+  "close_reason": "GetExitCodeProcess inactive, Win32_Process absent, no port listener, browsers empty"
+}

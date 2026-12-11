@@ -1,0 +1,61 @@
+{
+  "captures": [],
+  "executions": [
+    {
+      "check": "021-snapshot-dpi-1",
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=watermark1",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+      "started_utc": "2026-12-11T13:31:34.530042+00:00",
+      "finished_utc": "2026-12-11T13:31:35.434584+00:00",
+      "exit_code": 0
+    },
+    {
+      "check": "022-trace-start-dpi-1",
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=watermark1",
+        "tracing-start"
+      ],
+      "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+      "started_utc": "2026-12-11T13:31:35.437173+00:00",
+      "finished_utc": "2026-12-11T13:31:36.356886+00:00",
+      "exit_code": 0
+    },
+    {
+      "check": "023-platform-fonts-dpi-1",
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=watermark1",
+        "--raw",
+        "run-code",
+        "async (page) => {\n const c = await page.context().newCDPSession(page);\n await c.send('DOM.enable'); await c.send('CSS.enable');\n const d = await c.send('DOM.getDocument');\n const n = await c.send('DOM.querySelector', {nodeId:d.root.nodeId,selector:'#font-proof'});\n const fonts = await c.send('CSS.getPlatformFontsForNode', {nodeId:n.nodeId});\n const version = await c.send('Browser.getVersion');\n await c.detach(); return {fonts,version};\n}"
+      ],
+      "cwd": "D:\\apex\\output\\playwright\\watermark-reference",
+      "started_utc": "2026-12-11T13:31:36.357546+00:00",
+      "finished_utc": "2026-12-11T13:31:37.171506+00:00",
+      "exit_code": 1
+    }
+  ],
+  "authority": "actual frozen Naive component, browser Canvas/CSS, captured by Playwright CLI",
+  "apex_equivalence_evaluated": false,
+  "pixel_tolerance_used": false
+}

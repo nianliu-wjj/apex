@@ -1,0 +1,4 @@
+### Result
+6. [GET] http://127.0.0.1:18763/cases.json => [200] OK
+
+Note: 5 static requests not shown, run with --static option to see them.

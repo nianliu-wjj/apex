@@ -1,0 +1,9 @@
+{
+  "origin": "tool-returned exec_command result",
+  "action": "verify exact owned Node command then Stop-Process -Id 36636",
+  "chunk_id": "bab789",
+  "wall_time_seconds": 0.6869925,
+  "exit_code": 0,
+  "original_token_count": 54,
+  "output": "{\r\n  \"ProcessId\": 36636,\r\n  \"Name\": \"node.exe\",\r\n  \"ExecutablePath\": \"C:\\\\nodejs\\\\node.exe\",\r\n  \"CommandLine\": \"\\\"C:\\\\nodejs\\\\node.exe\\\" target/reference/watermark-browser-reference-proposed/server.mjs 18763\"\r\n}\r\n"
+}

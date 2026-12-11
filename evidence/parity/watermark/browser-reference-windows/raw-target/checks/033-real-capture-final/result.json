@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:/Python314/python.exe",
+    "capture-cases.py",
+    "--resume-dpi1"
+  ],
+  "cwd": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+  "started_utc": "2026-12-11T13:33:53.944768+00:00",
+  "finished_utc": "2026-12-11T13:37:00.359197+00:00",
+  "exit_code": 0
+}

@@ -1,0 +1,19 @@
+### Page
+- Page URL: http://127.0.0.1:18763/
+- Page Title: Frozen Naive UI 2.45.3 Watermark reference
+- Console: 1 errors, 0 warnings
+### Snapshot r7
+```yaml
+- main [ref=e2]:
+  - generic "Reference frame" [ref=e3]:
+    - button "Activate background" [ref=e5]
+  - navigation "Watermark cases" [ref=e6]:
+    - button "default" [ref=e7]
+    - button "rotated" [ref=e8]
+    - button "fractional" [ref=e9]
+    - button "gap-ink" [ref=e10]
+    - button "empty" [active] [ref=e11]
+    - button "alpha0" [ref=e12]
+  - generic [ref=e13]: Arial font probe A CONFIDENTIAL
+  - status [ref=e14]: empty; changes=6; clicks=0
+```
