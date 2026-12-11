@@ -74,7 +74,7 @@ fn damage_erases_moved_content_and_falls_back_after_clear() -> Result<(), Box<dy
 }
 
 #[test]
-fn opaque_quad_spans_match_scalar_with_fractional_clip_and_damage()
+fn striped_full_and_damage_repaints_match_with_fractional_clip()
 -> Result<(), Box<dyn std::error::Error>> {
     let size = PhysicalSize::new(81, 62);
     let background = Color::rgb(18, 32, 59);

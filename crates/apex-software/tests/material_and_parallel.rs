@@ -4,7 +4,10 @@
 use std::sync::Arc;
 
 use apex_core::{Color, PhysicalSize, Rect, Rgba};
-use apex_scene::{CallbackPrimitive, Fill, Node, Quad, Scene};
+use apex_scene::{
+    Bitmap, BitmapFormat, BlendMode, CallbackPrimitive, Fill, ImageQuad, LayerSpec, Node, PathPrim,
+    Quad, Scene, ShadowQuad,
+};
 use apex_software::{Framebuffer, MaterialKind, MaterialSurfaceParams, render_material_backdrop};
 
 #[test]
@@ -26,12 +29,13 @@ fn software_callback_primitive_executes_in_painter_order() -> Result<(), Box<dyn
     scene.insert(None, Node::default().with_draw(Some(custom.into())))?;
 
     let mut fb = Framebuffer::default();
-    fb.draw(
-        PhysicalSize::new(32, 32),
-        Color::rgb(0, 0, 0),
-        1.0,
-        &scene.paint_items(),
-    )?;
+    let items = scene.paint_items();
+    let size = PhysicalSize::new(32, 32);
+    let bg = Color::rgb(0, 0, 0);
+    fb.draw(size, bg, 1.0, &items)?;
+    let mut parallel = Framebuffer::default();
+    parallel.draw_parallel(size, bg, 1.0, &items, 2)?;
+    assert_eq!(parallel.pixels(), fb.pixels());
     assert_eq!(fb.pixels()[8 * 32 + 8], Color::rgb(0, 255, 128).rgb32());
     assert_eq!(fb.pixels()[0], Color::rgb(0, 0, 0).rgb32());
     Ok(())
@@ -82,6 +86,29 @@ fn parallel_striped_raster_matches_single_threaded_bit_for_bit()
         .feathered(2.0);
         scene.insert(None, Node::default().with_draw(Some(quad.into())))?;
     }
+    let path = PathPrim::new(
+        vec![[8.0, 40.5], [47.0, 100.0], [9.0, 110.0]],
+        Color::rgb(210, 50, 40).into(),
+    )
+    .ok_or("path")?;
+    let mask = Bitmap::new(
+        PhysicalSize::new(2, 2),
+        BitmapFormat::Mask8,
+        vec![0, 128, 64, 255],
+    )?;
+    let bounds = Rect::from_xywh(9.0, 52.5, 42.0, 28.0).ok_or("mask bounds")?;
+    let clip = Rect::from_xywh(11.375, 53.125, 37.25, 25.5).ok_or("mask clip")?;
+    scene.insert(None, Node::default().with_draw(Some(path.into())))?;
+    scene.insert(
+        None,
+        Node::default()
+            .with_draw(Some(
+                ImageQuad::new(mask, bounds)
+                    .tinted(Color::rgb(255, 218, 37).into())
+                    .into(),
+            ))
+            .with_clip(Some(clip)),
+    )?;
     let items = scene.paint_items();
     let size = PhysicalSize::new(360, 260);
     let bg = Color::rgb(16, 20, 28);
@@ -91,5 +118,59 @@ fn parallel_striped_raster_matches_single_threaded_bit_for_bit()
     let mut parallel = Framebuffer::default();
     parallel.draw_parallel(size, bg, 1.0, &items, 4)?;
     assert_eq!(serial.pixels(), parallel.pixels());
+    Ok(())
+}
+
+#[test]
+fn striped_raster_preserves_shadows_blending_and_backdrop_reads()
+-> Result<(), Box<dyn std::error::Error>> {
+    let bounds = Rect::from_xywh(14.25, 2.0, 37.5, 34.0).ok_or("bounds")?;
+    let clip = Rect::from_edges(10.25, 3.75, 56.25, 42.25).ok_or("clip")?;
+    let layer = LayerSpec::new().with_opacity(0.61);
+    let ink = Rgba::new(Color::rgb(60, 175, 234), 180);
+    let quad = Quad::new(bounds, Fill::Solid(ink)).rounded(5.0);
+    let shadow = ShadowQuad::new(bounds, ink)
+        .with_corners([0.0, 2.0, 5.0, 7.0])
+        .with_blur(6.0);
+    let size = PhysicalSize::new(91, 79);
+    let bg = Color::rgb(31, 59, 23);
+    for (case, draw, spec) in [
+        ("outer shadow", shadow.into(), layer),
+        ("inset shadow", shadow.with_inset(true).into(), layer),
+        ("layer opacity", quad.clone().into(), layer),
+        (
+            "blend mode",
+            quad.clone().into(),
+            LayerSpec::new().with_blend(BlendMode::Multiply),
+        ),
+        ("backdrop blur", quad.into(), layer.with_backdrop_blur(5.0)),
+    ] {
+        let mut scene = Scene::default();
+        let contrast = Rect::from_xywh(0.0, 0.0, 65.0, 18.0).ok_or("contrast")?;
+        scene.insert(
+            None,
+            Node::default().with_draw(Some(
+                Quad::new(contrast, Fill::Solid(Color::rgb(245, 190, 28).into())).into(),
+            )),
+        )?;
+        scene.insert(
+            None,
+            Node::default()
+                .with_draw(Some(draw))
+                .with_clip(Some(clip))
+                .with_layer_spec(Some(spec)),
+        )?;
+        let items = scene.paint_items();
+        let mut serial = Framebuffer::default();
+        serial.draw(size, bg, 1.5, &items)?;
+        let mut parallel = Framebuffer::default();
+        parallel.draw_parallel(size, bg, 1.5, &items, 3)?;
+        let mismatch = serial
+            .pixels()
+            .iter()
+            .zip(parallel.pixels())
+            .position(|(a, b)| a != b);
+        assert_eq!(mismatch, None, "{case}");
+    }
     Ok(())
 }

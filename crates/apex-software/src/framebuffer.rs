@@ -1,7 +1,7 @@
 use std::collections::TryReserveError;
 
 use apex_core::{Color, PhysicalSize};
-use apex_scene::{DamageTracker, PaintItem};
+use apex_scene::{DamageTracker, PaintItem, Primitive};
 use thiserror::Error;
 
 use crate::raster;
@@ -134,11 +134,7 @@ impl Framebuffer {
         threads: usize,
     ) -> Result<(), FramebufferError> {
         let workers = threads.clamp(1, 16);
-        let has_callback = items
-            .iter()
-            .any(|item| matches!(item.draw(), apex_scene::Primitive::Callback(_)));
-        // 含自定义回调或小尺寸画布直接走单线程路径，确保回调拿到完整帧缓冲且无线程开销。
-        if workers == 1 || has_callback || *size.height() < (workers as u32 * 8) {
+        if workers == 1 || *size.height() < (workers as u32 * 8) || !can_split_bands(items) {
             return self.draw(size, background, scale, items);
         }
         validate_scale(scale)?;
@@ -153,7 +149,14 @@ impl Framebuffer {
                     let row_start = band_idx * rows_per_band;
                     let row_end = (row_start + band.len() / width).min(height);
                     scope.spawn(move || {
-                        raster::draw_band(band, size, scale, items, row_start, row_end);
+                        raster::draw(
+                            band,
+                            size,
+                            scale,
+                            items,
+                            [0, row_start, width, row_end],
+                            row_start,
+                        );
                     });
                 }
             });
@@ -254,6 +257,16 @@ impl Framebuffer {
     }
 }
 
+fn can_split_bands(items: &[PaintItem]) -> bool {
+    // Blur reads neighboring rows; callbacks receive the whole frame.
+    !items.iter().any(|item| {
+        matches!(item.draw(), Primitive::Callback(_))
+            || item
+                .layer_spec()
+                .is_some_and(|spec| spec.backdrop_blur() > 0.0)
+    })
+}
+
 fn validate_scale(scale: f32) -> Result<(), FramebufferError> {
     if scale <= 0.0 || !scale.is_finite() || !scale.recip().is_finite() {
         return Err(FramebufferError::Scale(scale));
@@ -280,6 +293,7 @@ fn draw_opaque(
             scale,
             items,
             [0, 0, *size.width() as usize, *size.height() as usize],
+            0,
         );
         return;
     };
@@ -298,7 +312,7 @@ fn draw_opaque(
             for y in y0..y1 {
                 pixels[y * stride + x0..y * stride + x1].fill(background.rgb32());
             }
-            raster::draw(pixels, size, scale, items, [x0, y0, x1, y1]);
+            raster::draw(pixels, size, scale, items, [x0, y0, x1, y1], 0);
         }
     }
 }
