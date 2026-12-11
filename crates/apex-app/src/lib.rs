@@ -30,8 +30,9 @@ pub use bus_v2::{AnyBusHandler, BackpressurePolicy, BusEvent, WildcardBus, Wildc
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
 #[cfg(feature = "i18n-fluent")]
 pub use fluent_i18n::{
-    FluentArgs, FluentCatalog, FluentDiagnostic, FluentDiagnosticKind, FluentFormat, FluentI18n,
-    FluentValue, Message, Translations,
+    FluentArgs, FluentBinding, FluentBoundMessage, FluentCatalog, FluentDiagnostic,
+    FluentDiagnosticKind, FluentFormat, FluentI18n, FluentObserver, FluentValue, Message,
+    Translations,
 };
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
 pub use i18n::{I18n, I18nParityError, LocaleCatalog, MissingKeyError, PluralForms};

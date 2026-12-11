@@ -22,9 +22,11 @@
 
 [上述补丁与图像采样修复后的新 release 诊断](../performance/windows-2026-12-11-fresh-120-diagnostic/README.md)已完成 GPU/软件各两次有效 60 秒样本，均未达严格门槛：GPU 间隔 p95 为 11.936–12.577 ms、软件 9.780–9.787 ms，最长连续超预算分别为 10–20 / 5–6。新 EXE 为 14,045,696 字节，仍超体积门槛。此两轮诊断不替代每后端五轮验收，不能把变化归因于单一补丁，全部档位和完整性能仍待达标。
 
-[CPUI Fluent 核心](cpui/fluent-core/README.md)已接入真实 FTL、多文件与 namespace、数值复数、消息/词项/属性、源语言回退和诊断、共享语言与资源替换，15 项聚焦测试通过；九个新增包的完整 139 文件及许可证身份已核对。`apex-app` 回归为执行时依赖快照的 93 通过、1 已有忽略，Clippy 通过；整合中的 runtime/水印需稳定源码再测。原生弱订阅、实际 ViewHost 更新、多窗口语言传播及其他完整 Fluent/组件 locale 能力继续执行。
+[CPUI Fluent 核心](cpui/fluent-core/README.md)已接入真实 FTL、多文件与 namespace、数值复数、消息/词项/属性、源语言回退和诊断、共享语言与资源替换，15 项聚焦测试通过；九个新增包的完整 139 文件及许可证身份已核对。`apex-app` 核心阶段回归为当时依赖快照的 93 通过、1 已有忽略，Clippy 通过。
 
-[原生弱帧请求](../validation/windows-2026-12-11-frame-requester/README.md)已接入 runtime，195 项测试及最终 Clippy 通过；Windows GPU/软件各一轮均验证后台请求、回调再次请求、三次实际呈现与关闭后的 Weak 失效。该原语尚未连接 Fluent tracked binding，也不替代 Floem 的 scope/channel、多窗口、像素或性能验收。
+[Fluent 真实 UI 绑定](cpui/fluent-binding/README.md)随后接入本地 Reactive Signal、弱订阅和 FrameRequester，后台语言与资源替换更新实际挂载标签，并处理注册竞态及关闭后的弱句柄。稳定阶段应用回归 103 通过、1 已有忽略，41 个测试程序；Clippy、示例构建和格式检查通过。Windows GPU/软件 × 普通/注册竞态最终四组全部通过，先前两组竞态示例断言失败原样保留。该证据使用后续多窗口改动之前的固定源码与二进制；多窗口语言传播、系统语言/日期/RTL、完整组件消息 API、像素和性能继续验收。
+
+[原生弱帧请求](../validation/windows-2026-12-11-frame-requester/README.md)已接入 runtime，195 项测试及最终 Clippy 通过；Windows GPU/软件各一轮均验证后台请求、回调再次请求、三次实际呈现与关闭后的 Weak 失效。随后已用于上述 Fluent tracked binding；Floem 的 scope/channel、多窗口、像素或性能仍需独立验收。
 
 [原 REA 台账](../../REA-COVERAGE.md)仅对应 Atlas §10/§11 的 632 条选定陈述，不是本轮验收分母。每个通过项须关联冻结的参考身份、对应 Apex 实现、可复跑步骤和实际结果。未实现、未验证、失败与环境暂跳都不计通过；VMWare 兼容性问题可留证暂跳，但仍须补测。最终三轮均须复检全部功能及性能场景，而不是重复点验一个子项。
 

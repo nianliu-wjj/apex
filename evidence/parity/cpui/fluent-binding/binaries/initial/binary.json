@@ -1,0 +1,31 @@
+{
+  "sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+  "bytes": 18057728,
+  "source_snapshot_sha256": "35343081258b9f5c153c94c947035e076f32446bc57a29e84feb63753999ac7c",
+  "source_file_count": 670,
+  "head": "3644d8cae39f4ff46632fb7eebc0a50f99b4a6b5",
+  "dirty_worktree": true,
+  "build_command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "-j1",
+    "-p",
+    "apex-app",
+    "--features",
+    "i18n-fluent",
+    "--example",
+    "fluent_view"
+  ],
+  "build_exit_code": 0,
+  "windows_version": [
+    10,
+    0,
+    26300,
+    2,
+    ""
+  ],
+  "processor_identifier": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "release_size_acceptance": false
+}

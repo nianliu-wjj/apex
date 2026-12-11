@@ -1,0 +1,31 @@
+diff --git a/crates/apex-app/examples/fluent_view.rs b/crates/apex-app/examples/fluent_view.rs
+index ef2e3d5..bd3d44b 100644
+--- a/crates/apex-app/examples/fluent_view.rs
++++ b/crates/apex-app/examples/fluent_view.rs
+@@ -111,10 +111,10 @@ impl Probe {
+     }
+ 
+     fn send(&mut self, command: Command) {
+-        if !self
++        if self
+             .commands
+             .as_ref()
+-            .is_some_and(|sender| sender.send(command).is_ok())
++            .is_none_or(|sender| sender.send(command).is_err())
+         {
+             self.failed = true;
+         }
+@@ -324,7 +324,12 @@ fn main() -> anyhow::Result<()> {
+         "locale/replacement/race/idle acceptance failed: {:?}",
+         outcome.get()
+     );
+-    anyhow::ensure!(stats.frames() >= 4, "changed labels were not presented");
++    // Registration compensation can update the title before the first presentation.
++    let expected_frames = if register_race { 3 } else { 4 };
++    anyhow::ensure!(
++        stats.frames() >= expected_frames,
++        "changed labels were not presented"
++    );
+     anyhow::ensure!(
+         (backend == Backend::Gpu) == (stats.gpu_submissions() > 0),
+         "requested renderer did not present"

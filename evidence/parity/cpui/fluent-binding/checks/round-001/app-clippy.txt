@@ -1,0 +1,34 @@
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-markdown v0.1.0 (D:\apex\crates\apex-markdown)
+    Checking apex-canvas v0.1.0 (D:\apex\crates\apex-canvas)
+    Checking apex-macos v0.1.0 (D:\apex\crates\apex-macos)
+    Checking apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+    Checking apex-terminal v0.1.0 (D:\apex\crates\apex-terminal)
+    Checking apex-test v0.1.0 (D:\apex\crates\apex-test)
+    Checking apex-app v0.1.0 (D:\apex\crates\apex-app)
+error: this boolean expression can be simplified
+   --> crates\apex-app\examples\fluent_view.rs:114:12
+    |
+114 |           if !self
+    |  ____________^
+115 | |             .commands
+116 | |             .as_ref()
+117 | |             .is_some_and(|sender| sender.send(command).is_ok())
+    | |_______________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#nonminimal_bool
+    = note: `-D clippy::nonminimal-bool` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::nonminimal_bool)]`
+help: try
+    |
+114 ~         if self
+115 +             .commands
+116 +             .as_ref().is_none_or(|sender| sender.send(command).is_err())
+    |
+
+error: could not compile `apex-app` (example "fluent_view") due to 1 previous error

@@ -1,12 +1,12 @@
 //! Fluent resources, diagnostics, source fallback, and negotiated language state.
 //!
-//! This core has no UI subscription yet. Reading a revision does not itself wake
-//! a mounted view. Existing `I18n` and `NamespacedI18n` remain independent.
+//! UI-thread bindings track a local revision signal and use weak frame requests.
+//! Existing `I18n` and `NamespacedI18n` remain independent.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, Weak};
 
 use fluent_bundle::FluentResource;
 use fluent_bundle::concurrent::FluentBundle;
@@ -15,6 +15,9 @@ use fluent_syntax::ast;
 use unic_langid::LanguageIdentifier;
 
 pub use fluent_bundle::{FluentArgs, FluentValue};
+
+mod binding;
+pub use binding::{FluentBinding, FluentBoundMessage, FluentObserver};
 
 const DEFAULT_NAMESPACE: &str = "app";
 
@@ -330,12 +333,26 @@ struct LanguageState {
     catalog: FluentCatalog,
     current: usize,
     revision: u64,
+    bindings: Vec<Weak<binding::BindingWake>>,
+}
+
+fn binding_wakes(state: &mut LanguageState) -> Vec<Arc<binding::BindingWake>> {
+    let mut live = Vec::new();
+    state.bindings.retain(|binding| {
+        if let Some(binding) = binding.upgrade() {
+            live.push(binding);
+            true
+        } else {
+            false
+        }
+    });
+    live
 }
 
 /// Shared language selection with source fallback and real change revisions.
 ///
 /// Clones and `Message` handles observe subsequent language/resource changes.
-/// This is a thread-safe core; native UI wake and tracked bindings are separate.
+/// Use [`FluentBinding`] for tracked reads and weak native UI frame requests.
 #[derive(Clone)]
 pub struct FluentI18n {
     state: Arc<RwLock<LanguageState>>,
@@ -350,6 +367,7 @@ impl FluentI18n {
                 catalog,
                 current,
                 revision: 0,
+                bindings: Vec::new(),
             })),
         }
     }
@@ -388,9 +406,15 @@ impl FluentI18n {
         let Some(current) = state.catalog.inner.choose(requested) else {
             return false;
         };
-        if current != state.current {
-            state.current = current;
-            state.revision = state.revision.wrapping_add(1);
+        if current == state.current {
+            return true;
+        }
+        state.current = current;
+        state.revision = state.revision.wrapping_add(1);
+        let bindings = binding_wakes(&mut state);
+        drop(state);
+        for binding in bindings {
+            binding.request_frame();
         }
         true
     }
@@ -424,10 +448,15 @@ impl FluentI18n {
         state.catalog = catalog;
         state.current = current;
         state.revision = state.revision.wrapping_add(1);
+        let bindings = binding_wakes(&mut state);
+        drop(state);
+        for binding in bindings {
+            binding.request_frame();
+        }
         true
     }
 
-    /// Revision of actual language or resource changes. No view wake is implied.
+    /// Revision of actual language or resource changes; plain reads are not tracked.
     pub fn revision(&self) -> u64 {
         self.state
             .read()

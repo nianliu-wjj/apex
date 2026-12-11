@@ -1,0 +1,77 @@
+[
+  {
+    "name": "app-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "93c3792b9e88feb4415a7a29a4ed40636b135f0e436ddf13a61502017cd17502"
+  },
+  {
+    "name": "app-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "8db31f5133ae911683853f5585a198a3c07cec829b3c76e6225a09b0d063c823"
+  },
+  {
+    "name": "probe-build",
+    "command": [
+      "cargo",
+      "build",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-app",
+      "--features",
+      "i18n-fluent",
+      "--example",
+      "fluent_view"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "6ebd8aeea94187bd5eda67195efe4503de2dd9a2466207b192f6183fcf7d31bc"
+  },
+  {
+    "name": "owned-format",
+    "command": [
+      "rustfmt",
+      "--edition",
+      "2024",
+      "--check",
+      "--config",
+      "skip_children=true",
+      "crates/apex-app/src/fluent_i18n.rs",
+      "crates/apex-app/src/lib.rs",
+      "crates/apex-app/src/fluent_i18n/binding.rs",
+      "crates/apex-app/tests/fluent_binding.rs",
+      "crates/apex-app/examples/fluent_view.rs"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

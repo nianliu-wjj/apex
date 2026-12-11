@@ -1,0 +1,340 @@
+{
+  "backend_requested": "gpu",
+  "register_race": true,
+  "command": [
+    "target\\reference\\windows-2026-12-11-fluent-binding-v3\\fluent_view.exe",
+    "--gpu",
+    "--register-race"
+  ],
+  "exit_code": 0,
+  "elapsed_ms": 664.7659000000203,
+  "timed_out": false,
+  "visible_owned_window_samples": [
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 81.23039999918547
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 91.73899999950663
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 102.16229999969073
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 112.69999999967695
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 123.23059999926045
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 133.3838000000469
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 143.81199999934324
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 154.4410999995307
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 164.74509999989095
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 175.1924999998664
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 185.80889999975625
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 195.92829999965033
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 206.5241000000242
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 217.10209999946528
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 227.56140000001324
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 237.90989999997691
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 248.39350000002014
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 258.88880000002246
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 269.3987999991805
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 280.0649999999223
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 290.2115999995658
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 300.6876999997985
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 311.17119999998977
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 321.6568999996525
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 332.2153999997681
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 342.58389999922656
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 352.83779999917897
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 363.12049999924056
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 373.65030000000843
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 383.888699999261
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 394.24959999996645
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 404.6214999998483
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 415.299899999809
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 425.9563999994498
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 436.1130999996021
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 446.33859999976266
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 456.595899999229
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 466.9895999995788
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 477.34809999928984
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 487.7474999993865
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 497.938499999691
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 508.4012999996048
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 518.6549999998533
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 529.012099999818
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 539.4690999992235
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 549.9057999995784
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 560.5841999995391
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 570.795999999973
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 581.3546999997925
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 591.7396999993798
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 602.3091999995813
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 612.8612999991674
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 623.1897999996363
+    },
+    {
+      "hwnd": 4917404,
+      "pid": 34320,
+      "visible": true,
+      "t_ms": 633.674599999722
+    }
+  ],
+  "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+  "passed": true
+}

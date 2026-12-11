@@ -1,0 +1,602 @@
+{
+  "scope": "Fluent core-to-UI native binding stage only; final execution snapshot, not latest whole-worktree acceptance",
+  "source_snapshot_sha256": "c702f2f7727e1899d26a6e94175bee7dc30f38d061e7ace1272417559a353d4c",
+  "source_file_count": 670,
+  "current_owned_six_sources": [
+    {
+      "path": "crates/apex-app/Cargo.toml",
+      "raw_sha256": "ea8ca9b8ecfdd102f6695c24016d957c88641919ca4f12b75944940fba31635d",
+      "lf_sha256": "ea8ca9b8ecfdd102f6695c24016d957c88641919ca4f12b75944940fba31635d",
+      "bytes": 1147
+    },
+    {
+      "path": "crates/apex-app/src/lib.rs",
+      "raw_sha256": "2e3d16b24ddd61f9b65b3a644d0fe4b64bfe60ff6bab60aafa11053c6f7c9387",
+      "lf_sha256": "2e3d16b24ddd61f9b65b3a644d0fe4b64bfe60ff6bab60aafa11053c6f7c9387",
+      "bytes": 3255
+    },
+    {
+      "path": "crates/apex-app/src/fluent_i18n.rs",
+      "raw_sha256": "d0a76694826164370af2784da1a953c824259b273aff067820a7674755c62bcc",
+      "lf_sha256": "d0a76694826164370af2784da1a953c824259b273aff067820a7674755c62bcc",
+      "bytes": 36520
+    },
+    {
+      "path": "crates/apex-app/src/fluent_i18n/binding.rs",
+      "raw_sha256": "9c7f990aadd3f25efd5cd074bb001cf5c7bd62add4b0aa2377473f9e2242ecd2",
+      "lf_sha256": "91b890b08e60142225d002c5564d63f56c84ce6f3b05f5dfe4b2fd01632965e1",
+      "bytes": 9474
+    },
+    {
+      "path": "crates/apex-app/tests/fluent_binding.rs",
+      "raw_sha256": "043a0f99d41b50c547936ce0d0d68047c386948e50fa257853ded5ce22e7e539",
+      "lf_sha256": "46a93b68504e9f288c7019f50e9998f5e203930851e247ffc373c2dd1fa6f201",
+      "bytes": 9715
+    },
+    {
+      "path": "crates/apex-app/examples/fluent_view.rs",
+      "raw_sha256": "b045d123d0ca36790efbb3aa6fe7455c60394f2372b6dba276344fa699faa0e5",
+      "lf_sha256": "0625a29523ff1a4e5fe5ec3643e72872ce4197aa746b662d6a86b9b7fa69c7cc",
+      "bytes": 12006
+    }
+  ],
+  "check_rounds": [
+    {
+      "round": "round-001",
+      "source_files": 670,
+      "source_snapshot_sha256": "7961c2c6e46f6b82025bede7789df8724a2b176cb5b30c5a447cf40448c393aa",
+      "stable_before_after": true,
+      "commands": [
+        {
+          "name": "app-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "648574379a7ac3bb06e380b10a0fa67e9957a342315c75f10447b7714bc404c5"
+        },
+        {
+          "name": "app-clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 101,
+          "source_unchanged": true,
+          "raw_sha256": "df07c09a159a98d2ae87bed0ccdf2959f8777ec968376cfc120ed3317cdf7345"
+        }
+      ],
+      "test_totals": {
+        "passed": 103,
+        "failed": 0,
+        "ignored": 1
+      },
+      "test_binaries": 41
+    },
+    {
+      "round": "round-002",
+      "source_files": 670,
+      "source_snapshot_sha256": "35343081258b9f5c153c94c947035e076f32446bc57a29e84feb63753999ac7c",
+      "stable_before_after": true,
+      "commands": [
+        {
+          "name": "app-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "93c3792b9e88feb4415a7a29a4ed40636b135f0e436ddf13a61502017cd17502"
+        },
+        {
+          "name": "app-clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "8db31f5133ae911683853f5585a198a3c07cec829b3c76e6225a09b0d063c823"
+        },
+        {
+          "name": "probe-build",
+          "command": [
+            "cargo",
+            "build",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--features",
+            "i18n-fluent",
+            "--example",
+            "fluent_view"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "6ebd8aeea94187bd5eda67195efe4503de2dd9a2466207b192f6183fcf7d31bc"
+        },
+        {
+          "name": "owned-format",
+          "command": [
+            "rustfmt",
+            "--edition",
+            "2024",
+            "--check",
+            "--config",
+            "skip_children=true",
+            "crates/apex-app/src/fluent_i18n.rs",
+            "crates/apex-app/src/lib.rs",
+            "crates/apex-app/src/fluent_i18n/binding.rs",
+            "crates/apex-app/tests/fluent_binding.rs",
+            "crates/apex-app/examples/fluent_view.rs"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "test_totals": {
+        "passed": 103,
+        "failed": 0,
+        "ignored": 1
+      },
+      "test_binaries": 41
+    },
+    {
+      "round": "round-003",
+      "source_files": 670,
+      "source_snapshot_sha256": "c702f2f7727e1899d26a6e94175bee7dc30f38d061e7ace1272417559a353d4c",
+      "stable_before_after": true,
+      "commands": [
+        {
+          "name": "app-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "32c56affce2420ba4936aca3e071f52d1da19e118c1cf33e4f1656a299da65c7"
+        },
+        {
+          "name": "app-clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "131bcc306c3fb30afc8da60c1d63aae426849ecf6320e2ada1f16fb9d684664b"
+        },
+        {
+          "name": "probe-build",
+          "command": [
+            "cargo",
+            "build",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--features",
+            "i18n-fluent",
+            "--example",
+            "fluent_view"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "a06a89c58c1bbe7a92158814d7b7aff0741f5c6c5026104c8a33213f3a4106dd"
+        },
+        {
+          "name": "owned-format",
+          "command": [
+            "rustfmt",
+            "--edition",
+            "2024",
+            "--check",
+            "--config",
+            "skip_children=true",
+            "crates/apex-app/src/fluent_i18n.rs",
+            "crates/apex-app/src/lib.rs",
+            "crates/apex-app/src/fluent_i18n/binding.rs",
+            "crates/apex-app/tests/fluent_binding.rs",
+            "crates/apex-app/examples/fluent_view.rs"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "test_totals": {
+        "passed": 103,
+        "failed": 0,
+        "ignored": 1
+      },
+      "test_binaries": 41
+    }
+  ],
+  "native_rounds": [
+    {
+      "round": "native-001",
+      "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+      "passed": false,
+      "records": [
+        {
+          "folder": "gpu-normal",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 103,
+          "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "English",
+              "frames": 1,
+              "backend": "Gpu",
+              "gpu": 1
+            },
+            {
+              "phase": 1,
+              "label": "Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Gpu",
+              "gpu": 2
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Gpu",
+              "gpu": 3
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 4,
+              "backend": "Gpu",
+              "gpu": 4
+            }
+          ]
+        },
+        {
+          "folder": "gpu-register-race",
+          "exit_code": 1,
+          "passed": false,
+          "timed_out": false,
+          "visible_samples": 54,
+          "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "Fran\u00e7ais",
+              "frames": 1,
+              "backend": "Gpu",
+              "gpu": 1
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Gpu",
+              "gpu": 2
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Gpu",
+              "gpu": 3
+            }
+          ]
+        },
+        {
+          "folder": "software-normal",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 25,
+          "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "English",
+              "frames": 1,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 1,
+              "label": "Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 4,
+              "backend": "Software",
+              "gpu": 0
+            }
+          ]
+        },
+        {
+          "folder": "software-register-race",
+          "exit_code": 1,
+          "passed": false,
+          "timed_out": false,
+          "visible_samples": 27,
+          "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "Fran\u00e7ais",
+              "frames": 1,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Software",
+              "gpu": 0
+            }
+          ]
+        }
+      ],
+      "performance_acceptance": false,
+      "physical_scanout_verified": false,
+      "pixel_reference_verified": false
+    },
+    {
+      "round": "native-002",
+      "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+      "passed": true,
+      "records": [
+        {
+          "folder": "gpu-normal",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 82,
+          "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "English",
+              "frames": 1,
+              "backend": "Gpu",
+              "gpu": 1
+            },
+            {
+              "phase": 1,
+              "label": "Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Gpu",
+              "gpu": 2
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Gpu",
+              "gpu": 3
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 4,
+              "backend": "Gpu",
+              "gpu": 4
+            }
+          ]
+        },
+        {
+          "folder": "gpu-register-race",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 54,
+          "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "Fran\u00e7ais",
+              "frames": 1,
+              "backend": "Gpu",
+              "gpu": 1
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Gpu",
+              "gpu": 2
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Gpu",
+              "gpu": 3
+            }
+          ]
+        },
+        {
+          "folder": "software-normal",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 26,
+          "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "English",
+              "frames": 1,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 1,
+              "label": "Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 4,
+              "backend": "Software",
+              "gpu": 0
+            }
+          ]
+        },
+        {
+          "folder": "software-register-race",
+          "exit_code": 0,
+          "passed": true,
+          "timed_out": false,
+          "visible_samples": 25,
+          "binary_sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+          "presented": [
+            {
+              "phase": 0,
+              "label": "Fran\u00e7ais",
+              "frames": 1,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 2,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 2,
+              "backend": "Software",
+              "gpu": 0
+            },
+            {
+              "phase": 3,
+              "label": "Updated Fran\u00e7ais",
+              "frames": 3,
+              "backend": "Software",
+              "gpu": 0
+            }
+          ]
+        }
+      ],
+      "performance_acceptance": false,
+      "physical_scanout_verified": false,
+      "pixel_reference_verified": false
+    }
+  ],
+  "binaries": [
+    {
+      "stage": "initial",
+      "path": "target/reference/windows-2026-12-11-fluent-binding/fluent_view.exe",
+      "sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+      "bytes": 18057728,
+      "binary_not_archived": true
+    },
+    {
+      "stage": "final",
+      "path": "target/reference/windows-2026-12-11-fluent-binding-v3/fluent_view.exe",
+      "sha256": "b353fbb339f67410514ef673df5270acd10623edad5dfd533d172d905ac5acad",
+      "bytes": 18057728,
+      "binary_not_archived": true
+    }
+  ],
+  "initial_patch": {
+    "bytes": 35767,
+    "sha256": "815f7a1c691ced346ad924503ea62311202991ff4168d68d6646cfc1f9fed132"
+  },
+  "final_patch": {
+    "bytes": 36529,
+    "sha256": "21bc88792ec44e5976d800ad91bfff122b11f681707db577f9a63b5268a99236"
+  },
+  "older_target_verification_is_acceptance": false,
+  "new_cargo_or_native_run": false,
+  "full_goal_consecutive_passes": 0,
+  "physical_scanout_acceptance": false,
+  "frame_rate_acceptance": false,
+  "git_stored_verification": "root will stage/commit and run verify-artifacts.py --git-index or --git-head; not claimed yet"
+}

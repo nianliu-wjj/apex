@@ -37,3 +37,7 @@ unic-langid = { workspace = true, optional = true }
 [dev-dependencies]
 anyhow.workspace = true
 apex-test.workspace = true
+
+[[example]]
+name = "fluent_view"
+required-features = ["i18n-fluent"]

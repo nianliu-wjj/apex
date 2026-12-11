@@ -1,0 +1,178 @@
+{
+  "backend_requested": "software",
+  "register_race": true,
+  "command": [
+    "target\\reference\\windows-2026-12-11-fluent-binding\\fluent_view.exe",
+    "--software",
+    "--register-race"
+  ],
+  "exit_code": 1,
+  "elapsed_ms": 385.9480999999505,
+  "timed_out": false,
+  "visible_owned_window_samples": [
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 79.32020000043849
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 89.95360000062647
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 100.62749999997322
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 111.08950000016193
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 121.5345000000525
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 131.88030000037543
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 142.36299999993207
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 153.1598000001395
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 163.51180000037857
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 173.9104000007501
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 184.66880000050878
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 194.84700000066368
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 205.37270000022545
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 215.69450000060897
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 226.445700000113
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 237.15270000047894
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 247.86320000021078
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 258.10830000045826
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 268.54700000058074
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 278.94930000002205
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 289.9092000006931
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 300.4989000000933
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 311.12860000030196
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 321.39290000031906
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 331.8810000000667
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 342.42970000013884
+    },
+    {
+      "hwnd": 7277072,
+      "pid": 8436,
+      "visible": true,
+      "t_ms": 352.77730000052543
+    }
+  ],
+  "binary_sha256": "a435a5c5ae18c5a3441c57345b89454f96e98e825a5ebc74913939cc1a4e5a44",
+  "passed": false
+}

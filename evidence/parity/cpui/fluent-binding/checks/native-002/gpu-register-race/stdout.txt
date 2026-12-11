@@ -1,0 +1,4 @@
+present phase=0 label="Français" frames=1 backend=Gpu gpu=1
+present phase=2 label="Updated Français" frames=2 backend=Gpu gpu=2
+present phase=3 label="Updated Français" frames=3 backend=Gpu gpu=3
+PASS tracked-message worker-locale worker-replacement register-race=true idle-200ms closed-weak-handle backend=Gpu
