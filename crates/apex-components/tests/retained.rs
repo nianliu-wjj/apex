@@ -350,6 +350,72 @@ fn press_travel_moves_hit_geometry_without_relayout_and_restores_on_disable() ->
     Ok(())
 }
 
+#[test]
+fn mounted_button_weight_updates_intrinsic_width_and_ink() -> anyhow::Result<()> {
+    use apex_components::css::{MediaEnv, StyleNode, StyleSheet};
+
+    let mut fonts = test_fonts()?;
+    let label = "fill fill";
+    let regular = TextStyle::with_all(Some("Cantarell"), 16.0, 400);
+    let width = fonts.shape(label, regular, None)?.size()[0];
+    let heavier = fonts.shape(label, regular.with_weight(600), None)?.size()[0];
+    assert!((heavier - width).abs() > 0.01);
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, fonts)?;
+    let button = || {
+        Element::browser_button(label, || {})
+            .key("font")
+            .font_family("Cantarell")
+    };
+    let mount = |ui: &mut Ui, scene: &mut Scene, element| -> anyhow::Result<_> {
+        ui.set_view(scene, Element::row([element]))?;
+        ui.sync(scene, VIEWPORT, 1.0)?;
+        let id = ui
+            .find_by_key("font")
+            .ok_or_else(|| anyhow::anyhow!("button"))?;
+        let measured = ui
+            .bounds(id)
+            .ok_or_else(|| anyhow::anyhow!("layout"))?
+            .size()[0];
+        let ink: Vec<_> = scene
+            .paint_items()
+            .iter()
+            .filter_map(|item| match item.draw() {
+                Primitive::Image(image) => Some(image.bitmap().bytes().to_vec()),
+                _ => None,
+            })
+            .collect();
+        assert!(!ink.is_empty());
+        Ok((id, measured, ink))
+    };
+    let (id, normal, ink) = mount(&mut ui, &mut scene, button())?;
+    let (same, semibold, heavier_ink) =
+        mount(&mut ui, &mut scene, button().classes("font-semibold"))?;
+    assert_eq!(same, id);
+    assert!((semibold - normal - (heavier - width)).abs() <= 1.0);
+    assert_ne!(ink, heavier_ink);
+    let sheet = StyleSheet::parse("button { font-weight: 600; }")?;
+    let computed = sheet.compute_style(
+        &StyleNode::new("button"),
+        &[],
+        None,
+        &MediaEnv::default(),
+        None,
+        0.0,
+    );
+    let layouts = *ui.stats().layouts();
+    assert_eq!(
+        mount(&mut ui, &mut scene, computed.apply_to(button()))?,
+        (id, semibold, heavier_ink)
+    );
+    assert_eq!(*ui.stats().layouts(), layouts);
+    assert_eq!(
+        mount(&mut ui, &mut scene, button().font_weight(400))?,
+        (id, normal, ink)
+    );
+    Ok(())
+}
+
 fn test_fonts() -> Result<TextSystem, apex_text::TextError> {
     let mut fonts = TextSystem::without_system_fonts();
     fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;

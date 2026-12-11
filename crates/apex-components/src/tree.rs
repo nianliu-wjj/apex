@@ -216,6 +216,7 @@ pub(crate) struct Mounted {
     pub(crate) show_scrollbar: bool,
     pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
+    pub(crate) font_weight: u16,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
     pub(crate) italic: bool,
@@ -1008,6 +1009,7 @@ impl Ui {
         if intrinsic_changed
             || node.label != element.label
             || node.font_size != element.font_size
+            || node.font_weight != element.font_weight
             || node.font_family != element.font_family
             || node.tabular_numbers != element.tabular_numbers
             || node.italic != element.italic
@@ -1021,6 +1023,7 @@ impl Ui {
             }
             node.label = element.label;
             node.font_size = element.font_size;
+            node.font_weight = element.font_weight;
             node.font_family = element.font_family;
             node.tabular_numbers = element.tabular_numbers;
             node.italic = element.italic;
@@ -1270,6 +1273,7 @@ impl Mounted {
             show_scrollbar: element.show_scrollbar,
             keyboard_scroll: element.keyboard_scroll,
             font_size: element.font_size,
+            font_weight: element.font_weight,
             font_family: element.font_family,
             tabular_numbers: element.tabular_numbers,
             italic: element.italic,

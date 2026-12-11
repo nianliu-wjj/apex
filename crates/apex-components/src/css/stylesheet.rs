@@ -116,6 +116,15 @@ impl ComputedStyle {
         self.length_prop("font-size")
     }
 
+    /// Resolved numeric font weight before conversion to Apex's integer shaping weight.
+    #[must_use]
+    pub fn font_weight(&self) -> Option<f32> {
+        match self.properties.get("font-weight")? {
+            CssValue::Number(weight) => Some(*weight),
+            _ => None,
+        }
+    }
+
     /// Resolved line height; inherited unitless values still scale with the local font size.
     #[must_use]
     pub fn line_height(&self) -> Option<TextLineHeight> {
@@ -159,6 +168,10 @@ impl ComputedStyle {
         }
         if let Some(fs) = self.font_size() {
             el = el.font_size(fs);
+        }
+        if let Some(weight) = self.font_weight() {
+            // shortcut: round at the element boundary until native shaping uses fractional weights.
+            el = el.font_weight(weight.round() as u16);
         }
         if let Some(height) = self.line_height() {
             el = el.line_height(height);
@@ -240,6 +253,7 @@ impl StyleSheet {
                 "color",
                 "font-size",
                 "font-family",
+                "font-weight",
                 "line-height",
                 "direction",
             ] {
@@ -301,6 +315,12 @@ impl StyleSheet {
             }
         }
 
+        if let Some(weight) = computed.properties.get_mut("font-weight") {
+            let inherited = parent_style
+                .and_then(ComputedStyle::font_weight)
+                .unwrap_or(400.0);
+            *weight = CssValue::Number(compute_font_weight(weight, inherited).unwrap_or(inherited));
+        }
         if let Some(height) = computed.properties.get("line-height") {
             let inherited = || {
                 parent_style
@@ -324,6 +344,31 @@ impl StyleSheet {
             );
         }
         computed
+    }
+}
+
+fn compute_font_weight(value: &CssValue, inherited: f32) -> Option<f32> {
+    match value {
+        CssValue::Number(weight) if (1.0..=1000.0).contains(weight) => Some(*weight),
+        CssValue::Keyword(word) if word.eq_ignore_ascii_case("bolder") => Some(match inherited {
+            w if w < 350.0 => 400.0,
+            w if w < 550.0 => 700.0,
+            w if w < 900.0 => 900.0,
+            w => w,
+        }),
+        CssValue::Keyword(word) if word.eq_ignore_ascii_case("lighter") => Some(match inherited {
+            w if w < 100.0 => w,
+            w if w < 550.0 => 100.0,
+            w if w < 750.0 => 400.0,
+            _ => 700.0,
+        }),
+        CssValue::Keyword(word) if word.eq_ignore_ascii_case("bold") => Some(700.0),
+        CssValue::Keyword(word)
+            if word.eq_ignore_ascii_case("normal") || word.eq_ignore_ascii_case("initial") =>
+        {
+            Some(400.0)
+        }
+        _ => None,
     }
 }
 
@@ -517,8 +562,12 @@ fn parse_declarations(body: &str) -> Vec<Declaration> {
             false
         };
         let value = parse_value(val_str);
-        if prop == "line-height"
-            && compute_line_height(&value, 1.0).is_none()
+        let invalid = match prop.as_str() {
+            "line-height" => compute_line_height(&value, 1.0).is_none(),
+            "font-weight" => compute_font_weight(&value, 400.0).is_none(),
+            _ => false,
+        };
+        if invalid
             && !val_str.starts_with("var(")
             && !["initial", "inherit", "unset"]
                 .iter()

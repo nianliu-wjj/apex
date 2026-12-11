@@ -182,3 +182,58 @@ fn line_height_preserves_inherited_multipliers_but_resolves_relative_lengths_on_
     }
     Ok(())
 }
+
+#[test]
+fn font_weight_resolves_relative_to_parent_and_ignores_invalid_declarations()
+-> Result<(), Box<dyn std::error::Error>> {
+    let env = MediaEnv::default();
+    let root = StyleNode::new("root");
+    for (weight, bolder, lighter) in [
+        (99.5, 400.0, 99.5),
+        (100.0, 400.0, 100.0),
+        (349.5, 400.0, 100.0),
+        (350.0, 700.0, 100.0),
+        (549.5, 700.0, 100.0),
+        (550.0, 900.0, 400.0),
+        (749.5, 900.0, 400.0),
+        (750.0, 900.0, 700.0),
+        (900.0, 900.0, 700.0),
+        (950.0, 950.0, 700.0),
+    ] {
+        let sheet = StyleSheet::parse(&format!(
+            "root {{ --weight: {weight}; font-weight: var(--weight); font-weight: 1001 !important; }}
+             heavier {{ font-weight: 700; font-weight: bolder; font-weight: 600px !important; }}
+             lighter {{ font-weight: var(--missing, LiGhTeR); }}
+             unset {{ font-weight: unset; }}
+             invalid {{ font-weight: 700; font-weight: var(--missing); }}
+             reset {{ font-weight: initial; }}
+             strong {{ font-weight: BoLd; }}"
+        ))?;
+        let parent = sheet.compute_style(&root, &[], None, &env, None, 0.0);
+        assert_eq!(parent.font_weight(), Some(weight));
+        for (tag, expected) in [
+            ("child", weight),
+            ("heavier", bolder),
+            ("lighter", lighter),
+            ("unset", weight),
+            ("invalid", weight),
+            ("reset", 400.0),
+            ("strong", 700.0),
+        ] {
+            let computed = sheet.compute_style(
+                &StyleNode::new(tag),
+                &[&root],
+                None,
+                &env,
+                Some(&parent),
+                0.0,
+            );
+            assert_eq!(
+                computed.font_weight(),
+                Some(expected),
+                "{tag}, parent={weight}"
+            );
+        }
+    }
+    Ok(())
+}

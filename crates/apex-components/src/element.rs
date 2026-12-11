@@ -160,6 +160,7 @@ pub struct Element {
     pub(crate) show_scrollbar: bool,
     pub(crate) keyboard_scroll: bool,
     pub(crate) font_size: f32,
+    pub(crate) font_weight: u16,
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
     pub(crate) italic: bool,
@@ -433,6 +434,7 @@ impl Element {
                 layer_spec: None,
             },
             font_size: 16.0,
+            font_weight: 400,
             font_family: None,
             tabular_numbers: false,
             italic: false,
@@ -479,6 +481,9 @@ impl Element {
         }
         if let Some(fs) = base.font_size() {
             self.font_size = fs.clamp(0.5, 128.0);
+        }
+        if let Some(weight) = base.font_weight() {
+            self.font_weight = weight.clamp(1, 1000);
         }
         if let Some(height) = base.line_height() {
             self.line_height = TextLineHeight::absolute(height);
@@ -731,6 +736,12 @@ impl Element {
     /// Sets the font size in logical pixels. The shaping backend accepts `0.5..=128.0`.
     pub const fn font_size(mut self, size: f32) -> Self {
         self.font_size = size;
+        self
+    }
+
+    /// Selects the font weight for shaping and painting, clamped to `1..=1000`.
+    pub fn font_weight(mut self, weight: u16) -> Self {
+        self.font_weight = weight.clamp(1, 1000);
         self
     }
 

@@ -37,4 +37,4 @@ ZIP SHA-256：`4fad5b896f0b03f59c54667b3b6cec2ee8a7481e4e4e0350c9674f41ab87a321`
 - [`Buttons/mrhyddenn_cuddly-zebra-68.html`](mrhyddenn-cuddly-zebra-68/README.md)：已验证两态 sRGB 渐变、任意焦点模态的外描边和五态截图；亮字包围盒已对齐，字形与圆角的像素差异及原生后端仍待验收。
 - [`Buttons/suda-code_unlucky-tiger-39.html`](suda-code-unlucky-tiger-39/README.md)：原生实现下压位移、外阴影和移动后的命中测试，已保存五态离屏截图与浏览器边界对照；字体、圆角、自动焦点描边与原生后端仍待验收。
 
-公共能力：[行高作用域与多行标签居中夹具](typography/README.md)，不计入样例通过数。
+公共能力：[行高、多行标签居中与相对字重夹具](typography/README.md)，不计入样例通过数。

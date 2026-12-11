@@ -1142,6 +1142,7 @@ fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {
 pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
     TextStyle::default()
         .with_size(node.font_size)
+        .with_weight(node.font_weight)
         .with_family(node.font_family.as_deref())
         .with_tabular_numbers(node.tabular_numbers)
         .with_italic(node.italic)
