@@ -1,0 +1,368 @@
+{
+  "backend_requested": "gpu",
+  "command": [
+    "target\\debug\\examples\\frame_request.exe",
+    "--gpu"
+  ],
+  "exit_code": 0,
+  "elapsed_ms": 872.8666000001795,
+  "visible_owned_window_samples": [
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 259.06120000036026
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 269.56490000020494
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 280.19510000012815
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 290.77730000017254
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 300.8795000000646
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 311.02439999995113
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 321.3429000002179
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 332.03690000027564
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 342.39019999995435
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 352.9710000002524
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 363.5699999999815
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 373.7427999999454
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 383.92670000030193
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 394.19190000035087
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 404.8768000002383
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 415.3705000003356
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 425.90689999997267
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 436.01680000028864
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 446.37320000038017
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 456.6240000003745
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 467.21260000003895
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 477.59670000004917
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 487.7374000002419
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 498.10630000001765
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 508.3832000000257
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 518.8882000002195
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 529.4091000000662
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 540.0219000002835
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 550.6318000002466
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 560.8669000002919
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 571.3518000002296
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 581.4935000003061
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 591.6302000000542
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 601.7233000002307
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 612.3387000002367
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 622.7638000000297
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 632.9513000000588
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 643.257100000028
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 653.5421000003225
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 663.9470000000074
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 674.3561000002956
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 685.0288000000546
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 695.5176000001302
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 706.0480000000098
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 716.3230999999541
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 726.7404000003808
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 737.2285000001284
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 747.5882000003367
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 758.1101000000672
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 768.4237000003122
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 778.5991000000649
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 789.1849000002367
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 799.3155000003753
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 809.8969000002398
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 820.3711999999541
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 830.8710000001156
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 841.3820000000669
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 851.9117000000733
+    },
+    {
+      "hwnd": 461514,
+      "pid": 2904,
+      "visible": true,
+      "t_ms": 862.4085999999807
+    }
+  ],
+  "stdout": "present phase=0 frames=1\npresent phase=1 frames=2\npresent phase=2 frames=3\nPASS worker-wake callback-request before-deadline closed-weak-handle backend=Gpu\n",
+  "binary_sha256": "0b0cfbcb57aabfa502ab14f4cf18cdc89947031a9bc633662f9ae2043f73de17",
+  "passed": true
+}

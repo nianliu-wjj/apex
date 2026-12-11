@@ -1,0 +1,2 @@
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4.19s

@@ -15,3 +15,8 @@
 /evidence/parity/cpui/fluent-core/checks/** -text
 /evidence/parity/cpui/fluent-core/licenses/** -text
 /evidence/parity/cpui/fluent-core/*.json -text
+/crates/apex-runtime/src/desktop.rs text eol=lf
+/crates/apex-runtime/src/desktop_tests.rs text eol=lf
+/crates/apex-runtime/src/view.rs text eol=lf
+/crates/apex-runtime/src/lib.rs text eol=lf
+/crates/apex-runtime/examples/frame_request.rs text eol=lf

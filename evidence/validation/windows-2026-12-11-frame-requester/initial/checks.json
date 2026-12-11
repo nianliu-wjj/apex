@@ -1,0 +1,33 @@
+[
+  {
+    "name": "runtime-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "-j1",
+      "-p",
+      "apex-runtime",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "runtime-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "-j1",
+      "-p",
+      "apex-runtime",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 101
+  }
+]

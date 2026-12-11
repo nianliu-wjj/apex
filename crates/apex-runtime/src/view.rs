@@ -8,9 +8,9 @@ use apex_text::TextSystem;
 use crate::desktop::run_with;
 use crate::input::NativeInput;
 use crate::{
-    Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameStats,
-    Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, ViewSyncTiming, Window,
-    WindowOptions,
+    Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameRequester,
+    FrameStats, Keymap, PhysicalSize, Reactive, RenderError, Scene, Ui, UiError, ViewSyncTiming,
+    Window, WindowOptions,
 };
 
 const EFFECT_BUDGET: usize = 4096;
@@ -236,6 +236,9 @@ impl ViewHost {
 /// directly inside [`Self::on_presented`] to prevent self-sustaining redraw loops; prefer
 /// publishing throttled snapshots inside [`Self::on_frame`].
 pub trait ViewObserver {
+    /// Receives a weak wake handle once, before [`Self::on_ready`].
+    fn on_frame_requester(&mut self, _requester: FrameRequester) {}
+
     /// Called once when the native window is ready, before the first frame is synchronized.
     fn on_ready(&mut self, _window: &Window) {}
 
@@ -249,7 +252,7 @@ pub trait ViewObserver {
         false
     }
 
-    /// Called when a scheduled frame deadline arrives, before reactive view synchronization.
+    /// Called for a requested or scheduled frame, before reactive view synchronization.
     /// Return `true` when the view should synchronize even if no native input occurred.
     fn on_frame(&mut self, _now: Instant) -> bool {
         false
@@ -349,6 +352,7 @@ pub fn run_view_with_observer<O: ViewObserver + 'static>(
             let now = Instant::now();
             let sync = match event {
                 AppEvent::Ready => {
+                    observer.on_frame_requester(window.frame_requester());
                     // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
                     observer.on_ready(window.window());
                     true

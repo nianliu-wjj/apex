@@ -1,0 +1,530 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `test` profile [optimized + debuginfo] target(s) in 6m 19s
+     Running unittests src\lib.rs (target\debug\deps\apex_runtime-df1b42066981fed4.exe)
+
+running 49 tests
+test accessibility::tests::accessibility_scaling_rejects_invalid_units_and_scales_valid_rects ... ok
+test desktop::tests::closed_frame_requester_is_send_sync_and_does_not_wake ... ok
+test desktop::tests::desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_are_consumed_once ... ok
+test dnd::operation::tests::operation_tracks_pending_active_and_reset_state ... ok
+test accessibility::tests::text_run_maps_graphemes_geometry_and_byte_offsets_without_splitting_utf8 ... ok
+test dnd::feedback::tests::feedback_announcements_and_settle_animation_handle_drop_cancel_and_reduced_motion ... ok
+test dnd::feedback::tests::badge_truncation_counts_unicode_characters_and_preserves_short_values ... ok
+test input::tests::mouse_cursor_inherits_and_updates_without_needing_a_repaint ... ok
+test input::tests::native_scroll_and_touch_events_preserve_units_phase_and_contact_identity ... ok
+test keyboard::tests::editing_keys_shortcuts_and_composition_update_values_without_spurious_clipboard_access ... ok
+test input::tests::losing_window_focus_cancels_pressed_button_and_external_file_hover ... ok
+test presenter::tests::failed_or_non_drawable_frames_invalidate_without_swallowing_the_result ... ok
+test keyboard::tests::search_box_keyboard_rejects_blank_and_repeat_and_keeps_focus_for_ime ... ok
+test presenter::tests::matching_age_one_borrows_current_and_full_current_stays_full ... ok
+test presenter::tests::size_background_scale_changes_propagate_full_damage_to_old_buffers ... ok
+test stats::tests::frame_stats_count_gpu_and_software_frames_and_preserve_stage_timings ... ok
+test clipboard::tests::password_allows_paste_but_never_copy_or_cut_even_while_revealed ... ok
+test keyboard::tests::sequence_cannot_cross_focus_or_act_during_ime ... ok
+test task_scope::tests::capacity_cancel_and_drop_propagate_to_cloned_tokens ... ok
+test task_scope::tests::draining_respects_item_limit_and_discards_stale_outcomes ... ok
+test task_scope::tests::cancelling_during_work_prevents_post_cancel_delivery ... ok
+test view::tests::combine_deadlines_picks_earliest_present_instant ... ok
+test view::tests::noop_observer_stays_idle ... ok
+test task_scope::tests::saturated_result_queue_drops_worker_completion_without_blocking ... ok
+test keyboard::tests::browser_button_enter_repeats_and_space_waits_for_release ... ok
+test keyboard::tests::conflicts_are_rejected_without_breaking_disjoint_contexts ... ok
+test keyboard::tests::icon_button_keyboard_skips_blocked_controls_and_activates_once_per_key ... ok
+test input::tests::native_ime_commits_only_to_a_focused_text_field_and_disable_cancels_composition ... ok
+test keyboard::tests::pointer_focus_and_keyboard_visible_focus_paint_different_states ... ok
+test keyboard::tests::modifier_dead_escape_and_repeat_keys_preserve_command_sequence_rules ... ok
+test presenter::tests::rotating_buffers_with_empty_frames_failures_and_state_changes_match_full_pixels ... ok
+test keyboard::tests::timeout_and_mismatch_replay_in_order_with_original_modifiers_and_text ... ok
+test keyboard::tests::log_viewport_tab_and_home_end_page_keys_scroll_the_mounted_rows ... ok
+test input::tests::native_pointer_buttons_and_focus_events_update_ui_and_reset_device_state ... ok
+test keyboard::tests::button_activation_ignores_repeat_and_tab_moves_in_both_directions ... ok
+test keyboard::tests::date_time_picker_keyboard_edits_commits_and_cancels_without_losing_focus ... ok
+test keyboard::tests::virtual_viewport_scrolls_from_keyboard_and_assistive_focus ... ok
+test native_view::tests::native_view_does_not_cover_modal_or_accept_invalid_scale ... ok
+test keyboard::tests::password_submit_and_reveal_keep_the_controlled_value_and_focus ... ok
+test native_view::tests::native_view_keeps_named_interactive_fallback_until_child_is_shown ... ok
+test clipboard::tests::paste_validates_the_edit_and_clipboard_is_not_accessed_during_ime_or_blur ... ok
+test clipboard::tests::cut_keeps_selection_until_write_succeeds_and_copy_does_not_change_model ... ok
+test keyboard::tests::agenda_host_keys_reveal_dates_entries_and_leave_on_tab ... ok
+test keyboard::tests::tree_arrows_take_precedence_over_scroll_fallback ... ok
+test keyboard::tests::section_list_keys_reveal_the_focused_row_and_leave_on_tab ... ok
+test keyboard::tests::tree_view_keyboard_navigates_pending_and_selected_rows_independently ... ok
+test keyboard::tests::splash_keys_stay_inside_modal_and_restore_previous_focus ... ok
+test keyboard::tests::code_editor_host_keys_indent_navigate_and_respect_read_only ... ok
+test keyboard::tests::code_editor_long_line_reveal_scroll_drag_and_theme_are_bounded ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\accessibility.rs (target\debug\deps\accessibility-99ac601dccedb078.exe)
+
+running 24 tests
+test surface_exposes_one_noninteractive_image_across_frame_updates ... ok
+test particle_system_is_decorative_and_pauses_while_reduced_or_out_of_view ... ok
+test shimmer_visible_only_deadline_and_reduced_motion_preserve_accessibility_tree ... ok
+test icon_button_requires_a_name_and_projects_controlled_loading ... ok
+test splash_projects_named_modal_and_progress_without_background_actions ... ok
+test log_accesskit_scroll_and_live_errors_keep_a_stable_announcement_node ... ok
+test thing_accesskit_keeps_reading_order_and_only_nested_controls_in_tab_order ... ok
+test assistive_text_selection_changes_the_editor_and_rejects_stale_positions ... ok
+test shared_element_projects_one_focused_target_then_snaps_under_reduced_motion ... ok
+test panel_accesskit_reports_named_disclosure_and_removes_collapsed_content ... ok
+test animated_layout_reflows_once_and_preserves_the_focused_semantic_node ... ok
+test animated_container_keeps_focus_and_snaps_without_reflow_for_reduced_motion ... ok
+test accessibility_scrolls_the_shared_viewport_and_respects_modal_boundaries ... ok
+test spatial_scene_exposes_named_group_with_only_visible_cards ... ok
+test number_animation_accesskit_reduces_motion_without_live_intermediate_values ... ok
+test modal_and_clipping_exclude_controls_and_reactivation_sends_a_full_tree ... ok
+test search_box_accessibility_names_cursor_and_result_state ... ok
+test password_role_caps_hint_and_toggle_never_publish_the_value ... ok
+test section_list_accesskit_exposes_group_expansion_and_leaf_selection ... ok
+test agenda_accesskit_exposes_selected_days_and_add_actions ... ok
+test code_editor_accesskit_selection_uses_committed_multiline_runs ... ok
+test tree_view_accesskit_exposes_multi_selection_loading_and_actions ... ok
+test date_time_picker_accesskit_projects_name_timezone_value_and_step ... ok
+test semantic_deltas_match_visible_geometry_focus_and_committed_values ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\animation.rs (target\debug\deps\animation-15ebb15485543f3d.exe)
+
+running 7 tests
+test playback_depends_on_elapsed_time_not_tick_count ... ok
+test timeline_holds_offsets_and_rejects_invalid_tracks ... ok
+test signed_authored_tracks_preserve_clock_endpoints_through_seek_and_yoyo ... ok
+test timeline_labels_and_stagger_drive_yoyo_across_missed_frames ... ok
+test spring_honors_velocity_and_presence_retargets_without_jumps ... ok
+test native_tracks_keep_nanosecond_order_at_large_clock_offsets ... ok
+test animation_moves_pixels_and_settled_scene_stays_idle ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\animejs_positions.rs (target\debug\deps\animejs_positions-1bf026b1eaa1585d.exe)
+
+running 4 tests
+test invalid_timing_does_not_mutate_a_timeline ... ok
+test timeline_positions_match_animejs ... ok
+test numeric_positions_keep_ieee_rounding_before_clock_validation ... ok
+test latest_signed_fractional_positions_match_animejs ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\component_hooks.rs (target\debug\deps\component_hooks-051a74ef98bcf506.exe)
+
+running 2 tests
+test hooks_cannot_be_removed_conditionally ... ok
+test keyed_hooks_survive_reorder_and_rerender_only_their_component ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\dnd.rs (target\debug\deps\dnd-7e13e96cb25717d8.exe)
+
+running 9 tests
+test drag_activation_delay_tolerates_touch ... ok
+test collision_closest_center_orders_targets ... ok
+test keyboard_drag_moves_by_step ... ok
+test sort_preview_does_not_relayout ... ok
+test drag_drop_dispatches_payload_once ... ok
+test drag_activation_distance_prevents_click ... ok
+test collision_prefers_pointer_over_intersection ... ok
+test drag_disabled_source_ignored ... ok
+test drag_cancel_restores_origin ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\dnd_modules.rs (target\debug\deps\dnd_modules-53934310ef60f4a8.exe)
+
+running 7 tests
+test activation::every_activation_policy_checks_threshold_boundaries ... ok
+test manager::keyboard_drag_moves_in_all_directions_and_drops_once ... ok
+test registry::registry_replaces_and_removes_entities_and_filters_acceptance ... ok
+test modifier::modifiers_apply_in_order_and_invalid_grid_steps_leave_delta_unchanged ... ok
+test manager::removed_and_disabled_sources_pending_release_and_invalid_handles_are_safe ... ok
+test collision::collision_metrics_and_ranking_cover_kind_priority_distance_and_empty_input ... ok
+test sortable::reorder_preview_handles_both_directions_unchanged_and_out_of_range_indices ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\headless.rs (target\debug\deps\headless-4f9360b5ca410e7e.exe)
+
+running 4 tests
+test first_frame_resize_and_batching_do_not_create_idle_frames ... ok
+test retained_scene_changes_are_visible_headlessly_and_idle_is_free ... ok
+test tiled_redraw_matches_a_full_composite_at_fractional_scale ... ok
+test fixed_labels_update_in_place_without_layout ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\hotswap.rs (target\debug\deps\hotswap-e915ad3ff32de5d4.exe)
+
+running 2 tests
+test initialization_rejects_major_schema_and_minor_incompatibility ... ok
+test hotswap_preserves_state_checks_abi_and_rolls_back_atomically_on_failure ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\input_routing.rs (target\debug\deps\input_routing-f95f2e3a91c1d9db.exe)
+
+running 4 tests
+test capture_routes_outside_motion_and_release_without_activating ... ok
+test stopping_propagation_and_blocking_defaults_are_independent ... ok
+test file_drag_uses_clipped_topmost_path_and_explicit_window_targets ... ok
+test nested_traps_restore_focus_on_pop_and_unmount ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\keymap.rs (target\debug\deps\keymap-772cff270fa75f6f.exe)
+
+running 4 tests
+test configuration_roundtrips_all_named_keys_modifiers_contexts_and_sequences ... ok
+test malformed_configuration_does_not_install_a_parsed_prefix ... ok
+test declarations_reject_duplicates_unknown_actions_empty_sequences_and_prefix_conflicts ... ok
+test custom_predicates_and_invoke_run_against_current_ui_state ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\m2_enhancements.rs (target\debug\deps\m2_enhancements-83e1b67dab0b83c2.exe)
+
+running 6 tests
+test style_transition_flip_animator_and_presence_list_settle_to_idle ... ok
+test theme_metrics_and_system_preferences_update_without_rebuilding_components ... ok
+test flip_projects_subtree_and_hits_without_relayout ... ok
+test direction_inheritance_propagates_rtl_down_to_descendant_rows ... ok
+test scroll_with_scrollbar_and_keyboard_scroll_renders_thumb_and_navigates ... ok
+test error_boundary_isolates_component_error_and_panic_with_fallback ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\m3_enhancements.rs (target\debug\deps\m3_enhancements-473b616f6bd2852e.exe)
+
+running 3 tests
+test keymap_custom_context_predicates_and_config_roundtrip ... ok
+test accessibility_exposes_real_character_geometry_and_text_selection ... ok
+test click_tracker_and_multibutton_touch_routing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\m5_pacer_multiwindow.rs (target\debug\deps\m5_pacer_multiwindow-3cb298a582aae4e8.exe)
+
+running 4 tests
+test layout_cache_skips_reflow_when_only_paint_changes ... ok
+test frame_pacer_caps_vsync_and_catches_up_without_drift ... ok
+test multi_window_slot_tracker_and_vsync_option_work ... ok
+test render_surface_reuses_bitmap_until_size_or_revision_changes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\m5_runtime.rs (target\debug\deps\m5_runtime-f143c9400004e54a.exe)
+
+running 2 tests
+test hot_reload_snapshot_roundtrips_and_theme_overrides_hot_update ... ok
+test task_scope_cancels_on_owner_dispose_and_discards_stale_generations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\motion_orchestration_a11y.rs (target\debug\deps\motion_orchestration_a11y-4f8cffa224c6b4ca.exe)
+
+running 3 tests
+test automation_peer_live_region_external_text_stream_and_dnd_barrier_work ... ok
+test motion_policy_spring_retarget_and_scheduler_handle_reduced_motion_and_composition ... ok
+test compositor_fair_scheduler_multiwindow_vue_primitives_and_blocking_pool_work ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\presence.rs (target\debug\deps\presence-db538fa783b498e2.exe)
+
+running 4 tests
+test keyed_exit_can_be_reversed_and_duplicate_keys_mount_once ... ok
+test zero_duration_keyed_exit_unmounts_immediately ... ok
+test zero_duration_presence_settles_without_animation ... ok
+test transition_reverses_from_current_progress_and_ignores_backwards_time ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\presenter.rs (target\debug\deps\presenter-3b2269c693a3f16f.exe)
+
+running 1 test
+test presentation_errors_preserve_gpu_ui_and_framebuffer_causes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\reactive_view.rs (target\debug\deps\reactive_view-812f868f36199777.exe)
+
+running 2 tests
+test budgeted_sync_continues_deferred_effects_on_subsequent_frame ... ok
+test pointer_action_updates_a_retained_view_without_idle_frames ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\snapshot.rs (target\debug\deps\snapshot-273b193b08369006.exe)
+
+running 5 tests
+test invalid_theme_declarations_and_each_hex_channel_return_errors ... ok
+test unknown_and_trailing_escapes_are_preserved_and_blank_lines_ignored ... ok
+test every_color_token_accepts_case_whitespace_and_optional_hash ... ok
+test snapshot_roundtrips_all_fields_and_replaces_duplicate_store_keys ... ok
+test malformed_headers_record_shapes_and_numeric_fields_are_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\text_input.rs (target\debug\deps\text_input-9f5f0013a9b4e276.exe)
+
+running 5 tests
+test invalid_authored_text_leaves_mounted_ui_unmodified ... ok
+test undo_history_is_bounded_and_divergence_discards_redo ... ok
+test overflow_caret_stays_visible_and_focus_removal_cancels_composition ... ok
+test ime_overlay_is_visible_but_not_committed_until_one_change ... ok
+test password_software_projection_masks_equal_grapheme_counts_and_preserves_rtl ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\theme.rs (target\debug\deps\theme-59e53c7eae06f8d7.exe)
+
+running 3 tests
+test palette_text_pairs_meet_aa_in_both_modes ... ok
+test material_fallback_repaints_nested_surfaces_without_relayout ... ok
+test themed_surfaces_change_pixels_without_layout_or_build ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\transition.rs (target\debug\deps\transition-f83909c22b03661b.exe)
+
+running 3 tests
+test flip_interpolates_size_and_position_and_handles_unrecorded_ids ... ok
+test zero_duration_and_color_endpoints_settle_exactly ... ok
+test scalar_transition_retargets_and_rejects_nonfinite_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\v2_a11y_roles.rs (target\debug\deps\v2_a11y_roles-aa0f2c8953fc92cf.exe)
+
+running 2 tests
+test extended_semantic_roles_map_directly_to_accesskit_roles_instead_of_group ... ok
+test mounted_controls_report_live_state_and_route_real_actions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\v4_animation_gestures.rs (target\debug\deps\v4_animation_gestures-4bc3f13ace7c3130.exe)
+
+running 4 tests
+test timeline_dsl_composition_animatable_and_scope_revert ... ok
+test layout_transition_and_naive_animation_primitives_respect_motion_policy ... ok
+test number_animation_model_preserves_duration_across_disabled_run_and_finite_extremes ... ok
+test split_text_scramble_svg_helpers_and_multi_touch_gestures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\v5_pointer_coalescing.rs (target\debug\deps\v5_pointer_coalescing-ab8d9ac238e13ce0.exe)
+
+running 2 tests
+test pointer_coalescer_accumulates_scroll_deltas_per_unit_in_single_frame ... ok
+test pointer_coalescer_collapses_1000hz_burst_into_one_latest_coordinate_per_frame ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\view_host.rs (target\debug\deps\view_host-0a3f824f8c6bfba1.exe)
+
+running 3 tests
+test unmount_before_mount_cancels_queued_and_built_views ... ok
+test invalid_authored_view_and_scale_propagate_errors_and_later_sync_recovers ... ok
+test callback_limit_returns_error_after_partial_commit_and_next_turn_finishes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\view_lifecycle.rs (target\debug\deps\view_lifecycle-d62df9bbc4cb1e60.exe)
+
+running 1 test
+test unmount_disposes_builds_and_removes_paint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\viewport.rs (target\debug\deps\viewport-21fcd0fe8f431b36.exe)
+
+running 2 tests
+test wheel_at_nested_viewport_edge_falls_back_to_parent ... ok
+test clipping_and_stack_order_agree_with_pixels_and_hit_testing ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\virtual_grid.rs (target\debug\deps\virtual_grid-31dc1bc4a84ab7d3.exe)
+
+running 3 tests
+test validates_dimensions_and_bounds_dense_windows_before_building_cells ... ok
+test cell_grid_exposes_named_grid_rows_and_cell_content ... ok
+test both_axes_mount_only_nearby_cells_and_keep_exact_end_geometry ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\virtual_list.rs (target\debug\deps\virtual_list-9844181f472528db.exe)
+
+running 2 tests
+test fixed_list_mounts_a_bounded_window_and_projects_logical_accessibility_positions ... ok
+test measured_rows_preserve_the_leading_item_and_the_end_with_two_lists ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\virtual_table.rs (target\debug\deps\virtual_table-5af95e92bcd1a31d.exe)
+
+running 4 tests
+test rejects_invalid_columns_before_calling_the_cell_factory ... ok
+test table_column_resize_and_pure_query_pipeline_work_deterministically ... ok
+test header_stays_pinned_and_tracks_column_widths_while_rows_are_windowed ... ok
+test windowed_table_pins_leading_columns_and_windows_horizontal_cells ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\virtual_tree.rs (target\debug\deps\virtual_tree-2dd85ca5802c0434.exe)
+
+running 3 tests
+test rejects_invalid_preorder_and_duplicate_keys ... ok
+test virtual_tree_replace_entries_preserves_expansion_by_stable_key ... ok
+test opens_a_large_tree_with_bounded_mounts_and_shared_actions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests examples\animation.rs (target\debug\examples\animation-5d4fb255da0aac06.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\catalog.rs (target\debug\examples\catalog-f9e85c7e85fa5330.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\code_editor.rs (target\debug\examples\code_editor-c761f99a47b5cd23.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\counter.rs (target\debug\examples\counter-83d1b67b893ff37c.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\file_drop.rs (target\debug\examples\file_drop-f8faa47b3260351e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\form.rs (target\debug\examples\form-5bcf1b92fca3105d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\frame_request.rs (target\debug\examples\frame_request-689051fcc64996cd.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\galaxy.rs (target\debug\examples\galaxy-77cec67a387d5371.exe)
+
+running 7 tests
+test submit_sample ... ok
+test unlucky_tiger_sample ... ok
+test great_gecko_sample ... ok
+test yellow_skunk_sample ... ok
+test cuddly_zebra_sample ... ok
+test intrinsic_button_sizes_follow_the_font_size ... ok
+test fat_mule_sample ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests examples\galaxy_pattern.rs (target\debug\examples\galaxy_pattern-34daa22cd46cfa42.exe)
+
+running 5 tests
+test pattern_survives_resize_without_leaving_stale_rows ... ok
+test three_color_bands_keep_their_hard_stops_on_resize ... ok
+test diagonal_tiles_filter_and_repeat_across_fractional_seams ... ok
+test diagonal_tiles_repeat_and_clip_at_integer_physical_periods ... ok
+test diagonal_tiles_keep_phase_across_uncached_chunks ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples\hello.rs (target\debug\examples\hello-b02d2b427a047ec2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\input_routing.rs (target\debug\examples\input_routing-f4b155687fbb7c01.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\keymap.rs (target\debug\examples\keymap-cce2bdb3f1b47832.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\list.rs (target\debug\examples\list-64b0680159bd5838.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\native_view.rs (target\debug\examples\native_view-d0356c4e42048d24.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\qr_code.rs (target\debug\examples\qr_code-6ffb570e85ce4195.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\responsive.rs (target\debug\examples\responsive-38844ea75720ffc2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\static_cards.rs (target\debug\examples\static_cards-ef4d952063f41926.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\text_scroll.rs (target\debug\examples\text_scroll-3d2b275df9666f79.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\virtual_grid.rs (target\debug\examples\virtual_grid-eb2f8a083b4ec0bf.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\virtual_list.rs (target\debug\examples\virtual_list-d0b1cfbde0995563.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\virtual_table.rs (target\debug\examples\virtual_table-64f7dfbcf52d9ae7.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\virtual_tree.rs (target\debug\examples\virtual_tree-dbd49486680e2b6b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

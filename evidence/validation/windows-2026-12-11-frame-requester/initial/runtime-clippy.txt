@@ -1,0 +1,36 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+    Checking apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Checking apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Checking apex-log v0.1.0 (D:\apex\crates\apex-log)
+    Checking apex-virtual v0.1.0 (D:\apex\crates\apex-virtual)
+    Checking apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+error: this `if` statement can be collapsed
+   --> crates\apex-runtime\examples\frame_request.rs:106:9
+    |
+106 | /         if let Some(worker) = self.worker.take() {
+107 | |             if !matches!(worker.join(), Ok(true)) {
+108 | |                 self.failed = true;
+109 | |             }
+110 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#collapsible_if
+    = note: `-D clippy::collapsible-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+help: collapse nested if block
+    |
+106 ~         if let Some(worker) = self.worker.take()
+107 ~             && !matches!(worker.join(), Ok(true)) {
+108 |                 self.failed = true;
+109 ~             }
+    |
+
+error: could not compile `apex-runtime` (example "frame_request") due to 1 previous error

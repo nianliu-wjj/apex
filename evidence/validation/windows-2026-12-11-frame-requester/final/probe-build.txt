@@ -1,0 +1,6 @@
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 58s

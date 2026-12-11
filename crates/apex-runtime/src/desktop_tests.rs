@@ -10,6 +10,7 @@ fn desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_
         background: Color::default(),
         callback: |_: &mut WindowContext<'_>, _: AppEvent| Ok(()),
         graphics: None,
+        frame_requests: None,
         scene: Scene::default(),
         items: Vec::new(),
         paint_scratch: PaintScratch::default(),
@@ -43,4 +44,13 @@ fn desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_
     app.accessibility = Some(update);
     assert!(app.take_accessibility_update().is_some());
     assert!(app.take_accessibility_update().is_none());
+}
+
+#[test]
+fn closed_frame_requester_is_send_sync_and_does_not_wake() {
+    fn send_sync<T: Send + Sync>() {}
+    send_sync::<FrameRequester>();
+    let requester = FrameRequester(Weak::new());
+    assert!(!requester.request_frame());
+    assert!(!requester.clone().request_frame());
 }

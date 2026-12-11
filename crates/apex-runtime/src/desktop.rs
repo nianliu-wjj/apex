@@ -1,3 +1,7 @@
+use std::sync::{
+    Arc, Weak,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::{Duration, Instant};
 
 use apex_platform::{DesktopApp, DesktopError, run_window};
@@ -19,10 +23,34 @@ pub enum AppEvent {
     Ready,
     /// A native input or window event.
     Window(Event),
-    /// A scheduled frame is about to draw. The deadline was consumed.
+    /// A requested or scheduled frame is about to draw. A due deadline was consumed.
     Frame(Instant),
     /// A frame has been presented with the indicated backend and cumulative counters.
     Presented(Backend, FrameStats),
+}
+
+struct FrameRequestState {
+    window: Window,
+    pending: AtomicBool,
+}
+
+/// Requests UI-thread frame synchronization from any thread without keeping a window alive.
+#[derive(Clone)]
+pub struct FrameRequester(Weak<FrameRequestState>);
+
+impl FrameRequester {
+    /// Coalesces pending requests and wakes the native event loop.
+    /// Returns `false` after the application owning this window has been dropped.
+    #[must_use]
+    pub fn request_frame(&self) -> bool {
+        let Some(state) = self.0.upgrade() else {
+            return false;
+        };
+        if !state.pending.swap(true, Ordering::AcqRel) {
+            state.window.request_redraw();
+        }
+        true
+    }
 }
 
 /// Application access to the current desktop window and its state.
@@ -34,6 +62,7 @@ pub struct WindowContext<'a> {
     scene_dirty: &'a mut bool,
     animation_at: &'a mut Option<Instant>,
     accessibility: &'a mut Option<TreeUpdate>,
+    frame_requests: &'a Arc<FrameRequestState>,
     inside_frame: bool,
 }
 
@@ -48,6 +77,12 @@ impl WindowContext<'_> {
     #[must_use]
     pub const fn dispatcher(&self) -> &Dispatcher {
         self.dispatcher
+    }
+
+    /// A weak handle for synchronizing a view after external state changes.
+    #[must_use]
+    pub fn frame_requester(&self) -> FrameRequester {
+        FrameRequester(Arc::downgrade(self.frame_requests))
     }
 
     /// Edits the retained scene, scheduling a draw only if an edit changes it.
@@ -133,6 +168,7 @@ pub fn run_with(
         background,
         callback,
         graphics: None,
+        frame_requests: None,
         scene: Scene::default(),
         items: Vec::new(),
         paint_scratch: PaintScratch::with_capacity(128),
@@ -154,6 +190,7 @@ struct App<F> {
     background: Color,
     callback: F,
     graphics: Option<(Dispatcher, Presenter)>,
+    frame_requests: Option<Arc<FrameRequestState>>,
     scene: Scene,
     items: Vec<PaintItem>,
     paint_scratch: PaintScratch,
@@ -171,6 +208,10 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
 
     fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {
         let presenter = Presenter::new(window, self.backend, self.vsync)?;
+        let requests = self.frame_requests.insert(Arc::new(FrameRequestState {
+            window: window.clone(),
+            pending: AtomicBool::new(false),
+        }));
         let mut context = WindowContext {
             window,
             dispatcher,
@@ -179,6 +220,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
             accessibility: &mut self.accessibility,
+            frame_requests: requests,
             inside_frame: false,
         };
         (self.callback)(&mut context, AppEvent::Ready)?;
@@ -203,6 +245,9 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
         let Some((dispatcher, presenter)) = &mut self.graphics else {
             return Ok(());
         };
+        let Some(requests) = &self.frame_requests else {
+            return Ok(());
+        };
         let mut context = WindowContext {
             window,
             dispatcher,
@@ -211,6 +256,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
             accessibility: &mut self.accessibility,
+            frame_requests: requests,
             inside_frame: false,
         };
         self.drawable = window.physical_size().is_drawable();
@@ -221,8 +267,12 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     return Ok(());
                 }
                 self.retry_at = None;
-                if context.animation_at.is_some_and(|at| now >= at) {
+                let scheduled = context.animation_at.is_some_and(|at| now >= at);
+                let requested = requests.pending.swap(false, Ordering::AcqRel);
+                if scheduled {
                     *context.animation_at = None;
+                }
+                if scheduled || requested {
                     context.inside_frame = true;
                     (self.callback)(&mut context, AppEvent::Frame(now))?;
                     context.inside_frame = false;

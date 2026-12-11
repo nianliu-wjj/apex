@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-11",
+  "head_before_stage": "403667a73e6b9fe1ffe8a1b9a4c91145ee79e087",
+  "scope": "weak native UI frame request primitive, not complete Fluent or Floem external action",
+  "host_os": "Windows",
+  "windows_version": [
+    10,
+    0,
+    26300,
+    2,
+    ""
+  ],
+  "runtime_tests": {
+    "passed": 195,
+    "failed": 0,
+    "ignored": 0,
+    "test_reports": 55,
+    "exit_code": 0
+  },
+  "clippy_initial_exit": 101,
+  "clippy_final_exit": 0,
+  "source_files_stable_during_final_checks": 667,
+  "source_identity_policy": "raw worktree snapshot including uncommitted Watermark; initial tests before equivalent collapsible_if formatting fix in example",
+  "owned_source_sha256": {
+    "crates/apex-runtime/src/desktop.rs": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236",
+    "crates/apex-runtime/src/desktop_tests.rs": "1131e4669f86cdb127cfd1b69c1b150864a66823131cb52ca23b1d194b4fc888",
+    "crates/apex-runtime/src/view.rs": "bde0b8d4573f1906fd99cfe1e3cb44b419ac3e7b73eda6a8c98250dec74fa3b2",
+    "crates/apex-runtime/src/lib.rs": "94e9a16a5177fe116e06f9b0d25de2a94975317e87e9d69eaa786df33d7bea72",
+    "crates/apex-runtime/examples/frame_request.rs": "fb278bb2e8823c2581566892e5498a62c5787f65d635b835760a476ad97e930d"
+  },
+  "binary": {
+    "path": "target/debug/examples/frame_request.exe",
+    "bytes": 17489920,
+    "sha256": "0b0cfbcb57aabfa502ab14f4cf18cdc89947031a9bc633662f9ae2043f73de17",
+    "frozen_path": "target/reference/windows-2026-12-11-frame-requester/frame_request.exe"
+  },
+  "native_backends": [
+    {
+      "backend_requested": "gpu",
+      "exit_code": 0,
+      "elapsed_ms": 872.8666000001795,
+      "passed": true
+    },
+    {
+      "backend_requested": "software",
+      "exit_code": 0,
+      "elapsed_ms": 308.33069999971485,
+      "passed": true
+    }
+  ],
+  "native_visible_owned_samples": {
+    "gpu": 59,
+    "software": 22
+  },
+  "native_presented_frames": 3,
+  "frame_requester_after_close": false,
+  "physical_scanout_verified": false,
+  "native_pixel_contents_compared": false,
+  "independent_coalescing_or_future_deadline_acceptance": false,
+  "multiple_worker_and_multi_window_acceptance": false,
+  "formal_performance_acceptance": false,
+  "full_parity": "not_verified",
+  "complete_rechecks_passed": 0
+}

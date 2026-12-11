@@ -1,0 +1,146 @@
+{
+  "backend_requested": "software",
+  "command": [
+    "target\\debug\\examples\\frame_request.exe",
+    "--software"
+  ],
+  "exit_code": 0,
+  "elapsed_ms": 308.33069999971485,
+  "visible_owned_window_samples": [
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 77.01270000006843
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 87.72210000006453
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 98.12609999971755
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 108.61320000003616
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 119.08079999966503
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 129.68240000009246
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 140.2045999998336
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 150.74569999978849
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 161.26919999987877
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 171.6260999996848
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 181.9511999997303
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 192.54349999982878
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 203.33879999998317
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 213.9495999999781
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 224.41140000000814
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 235.15629999974408
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 245.50859999999375
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 256.1789999999746
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 266.5124999998625
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 277.1099999999933
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 287.61660000009215
+    },
+    {
+      "hwnd": 919482,
+      "pid": 11352,
+      "visible": true,
+      "t_ms": 298.1426999999712
+    }
+  ],
+  "stdout": "present phase=0 frames=1\npresent phase=1 frames=2\npresent phase=2 frames=3\nPASS worker-wake callback-request before-deadline closed-weak-handle backend=Software\n",
+  "binary_sha256": "0b0cfbcb57aabfa502ab14f4cf18cdc89947031a9bc633662f9ae2043f73de17",
+  "passed": true
+}

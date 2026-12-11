@@ -82,7 +82,7 @@ pub use apex_scene::{
     ImageQuad, LineCap, LineJoin, Node, NodeId, PathPrim, PathStroke, Primitive, Quad, Scene,
     SceneError,
 };
-pub use desktop::{AppEvent, WindowContext, run, run_with};
+pub use desktop::{AppEvent, FrameRequester, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
 pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};

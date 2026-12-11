@@ -20,6 +20,8 @@
 
 [CPUI Fluent 核心](cpui/fluent-core/README.md)已接入真实 FTL、多文件与 namespace、数值复数、消息/词项/属性、源语言回退和诊断、共享语言与资源替换，15 项聚焦测试通过；九个新增包的完整 139 文件及许可证身份已核对。`apex-app` 回归为执行时依赖快照的 93 通过、1 已有忽略，Clippy 通过；整合中的 runtime/水印需稳定源码再测。原生弱订阅、实际 ViewHost 更新、多窗口语言传播及其他完整 Fluent/组件 locale 能力继续执行。
 
+[原生弱帧请求](../validation/windows-2026-12-11-frame-requester/README.md)已接入 runtime，195 项测试及最终 Clippy 通过；Windows GPU/软件各一轮均验证后台请求、回调再次请求、三次实际呈现与关闭后的 Weak 失效。该原语尚未连接 Fluent tracked binding，也不替代 Floem 的 scope/channel、多窗口、像素或性能验收。
+
 [原 REA 台账](../../REA-COVERAGE.md)仅对应 Atlas §10/§11 的 632 条选定陈述，不是本轮验收分母。每个通过项须关联冻结的参考身份、对应 Apex 实现、可复跑步骤和实际结果。未实现、未验证、失败与环境暂跳都不计通过；VMWare 兼容性问题可留证暂跳，但仍须补测。最终三轮均须复检全部功能及性能场景，而不是重复点验一个子项。
 
 ## 既有性能门槛
