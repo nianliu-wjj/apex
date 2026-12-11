@@ -1,0 +1,19 @@
+{
+  "script": "audit-mygo.py",
+  "script_bytes": 27431,
+  "script_sha256": "278a9c951e08205ad701a68a0536aed33f02591fb2670dfb3dfaf965ac0a8890",
+  "arguments": [
+    "-B",
+    "audit-mygo.py"
+  ],
+  "exit_code": 0,
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "go_executed": false,
+  "stdout_path": "checks/whole-read-only.stdout.raw",
+  "stdout_bytes": 1542,
+  "stdout_sha256": "4f70d140716458c0fc3dc05dda4f14f9c98ea48d97a92c4249340475682ff1e8",
+  "stderr_path": "checks/whole-read-only.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

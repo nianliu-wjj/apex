@@ -1,0 +1,225 @@
+//! Three-platform desktop bundle packager (macOS `.app`, Windows installer layout, Linux AppDir/deb).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::error::CliError;
+
+/// Target desktop packaging format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetPlatform {
+    /// macOS `.app` bundle with `Info.plist`.
+    MacOs,
+    /// Windows distribution directory + NSIS installer script & DPI manifest.
+    Windows,
+    /// Linux AppDir + `.desktop` entry + Debian `DEBIAN/control` metadata.
+    Linux,
+}
+
+impl TargetPlatform {
+    /// Parses `macos`, `windows`, or `linux`.
+    ///
+    /// # Errors
+    /// Returns [`CliError::InvalidName`] for unknown platforms.
+    pub fn parse(raw: &str) -> Result<Self, CliError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "macos" | "darwin" => Ok(Self::MacOs),
+            "windows" | "win" => Ok(Self::Windows),
+            "linux" => Ok(Self::Linux),
+            other => Err(CliError::InvalidName(format!(
+                "unsupported target '{other}'; expected macos, windows, or linux"
+            ))),
+        }
+    }
+}
+
+/// Packaging input descriptor.
+#[derive(Debug, Clone, apex_macros::Builder, apex_macros::Validate)]
+pub struct PackageConfig {
+    #[validate(not_empty)]
+    app_name: String,
+    #[validate(not_empty)]
+    bundle_id: String,
+    #[validate(not_empty)]
+    version: String,
+    target: TargetPlatform,
+    binary_path: PathBuf,
+    output_dir: PathBuf,
+    #[apex(default)]
+    lsui_element: bool,
+}
+
+impl PackageConfig {
+    /// Creates a new packaging configuration.
+    #[must_use]
+    pub fn new(
+        app_name: impl Into<String>,
+        bundle_id: impl Into<String>,
+        version: impl Into<String>,
+        target: TargetPlatform,
+        binary_path: impl Into<PathBuf>,
+        output_dir: impl Into<PathBuf>,
+    ) -> Self {
+        Self {
+            app_name: app_name.into(),
+            bundle_id: bundle_id.into(),
+            version: version.into(),
+            target,
+            binary_path: binary_path.into(),
+            output_dir: output_dir.into(),
+            lsui_element: false,
+        }
+    }
+
+    /// Sets macOS `LSUIElement` in `Info.plist` (hides Dock icon for menu-bar / notch utilities).
+    #[must_use]
+    pub const fn with_lsui_element(mut self, enabled: bool) -> Self {
+        self.lsui_element = enabled;
+        self
+    }
+}
+
+/// Result returned after assembling a platform package directory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackageOutput {
+    root_path: PathBuf,
+    files_created: Vec<PathBuf>,
+}
+
+impl PackageOutput {
+    /// Top-level output bundle directory.
+    #[must_use]
+    pub fn root_path(&self) -> &Path {
+        &self.root_path
+    }
+
+    /// All files written during packaging.
+    #[must_use]
+    pub fn files_created(&self) -> &[PathBuf] {
+        &self.files_created
+    }
+}
+
+/// Assembles a target-specific desktop package tree from `config.binary_path`.
+///
+/// # Errors
+/// Returns [`CliError`] if the binary is missing or target files cannot be created.
+pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
+    let binary_bytes = fs::read(&config.binary_path).map_err(|source| CliError::Io {
+        path: config.binary_path.display().to_string(),
+        source,
+    })?;
+    let mut created = Vec::new();
+
+    let root = match config.target {
+        TargetPlatform::MacOs => {
+            let app_dir = config.output_dir.join(format!("{}.app", config.app_name));
+            let contents = app_dir.join("Contents");
+            let macos_dir = contents.join("MacOS");
+            let res_dir = contents.join("Resources");
+            create_dir(&macos_dir)?;
+            create_dir(&res_dir)?;
+
+            let bin_dst = macos_dir.join(&config.app_name);
+            write_bytes(&bin_dst, &binary_bytes)?;
+            created.push(bin_dst);
+
+            let lsui_entry = if config.lsui_element {
+                "  <key>LSUIElement</key><true/>\n"
+            } else {
+                ""
+            };
+            let plist = format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n  <key>CFBundleName</key><string>{}</string>\n  <key>CFBundleIdentifier</key><string>{}</string>\n  <key>CFBundleVersion</key><string>{}</string>\n  <key>CFBundleExecutable</key><string>{}</string>\n  <key>NSHighResolutionCapable</key><true/>\n{}</dict></plist>\n",
+                config.app_name, config.bundle_id, config.version, config.app_name, lsui_entry
+            );
+            let plist_path = contents.join("Info.plist");
+            write_bytes(&plist_path, plist.as_bytes())?;
+            created.push(plist_path);
+            app_dir
+        }
+        TargetPlatform::Windows => {
+            let win_dir = config
+                .output_dir
+                .join(format!("{}-windows", config.app_name));
+            create_dir(&win_dir)?;
+
+            let exe_path = win_dir.join(format!("{}.exe", config.app_name));
+            write_bytes(&exe_path, &binary_bytes)?;
+            created.push(exe_path);
+
+            let nsi = format!(
+                "Name \"{}\"\nOutFile \"{}-{}-setup.exe\"\nInstallDir \"$PROGRAMFILES64\\{}\"\nSection \"Install\"\n  SetOutPath $INSTDIR\n  File \"{}.exe\"\nSectionEnd\n",
+                config.app_name, config.app_name, config.version, config.app_name, config.app_name
+            );
+            let nsi_path = win_dir.join("installer.nsi");
+            write_bytes(&nsi_path, nsi.as_bytes())?;
+            created.push(nsi_path);
+
+            let manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\"><application xmlns=\"urn:schemas-microsoft-com:asm.v3\"><windowsSettings><dpiAwareness xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">PerMonitorV2</dpiAwareness></windowsSettings></application></assembly>\n";
+            let manifest_path = win_dir.join("app.manifest");
+            write_bytes(&manifest_path, manifest.as_bytes())?;
+            created.push(manifest_path);
+            win_dir
+        }
+        TargetPlatform::Linux => {
+            let app_dir = config
+                .output_dir
+                .join(format!("{}.AppDir", config.app_name));
+            let bin_dir = app_dir.join("usr").join("bin");
+            let deb_dir = app_dir.join("DEBIAN");
+            create_dir(&bin_dir)?;
+            create_dir(&deb_dir)?;
+
+            let bin_dst = bin_dir.join(&config.app_name);
+            write_bytes(&bin_dst, &binary_bytes)?;
+            created.push(bin_dst);
+
+            let desktop = format!(
+                "[Desktop Entry]\nType=Application\nName={}\nExec={}\nCategories=Utility;\n",
+                config.app_name, config.app_name
+            );
+            let desktop_path = app_dir.join(format!("{}.desktop", config.app_name));
+            write_bytes(&desktop_path, desktop.as_bytes())?;
+            created.push(desktop_path);
+
+            let control = format!(
+                "Package: {}\nVersion: {}\nArchitecture: amd64\nMaintainer: Apex Packager\nDescription: {} desktop application\n",
+                config.app_name.to_ascii_lowercase(),
+                config.version,
+                config.app_name
+            );
+            let control_path = deb_dir.join("control");
+            write_bytes(&control_path, control.as_bytes())?;
+            created.push(control_path);
+            app_dir
+        }
+    };
+
+    apex_log::info!(
+        target: "apex.cli",
+        app = config.app_name.as_str(),
+        target = ?config.target,
+        files = created.len(),
+        "desktop package assembled"
+    );
+
+    Ok(PackageOutput {
+        root_path: root,
+        files_created: created,
+    })
+}
+
+fn create_dir(path: &Path) -> Result<(), CliError> {
+    fs::create_dir_all(path).map_err(|source| CliError::Io {
+        path: path.display().to_string(),
+        source,
+    })
+}
+
+fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), CliError> {
+    fs::write(path, bytes).map_err(|source| CliError::Io {
+        path: path.display().to_string(),
+        source,
+    })
+}

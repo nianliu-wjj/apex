@@ -1,0 +1,15 @@
+{
+  "status": "exact_candidate_artifact_bytes_verified",
+  "member_count": 95,
+  "source_review_file_count": 33,
+  "source_review_site_count": 45,
+  "apex_snapshot_file_count": 15,
+  "documentation_page_count": 253,
+  "lock_sha256": "dbed9d2047698900ac1f5d95ae28f7216c8cc00011126991ee8eba35b578673f",
+  "original_failed_runs_preserved": [
+    "preparation-remaindering-rea",
+    "preparation-dependent-missing-script",
+    "whole-initial-write"
+  ],
+  "full_parity": "not_verified"
+}

@@ -1,0 +1,13 @@
+{
+  "initial_failure_preserved": true,
+  "failed_script_sha256": "ce2fc4d982cacbc05ff60be92ab9dc80b98f62b51c519ed40796cd44c6a6a4ca",
+  "corrected_script_sha256": "278a9c951e08205ad701a68a0536aed33f02591fb2670dfb3dfaf965ac0a8890",
+  "scope": "all blobs still retained; only packet-valid ui/video/testdata/*.ts excluded from TypeScript lexical scanning",
+  "source_references": [
+    "ui/video/video_test.go:278",
+    "ui/video/video_test.go:375",
+    "ui/video/matrix_test.go:78",
+    "ui/video/avf_darwin.go:832"
+  ],
+  "upstream_executed": false
+}

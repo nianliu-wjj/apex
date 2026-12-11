@@ -1,0 +1,10 @@
+{
+  "scope": "every docs/*.md and docs-zh/*.md recursively from the fixed complete repository",
+  "page_count": 253,
+  "page_counts_by_root": {
+    "docs": 127,
+    "docs-zh": 126
+  },
+  "function_denominator": "not_established",
+  "full_parity": "not_verified"
+}

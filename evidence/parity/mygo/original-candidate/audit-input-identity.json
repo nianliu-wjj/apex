@@ -1,0 +1,20 @@
+{
+  "derived_from_actual_complete_archive_metadata": {
+    "files": 3308,
+    "source_bytes": 37132880,
+    "go_files": 2452,
+    "ts_tsx_files": 125,
+    "metadata_counts": {
+      "go_modules": 1,
+      "go_sums": 1,
+      "go_work": 0,
+      "cargo_manifests": 5,
+      "package_json": 16
+    }
+  },
+  "identity_source": "repository-tree-identity.json",
+  "identity_sha256": "e806b1708686387dd861a55c6a24b5aee61c4c5c6b2ffe983b436774f73896a0",
+  "archive_receipt_sha256": "79ed7f35d328c3126dddd0ef6f380b48beacfdfdf4afb2d9e7ea5a1bd79bbf2f",
+  "audit_script_sha256": "ce2fc4d982cacbc05ff60be92ab9dc80b98f62b51c519ed40796cd44c6a6a4ca",
+  "archive_blobs_not_yet_verified_in_preparation": true
+}

@@ -1,0 +1,744 @@
+{
+  "created_at_utc": "2026-12-11T14:58:36.023427+00:00",
+  "mygo_commit": "a6b1443931c10e6308c5fec726ec9544ee54bba5",
+  "mygo_source_manifest_sha256": "b2accfbe0601a56b9e7ffcd17fa459dbc92ff0cd302b665aa29108a4fa6094a2",
+  "apex_git_head": "7564afa5bb1f38f2bbd642b71d519edeb394019d",
+  "apex_source_is_dirty_snapshot": true,
+  "apex_git_status_at_capture": " M .gitignore\n",
+  "source_files": [
+    {
+      "project": "mygo",
+      "path": "docs/ui/text-input-client.md",
+      "bytes": 12906,
+      "sha256": "161916c4553f6084e9b815b692454464c5d5cf6054ccb7632dad4dc4706782c1",
+      "canonical_lf_sha256": "161916c4553f6084e9b815b692454464c5d5cf6054ccb7632dad4dc4706782c1"
+    },
+    {
+      "project": "mygo",
+      "path": "ui/text_input_client.go",
+      "bytes": 6933,
+      "sha256": "af7ab221721ec5051ce28132b66a7f824d9b9da54eff036079a403ce3cb61499",
+      "canonical_lf_sha256": "af7ab221721ec5051ce28132b66a7f824d9b9da54eff036079a403ce3cb61499"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "bytes": 18900,
+      "sha256": "18f3d266df362af01e568ae82cda225ea30dbb59343c5bda36af60db883408af",
+      "canonical_lf_sha256": "18f3d266df362af01e568ae82cda225ea30dbb59343c5bda36af60db883408af"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/window.rs",
+      "bytes": 10304,
+      "sha256": "d9b659c05c19f574f229d603ef740de497f0b90ab8a7999e8b4b290fbae832e8",
+      "canonical_lf_sha256": "d9b659c05c19f574f229d603ef740de497f0b90ab8a7999e8b4b290fbae832e8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/input.rs",
+      "bytes": 12912,
+      "sha256": "01f3ec6e9b053fbaa57eb554a63b78f1af9951b343d769f3bf6f0e9e9d268f04",
+      "canonical_lf_sha256": "01f3ec6e9b053fbaa57eb554a63b78f1af9951b343d769f3bf6f0e9e9d268f04"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/ui/web-view.md",
+      "bytes": 16334,
+      "sha256": "a2f25365d56f28b45f861ae947169a2fa57466857f029aa50bf04cdc5a84f175",
+      "canonical_lf_sha256": "a2f25365d56f28b45f861ae947169a2fa57466857f029aa50bf04cdc5a84f175"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "bytes": 12579,
+      "sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51",
+      "canonical_lf_sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/bindings.md",
+      "bytes": 18192,
+      "sha256": "0ba95a65f8b7ca562c14a9f8f02a1e4c8fad60d72c03b561fec5f6117bb8c178",
+      "canonical_lf_sha256": "0ba95a65f8b7ca562c14a9f8f02a1e4c8fad60d72c03b561fec5f6117bb8c178"
+    },
+    {
+      "project": "mygo",
+      "path": "ipc.go",
+      "bytes": 23062,
+      "sha256": "04243af27d7a6386b75d992f96af76ae79786b9d08b9a309078f12e63b346c18",
+      "canonical_lf_sha256": "04243af27d7a6386b75d992f96af76ae79786b9d08b9a309078f12e63b346c18"
+    },
+    {
+      "project": "mygo",
+      "path": "typescript.go",
+      "bytes": 3032,
+      "sha256": "01a5ee3f1adfbd214c045f63caef9c7a163ba706c14c6d11a796375bfbf712f8",
+      "canonical_lf_sha256": "01a5ee3f1adfbd214c045f63caef9c7a163ba706c14c6d11a796375bfbf712f8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/ipc.rs",
+      "bytes": 6867,
+      "sha256": "7eead6139cad6b8a3d61fecfe8e46a9b951aaca25fc5e269666310260cbd0c23",
+      "canonical_lf_sha256": "7eead6139cad6b8a3d61fecfe8e46a9b951aaca25fc5e269666310260cbd0c23"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "bytes": 7053,
+      "sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3",
+      "canonical_lf_sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/ui/shaders.md",
+      "bytes": 13534,
+      "sha256": "a37e5c6e205ccfb07b29a63076ff0d2733b68af243445cc59e5627b3cc62b167",
+      "canonical_lf_sha256": "a37e5c6e205ccfb07b29a63076ff0d2733b68af243445cc59e5627b3cc62b167"
+    },
+    {
+      "project": "mygo",
+      "path": "ui/shader/shader.go",
+      "bytes": 23824,
+      "sha256": "2417c2e90bb2412bad2e35ad0b1093861440ba81c8aeb71ceba34f4de1cfb0c0",
+      "canonical_lf_sha256": "2417c2e90bb2412bad2e35ad0b1093861440ba81c8aeb71ceba34f4de1cfb0c0"
+    },
+    {
+      "project": "mygo",
+      "path": "internal/shaderir/interp/interp.go",
+      "bytes": 6763,
+      "sha256": "a83f5ac1df49e025b55f7d13474942f5ea0c87933abc190ca60199e0ff4ce493",
+      "canonical_lf_sha256": "a83f5ac1df49e025b55f7d13474942f5ea0c87933abc190ca60199e0ff4ce493"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-render/src/effects_v6.rs",
+      "bytes": 9793,
+      "sha256": "791c1e86c0803c44fec316dbc5576372ad31505a7d9198527fabc79f5ea7c8fa",
+      "canonical_lf_sha256": "791c1e86c0803c44fec316dbc5576372ad31505a7d9198527fabc79f5ea7c8fa"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-render/src/shadertoy.rs",
+      "bytes": 11819,
+      "sha256": "f0339316bc4adc00d5f3a9b25e945ac89a063ca98c8b7bcbfd5c97d9e7a6ad12",
+      "canonical_lf_sha256": "f0339316bc4adc00d5f3a9b25e945ac89a063ca98c8b7bcbfd5c97d9e7a6ad12"
+    },
+    {
+      "project": "mygo",
+      "path": "audio/audio.go",
+      "bytes": 16511,
+      "sha256": "daf3e2aa335b38ddfb1c2d791406e8faf13eaa9f1f9e3f930331d5f938e97474",
+      "canonical_lf_sha256": "daf3e2aa335b38ddfb1c2d791406e8faf13eaa9f1f9e3f930331d5f938e97474"
+    },
+    {
+      "project": "mygo",
+      "path": "audio/output.go",
+      "bytes": 3511,
+      "sha256": "f6b036f8665ee4e4d3973ce7667278fc7b403d7401a9572ff988352382d7a9f8",
+      "canonical_lf_sha256": "f6b036f8665ee4e4d3973ce7667278fc7b403d7401a9572ff988352382d7a9f8"
+    },
+    {
+      "project": "mygo",
+      "path": "ui/video/video.go",
+      "bytes": 3300,
+      "sha256": "14170f102ce42e3862648193229f83866334988ba24a8337d60bebcabcb2d755",
+      "canonical_lf_sha256": "14170f102ce42e3862648193229f83866334988ba24a8337d60bebcabcb2d755"
+    },
+    {
+      "project": "mygo",
+      "path": "ui/video/matrix_test.go",
+      "bytes": 9417,
+      "sha256": "75a3b941e6f1dc7f1fb4287bcf4eec8e6e2cd7623c3b2599dd1018d7daafcc7a",
+      "canonical_lf_sha256": "75a3b941e6f1dc7f1fb4287bcf4eec8e6e2cd7623c3b2599dd1018d7daafcc7a"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-assets/src/media_pdf.rs",
+      "bytes": 5988,
+      "sha256": "8caeed7820b9be3f145ea9a01bbb15342a95ef3baddec8768d2904cfa4db4b6b",
+      "canonical_lf_sha256": "8caeed7820b9be3f145ea9a01bbb15342a95ef3baddec8768d2904cfa4db4b6b"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/distribution.md",
+      "bytes": 44099,
+      "sha256": "6cdd9dfb015ef232839cba98b647555ea661ac87f1ff84632ea552b0046e0641",
+      "canonical_lf_sha256": "6cdd9dfb015ef232839cba98b647555ea661ac87f1ff84632ea552b0046e0641"
+    },
+    {
+      "project": "mygo",
+      "path": "cmd/mygo/build.go",
+      "bytes": 26194,
+      "sha256": "a5d1e6720d6b2d7cc9d8a96ca63359c5df1a41833044e24dfab0539976014f61",
+      "canonical_lf_sha256": "a5d1e6720d6b2d7cc9d8a96ca63359c5df1a41833044e24dfab0539976014f61"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "bytes": 8272,
+      "sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd",
+      "canonical_lf_sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/updater.rs",
+      "bytes": 5275,
+      "sha256": "a2173a5c94daa968a516f23501964b95ad088eeff5b1fec80ec1487b9cdf0e59",
+      "canonical_lf_sha256": "a2173a5c94daa968a516f23501964b95ad088eeff5b1fec80ec1487b9cdf0e59"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/mobile/building.md",
+      "bytes": 8027,
+      "sha256": "0f29b859b9b11b9eed4aac7336e108517fc0ee65004b0bc84fa0c356789a454d",
+      "canonical_lf_sha256": "0f29b859b9b11b9eed4aac7336e108517fc0ee65004b0bc84fa0c356789a454d"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/ui/browsers.md",
+      "bytes": 5869,
+      "sha256": "d8b042de68498f16bae8966590ffcfc9fbb1d5da085df89705401c0e1822c4f5",
+      "canonical_lf_sha256": "d8b042de68498f16bae8966590ffcfc9fbb1d5da085df89705401c0e1822c4f5"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "bytes": 5642,
+      "sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58",
+      "canonical_lf_sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58"
+    },
+    {
+      "project": "mygo",
+      "path": "docs/ui/accessibility.md",
+      "bytes": 37910,
+      "sha256": "a765c27f69789057ebf9f1a6751ec6b7468cdb2dd0fe120b13beb6079acf7e2a",
+      "canonical_lf_sha256": "a765c27f69789057ebf9f1a6751ec6b7468cdb2dd0fe120b13beb6079acf7e2a"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "bytes": 20025,
+      "sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148",
+      "canonical_lf_sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/a11y_peer.rs",
+      "bytes": 12813,
+      "sha256": "783502005bef210023e2fe4c43b3ae2227b4320a83a2792244be711c10368052",
+      "canonical_lf_sha256": "783502005bef210023e2fe4c43b3ae2227b4320a83a2792244be711c10368052"
+    },
+    {
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "bytes": 665557,
+      "sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af",
+      "canonical_lf_sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af"
+    }
+  ],
+  "sites": [
+    {
+      "group": "M01",
+      "project": "mygo",
+      "path": "docs/ui/text-input-client.md",
+      "anchor": "## Client contract",
+      "anchor_line": 89,
+      "start_line": 87,
+      "end_line": 117,
+      "excerpt_canonical_lf_sha256": "3f7ede5b87ef8b2733104da6f2d98462945f60a8c3aade52fcbf9360644c7776",
+      "excerpt": "rendering. It is a primitive example, not an editor implementation.\n\n## Client contract\n\nPass a pointer to a client kept across frames. `HandleTextInput(nil)` (including\na typed nil pointer) disconnects it. The element is focusable and has the text\ncursor; its size, appearance and other input behavior are yours.\n\n| Method | Purpose |\n|---|---|\n| `TextForRange(range)` | Return requested text and the actual clamped/adjusted range. Full-document queries are supported; no fixed surrounding-window restriction applies. |\n| `Selection()` | Report the primary native selection and its direction. Additional cursors or discontiguous ranges stay in application state. |\n| `MarkedRange()` | Report preedit in the current document, or false when none exists. While there is some, the system's input method takes the keys it composes with, as a `Tester` takes those without Ctrl or Command: they reach neither `HandleInput` nor shortcuts. |\n| `ReplaceText(range, text)` | Commit text in an explicit range; a nil range means preedit if present, otherwise the selection. Clear preedit according to your editing policy. |\n| `SetMarkedText(range, text, selected)` | Replace preedit, retaining its marked range. `selected` is relative to the newly marked text. |\n| `UnmarkText()` | Clear marked status while retaining document text. Also called when focus is lost, the client changes, or the element is disposed. |\n| `BoundsForRange(range)` | Return element-relative text/caret geometry, the actual range represented, and whether it is available. Return false for unavailable/offscreen text. Scrolling the element into view, as the focus does, shows the caret's bounds rather than its box when they are available. |\n| `IndexForPoint(point)` | Hit-test an element-relative point and return a document offset, or false. |\n\nRanges count **UTF-16 code units**, matching native text services and GPUI's\ninput-handler contract. This is an interop coordinate system, not a storage\nformat. `ui.UTF16Len` and `ui.UTF16ByteOffset` help simple UTF-8 buffers convert\nat the boundary; an indexed buffer can provide faster conversions itself.\nA surrogate pair must stay whole, and your editing policy should respect\nUnicode grapheme boundaries. `TextForRange` returns its adjusted range so the\nplatform knows what text it received.\n\nCallbacks run synchronously on the UI thread, before the next frame. They must\nnot wait for work requiring that thread. The client owns synchronization with\nother goroutines; schedule application state changes with `Window.Update` as\nfor other native UI views. After a native mutation, MyGo asks for a frame and\n"
+    },
+    {
+      "group": "M01",
+      "project": "mygo",
+      "path": "ui/text_input_client.go",
+      "anchor": "type TextInputClient interface {",
+      "anchor_line": 39,
+      "start_line": 21,
+      "end_line": 52,
+      "excerpt_canonical_lf_sha256": "9bb3384de42aff58ae533c73094fc323ea877dbd4974d05a06aa1b5c37e5a4c0",
+      "excerpt": "\n// TextInputClient is an application-owned text-input target. It provides\n// native input methods with document queries, composition and geometry; it\n// owns the text, selection, marked range, editing policy and undo history.\n// Pass a pointer to your client state. Callbacks run on the UI thread, as HandleInput does, and must not block on\n// work requiring that thread. Keep the client alive across frames.\n//\n// All ranges count UTF-16 code units of the current document, including its\n// marked text. TextForRange clamps/adjusts requested ranges to valid text and\n// returns the actual range. BoundsForRange returns element-relative geometry\n// and the actual range represented, or false for unavailable/offscreen text.\n// IndexForPoint takes an element-relative point and returns a UTF-16 offset.\n//\n// A nil replacement range means the current marked range, if present,\n// otherwise the selection. SetMarkedText's selected range is relative to\n// the new marked text. ReplaceText commits and clears preedit; UnmarkText\n// clears marked status, retaining the document's text. Selection is\n// queried again after every mutation, before the next native event.\ntype TextInputClient interface {\n\tTextForRange(TextInputRange) (string, TextInputRange)\n\tSelection() TextInputSelection\n\tMarkedRange() (TextInputRange, bool)\n\tReplaceText(*TextInputRange, string)\n\tSetMarkedText(*TextInputRange, string, TextInputRange)\n\tUnmarkText()\n\tBoundsForRange(TextInputRange) (Rect, TextInputRange, bool)\n\tIndexForPoint(Point) (int, bool)\n}\n\n// HandleTextInput connects an element to the system's text-input services.\n// Pair it with HandleInput for keys, pointer selection and Edit-menu commands,\n// and Draw for rendering. It adds focus and the text cursor without creating\n"
+    },
+    {
+      "group": "M01",
+      "project": "mygo",
+      "path": "ui/text_input_client.go",
+      "anchor": "func (a *textInputAdapter) client()",
+      "anchor_line": 87,
+      "start_line": 83,
+      "end_line": 115,
+      "excerpt_canonical_lf_sha256": "fbc186aeae1b22d9929c5320952f6f906090489a529a338112431a20a036f510",
+      "excerpt": "\trt *engine\n\tid uint64\n}\n\nfunc (a *textInputAdapter) client() (TextInputClient, *state) {\n\t// A non-key window can still receive text from system panels such as\n\t// macOS's Character Viewer (Emoji & Symbols) while its view remains first\n\t// responder, so do not require windowFocus() here.\n\tif a.rt.textInputClosed || a.rt.focused != a.id {\n\t\treturn nil, nil\n\t}\n\ts := a.rt.states[a.id]\n\tif s == nil || s.textAdapter != a || s.textClient == nil || s.flags&flagDisabled != 0 || (s.editor != nil && s.editor.readOnly) {\n\t\treturn nil, nil\n\t}\n\treturn s.textClient, s\n}\n\nfunc (a *textInputAdapter) release() {\n\tif s := a.rt.states[a.id]; s != nil && s.textAdapter == a && s.textClient != nil {\n\t\tif _, marked := s.textClient.MarkedRange(); marked {\n\t\t\ts.textClient.UnmarkText()\n\t\t}\n\t}\n}\nfunc (a *textInputAdapter) TextForRange(r platform.TextRange) (string, platform.TextRange) {\n\tif c, _ := a.client(); c != nil {\n\t\treturn c.TextForRange(platform.NormalizeTextRange(r))\n\t}\n\treturn \"\", platform.TextRange{}\n}\nfunc (a *textInputAdapter) Selection() platform.TextSelection {\n\tif c, _ := a.client(); c != nil {\n"
+    },
+    {
+      "group": "M01",
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "anchor": "pub struct SurroundingTextReply {",
+      "anchor_line": 321,
+      "start_line": 314,
+      "end_line": 369,
+      "excerpt_canonical_lf_sha256": "f795cb873d4ec18156e3ccf258f273e6c2748adc544de084c20aa6eb6e75374d",
+      "excerpt": "}\n\n/// Maximum number of Unicode scalar values returned around the caret for IME surrounding text.\npub const MAX_SURROUNDING_RUNES: usize = 512;\n\n/// IME surrounding-text window supplied to native input methods for reconversion and dead keys.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct SurroundingTextReply {\n    text: String,\n    caret_offset_in_window: usize,\n    marked_range: Option<Range<usize>>,\n}\n\nimpl SurroundingTextReply {\n    /// Extracts up to 512 Unicode scalars centered around `caret_byte` inside `document`.\n    #[must_use]\n    pub fn from_document(\n        document: &str,\n        caret_byte: usize,\n        marked_range: Option<Range<usize>>,\n    ) -> Self {\n        let clamped_caret = caret_byte.min(document.len());\n        let chars: Vec<(usize, char)> = document.char_indices().collect();\n        let caret_char_idx = chars\n            .iter()\n            .position(|(b, _)| *b >= clamped_caret)\n            .unwrap_or(chars.len());\n        let half = MAX_SURROUNDING_RUNES / 2;\n        let start_char = caret_char_idx.saturating_sub(half);\n        let end_char = (start_char + MAX_SURROUNDING_RUNES).min(chars.len());\n        let byte_start = chars.get(start_char).map_or(0, |(b, _)| *b);\n        let byte_end = chars.get(end_char).map_or(document.len(), |(b, _)| *b);\n        let window_text = document[byte_start..byte_end].to_string();\n        let local_marked = marked_range.and_then(|r| {\n            let s = r.start.max(byte_start).min(byte_end);\n            let e = r.end.max(byte_start).min(byte_end);\n            (s <= e).then_some((s - byte_start)..(e - byte_start))\n        });\n        Self {\n            text: window_text,\n            caret_offset_in_window: clamped_caret.saturating_sub(byte_start),\n            marked_range: local_marked,\n        }\n    }\n\n    /// UTF-8 text snippet surrounding the caret (at most 512 runes).\n    #[must_use]\n    pub fn text(&self) -> &str {\n        &self.text\n    }\n\n    /// Byte offset of the caret within [`Self::text`].\n    #[must_use]\n    pub const fn caret_offset(&self) -> usize {\n        self.caret_offset_in_window\n    }\n"
+    },
+    {
+      "group": "M01",
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "anchor": "pub struct ImeReplaceRequest {",
+      "anchor_line": 380,
+      "start_line": 377,
+      "end_line": 408,
+      "excerpt_canonical_lf_sha256": "bdc248df1cbc2cdd1c738a2f2810daa0fe79e4c01797006a5a6d4e38c8caf502",
+      "excerpt": "\n/// Platform IME request to replace a specific byte span in the focused text client.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct ImeReplaceRequest {\n    range: Range<usize>,\n    replacement: String,\n}\n\nimpl ImeReplaceRequest {\n    /// Creates an IME range replacement command.\n    #[must_use]\n    pub fn new(range: Range<usize>, replacement: impl Into<String>) -> Self {\n        Self {\n            range,\n            replacement: replacement.into(),\n        }\n    }\n\n    /// Byte span to replace.\n    #[must_use]\n    pub fn range(&self) -> Range<usize> {\n        self.range.clone()\n    }\n\n    /// Replacement UTF-8 string.\n    #[must_use]\n    pub fn replacement(&self) -> &str {\n        &self.replacement\n    }\n}\n\n/// Standard OS menu reserved roles mapped natively across macOS AppMenu, Windows, and Linux.\n"
+    },
+    {
+      "group": "M01",
+      "project": "apex",
+      "path": "crates/apex-platform/src/window.rs",
+      "anchor": "pub fn set_ime_cursor_area",
+      "anchor_line": 291,
+      "start_line": 276,
+      "end_line": 304,
+      "excerpt_canonical_lf_sha256": "07ca5f157e76dfe33555c100ab7848eaba7787538f235a25d4a14b1f58709ab9",
+      "excerpt": "    pub fn set_ime_allowed(&self, allowed: bool) {\n        self.0.set_ime_allowed(allowed);\n    }\n\n    /// Requests password IME behavior on backends that honor input purpose.\n    pub fn set_ime_password(&self, password: bool) {\n        use winit::window::ImePurpose;\n        self.0.set_ime_purpose(if password {\n            ImePurpose::Password\n        } else {\n            ImePurpose::Normal\n        });\n    }\n\n    /// Positions the OS text composition popup using a logical client-area rectangle.\n    pub fn set_ime_cursor_area(&self, area: Rect) {\n        let [left, top, ..] = area.edges();\n        let [width, height] = area.size();\n        self.0.set_ime_cursor_area(\n            LogicalPosition::new(left, top),\n            LogicalSize::new(width, height),\n        );\n    }\n}\n\nimpl HasDisplayHandle for Window {\n    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {\n        self.0.display_handle()\n    }\n"
+    },
+    {
+      "group": "M01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/input.rs",
+      "anchor": "Event::Ime(ime) if ui.accepts_text()",
+      "anchor_line": 279,
+      "start_line": 276,
+      "end_line": 331,
+      "excerpt_canonical_lf_sha256": "444a1ae5b8f2b1a0b34561bc76e809bde7c5b855a0719f8ae2186a37d68661a8",
+      "excerpt": "                let stroke = Stroke::new(event, self.modifiers);\n                return Ok(changed | self.keyboard.press(ui, stroke, Instant::now()));\n            }\n            Event::Ime(ime) if ui.accepts_text() => {\n                let command = match &ime {\n                    Ime::Enabled => return Ok(false),\n                    Ime::Disabled => TextCommand::CancelComposition,\n                    Ime::Preedit(text, cursor) => TextCommand::Preedit {\n                        text,\n                        cursor: *cursor,\n                    },\n                    Ime::Commit(text) => TextCommand::Commit(text),\n                };\n                let target = ui.focused();\n                let replayed = self.keyboard.flush(ui);\n                return Ok(replayed | (target == ui.focused() && ui.edit_text(command)));\n            }\n            _ => return Ok(false),\n        }\n        Ok(false)\n    }\n\n    pub(crate) fn refresh_cursor(&mut self, ui: &Ui, window: &Window) {\n        let cursor = ui.cursor_style();\n        if cursor != self.cursor {\n            window.set_cursor(cursor);\n            self.cursor = cursor;\n        }\n    }\n\n    pub(crate) fn refresh_ime(&mut self, ui: &Ui, window: &Window) {\n        let target = ui\n            .focused()\n            .filter(|_| ui.accepts_text())\n            .map(|id| (id, ui.is_password_input(id)));\n        let area = ui.ime_area();\n        if self.ime_target != target {\n            if self.ime_target.is_some() {\n                window.set_ime_allowed(false);\n            }\n            if let Some((_, password)) = target {\n                window.set_ime_password(password);\n                window.set_ime_allowed(true);\n            }\n            self.ime_target = target;\n            self.ime_area = None;\n        }\n        if self.ime_area != area {\n            if let Some(area) = area {\n                window.set_ime_cursor_area(area);\n            }\n            self.ime_area = area;\n        }\n    }\n}\n\n"
+    },
+    {
+      "group": "M02",
+      "project": "mygo",
+      "path": "docs/ui/web-view.md",
+      "anchor": "## What shows over it",
+      "anchor_line": 139,
+      "start_line": 136,
+      "end_line": 170,
+      "excerpt_canonical_lf_sha256": "9e016853358e03a4b77dd523794e48e007f267c7dbfaf57a37ee9649b61cdfbc",
+      "excerpt": "  changes, and it scales by its width alone. Its corners are cut on whole\n  pixels, without antialiasing.\n\n## What shows over it\n\nThe web view is under the window's native UI: the element cuts a hole\nthrough what the window paints, where the page shows. Everything painted\nafter the element paints over the page, as it would over any element: its\nchildren, elements absolutely positioned over it, and the overlay's\npopovers, menus, selects, comboboxes, dialogs, tooltips and toasts.\nShadows and translucent backgrounds blend over the page.\n\n```go\nui.WebView(c, app.page).Grow(1).Children(func() {\n\t// A badge over the page's corner.\n\tui.Text(c, \"Draft\").Absolute().Top(8).Right(8).Padding(2, 8).Radius(8).Background(t.Accent)\n})\n```\n\nThe pointer goes to the page where it shows and nothing painted over it\ntakes the pointer: a dialog's backdrop or a select's keeps the pointer\nfrom the page while open, a popover keeps it only over its panel, and an\nelement with `PassThrough` lets it through. Files dragged there drop on\nthe page. A press on the page closes the popovers it is outside of\n(`PressedOutside`), and gives the page the keyboard: the native UI's focus\ngoes to the web view's element, and the native UI gets the keyboard back\nas the user clicks it. The page sets the cursor over it.\n\nTab stops at the web view among the native UI's controls: its page takes\nthe keyboard at its first element, or its last with Shift+Tab, Tab moves\nthrough its elements, and past its last one goes on to the control after\nthe web view. `Focus` gives the page the keyboard where it had it.\n\n## Keys the page leaves\n\n"
+    },
+    {
+      "group": "M02",
+      "project": "mygo",
+      "path": "docs/ui/web-view.md",
+      "anchor": "## Keys the page leaves",
+      "anchor_line": 169,
+      "start_line": 165,
+      "end_line": 214,
+      "excerpt_canonical_lf_sha256": "40947d0812267c0a96dfc1377a77cd0b437609082052a97c54e5126c65c48d67",
+      "excerpt": "the keyboard at its first element, or its last with Shift+Tab, Tab moves\nthrough its elements, and past its last one goes on to the control after\nthe web view. `Focus` gives the page the keyboard where it had it.\n\n## Keys the page leaves\n\nA mail app shows a message's HTML in a web view beside a list that the\nkeyboard drives: J and K move through the messages, and Cmd+K (Ctrl+K on\nWindows and Linux) opens a command palette. The user clicks into the\nmessage to select text or follow a link, and the page has the keyboard,\nbut J, K and Cmd+K keep working: the keys the page leaves unhandled go to\nthe native UI as if the web view's element had the focus. The shortcuts\nof the elements around it (`Element.Shortcut`) and the window's\n(`c.Shortcut`) see them, the keys that scroll scroll the container around\nit, and Escape closes a dialog or a flyout of native UI. The keyboard\nstays with the page, which still selects, copies, types and follows its\nlinks.\n\n```go\nfunc (app *mail) view(c *ui.Context) {\n\tif c.Shortcut(ui.Cmd, ui.KeyK) {\n\t\tapp.palette = true\n\t}\n\treader := ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {\n\t\tapp.list(c)\n\t\tui.WebView(c, app.message).Grow(1) // an untrusted page\n\t})\n\tif reader.Shortcut(0, ui.KeyJ) {\n\t\tapp.next()\n\t}\n\tif reader.Shortcut(0, ui.KeyK) {\n\t\tapp.previous()\n\t}\n}\n```\n\nThe page keeps a key when it:\n\n- cancels it (`preventDefault` in a `keydown` handler);\n- types or edits with it in a text field, a textarea or editable content,\n  or an input method composes with it, or it types a character with\n  AltGr, as @ on a German keyboard, wherever the focus is;\n- acts with it: Enter or Space on a link or a button, the arrows on a\n  slider, Ctrl+C copying its selection, the arrows, Space and Page Down\n  scrolling it while it can scroll that way;\n- or it is Tab, which moves through the page and out of it, or a modifier\n  key on its own.\n\nThe keys of untrusted pages and of the frames in a page come too, and a\npage cannot make up a key: the native UI gets only those the user\n"
+    },
+    {
+      "group": "M02",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "pub trait NativeChild {",
+      "anchor_line": 40,
+      "start_line": 37,
+      "end_line": 57,
+      "excerpt_canonical_lf_sha256": "08e7c1479a4e0abbde96ac7dc95b9e7e71286556b5949a62a0ca1f463d41188e",
+      "excerpt": "\n/// A UI-thread adapter for a child of the provided native window, not a separate top-level window.\n/// The adapter must destroy its child when dropped. Factory-created children start hidden.\npub trait NativeChild {\n    /// Diagnostic from the backing platform.\n    type Error: Display;\n\n    /// Positions and shows the child, or hides it without discarding state on `None`.\n    /// A placement update must not grab keyboard focus from another control.\n    ///\n    /// # Errors\n    /// Returns the native adapter failure. The host drops the child and shows fallback on error.\n    fn place(&mut self, placement: Option<NativePlacement>) -> Result<(), Self::Error>;\n}\n\n/// A named, keyed slot for a native child, with a live Apex view when no native child is visible.\n/// Use a single host per slot, with the same graph as the containing [`crate::ViewHost`].\n#[derive(Clone)]\npub struct NativeView {\n    key: Rc<str>,\n    name: Rc<str>,\n"
+    },
+    {
+      "group": "M02",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "fn visible_placement",
+      "anchor_line": 190,
+      "start_line": 187,
+      "end_line": 207,
+      "excerpt_canonical_lf_sha256": "7c4108896d6d0d42a5c6a2d52cc2e9428e2dfd437f7c2e89a719aaa91cf161d8",
+      "excerpt": "    }\n}\n\nfn visible_placement(ui: &Ui, node: NodeId, scale_factor: f64) -> Option<NativePlacement> {\n    let bounds = ui.bounds(node)?;\n    // shortcut: hide rectangular OS children under any modal/clip until the compositor can occlude them.\n    (!ui.modal_active()\n        && scale_factor.is_finite()\n        && scale_factor > 0.0\n        && ui.visible_bounds(node) == Some(bounds))\n    .then_some(NativePlacement {\n        bounds,\n        scale_factor,\n    })\n}\n\n/// A WebView2 child for Windows. Requires the `native-webview` feature and an installed runtime.\n#[cfg(all(windows, feature = \"native-webview\"))]\npub struct WindowsWebView {\n    view: wry::WebView,\n    visible: bool,\n"
+    },
+    {
+      "group": "M02",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "pub fn new(window: &Window, html:",
+      "anchor_line": 217,
+      "start_line": 208,
+      "end_line": 237,
+      "excerpt_canonical_lf_sha256": "a76b850c3e86d79d1cbba62a00d467a4e2a5ba768241975c2c92dbdbf65d1cc2",
+      "excerpt": "}\n\n#[cfg(all(windows, feature = \"native-webview\"))]\nimpl WindowsWebView {\n    /// Creates a hidden child from application-owned HTML. Use only trusted markup and resources;\n    /// this adapter does not provide an isolated environment for untrusted documents.\n    ///\n    /// # Errors\n    /// Returns a WebView2 availability, window handle or creation error.\n    pub fn new(window: &Window, html: impl Into<String>) -> wry::Result<Self> {\n        wry::webview_version()?;\n        wry::WebViewBuilder::new()\n            .with_html(html)\n            .with_visible(false)\n            .with_focused(false)\n            .with_incognito(true)\n            .with_navigation_handler(|url| url == \"about:blank\")\n            .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)\n            .build_as_child(window)\n            .map(|view| Self {\n                view,\n                visible: false,\n            })\n    }\n}\n\n#[cfg(all(windows, feature = \"native-webview\"))]\nimpl NativeChild for WindowsWebView {\n    type Error = wry::Error;\n\n"
+    },
+    {
+      "group": "M03",
+      "project": "mygo",
+      "path": "docs/bindings.md",
+      "anchor": "## The generated client",
+      "anchor_line": 102,
+      "start_line": 99,
+      "end_line": 140,
+      "excerpt_canonical_lf_sha256": "3134a5bd7791f09b0331080d401d0bb65789b43b08718cc6b1e35e015b1a8b22",
+      "excerpt": "The context is not a parameter on the TypeScript side:\n`Notes.export(): Promise<string>`.\n\n## The generated client\n\n`mygo generate` writes the client to the path of `bindings` in mygo.config.ts,\n`src/mygo.ts` in new projects. `mygo dev` regenerates it whenever the Go\ncode changes and `mygo build` before it builds the frontend, so you rarely\nrun it yourself. An app that binds no services and declares no events, as\none of native UI beside a package.json of its website's, gets no client:\nnothing is written. For the service above it writes:\n\n```ts\n// Code generated by `mygo generate`. DO NOT EDIT.\n\nimport { bind, event } from \"mygo-runtime\";\n\n/** Note is a note. */\nexport interface Note {\n  id: number;\n  title: string;\n  body?: string;\n}\n\n/** Notes stores the user's notes. */\nexport const Notes = {\n  /** Add creates a note and returns it. */\n  add: bind<[string], Note>(\"Notes.Add\", (title: string) => [title]),\n  /** List returns all notes. */\n  list: bind<[], Note[]>(\"Notes.List\", () => []),\n  // ...\n} as const;\n```\n\nMethods become lower camel case (`GetUserByID` → `getUserByID`, `URLFor` →\n`urlFor`), parameters keep their Go names, and Go doc comments become\nTSDoc. The client imports `mygo-runtime`, which the frontend depends on.\nGeneration fails if two methods of the same service, or two events, map\nto the same client property name. The error names both declarations so\nyou can rename one without silently hiding the other.\n\nTo generate the client, mygo generate builds the app and runs it with\n"
+    },
+    {
+      "group": "M03",
+      "project": "mygo",
+      "path": "docs/bindings.md",
+      "anchor": "## Who may call",
+      "anchor_line": 464,
+      "start_line": 462,
+      "end_line": 486,
+      "excerpt_canonical_lf_sha256": "17a78bb10ddf341e85c5f88c284019b050fd2a8d5a1d02dfc9fca7189dd3abfc",
+      "excerpt": "Missing arguments arrive in Go as zero values.\n\n## Who may call\n\nOnly the app's own pages may call Go methods: pages of its frontend and of\ncustom protocols (see [the frontend](frontend.md)), `file:` and `about:`\npages, and in development builds pages served from localhost, such as the\ndev server. A window that shows other sites, `https://example.com` for\nexample, keeps them from calling Go unless `PageOptions.TrustedOrigins` lists\ntheir origin:\n\n```go\nmygo.NewWindow(mygo.WindowOptions{\n\tURL:  \"https://app.example.com\",\n\tPage: mygo.PageOptions{TrustedOrigins: []string{\"https://app.example.com\"}},\n})\n```\n\n`\"*\"` trusts every origin, including any site the page navigates to: avoid\nit in windows that show content you do not control. Frames embedded in a\npage never call Go, whatever their origin; only the top-level page of a\nwindow does.\n\nWhat else a trusted page may do, and how to show content that is not the\napp's: see [trust](frontend.md#trust).\n"
+    },
+    {
+      "group": "M03",
+      "project": "mygo",
+      "path": "ipc.go",
+      "anchor": "func Bind(services ...any)",
+      "anchor_line": 111,
+      "start_line": 102,
+      "end_line": 136,
+      "excerpt_canonical_lf_sha256": "64a15da63cc10854e401185e1d8caec6f61de471386714d0ec48cb75eaa0f7a8",
+      "excerpt": "// Arguments and results are encoded as JSON. A method may take a\n// context.Context as its first parameter: it is canceled when the calling\n// page navigates away or its window closes, and CallerWindow returns the\n// calling window from it. A method may return nothing, a value, an error, or\n// a value and an error; a non-nil error rejects the promise on the\n// JavaScript side. Calls run on their own goroutine.\n//\n// The service is named after its type; Bind panics if the name is taken or a\n// method uses a type that cannot be encoded as JSON (channels, functions).\nfunc Bind(services ...any) {\n\tlinkClient()\n\tfor _, s := range services {\n\t\tif err := bind(\"\", s, false); err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t}\n}\n\n// BindAs is Bind with an explicit service name, for services whose type\n// names collide.\nfunc BindAs(name string, service any) {\n\tlinkClient()\n\tif err := bind(name, service, false); err != nil {\n\t\tpanic(err)\n\t}\n}\n\n// linkClient makes App.Run write the TypeScript client under\n// MYGO_GENERATE, for Bind and BindAs: only apps that bind something link\n// the generator (go/parser and all), which plugins' services, bound by\n// MyGo, and apps of native UI have no use for.\nfunc linkClient() {\n\tipc.Lock()\n\tipc.writeClient = WriteTypeScript\n\tipc.Unlock()\n"
+    },
+    {
+      "group": "M03",
+      "project": "mygo",
+      "path": "ipc.go",
+      "anchor": "func handleCall(w *Window",
+      "anchor_line": 465,
+      "start_line": 462,
+      "end_line": 511,
+      "excerpt_canonical_lf_sha256": "a0005b41dde604023f6293818f4c54282acb1d646f07fd5157ad3e370d341925",
+      "excerpt": "// handleCall decodes and runs a call from the page on the current\n// goroutine, then queues the reply. Calls from untrusted pages are\n// rejected.\nfunc handleCall(w *Window, ctx context.Context, raw string, trusted bool) {\n\tvar m struct {\n\t\tID int64      `json:\"id\"`\n\t\tK  string     `json:\"k\"`\n\t\tM  string     `json:\"m\"`\n\t\tA  []rawValue `json:\"a\"`      // shares raw\n\t\tC  bool       `json:\"cancel\"` // the page may cancel the call\n\t}\n\tif err := json.Unmarshal(stringBytes(raw), &m, decodeOptions); err != nil {\n\t\tlog.Printf(\"mygo: malformed call from window %d: %v\", w.id, err)\n\t\treturn\n\t}\n\tvar result any\n\tvar err error\n\tpage := ctx // Keep the page identity separate from the call's context.\n\tif m.C {\n\t\t// The page may cancel the call with a signal: the method gets a\n\t\t// context of its own, which the page cancels. The call is\n\t\t// remembered before it is made, so that it is remembered as run\n\t\t// when it ends, unless the page goes away while it runs: a cancel\n\t\t// that comes after the reply left for the page finds the id of a\n\t\t// call that ran, and is dropped.\n\t\tvar cancel context.CancelFunc\n\t\tif ctx != nil {\n\t\t\tctx, cancel = context.WithCancel(ctx)\n\t\t\tw.addCancel(m.ID, m.K, cancel)\n\t\t}\n\t\tdefer func() {\n\t\t\tw.removeCancel(m.ID, m.K)\n\t\t\tif cancel != nil {\n\t\t\t\tcancel()\n\t\t\t}\n\t\t}()\n\t}\n\tif w.untrusted {\n\t\terr = errors.New(\"this page is untrusted (PageOptions.Untrusted) and may not call Go methods\")\n\t} else if !trusted {\n\t\terr = fmt.Errorf(\"this page is not allowed to call Go methods (see PageOptions.TrustedOrigins)\")\n\t} else if mi := lookupMethod(m.M); mi == nil {\n\t\terr = notBound(m.M)\n\t} else {\n\t\tresult, err = mi.call(w, page, ctx, m.K, m.A)\n\t}\n\tw.enqueue(encodeReply(m.ID, m.K, result, err), false)\n}\n\nvar closeBrace = []byte(\"}\")\n"
+    },
+    {
+      "group": "M03",
+      "project": "mygo",
+      "path": "typescript.go",
+      "anchor": "func GenerateTypeScript()",
+      "anchor_line": 21,
+      "start_line": 13,
+      "end_line": 61,
+      "excerpt_canonical_lf_sha256": "87bd06b7e2d2baeaa94888fd58b7b555f2f0454c96a576b343cf9ebd44a5a016",
+      "excerpt": ")\n\n// GenerateTypeScript renders the typed TypeScript client for all services\n// bound with Bind and events declared with NewEvent.\n//\n// You rarely call this directly: `mygo generate` runs your app with the\n// MYGO_GENERATE environment variable set, which makes App.Run write the\n// client and return before opening any window.\nfunc GenerateTypeScript() ([]byte, error) {\n\tvar model tsgen.Model\n\tipc.RLock()\n\tfor _, s := range ipc.services {\n\t\tif s.internal {\n\t\t\tcontinue\n\t\t}\n\t\tsvc := tsgen.Service{Name: s.name, Type: s.typ}\n\t\tfor _, m := range s.methods {\n\t\t\tmeth := tsgen.Method{\n\t\t\t\tName:     m.name,\n\t\t\t\tParams:   m.params,\n\t\t\t\tVariadic: m.variadic,\n\t\t\t\tResult:   m.result,\n\t\t\t\tHasCtx:   m.ctx,\n\t\t\t\tPC:       m.pc,\n\t\t\t}\n\t\t\tif m.streams || slices.Contains(m.sources, true) {\n\t\t\t\t// The client declares what channels and sources carry.\n\t\t\t\tmeth.Params, meth.Channels, meth.Sources = slices.Clone(m.params), m.chans, m.sources\n\t\t\t\tfor i, p := range m.params {\n\t\t\t\t\tif m.chans[i] {\n\t\t\t\t\t\tmeth.Params[i] = reflect.Zero(p).Interface().(channelParam).valueType()\n\t\t\t\t\t}\n\t\t\t\t\tif m.sources[i] {\n\t\t\t\t\t\tmeth.Params[i] = reflect.Zero(p).Interface().(sourceParam).valueType()\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tsvc.Methods = append(svc.Methods, meth)\n\t\t}\n\t\tmodel.Services = append(model.Services, svc)\n\t}\n\tfor _, e := range ipc.events {\n\t\tmodel.Events = append(model.Events, tsgen.Event{Name: e.name, Type: e.typ, PC: e.pc, File: e.file, Line: e.line})\n\t}\n\tipc.RUnlock()\n\treturn tsgen.Generate(model)\n}\n\n// WriteTypeScript writes the TypeScript client to path, creating parent\n"
+    },
+    {
+      "group": "M03",
+      "project": "apex",
+      "path": "crates/apex-app/src/ipc.rs",
+      "anchor": "pub fn write_frame(",
+      "anchor_line": 99,
+      "start_line": 92,
+      "end_line": 129,
+      "excerpt_canonical_lf_sha256": "a68acddd5f6c1b9e78139ade1d262b165a8c69047d94155cec0747a03e20f7a5",
+      "excerpt": "    }\n}\n\n/// Writes one binary frame (`u32 LE len + u8 tag + u64 LE req_id + payload`) and flushes `out`.\n///\n/// # Errors\n/// Returns [`io::ErrorKind::InvalidInput`] if `payload.len() > MAX_FRAME`, or underlying I/O errors.\npub fn write_frame(out: &mut impl Write, tag: u8, id: u64, payload: &[u8]) -> io::Result<()> {\n    if payload.len() > MAX_FRAME {\n        return Err(io::Error::new(\n            io::ErrorKind::InvalidInput,\n            format!(\n                \"IPC payload {} bytes exceeds MAX_FRAME ({MAX_FRAME})\",\n                payload.len()\n            ),\n        ));\n    }\n    let len = u32::try_from(payload.len()).map_err(|_| {\n        io::Error::new(\n            io::ErrorKind::InvalidInput,\n            \"IPC payload length overflows u32\",\n        )\n    })?;\n    out.write_all(&len.to_le_bytes())?;\n    out.write_all(&[tag])?;\n    out.write_all(&id.to_le_bytes())?;\n    out.write_all(payload)?;\n    out.flush()\n}\n\n/// Reads one binary frame from `input`, enforcing `max_frame.min(MAX_FRAME)` **before** allocating.\n///\n/// # Errors\n/// Returns [`io::ErrorKind::InvalidData`] when the declared frame length exceeds the cap,\n/// or underlying I/O errors (including `UnexpectedEof`).\npub fn read_frame_capped(input: &mut impl Read, max_frame: usize) -> io::Result<IpcFrame> {\n    let mut header = [0u8; 13];\n    input.read_exact(&mut header)?;\n"
+    },
+    {
+      "group": "M03",
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "anchor": "pub enum PluginCapability {",
+      "anchor_line": 11,
+      "start_line": 9,
+      "end_line": 42,
+      "excerpt_canonical_lf_sha256": "a872a12c363ef11a0d4021fe5c36ac2497cdb7093b6502a82e99ee2eccdd0aaa",
+      "excerpt": "/// Explicit capability granted to a plugin (deny-by-default ACL).\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum PluginCapability {\n    /// Register commands in the unified [`CommandRegistry`].\n    RegisterCommands,\n    /// Register custom themes or design tokens.\n    RegisterThemes,\n    /// Register editor syntax/language extensions.\n    RegisterLanguages,\n    /// Register custom Inspector diagnostic panels.\n    RegisterInspectorPanels,\n}\n\n/// Errors returned during plugin installation or capability enforcement.\n#[derive(Debug, Clone, PartialEq, Eq, Error)]\n#[non_exhaustive]\npub enum PluginError {\n    /// Plugin with this id is already installed.\n    #[error(\"plugin '{0}' is already installed\")]\n    AlreadyInstalled(String),\n    /// Plugin attempted an action outside its declared capability ACL.\n    #[error(\"plugin '{plugin}' lacks required capability {capability:?}\")]\n    PermissionDenied {\n        /// Plugin identifier.\n        plugin: String,\n        /// Missing capability.\n        capability: PluginCapability,\n    },\n    /// Command registration failed.\n    #[error(\"command registration error: {0}\")]\n    Command(#[from] CommandError),\n}\n\n/// Controlled capability-checked context passed to [`Plugin::install`].\n"
+    },
+    {
+      "group": "M04",
+      "project": "mygo",
+      "path": "docs/ui/shaders.md",
+      "anchor": "## The language",
+      "anchor_line": 194,
+      "start_line": 192,
+      "end_line": 236,
+      "excerpt_canonical_lf_sha256": "7bc18a967cf6e554bc20aa4edd252ddd574bd6fb64e6e27722674593fc61fc95",
+      "excerpt": "its own; image 2 is the backdrop.\n\n## The language\n\nA shader is a Go file of package main. Its function `Fragment` returns the\npixel's color, premultiplied (each color component multiplied by the\nalpha):\n\n```go\nfunc Fragment(dst vec4, pos vec2) vec4\n```\n\n`dst` is the pixel's center in pixels of the window, or of the canvas\ndrawn into, and `pos` the same point in DIPs from the rectangle's top\nleft corner. `Fragment` may take `dst` alone, or nothing.\n\nThe language is [Ebitengine's Kage](https://ebitengine.org/en/documents/shader.html),\nwhose compiler MyGo's is forked from: Go's syntax, with these types:\n\n| Types | |\n| --- | --- |\n| `bool`, `int`, `uint`, `float` | scalars of 32 bits |\n| `vec2`, `vec3`, `vec4` | vectors of floats, with swizzles (`v.xy`, `c.rgb`) |\n| `ivec2` to `ivec4`, `uvec2` to `uvec4` | vectors of ints and uints |\n| `mat2`, `mat3`, `mat4` | matrices of floats, by columns |\n| `[N]T` | arrays of any of them |\n\nFunctions of your own, `if`, `for` loops (to bounds that need not be\nconstants, and `range` over an int), constants, and GLSL's built-in\nfunctions: `sin`, `cos`, `atan2`, `pow`, `exp`, `sqrt`, `abs`, `floor`,\n`fract`, `mod`, `min`, `max`, `clamp`, `mix`, `step`, `smoothstep`,\n`length`, `distance`, `dot`, `cross`, `normalize`, and the others. ints\nand uints are two kinds of integers that mix only in shifts, as in Go;\nuints wrap around, which hashes need:\n\n```go\nfunc pcg(v uint) uint {\n\ts := v*747796405 + 2891336453\n\tw := ((s >> ((s >> 28) + 4)) ^ s) * 277803737\n\treturn (w >> 22) ^ w\n}\n```\n\n`discard()` leaves the pixel as it was. `dfdx`, `dfdy` and `fwidth` give\nhow a value changes to the next pixel on the GPU, and zero on the CPU.\n"
+    },
+    {
+      "group": "M04",
+      "project": "mygo",
+      "path": "ui/shader/shader.go",
+      "anchor": "func Compile(src string)",
+      "anchor_line": 168,
+      "start_line": 164,
+      "end_line": 212,
+      "excerpt_canonical_lf_sha256": "53fae7554f3602ce1b60a98cdac1244849d5a60f47a1c88ccd4b15bb6cfdb60f",
+      "excerpt": "\n// Compile compiles a shader, src the source of a Go file as the package's\n// documentation describes. It reports the errors of the source with their\n// lines.\nfunc Compile(src string) (*Shader, error) {\n\tk, err := kindOf(src)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tfull := src\n\tif k != fragment {\n\t\t// An effect's entry point, called with the content.\n\t\t// An effect draws over all of its content, its positions from the\n\t\t// corner of the element's box within it.\n\t\tfull += \"\\nfunc Fragment(dst vec4, pos vec2) vec4 {\\n\\tq := pos - \" + shader.LayerInsetUniform + \"/pixelScale()\\n\\t\" + entries[k].wrap + \"\\n}\\n\"\n\t}\n\tp, err := shader.CompileFragment([]byte(full))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tfor i, name := range bridge {\n\t\tif i >= len(p.UniformNames) || p.UniformNames[i] != name {\n\t\t\treturn nil, fmt.Errorf(\"shader: the uniforms start with %v, not %v\", p.UniformNames, bridge)\n\t\t}\n\t}\n\tbackdrop := readsBackdrop.MatchString(src)\n\tif backdrop && backdropImage.MatchString(src) {\n\t\treturn nil, fmt.Errorf(\"shader: a shader reading its backdrop reads image%d no more: it holds the backdrop (backdropAt, backdropSample)\", shader.BackdropImage)\n\t}\n\tprog, err := interp.New(p)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\ts := &Shader{prog: prog, uniforms: map[string]uniform{}, kind: k, backdrop: backdrop}\n\tfor i, n := range interp.UniformWords(p) {\n\t\tif i < len(bridgeWordsAt) && s.words != bridgeWordsAt[i] {\n\t\t\treturn nil, fmt.Errorf(\"shader: the bridge's %s at word %d, not %d\", p.UniformNames[i], s.words, bridgeWordsAt[i])\n\t\t}\n\t\ts.uniforms[p.UniformNames[i]] = uniform{t: p.Uniforms[i], word: s.words, n: n}\n\t\ts.words += n\n\t}\n\ts.fx = &scene.Effect{Name: \"shader\", Backdrop: backdrop, Pixels: func() scene.EffectPixels { return &pixels{prog: prog, backdrop: backdrop} }}\n\tlanes, size := code(p, s.fx)\n\tl := &scene.ShaderLayout{Size: size}\n\tfor _, at := range lanes {\n\t\tl.Lanes = append(l.Lanes, int32(at))\n\t}\n\ts.fx.Shader = l\n\treturn s, nil\n"
+    },
+    {
+      "group": "M04",
+      "project": "mygo",
+      "path": "internal/shaderir/interp/interp.go",
+      "anchor": "func New(p *shaderir.Program)",
+      "anchor_line": 66,
+      "start_line": 62,
+      "end_line": 99,
+      "excerpt_canonical_lf_sha256": "bf8e6164f6ab1e4eadc7f8b8e1620221d319d171a5ad93921a36ea6e364f1710",
+      "excerpt": "\treturn words\n}\n\n// New compiles p, a program with a fragment entry point.\nfunc New(p *shaderir.Program) (prog *Program, err error) {\n\tlib, entry, funcs := p.FragmentLibrary()\n\tif entry == nil {\n\t\treturn nil, errors.New(\"interp: the program has no fragment entry point\")\n\t}\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tprog, err = nil, fmt.Errorf(\"interp: %v\", r)\n\t\t}\n\t}()\n\tc := &compiler{p: lib, funcs: map[int]*function{}}\n\tfor _, w := range UniformWords(lib) {\n\t\tc.uniforms = append(c.uniforms, c.words)\n\t\tc.words += w\n\t}\n\t// Registers for every function first, so that bodies can call any.\n\tfor _, f := range funcs {\n\t\tc.funcs[f.Index] = c.declare(f)\n\t}\n\tfor _, f := range funcs {\n\t\tc.define(c.funcs[f.Index])\n\t}\n\te := c.funcs[entry.Index]\n\tprog = &Program{entry: e, position: e.params[0].off, words: c.words, regs: c.size}\n\tfor i := 1; i < len(entry.InParams); i++ {\n\t\tprog.varyings = append(prog.varyings, e.params[i].off)\n\t}\n\tprog.pool.New = func() any { return &state{r: make([]uint32, prog.regs)} }\n\treturn prog, nil\n}\n\n// Color returns the color the entry point returns for the pixel at\n// position, with the varyings' lanes in order, and false where it\n// discards the pixel.\n"
+    },
+    {
+      "group": "M04",
+      "project": "apex",
+      "path": "crates/apex-render/src/effects_v6.rs",
+      "anchor": "pub fn evaluate_cpu_twin",
+      "anchor_line": 151,
+      "start_line": 148,
+      "end_line": 187,
+      "excerpt_canonical_lf_sha256": "667ad86052a6c7aa8eceea36bce61596f2a88d9ec59830b621701e902a18f01f",
+      "excerpt": "\n    /// Deterministic CPU twin evaluator sampling `[r, g, b, a]` at normalized UV `(u, v)` and `time`.\n    #[must_use]\n    pub fn evaluate_cpu_twin(&self, u: f32, v: f32, time_secs: f32) -> [u8; 4] {\n        match self.fallback {\n            EffectFallback::Skip => [0, 0, 0, 0],\n            EffectFallback::Paint | EffectFallback::Cpu => {\n                let tint = match self.uniforms.get(\"tint\") {\n                    Some(UniformValue::Vec4(c)) => c,\n                    _ => [0.35, 0.58, 0.95, 1.0],\n                };\n                let wave = 0.5\n                    + 0.5\n                        * ((u * std::f32::consts::TAU + time_secs).sin()\n                            * (v * std::f32::consts::TAU).cos());\n                let to_u8 = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;\n                [\n                    to_u8(tint[0] * (0.4 + 0.6 * wave)),\n                    to_u8(tint[1] * (0.4 + 0.6 * wave)),\n                    to_u8(tint[2] * (0.4 + 0.6 * wave)),\n                    to_u8(tint[3]),\n                ]\n            }\n        }\n    }\n}\n\nfn validate_wgsl(src: &str) -> Result<(), String> {\n    let trimmed = src.trim();\n    if trimmed.is_empty() {\n        return Err(String::from(\"WGSL shader source is empty\"));\n    }\n    if !trimmed.contains(\"@fragment\")\n        && !trimmed.contains(\"@compute\")\n        && !trimmed.contains(\"@vertex\")\n    {\n        return Err(String::from(\n            \"WGSL shader must declare at least one @vertex, @fragment, or @compute entry point\",\n        ));\n    }\n"
+    },
+    {
+      "group": "M04",
+      "project": "apex",
+      "path": "crates/apex-render/src/shadertoy.rs",
+      "anchor": "pub struct ShaderToyGraph {",
+      "anchor_line": 101,
+      "start_line": 97,
+      "end_line": 125,
+      "excerpt_canonical_lf_sha256": "83f1d6e2237aef8b69e6873d3758a18155eb2228303e1d6b0707a9fd78dcc76d",
+      "excerpt": "}\n\n/// Validated multi-pass ShaderToy graph with hot-reload support and deterministic software fallback.\n#[derive(Debug, Default, Clone)]\npub struct ShaderToyGraph {\n    passes: Vec<ShaderPassSpec>,\n    uniforms: BTreeMap<String, [f32; 4]>,\n    revision: u64,\n    prev_self_buffers: Vec<Vec<u8>>,\n}\n\nimpl ShaderToyGraph {\n    /// Creates an empty multi-pass ShaderToy graph.\n    #[must_use]\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    /// Appends a pass after verifying its source and channel dependencies against existing passes.\n    ///\n    /// # Errors\n    /// Returns [`ShaderToyError::EmptySource`] or [`ShaderToyError::InvalidPassChannel`].\n    pub fn add_pass(&mut self, pass: ShaderPassSpec) -> Result<usize, ShaderToyError> {\n        let pass_index = self.passes.len();\n        if pass.source.trim().is_empty() {\n            return Err(ShaderToyError::EmptySource { pass_index });\n        }\n        // 只允许引用更早的 pass（避免同帧环依赖）；自反馈须显式声明 SelfFeedback。\n        for (channel, src) in pass.channels.iter().enumerate() {\n"
+    },
+    {
+      "group": "M05",
+      "project": "mygo",
+      "path": "audio/audio.go",
+      "anchor": "func DecodeSound(data []byte)",
+      "anchor_line": 146,
+      "start_line": 143,
+      "end_line": 169,
+      "excerpt_canonical_lf_sha256": "d41bee837371905219a67f95cbd9d45c9f1064575824b42329960019ecd21471",
+      "excerpt": "}\n\n// DecodeSound decodes data of a registered format into memory.\nfunc DecodeSound(data []byte) (*Sound, error) {\n\td, _, err := NewDecoder(bytes.NewReader(data))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn ReadSound(d)\n}\n\n// reserveFrames is the most frames ReadSound reserves from a decoder's\n// Len, six minutes at 44.1 kHz: a header can say any length, and a longer\n// sound grows as it is decoded.\nconst reserveFrames = 1 << 24\n\n// ReadSound decodes everything d has into memory.\nfunc ReadSound(d Decoder) (*Sound, error) {\n\tch := d.Channels()\n\tif ch < 1 || d.SampleRate() <= 0 {\n\t\treturn nil, errors.New(\"audio: decoder of no channels or sample rate\")\n\t}\n\tkeep := min(ch, 2)\n\tvar samples []float32\n\tif n := d.Len(); n > 0 {\n\t\tsamples = make([]float32, 0, min(n, reserveFrames)*int64(keep))\n\t}\n"
+    },
+    {
+      "group": "M05",
+      "project": "mygo",
+      "path": "audio/audio.go",
+      "anchor": "func OpenStream(r io.ReadSeeker)",
+      "anchor_line": 225,
+      "start_line": 221,
+      "end_line": 242,
+      "excerpt_canonical_lf_sha256": "5929ef2fb9d4c357f64cd172c82efbf3f0ca1507c43047415b57832c0e8b708f",
+      "excerpt": "\n// OpenStream returns a paused player decoding r as it plays, for music and\n// other long audio: it decodes about a second ahead. Closing the player\n// closes r if r is an io.Closer.\nfunc OpenStream(r io.ReadSeeker) (*Player, error) {\n\td, _, err := NewDecoder(r)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif c, ok := r.(io.Closer); ok {\n\t\td = closingDecoder{d, c}\n\t}\n\treturn NewPlayer(d), nil\n}\n\ntype closingDecoder struct {\n\tDecoder\n\tio.Closer\n}\n\n// NewPlayer returns a paused player decoding d as it plays, about a second\n// ahead. d is used by one goroutine at a time. Closing the player closes d\n"
+    },
+    {
+      "group": "M05",
+      "project": "mygo",
+      "path": "audio/output.go",
+      "anchor": "func run()",
+      "anchor_line": 63,
+      "start_line": 60,
+      "end_line": 106,
+      "excerpt_canonical_lf_sha256": "22b5c03bea4f84de7d7944376402be37a96822853256bf35e59c9c5820e8780e",
+      "excerpt": "}\n\n// run opens the device while anything plays, and mixes into it.\nfunc run() {\n\tfor {\n\t\tfor !active() {\n\t\t\t<-wake\n\t\t}\n\t\tlat := outputLatency()\n\t\tdev, n, err := openOutput(lat.ahead())\n\t\tif err != nil {\n\t\t\tsetErr(err)\n\t\t\tdev, n = newNullDevice(err != errUnsupported), nullFrames\n\t\t\t// It holds nothing: what it takes is heard as it takes it.\n\t\t\tsetHeld(0)\n\t\t} else {\n\t\t\tsetErr(nil)\n\t\t\tsetHeld(int64(lat.ahead() * sampleRate / time.Second))\n\t\t}\n\t\tbuf := make([]float32, n*channels)\n\t\tidle := time.Duration(0)\n\t\tper := frames(int64(n), sampleRate)\n\t\tfor {\n\t\t\tbusy, ok := mixFor(buf, lat)\n\t\t\tif !ok {\n\t\t\t\tbreak\n\t\t\t}\n\t\t\t// write blocks in C, keeping the P, which the runtime would\n\t\t\t// take back every 10 ms, waking more often after.\n\t\t\truntime.Gosched()\n\t\t\tif err := dev.write(buf); err != nil {\n\t\t\t\t// Lost, or a null device trying the real one again.\n\t\t\t\tbreak\n\t\t\t}\n\t\t\tif busy {\n\t\t\t\tidle = 0\n\t\t\t} else if idle += per; idle >= idleClose {\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t\tdev.close()\n\t}\n}\n\nvar errUnsupported = errors.New(\"audio: no audio output on this platform\")\n\n// nullFrames is how many frames a null device takes at a time: 10 ms.\n"
+    },
+    {
+      "group": "M05",
+      "project": "mygo",
+      "path": "ui/video/video.go",
+      "anchor": "func OpenData(data []byte)",
+      "anchor_line": 66,
+      "start_line": 62,
+      "end_line": 84,
+      "excerpt_canonical_lf_sha256": "0417b6aea3d7ef471cde02f1e698bce1f48c0d8a1e0f465795952990ef85384e",
+      "excerpt": "\n// OpenData opens a video in memory, as one embedded in the app, without\n// writing it to a file: the system reads it from data, which must stay as\n// it is while the player is open. It plays once a Video shows it.\nfunc OpenData(data []byte) (*ui.VideoPlayer, error) {\n\tif len(data) == 0 {\n\t\treturn nil, errors.New(\"video: no data\")\n\t}\n\treturn open(source{data: data})\n}\n\nfunc open(s source) (*ui.VideoPlayer, error) {\n\te, err := newEngine(s)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn ui.NewEngineVideoPlayer(e), nil\n}\n\n// fileURL is the file: URL of an absolute path.\nfunc fileURL(abs string) string {\n\tp := filepath.ToSlash(abs)\n\tif len(p) > 0 && p[0] != '/' {\n"
+    },
+    {
+      "group": "M05",
+      "project": "mygo",
+      "path": "ui/video/matrix_test.go",
+      "anchor": "{file: \"ts_h264_aac.ts\"",
+      "anchor_line": 78,
+      "start_line": 73,
+      "end_line": 99,
+      "excerpt_canonical_lf_sha256": "b747b15c1fb220d41a3f47c78b4c8198fbc9f70c3a1a22e8688b6f87f4e5ca3d",
+      "excerpt": "\t{file: \"webm_vp9_opus.webm\", darwin: fails, ios: fails, windows: varies | noSeek, linux: plays, gst: []string{\"matroskademux\", \"vp9dec\"}},\n\t{file: \"webm_av1_opus.webm\", darwin: fails, ios: fails, windows: varies, linux: plays, gst: []string{\"matroskademux\", \"av1dec\"}},\n\t// Media Foundation's MPEG-TS source, and GStreamer's MPEG-TS and\n\t// MPEG-PS demuxers, land a seek elsewhere than asked, from a file too\n\t// (#2371).\n\t{file: \"ts_h264_aac.ts\", darwin: plays, ios: fails, windows: plays | noSeek, linux: plays | noSeek, gst: []string{\"tsdemux\", \"h264parse\", \"avdec_h264\"}},\n\t{file: \"m2ts_h264_aac.m2ts\", darwin: plays, ios: fails, windows: plays | noSeek, linux: plays | noSeek, gst: []string{\"tsdemux\", \"h264parse\", \"avdec_h264\"}},\n\t{file: \"mpg_mpeg2_mp2.mpg\", darwin: plays, ios: fails, windows: varies | noSeek, linux: plays | noSeek, gst: []string{\"mpegpsdemux\", \"avdec_mpeg2video\"}},\n\t// macOS 26 plays it to its end without a picture, and fails it then.\n\t{file: \"avi_mjpeg_pcm.avi\", darwin: varies, ios: plays, windows: plays, linux: plays, gst: []string{\"avidemux\", \"jpegdec\"}},\n\t{file: \"mp4_hevc_aac.mp4\", darwin: plays, ios: plays, windows: varies, linux: plays, gst: []string{\"qtdemux\", \"avdec_h265\"}},\n\t{file: \"mkv_hevc_aac.mkv\", darwin: fails, ios: fails, windows: varies, linux: plays, gst: []string{\"matroskademux\", \"avdec_h265\"}},\n\t// AVFoundation's MPEG-TS demuxer leaves out HEVC (#2377).\n\t{file: \"ts_hevc_aac.ts\", darwin: fails, ios: fails, windows: varies | noSeek, linux: plays | noSeek, gst: []string{\"tsdemux\", \"h265parse\", \"avdec_h265\"}},\n\t{file: \"mp4_vp9_opus.mp4\", darwin: fails, ios: fails, windows: varies | noSeek, linux: plays, gst: []string{\"qtdemux\", \"vp9dec\"}},\n\t// The iOS simulator decodes no AV1, on a Mac whose chip does (M4, iOS\n\t// 18.6 and 27).\n\t{file: \"fmp4_av1_aac.mp4\", darwin: varies, ios: fails, windows: varies, linux: plays, gst: []string{\"qtdemux\", \"av1dec\"}},\n\t{file: \"hls_fmp4/index.m3u8\", darwin: plays, ios: plays, windows: plays, linux: plays, gst: []string{\"hlsdemux\", \"qtdemux\", \"avdec_h264\"}},\n\t{file: \"hls_ts/index.m3u8\", darwin: plays, ios: plays, windows: plays, linux: plays, gst: []string{\"hlsdemux\", \"tsdemux\", \"h264parse\", \"avdec_h264\"}},\n}\n\n// wants is what the system does with the sample opened one way.\nfunc (r matrixRow) wants(open string) matrixWant {\n\tif w, ok := r.by[runtime.GOOS+\"/\"+open]; ok {\n\t\treturn w\n\t}\n"
+    },
+    {
+      "group": "M05",
+      "project": "apex",
+      "path": "crates/apex-assets/src/media_pdf.rs",
+      "anchor": "pub struct MediaViewModel {",
+      "anchor_line": 137,
+      "start_line": 132,
+      "end_line": 188,
+      "excerpt_canonical_lf_sha256": "02e2831582ebd37189cf14d3211209ba26d3bdc9c9a1b02ddfb2c8a79f2849e3",
+      "excerpt": "    Ended,\n}\n\n/// Video/audio media viewer controller managing play/pause, clamped seek, volume, and fullscreen.\n#[derive(Debug, Clone, Copy)]\npub struct MediaViewModel {\n    duration_ms: u64,\n    position_ms: u64,\n    volume: f32,\n    fullscreen: bool,\n    state: MediaPlaybackState,\n}\n\nimpl MediaViewModel {\n    /// Creates a paused media controller with `duration_ms`.\n    #[must_use]\n    pub const fn new(duration_ms: u64) -> Self {\n        Self {\n            duration_ms,\n            position_ms: 0,\n            volume: 1.0,\n            fullscreen: false,\n            state: MediaPlaybackState::Paused,\n        }\n    }\n\n    /// Starts or resumes playback.\n    pub fn play(&mut self) {\n        self.state = MediaPlaybackState::Playing;\n    }\n\n    /// Pauses playback.\n    pub fn pause(&mut self) {\n        self.state = MediaPlaybackState::Paused;\n    }\n\n    /// Seeks clamped into `0..=duration_ms`.\n    pub fn seek_ms(&mut self, position_ms: u64) {\n        self.position_ms = position_ms.min(self.duration_ms);\n        if self.position_ms >= self.duration_ms && self.duration_ms > 0 {\n            self.state = MediaPlaybackState::Ended;\n        }\n    }\n\n    /// Sets volume clamped into `0.0..=1.0`.\n    pub fn set_volume(&mut self, volume: f32) {\n        if volume.is_finite() {\n            self.volume = volume.clamp(0.0, 1.0);\n        }\n    }\n\n    /// Toggles fullscreen presentation state.\n    pub fn set_fullscreen(&mut self, fullscreen: bool) {\n        self.fullscreen = fullscreen;\n    }\n\n    /// Current playback state.\n"
+    },
+    {
+      "group": "M06",
+      "project": "mygo",
+      "path": "docs/distribution.md",
+      "anchor": "### Signing and notarization",
+      "anchor_line": 307,
+      "start_line": 305,
+      "end_line": 338,
+      "excerpt_canonical_lf_sha256": "49b5cda141c67e13839a488aba8f6eed193053b27b6c9788d91a8478e58c7713",
+      "excerpt": "whose window invites users to drag the app to Applications.\n\n### Signing and notarization\n\nApps signed ad hoc, the default, run on the Mac that built them, but\nGatekeeper blocks them on others. To ship an app, sign it with a Developer\nID of the [Apple Developer Program](https://developer.apple.com/programs/)\nand have Apple notarize it:\n\n```ts\nexport default defineConfig({\n  macos: {\n    signingIdentity: \"Developer ID Application: Jane Doe (TEAMID)\",\n    notarize: { keychainProfile: \"notary\" },\n  },\n});\n```\n\nStore the credentials of the notary service in the keychain once:\n\n```sh\nxcrun notarytool store-credentials notary\n```\n\n`mygo build` then signs the app with the hardened runtime, submits the app\nto the notary service and staples its ticket to it, then does the same for\nthe disk image, which holds the stapled app. Updates ship the stapled app\ntoo. `security\nfind-identity -v -p codesigning` lists your identities, and `mygo doctor`\ncounts the Developer IDs.\n\n`codesign` asks for what it lacks in a dialog on the Mac's screen: the\npassword of a locked keychain, or leave to use the identity's key. It\nwaits for the answer as long as it takes, so a build that nobody watches,\n"
+    },
+    {
+      "group": "M06",
+      "project": "mygo",
+      "path": "docs/distribution.md",
+      "anchor": "## Linux",
+      "anchor_line": 711,
+      "start_line": 709,
+      "end_line": 775,
+      "excerpt_canonical_lf_sha256": "78fb7cb12be10b046cd688721d5057243eb2b2f1530f9da53e6c6684e45675f0",
+      "excerpt": "```\n\n## Linux\n\n`mygo build` writes the executable, named after the app's\n[`slug`](configuration.md#the-app), which is its name in lower case by\ndefault, a desktop entry and the icon, and Debian and RPM packages, which\ninstall the app in `/opt/my-app` with its desktop entry, icons, URL\nschemes and file types:\n\n```ts\nexport default defineConfig({\n  linux: {\n    maintainer: \"Jane Doe <jane@example.com>\",\n    comment: \"Take notes\",\n    categories: [\"Office\"],\n    depends: {\n      deb: [\"libayatana-appindicator3-1\"],\n      rpm: [\"libayatana-appindicator-gtk3\"],\n      arch: [\"libayatana-appindicator\"],\n    },\n    command: \"my-app\",\n  },\n});\n```\n\nThe packages depend on GTK 3 and WebKitGTK; `depends` adds more packages\nfor each format (`deb`, `rpm` and `arch`), or takes a list of Debian\npackages, as `[\"libayatana-appindicator3-1\"]`, mapped to the Arch Linux and\nRPM packages MyGo knows.\nAn app that shows no web page, in a window or a `ui.WebView`, as an app of\n[native UI](native.md), needs GTK alone: `webview: false` leaves WebKitGTK\nout of its packages, and out of what `install.sh` and `mygo doctor` (in the\nproject) check, as the app never loads it.\n`maintainer` defaults to the `author` of package.json, else the name of\nthe app.\n`comment` describes the app in its desktop entry and packages, and\n`categories` places it in application menus (`Utility` by default).\nThe app opens from the applications menu. `command` also gives it a\ncommand, `/usr/bin/my-app` from the packages and `~/.local/bin/my-app` from\n[`install.sh`](#the-install-script), or several, as `[\"my-app\", \"ma\"]`,\nwhich adds a short name; without it, neither adds a command, which leaves\nthe name to a command-line tool of the same name, such as the app's own.\n\n`formats` chooses the packages a build writes, of `deb`, `rpm` and\n`pkgbuild`, all three by default; a name it does not know is an error.\nThe archive with [`install.sh`](#the-install-script) is always written:\n`install.sh` installs and [updates](updates.md) the app from it, and the\nPKGBUILD packages it. `formats: [\"deb\"]` writes the Debian package and\nthe archive, and `formats: []` the archive alone. `SHA256SUMS` and\n`-upload` take only what the build wrote, and the build warns only about\nthe `depends` of the packages it writes.\n\n```ts\nexport default defineConfig({\n  linux: { formats: [\"deb\", \"rpm\"] },\n});\n```\n\nThe desktop entry names the window class of the app, `StartupWMClass`,\nas the executable of `command`: an X11 session groups the window with the\nentry and shows its icon in the taskbar, where Wayland matches the same\nname as the app id. Started by a command of another name than its slug, as\n`ma`, the app is the same program: its windows have that class, and its\npages the data they kept, as `localStorage`.\n\nKeep the slug of a released app. Its Linux files are named after it, and\n"
+    },
+    {
+      "group": "M06",
+      "project": "mygo",
+      "path": "cmd/mygo/build.go",
+      "anchor": "func writeLinuxPackages(",
+      "anchor_line": 498,
+      "start_line": 495,
+      "end_line": 537,
+      "excerpt_canonical_lf_sha256": "76ab9220f339371e35dbfcdcc55407992fc635f2e50f1d29e5967491e97b1a3d",
+      "excerpt": "// as the packages of linux.formats for goarch and their archive with its\n// update files, which install.sh installs and updates from, and returns\n// their paths.\nfunc writeLinuxPackages(c *Config, stage, target, goarch string, installed []string) ([]string, error) {\n\tvar written []string\n\tif _, ok := debArch[goarch]; ok && c.Linux.builds(\"deb\") {\n\t\tdeb, err := writeDeb(c, stage, c.slug(), goarch, installed)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\twritten = append(written, deb)\n\t}\n\tif _, ok := rpmArch[goarch]; ok && c.Linux.builds(\"rpm\") {\n\t\trpm, err := writeRpm(c, stage, c.slug(), goarch, installed)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\twritten = append(written, rpm)\n\t}\n\tfiles, err := writeArchive(c, stage, target, installed)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\twritten = append(written, files...)\n\t// Arch Linux packages the app from its archive, as the Debian package\n\t// has it.\n\tif _, ok := archArch[goarch]; ok && c.Linux.builds(\"pkgbuild\") {\n\t\tarchive := files[slices.IndexFunc(files, func(f string) bool { return strings.HasSuffix(f, \".tar.gz\") })]\n\t\tpkg, err := writePKGBUILD(c, stage, c.slug(), goarch, installed, archive)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\twritten = append(written, pkg...)\n\t}\n\treturn written, nil\n}\n\n// inspectorTag leaves the inspector of native UI out of a build (package\n// ui's inspector_off.go), some 400 KB of a binary: production builds have\n// their developer tools off.\nconst inspectorTag = \"mygo_noinspector\"\n\n// keepInspector reports whether MYGO_INSPECTOR=1 keeps the inspector in\n"
+    },
+    {
+      "group": "M06",
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "anchor": "pub enum TargetPlatform {",
+      "anchor_line": 10,
+      "start_line": 7,
+      "end_line": 40,
+      "excerpt_canonical_lf_sha256": "a9a8d5e780790728240b26ce9be92878678293b3237488b9627cbb1dac171325",
+      "excerpt": "\n/// Target desktop packaging format.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TargetPlatform {\n    /// macOS `.app` bundle with `Info.plist`.\n    MacOs,\n    /// Windows distribution directory + NSIS installer script & DPI manifest.\n    Windows,\n    /// Linux AppDir + `.desktop` entry + Debian `DEBIAN/control` metadata.\n    Linux,\n}\n\nimpl TargetPlatform {\n    /// Parses `macos`, `windows`, or `linux`.\n    ///\n    /// # Errors\n    /// Returns [`CliError::InvalidName`] for unknown platforms.\n    pub fn parse(raw: &str) -> Result<Self, CliError> {\n        match raw.trim().to_ascii_lowercase().as_str() {\n            \"macos\" | \"darwin\" => Ok(Self::MacOs),\n            \"windows\" | \"win\" => Ok(Self::Windows),\n            \"linux\" => Ok(Self::Linux),\n            other => Err(CliError::InvalidName(format!(\n                \"unsupported target '{other}'; expected macos, windows, or linux\"\n            ))),\n        }\n    }\n}\n\n/// Packaging input descriptor.\n#[derive(Debug, Clone, apex_macros::Builder, apex_macros::Validate)]\npub struct PackageConfig {\n    #[validate(not_empty)]\n    app_name: String,\n"
+    },
+    {
+      "group": "M06",
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "anchor": "pub fn package_app(config:",
+      "anchor_line": 107,
+      "start_line": 103,
+      "end_line": 177,
+      "excerpt_canonical_lf_sha256": "24ea8437cf90d2183989ae02893a8ba8c885cb967515b45c5b4f772b483798aa",
+      "excerpt": "/// Assembles a target-specific desktop package tree from `config.binary_path`.\n///\n/// # Errors\n/// Returns [`CliError`] if the binary is missing or target files cannot be created.\npub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {\n    let binary_bytes = fs::read(&config.binary_path).map_err(|source| CliError::Io {\n        path: config.binary_path.display().to_string(),\n        source,\n    })?;\n    let mut created = Vec::new();\n\n    let root = match config.target {\n        TargetPlatform::MacOs => {\n            let app_dir = config.output_dir.join(format!(\"{}.app\", config.app_name));\n            let contents = app_dir.join(\"Contents\");\n            let macos_dir = contents.join(\"MacOS\");\n            let res_dir = contents.join(\"Resources\");\n            create_dir(&macos_dir)?;\n            create_dir(&res_dir)?;\n\n            let bin_dst = macos_dir.join(&config.app_name);\n            write_bytes(&bin_dst, &binary_bytes)?;\n            created.push(bin_dst);\n\n            let lsui_entry = if config.lsui_element {\n                \"  <key>LSUIElement</key><true/>\\n\"\n            } else {\n                \"\"\n            };\n            let plist = format!(\n                \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<!DOCTYPE plist PUBLIC \\\"-//Apple//DTD PLIST 1.0//EN\\\" \\\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\\\">\\n<plist version=\\\"1.0\\\"><dict>\\n  <key>CFBundleName</key><string>{}</string>\\n  <key>CFBundleIdentifier</key><string>{}</string>\\n  <key>CFBundleVersion</key><string>{}</string>\\n  <key>CFBundleExecutable</key><string>{}</string>\\n  <key>NSHighResolutionCapable</key><true/>\\n{}</dict></plist>\\n\",\n                config.app_name, config.bundle_id, config.version, config.app_name, lsui_entry\n            );\n            let plist_path = contents.join(\"Info.plist\");\n            write_bytes(&plist_path, plist.as_bytes())?;\n            created.push(plist_path);\n            app_dir\n        }\n        TargetPlatform::Windows => {\n            let win_dir = config\n                .output_dir\n                .join(format!(\"{}-windows\", config.app_name));\n            create_dir(&win_dir)?;\n\n            let exe_path = win_dir.join(format!(\"{}.exe\", config.app_name));\n            write_bytes(&exe_path, &binary_bytes)?;\n            created.push(exe_path);\n\n            let nsi = format!(\n                \"Name \\\"{}\\\"\\nOutFile \\\"{}-{}-setup.exe\\\"\\nInstallDir \\\"$PROGRAMFILES64\\\\{}\\\"\\nSection \\\"Install\\\"\\n  SetOutPath $INSTDIR\\n  File \\\"{}.exe\\\"\\nSectionEnd\\n\",\n                config.app_name, config.app_name, config.version, config.app_name, config.app_name\n            );\n            let nsi_path = win_dir.join(\"installer.nsi\");\n            write_bytes(&nsi_path, nsi.as_bytes())?;\n            created.push(nsi_path);\n\n            let manifest = \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\" standalone=\\\"yes\\\"?>\\n<assembly xmlns=\\\"urn:schemas-microsoft-com:asm.v1\\\" manifestVersion=\\\"1.0\\\"><application xmlns=\\\"urn:schemas-microsoft-com:asm.v3\\\"><windowsSettings><dpiAwareness xmlns=\\\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\\\">PerMonitorV2</dpiAwareness></windowsSettings></application></assembly>\\n\";\n            let manifest_path = win_dir.join(\"app.manifest\");\n            write_bytes(&manifest_path, manifest.as_bytes())?;\n            created.push(manifest_path);\n            win_dir\n        }\n        TargetPlatform::Linux => {\n            let app_dir = config\n                .output_dir\n                .join(format!(\"{}.AppDir\", config.app_name));\n            let bin_dir = app_dir.join(\"usr\").join(\"bin\");\n            let deb_dir = app_dir.join(\"DEBIAN\");\n            create_dir(&bin_dir)?;\n            create_dir(&deb_dir)?;\n\n            let bin_dst = bin_dir.join(&config.app_name);\n            write_bytes(&bin_dst, &binary_bytes)?;\n            created.push(bin_dst);\n\n"
+    },
+    {
+      "group": "M06",
+      "project": "apex",
+      "path": "crates/apex-cli/src/updater.rs",
+      "anchor": "pub fn apply_verified_update(",
+      "anchor_line": 116,
+      "start_line": 107,
+      "end_line": 142,
+      "excerpt_canonical_lf_sha256": "fceff57f516f1e609c9fb6ffd7a598ac9f02536eef0e5c9e0c668884721db487",
+      "excerpt": "        &self.bytes\n    }\n}\n\n/// Applies `patch` to `installed`, checks anti-downgrade version order (`manifest.version > current_version`),\n/// and verifies the signed manifest before returning the upgraded artifact.\n///\n/// # Errors\n/// Returns [`CliError`] if version ordering, patch integrity, or signature verification fails.\npub fn apply_verified_update(\n    current_version: &str,\n    installed: &[u8],\n    patch: &DeltaPatch,\n    manifest: &SignedManifest,\n    key: &KeyPair,\n) -> Result<UpdateResult, CliError> {\n    if !is_newer_semver(current_version, manifest.version()) {\n        return Err(CliError::UpdateRejected(format!(\n            \"target version '{}' is not newer than installed '{}'\",\n            manifest.version(),\n            current_version\n        )));\n    }\n    let upgraded = patch.apply(installed)?;\n    verify_manifest(manifest, &upgraded, key)?;\n    apex_log::info!(\n        target: \"apex.cli\",\n        from = current_version,\n        to = manifest.version(),\n        delta_bytes = patch.delta_bytes(),\n        \"verified incremental update ready\"\n    );\n    Ok(UpdateResult {\n        new_version: manifest.version().to_owned(),\n        bytes: upgraded,\n    })\n"
+    },
+    {
+      "group": "M07",
+      "project": "mygo",
+      "path": "docs/mobile/building.md",
+      "anchor": "## Building",
+      "anchor_line": 3,
+      "start_line": 3,
+      "end_line": 32,
+      "excerpt_canonical_lf_sha256": "3a9da80119747cb4e26c6d9feb0b35e4b6eee6211d395584efc0a4e754997012",
+      "excerpt": "## Building\n\n```sh\nmygo build -platform ios             # dist/ios-arm64/<slug>-<version>.ipa, signed\nmygo build -platform ios/simulator   # dist/ios-simulator/<name>.app\nmygo build -platform android         # dist/android/<slug>-<version>.apk and .aab\nmygo build -platform android/arm64   # one ABI: arm64, arm or amd64\n```\n\nThe `.ipa` is signed with the installed provisioning profile that best\nfits the app's identifier and `ios.distribution` (`app-store` by default,\nwhich is also TestFlight's), whose certificate is in the keychain; it\ncarries the privacy manifest App Store Connect asks for, made from what the\napp's code uses, unless the project has its own\n`ios/PrivacyInfo.xcprivacy`. The CLI refuses a build that names Apple's private methods, which App\nReview turns down.\n\nThe `.aab` is what Google Play takes, the `.apk` what other stores and\ndevices install. Release builds are signed with `android.keystore`, its\npasswords from `MYGO_ANDROID_KEYSTORE_PASSWORD` and\n`MYGO_ANDROID_KEY_PASSWORD`, or else with the debug key, which Google Play\nrefuses. From `minSdk` 24 the build leaves out the JAR signature (v1),\nwhich Android needs no more; `android.v1Signing` adds it for the phones\nwhose installers still ask for it.\n\nThe app's native libraries are built for devices with 16 KB pages, which\nAndroid 15 and later may have: Go and native modules' C link for them, and\nthe APK stores them on 16 KB boundaries. The build checks the APK as\nAndroid does, and names any library of its 64-bit ABIs that is not, such\nas one a plugin's dependency ships: on those devices the app would run in\n"
+    },
+    {
+      "group": "M07",
+      "project": "mygo",
+      "path": "docs/ui/browsers.md",
+      "anchor": "## What works",
+      "anchor_line": 63,
+      "start_line": 61,
+      "end_line": 99,
+      "excerpt_canonical_lf_sha256": "0570dc6c9db2373a170c3cbfbad2e773706c077e0650847aa8ee93d105923111",
+      "excerpt": "the title of the window opened last is the page's.\n\n## What works\n\n- **Drawing.** Frames draw with WebGL 2 at the device pixel ratio, once\n  for each of the browser's frames that something changed in; effects, as\n  [Liquid Glass](../plugins/glass.md), draw as on the desktop. Where the\n  browser has no WebGL 2, frames draw in memory and show through a 2D\n  canvas. A lost WebGL context draws again once the browser restores it.\n- **Text** comes from the browser, which finds the fonts, falls back for\n  what one lacks and shapes, as for its pages: `system-ui` is the system's\n  font, as a page's. Lines break and runs order (bidi) as in package text\n  everywhere. Text is not drawn with subpixel antialiasing.\n- **Input**: the pointer, with the clicks counted; the wheel and touchpads;\n  keys; input methods, which compose in a text area out of sight at the\n  caret; and the clipboard's text, through the browser's copy, cut and\n  paste. On a Mac, ⌘ is Control for the view's shortcuts, which take a\n  browser for a system other than macOS. A Mac's browsers tell of no key\n  let go of while ⌘ is held: it goes up with ⌘\n  ([`c.KeyDown`](input.md#keys-held)).\n- **Routers.** The first [router](navigation.md) a window shows follows\n  the tab's history, in the URL's fragment, as `#/notes/42`: the browser's\n  back and forward buttons go through its pages, and a link to a page, or\n  a reload, opens the app there.\n- **Files dropped** on a window: `DroppedFiles`, `FileDragOver` and\n  `OnFileDrop` work as on desktops. Browsers give no paths, so the\n  backend reads the files as they drop and keeps them at paths of its own,\n  as `/mygo-drop/3/photo.png`, which `os.Open`, `os.ReadFile`, `os.Stat`\n  and `os.ReadDir` read; the files of the last 16 drops stay.\n- **Context menus** show as menus of HTML on the page.\n- **Dark mode**, reduced motion and more contrast follow the browser's\n  settings, and change with them. A page can choose the appearance itself\n  with `data-mygo-theme=\"dark\"` or `\"light\"` on its root element, as one\n  framing the app does to give it its own theme (a frame's\n  `prefers-color-scheme` follows the browser, not the page around it).\n- `Dialog.Message` asks with the browser's `alert` and `confirm`, and\n  `Shell.OpenExternal` opens a tab.\n\n## What does not\n"
+    },
+    {
+      "group": "M07",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub struct HostDriver {",
+      "anchor_line": 76,
+      "start_line": 72,
+      "end_line": 113,
+      "excerpt_canonical_lf_sha256": "df2b62ce25a751ee7c6cc6e00ced588380110662c7c9eaaa8b65d2d96a7c3d95",
+      "excerpt": "}\n\n/// Externally driven embedder host proving Apex can run without owning the OS event loop\n/// (mobile `CADisplayLink`/`Choreographer` and Web `requestAnimationFrame` model).\npub struct HostDriver {\n    kind: HostSurfaceKind,\n    size: PhysicalSize,\n    scale: f64,\n    suspended: bool,\n    host: ViewHost,\n    window: HeadlessWindow,\n}\n\nimpl HostDriver {\n    /// Creates an externally driven Apex surface for `kind`.\n    #[must_use]\n    pub fn new(\n        kind: HostSurfaceKind,\n        size: PhysicalSize,\n        scale: f64,\n        background: Color,\n        graph: Reactive,\n        build: impl Fn() -> Element + 'static,\n    ) -> Self {\n        let mut window = HeadlessWindow::new(size, background);\n        let _ = window.set_scale_factor(scale as f32);\n        Self {\n            kind,\n            size,\n            scale,\n            suspended: false,\n            host: ViewHost::new(graph, build),\n            window,\n        }\n    }\n\n    /// Target host surface kind.\n    #[must_use]\n    pub const fn surface_kind(&self) -> HostSurfaceKind {\n        self.kind\n    }\n\n"
+    },
+    {
+      "group": "M07",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub fn pixels(&self)",
+      "anchor_line": 172,
+      "start_line": 167,
+      "end_line": 175,
+      "excerpt_canonical_lf_sha256": "0f3f957cd9f29867a77cb5a786eba3cfd708ab240a9c948ef4416da4f1d15993",
+      "excerpt": "    }\n\n    /// Exposes the current software-rasterized `0x00RRGGBB` pixel buffer for host presentation\n    /// (e.g., uploading to Canvas2D `ImageData`, Metal texture, or Android `Surface`).\n    #[must_use]\n    pub fn pixels(&self) -> &[u32] {\n        self.window.pixels()\n    }\n}\n"
+    },
+    {
+      "group": "M08",
+      "project": "mygo",
+      "path": "docs/ui/accessibility.md",
+      "anchor": "## Announcements",
+      "anchor_line": 652,
+      "start_line": 650,
+      "end_line": 677,
+      "excerpt_canonical_lf_sha256": "19026332c0510d8da660f1b7260f7ff7e7bfd6b7b582e6f60734b39d82959955",
+      "excerpt": "element alone, which suits a leaf, as a decorative icon.\n\n## Announcements\n\nNews that does not move the focus, as a search done or a file saved,\nreaches screen readers with `c.Announce(text)`, which they read once, after\nwhat they are reading: VoiceOver's and Orca's announcements, and a live\nregion that Narrator and NVDA read on Windows. [Toasts](toast.md) announce\ntheir text, and a [router](navigation.md) the title of a page shown while\nthe focus stays outside it.\n\n```go\nif ui.Button(c, \"Search\").Clicked() {\n\tapp.results = search(app.query)\n\tc.Announce(fmt.Sprintf(\"%d results\", len(app.results)))\n}\n```\n\nMyGo describes frames only once assistive technology asked, so apps pay\nnothing for it otherwise.\n\n## Landmarks, live regions and rules\n\nThese roles are ARIA's of the same names, which reach each platform as\nWAI-ARIA's Core Accessibility API Mappings say:\n\n| Role | What it is | macOS | Linux (ATK) | Windows (UI Automation) |\n|---|---|---|---|---|\n"
+    },
+    {
+      "group": "M08",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "anchor": "(Action::SetTextSelection, Some(",
+      "anchor_line": 102,
+      "start_line": 99,
+      "end_line": 151,
+      "excerpt_canonical_lf_sha256": "06c6912827a0f794f1be3d45e5dc4814f21cf5de06aa51152201ff9ae81e2c44",
+      "excerpt": "                ui.step_spin_input(id, action == Action::Decrement)\n            }\n            (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),\n            (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {\n                if ui.role(id) == Some(Role::CodeEditor) {\n                    let offset = |position: TextPosition| {\n                        let (run, Some(line)) = self.previous.get(&position.node)? else {\n                            return None;\n                        };\n                        if !ui.children(id)?.contains(line) {\n                            return None;\n                        }\n                        let (start, value) = ui.code_editor_line(*line)?;\n                        if run.value()? != value {\n                            return None;\n                        }\n                        let bytes = run.character_lengths().get(..position.character_index)?;\n                        Some(start + bytes.iter().map(|&len| usize::from(len)).sum::<usize>())\n                    };\n                    return offset(selection.anchor)\n                        .zip(offset(selection.focus))\n                        .is_some_and(|(anchor, focus)| ui.set_input_selection(id, anchor, focus));\n                }\n                let run_id = AccessId(request.target_node.0 + 1);\n                if selection.anchor.node != run_id || selection.focus.node != run_id {\n                    return false;\n                }\n                let Some((run, None)) = self.previous.get(&run_id) else {\n                    return false;\n                };\n                if run.value() != ui.input_value(id) {\n                    return false;\n                }\n                let lengths = run.character_lengths();\n                let (Some(before_anchor), Some(before_caret)) = (\n                    lengths.get(..selection.anchor.character_index),\n                    lengths.get(..selection.focus.character_index),\n                ) else {\n                    return false;\n                };\n                let byte_offset = |lengths: &[u8]| lengths.iter().map(|&n| usize::from(n)).sum();\n                ui.set_input_selection(id, byte_offset(before_anchor), byte_offset(before_caret))\n            }\n            (\n                action @ (Action::ScrollDown\n                | Action::ScrollUp\n                | Action::ScrollLeft\n                | Action::ScrollRight),\n                data,\n            ) => {\n                let page = match data {\n                    Some(ActionData::ScrollUnit(ScrollUnit::Page)) => true,\n                    Some(ActionData::ScrollUnit(ScrollUnit::Item)) | None => false,\n"
+    },
+    {
+      "group": "M08",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "anchor": "node.set_live(if role",
+      "anchor_line": 269,
+      "start_line": 266,
+      "end_line": 282,
+      "excerpt_canonical_lf_sha256": "59e70cb2c8c41c164033b5969e5cee43600ed02347a94bd935618997578474fd",
+      "excerpt": "        node.set_description(description);\n    }\n    if matches!(role, Role::Alert | Role::Status) {\n        node.set_live(if role == Role::Alert {\n            Live::Assertive\n        } else {\n            Live::Polite\n        });\n        node.set_live_atomic();\n    }\n    match ui.accessibility_state(id) {\n        Some(AccessibilityState::Busy) => node.set_busy(),\n        Some(AccessibilityState::Selected(selected)) => node.set_selected(selected),\n        Some(AccessibilityState::Expanded(expanded)) => node.set_expanded(expanded),\n        Some(AccessibilityState::Toggled(checked)) => node.set_toggled(match checked {\n            Some(true) => Toggled::True,\n            Some(false) => Toggled::False,\n"
+    },
+    {
+      "group": "M08",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/a11y_peer.rs",
+      "anchor": "pub struct LiveRegionQueue {",
+      "anchor_line": 346,
+      "start_line": 343,
+      "end_line": 403,
+      "excerpt_canonical_lf_sha256": "e063702e9f65d3c9dc932f48a243a34172083625db2764c6dd74cfc2e4f8b9bf",
+      "excerpt": "\n/// Live-region announcement queue with configurable deduplication window preventing event storms.\n#[derive(Debug)]\npub struct LiveRegionQueue {\n    dedup_window: Duration,\n    last_sent: Option<(String, Politeness, Duration)>,\n    pending: Vec<LiveAnnouncement>,\n}\n\nimpl LiveRegionQueue {\n    /// Creates a live-region queue dropping duplicate `(message, politeness)` pairs within `dedup_window`.\n    #[must_use]\n    pub const fn new(dedup_window: Duration) -> Self {\n        Self {\n            dedup_window,\n            last_sent: None,\n            pending: Vec::new(),\n        }\n    }\n\n    /// Enqueues an announcement at monotonic `now`, returning `false` if suppressed or deduplicated.\n    pub fn announce(\n        &mut self,\n        message: impl Into<String>,\n        politeness: Politeness,\n        now: Duration,\n    ) -> bool {\n        if politeness == Politeness::Off {\n            return false;\n        }\n        let message = message.into();\n        if message.trim().is_empty() {\n            return false;\n        }\n        if let Some((prev_msg, prev_pol, prev_at)) = &self.last_sent\n            && prev_msg == &message\n            && *prev_pol == politeness\n            && now.saturating_sub(*prev_at) < self.dedup_window\n        {\n            return false;\n        }\n        self.last_sent = Some((message.clone(), politeness, now));\n        self.pending.push(LiveAnnouncement {\n            message,\n            politeness,\n        });\n        true\n    }\n\n    /// Drains all accepted announcements ready for platform accessibility delivery.\n    pub fn drain(&mut self) -> Vec<LiveAnnouncement> {\n        std::mem::take(&mut self.pending)\n    }\n}\n\n/// Lazy screen-reader text bridge for external document/PDF/office engines: supplies full paragraph\n/// text and UTF-8 <-> UTF-16 caret/selection offsets only while an assistive reader is attached.\n#[derive(Debug, Default)]\npub struct ExternalEngineTextStream {\n    reader_attached: bool,\n    paragraphs: BTreeMap<usize, String>,\n"
+    },
+    {
+      "group": "M08",
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "anchor": "# 14. mygo",
+      "anchor_line": 1420,
+      "start_line": 1420,
+      "end_line": 1520,
+      "excerpt_canonical_lf_sha256": "9ef93e34e2b32e9040e612d71f3cf2b46a7f574e1a31ea501cca14a92e57211b",
+      "excerpt": "# 14. mygo\n\n## 0 快照\n- `mygo` v0.11.1（`mygo.go:70`）；Go 1.27.3+，Bun 仅开发期；MIT；本地 commit 6c848a1d（2026-12-03）。\n- 规模：2469 个 `.go` 文件、708,233 行；`ui/` 456 文件/245,165 行；`internal/` 55 个包。\n- 双 UI：系统 WebView 页面（WKWebView/WebKitGTK/WebView2）或纯 Go GPU 原生 UI，可同窗混用；手机与 wasm 浏览器复用原生 UI（`README.md:24-48`；`docs/architecture.md:876-885`）。\n- 无 cgo：purego `dlopen`+汇编 trampoline 调 AppKit/GTK，Windows 走 syscall；`CGO_ENABLED=0` 任意机器交叉编译（`docs/architecture.md:25-31,271-287`）。\n- 目标：约 7MB 二进制、空闲 0 帧 0 定时器、原生 UI 小窗 44–67MB（`docs/architecture.md:10-24`）。\n\n## 1 定位与架构\n- 四层：应用 → `mygo` → `platform.Backend` → darwin/linux/windows/web；后端只翻译原生调用，策略全在 core（`docs/architecture.md:185-209`；`internal/platform/platform.go:83`）。\n- 原生 UI 独立于平台契约：view → build/layout/paint → `internal/scene` → gpu(d3d11|metal|gl)/raster；`surface.Conn` 使 `ui` 不依赖 `mygo`/后端（`docs/architecture.md:3124-3129`；`internal/surface/surface.go:12-20`）。\n- 每窗口一个稳定 `*ui.Context`；子构建器临时换父；控件构造即建树，输入在构造返回后结算，风格近 Dear ImGui（`docs/architecture.md:3074-3110`）。\n- 类型化 IPC：`Bind` 反射服务，`GenerateTypeScript` 从 Go 源码生成 TS；支持 `Channel[T]`、`Source[T]`、`Event[T]` 与每页随机 secret（`ipc.go:92-127,564`；`typescript.go:15-21`；`docs/architecture.md:1383-1450`）。\n- TS 生成解析 AST 取注释与 const 值，而非只用 reflect 类型名（`internal/tsgen/generate.go:83-150`；`internal/tsgen/source.go:80-147`）。\n\n## 2 核心数据结构\n- `Element` 16B：`{owner *elementOwner; slot, gen uint32}`；`lookup` 校验 inFrame+slot+epoch，开发期失效即 panic、生产期静默（`ui/frame.go:66-138`）。\n- 节点池按 32 个一块（`chunkSize`）分配，slot 复用靠 epoch 区分新旧（`ui/context.go:87,156-165`；`ui/runtime.go:83-90`）。\n- 每帧重建树，持久状态按身份哈希（父身份+位置/`Key`）存 `engine.states`，焦点/滚动/编辑器/动画跨帧存活（`docs/architecture.md:3555-3558`；`ui/runtime.go:110-210`）。\n- `scene.Op` 是设备像素扁平显示列表：填充/阴影/字形/图片/裁剪/effect/hole，共享字形图集（`internal/scene/scene.go:1-6,63-111`）。\n- `platform.Surface` 契约：`RequestFrame`/`PresentPixels`/`PresentDamage`/`SetTextInput`/`UpdateAccessibility`/`NewWebView`/`PlaceWebViews`（`internal/platform/surface.go:11-65`）。\n- `ListState` 用“锚点行+行顶偏移”而非内容偏移；行高 64 行一块+均值估算；选择集按 app key 保存（`ui/list.go:846-884`；`docs/architecture.md:4400-4424`）。\n\n## 3 帧循环与失效\n- `runFrame`：构建（最多 3 pass，处理 build 中消费的输入）→布局→commit（命中链/焦点序/标签）→paint→present→prune→a11y；关窗延迟到帧尾（`ui/runtime.go:778-1044`；`docs/architecture.md:3526-3535`）。\n- 帧仅在 input/`Invalidate`/`After`/`AnimationFrame` 时申请；空闲窗口 display link 暂停且不 arm 定时器（`ui/runtime.go:1095-1119,1217-1230`；`docs/architecture.md:18-24`）。\n- 只动画面走 `repaintFrame`：不 build 不 layout，只重跑上次登记过的 Draw/DrawOver 回调并拼回 scene；hover 仅改外观也可只重绘（`ui/runtime.go:1172-1274`；`docs/architecture.md:3636-3662`）。\n- 配速：macOS 14+ `CADisplayLink`，否则按刷新率 NSTimer；暂停超 2 帧后立即画，隐藏窗不靠 link；`frameAhead` 提前要帧；慢动画按刷新率整数分频（`internal/darwin/surface.go:410-452`；`ui/runtime.go:1129-1143`）。\n- `pacing.Uncapped`（`MYGO_UNCAPPED`）仅供基准/低延迟解除等垂直同步，浏览器无效（`internal/pacing/pacing.go:1-49`）。\n- `After` 只保留最早唤醒；窗口被遮挡时 held，恢复可见才继续动画（`ui/runtime.go:1547-1615`）。\n\n## 4 渲染管线\n- `paint()` 每帧重置 scene，设置像素尺寸/scale/文本图集/TextParams；透明根保留 vibrancy；无系统圆角时自裁帧角（`ui/paint.go:77-159`）。\n- 渲染器每帧重画整个 scene、只保留纹理；GPU 变实例化 quad，按 scissor+image 批处理，SDF 画圆角/阴影/渐变/虚线/图集覆盖/最内层圆角裁剪（`docs/architecture.md:5346-5362,5871-5933`）。\n- 遮挡剔除按后画不透明核心（最多 8 个 occluder）；连续圆角在 Metal/CPU 按 Core Animation 曲线；大阴影/描边用 bands/9-patch（`docs/architecture.md:5503-5525,5877-5910`）。\n- 字形/路径由 `internal/vec` 覆盖率图集承载；图集满则 `MakeRoom` 后至多重画 2 次，仍放不下的大路径落 CPU layer（pathSpill）（`ui/runtime.go:974-980,1276-1294`；`docs/architecture.md:5858-5870`）。\n- Effects：各 GPU 渲染器各自的 MSL/HLSL/GLSL 片段 + CPU 双胞胎；`ui/shader` 把 Go 语法编译到同一 IR 并有解释器；支持 backdrop、层缓存、组透明度（`docs/architecture.md:5364-5496`）。\n- 内嵌 WebView 用 `OpHole` 在 scene 挖洞，原生 view 从透明 surface 透出；洞上字形禁亚像素，命中用 `Covers` 让页面优先（`ui/webview.go:358-462`；`docs/architecture.md:5103-5145`）。\n\n## 5 布局\n- `boxLayout` 分派 CSS grid 或 flexbox；flex 实现 grow/shrink/wrap/auto margin/baseline；grid 实现固定/Fr/fit-content 轨道与 colspan/rowspan（`ui/layout.go:619-631,931+`；`ui/grid.go:193-215`）。\n- `layoutTree`→`layoutBox`→`computeBox`：按文本/输入/图片/列表叶节点分派，滚动轴用 inf 内容约束，绝对定位最后放置（`ui/layout.go:70-108,636-714`）。\n- 布局缓存：每帧整树重建，但 `sameLayout` 比较 layoutStyle/flags/文本样式/spans/媒体尺寸/子序列，同尺寸复用上次盒、文本布局与测量值（`ui/layoutcache.go:119-208`；`docs/architecture.md:3602-3635`）。\n- `flexItem` 压到 64B 缓存行，scratch 复用；同尺寸二次 commit 用 hold 免重测（`ui/layout.go:716-754,966-971`）。\n- 虚拟列表只构建视口+overscan 行，按锚点/已知行高从两端扩展，有 `listMaxRows` 上限；百万行偏移用 float64（`ui/list.go:846-884`；`docs/architecture.md:4400-4424`）。\n- 内容自适应 flyout 在 `layoutTree` 后用非提交测量 `contentWidth/contentHeight` 定尺寸，避免 build 期重入（`docs/architecture.md:1303-1328`）。\n\n## 6 文本\n- `internal/text.engine` 抽象系统文本栈：DirectWrite `IDWriteTextLayout`、Core Text `CTTypesetter`、Pango、浏览器 canvas2D；提供 font/shape/glyph/positions/baseline/decorate/join/textParams（`internal/text/engine.go:21-75`）。\n- 行与字形按视觉顺序输出（RTL run 亦然），带 cluster/RTL/行内对象/grapheme 边界；布局含 Truncated/Width/Height（`internal/text/layout.go:395-470`；`internal/text/engine.go:126-159`）。\n- `System.Layout/LayoutFrom` 按参数缓存；未换行文本在另一宽度共享行或仅 realign，避免重复整形（`internal/text/layout.go:1101-1132`）。\n- `ui.ShapeText/ShapeRichText(With)` 暴露对齐/两端对齐/缩进/禁断词/Balance/Pretty；`TextLayout` 提供 caret/位置/选区/行/对象查询（`ui/text_layout.go:84-176,241-333`）。\n- 字形栅格进覆盖率/彩色图集；亚像素位置量化与基线吸附随平台（macOS 向下/Windows 最近/Linux 向上）；字体平滑、ClearType、GTK hint 与系统一致；数字 kerning、拉丁跨宽度、韩文 keep-all、Tab/下划线/描边/阴影按各引擎几何（`docs/architecture.md:5526-5673`）。\n- IME 客户端提供 `TextForRange/Selection/MarkedRange/ReplaceText/SetMarkedText/BoundsForRange/IndexForPoint`（`ui/text_input_client.go:26-50`）。\n\n## 7 输入与无障碍\n- `SurfaceEvent` 统一为 DIP：指针/滚轮/键/文本/composition/焦点/菜单编辑命令/文件拖放/触控/无障碍，含鼠标侧键与 repeat 语义（`docs/architecture.md:3157-3172`）。\n- 命中从上次 commit 的 hit 列表倒序；先测裁剪后可见矩形，再逆变换；帧间输入落到上一帧状态，release 可延后一拍（`ui/input.go:228-251`；`docs/architecture.md:3543-3555`）。\n- IME 过滤：组合中按键归 IME；macOS marked text、Linux keysDown 自测 repeat、Windows `VK_PROCESSKEY`；支持 replacement range 与光标两侧最多 512 rune（`docs/architecture.md:3178-3209`；`ui/text_input_client.go:26-50`）。\n- Linux/Windows 触摸归一到鼠标/触控板：单击、长按右键、8 DIP 拖动滚动、双指缩放（`docs/architecture.md:3213-3235`）。\n- 每帧生成 pre-order `platform.AccessTree`：角色/名称/值/范围/状态/边界/动作；模态后内容 inert；列表焦点行与 combobox active descendant 专化（`ui/access.go:732-793,814-836`）。\n- 三平台落 NSAccessibilityElement/AppKit 通知、ATK+AT-SPI、UIA fragment/pattern；动作回放为指针/键盘；文本行盒支撑 AX 行/范围查询；ARIA 关系/地标/live region/announcement 全映射，读屏不读原生 live region 时引擎自读（`docs/architecture.md:3236-3450`；`internal/platform/access.go:26-120`）。\n\n## 8 主题/材质/视觉\n- `Theme` 覆盖 background/surface/accent/danger/warning/success/selection/focus ring/radius/spacing/scrollbar；Light/Dark 随系统外观，变化重建帧（`ui/theme.go:8-80`；`ui/runtime.go:750-775`）。\n- 桌面偏好：macOS `controlAccentColor`+NSWorkspace 无障碍显示选项；Windows DWM accent/高对比/文本缩放/客户端动画；Linux GTK 设置与 settings portal；含 reduced motion 与指针能力（`docs/architecture.md:4365-4395`）。\n- `Themed` 支持子树主题；`Material` 是背景绘制扩展点，官方 glass 插件以它落地 Liquid Glass（`ui/material.go:11-42`；`docs/architecture.md:4350-4364`）。\n- 视觉细节：macOS 连续圆角按 QuartzCore supercircle SDF；宽色域直通 Metal；Oklab/sRGB 渐变混合；透明窗自裁圆角（`docs/architecture.md:5346-5351,5503-5525`）。\n- 文本观感随桌面：Core Text 四档 smoothing、Direct2D gamma/enhanced contrast、GTK antialias/hint/subpixel order（`docs/architecture.md:5577-5621`）。\n\n## 9 动画\n- 每元素每 key 一个 `channel{value,velocity,target,at}`；曲线或阻尼弹簧，弹簧解析求解，任意帧间隔同一轨迹；中断保留位置/速度，Delay 期间旧路径继续（`ui/motion.go:170-326`；`docs/architecture.md:3977-3996`）。\n- 只有真正移动时才申请帧，结束后不 arm 定时器（`docs/architecture.md:3993`；`ui/runtime.go:1095-1119`）。\n- FLIP 过渡：元素按 ID 记住父内位置/尺寸/外观，动画 position/size/opacity/颜色/阴影；Enter/Exit 保留离场副本，父先于子；打断仍走弹簧（`ui/transition.go:10-75`；`docs/architecture.md:4013-4028`）。\n- Pose/drag 在只重绘帧也能推进（`repose`/`updateWorld`），无需重跑 view；拖拽用双通道偏移+释放速度+Snap 投影（`docs/architecture.md:3996-4009`）。\n- ReduceMotion 下动画直达目标，颜色可仍过渡，`NonMotion` 可显式继续；列表 MoveAnimation/FollowAnimation 走运动通道（`docs/architecture.md:3993-3996,4414-4424`；`ui/draggable.go:128`）。\n\n## 10 独特能力（可验收）\n- 同窗混合 WebView+GPU 原生 UI：`ui.WebView` 挖洞、缩放、圆角、点击穿透/Covers、Tab 进出页面、未处理键回传；验收：嵌入网页管理台并在其上盖原生 dialog，点按/焦点/Tab 全正确（`ui/webview.go:358-462`；`docs/architecture.md:5103-5145`）。\n- 同一原生 UI 跑 macOS/Linux/Windows/浏览器/手机：D3D11/Metal/GL + WebGL2/Canvas2D + iOS/Android 宿主；验收：counter 示例五端交互冒烟（`README.md:34-43`；`docs/architecture.md:876-940`）。\n- 平台文本栈像素级原生观感：与 AppKit/Direct2D/GTK label 对照测试；验收：三平台截图 diff + IME 组合/韩文回溯用例（`docs/architecture.md:5526-5621`）。\n- 工业级无障碍：三原生 API + ARIA 关系/表格/菜单/live region/文本行范围/动作回放；验收：VoiceOver/NVDA/Orca 矩阵（`docs/architecture.md:3236-3450`）。\n- 类型化 IPC：Bind→TS 生成、Channel/Source/Event、每页 secret；验收：生成 `.ts` 编译通过，流式取消与跨导航 token 失效（`ipc.go:92-127`；`internal/tsgen/generate.go:83`）。\n- 交付闭环：dmg/NSIS/deb/rpm/PKGBUILD/install.sh、codesign/notarize/staple、签名增量更新窗口；验收：三平台安装/卸载/升级/签名校验（`cmd/mygo/build.go:36-60`；`internal/update/delta.go:77,212`；`docs/architecture.md:7470`）。\n\n## 11 对 Apex 缺口与启示（可验收；缺口判断为对照推断【推演】）\n- 系统文本栈与原生文本一致性：Apex 用 Parley+Swash 自绘整形/栅格（`crates/apex-text/Cargo.toml:16-17`），拿不到 AppKit/DirectWrite/Pango 的原生断行/字体回退/平滑/修饰线；启示是把平台文本引擎做成 `engine` 接口并建三平台截图基准。验收：同文档三平台与原生控件截图 diff + 复杂脚本/Emoji 回退（`internal/text/engine.go:21-75`；`docs/architecture.md:5526-5621`）。\n- IME 环绕文本与替换范围：Apex 只转发 winit 的 Enabled/Preedit/Commit/Disabled（`crates/apex-platform/src/event.rs:85,132`；`crates/apex-runtime/src/input.rs:128-136`），无 `TextForRange/ReplaceText`；MyGo 支持 marked range、replacement range、光标周围 512 rune。验收：日文再转换、韩文 jamo 回退、Option-E 死键、候选窗定位（`ui/text_input_client.go:26-50`；`docs/architecture.md:3178-3209`）。\n- 原生 WebView 混排：Apex 全仓无 webview 实现（`rg -i 'webview|webkit' crates` 零命中），但目标含企业级管理台；MyGo 证明可在 GPU UI 挖洞嵌系统 WebView 并统一输入/焦点。验收：原生壳内嵌后台页面，原生浮层覆盖页面且事件路由正确（`ui/webview.go:358-462`；`docs/architecture.md:5103-5145`）。\n- 类型化 Web 前端 IPC：Apex 的 IPC 是隔离 worker 的二进制帧（`crates/apex-app/src/ipc.rs:1-30`），无页面桥/TS 生成；MyGo 的 Bind→TS、Channel/Source、每页 secret 可直接补齐。验收：服务方法生成 `.d.ts` 并编译，双向流取消/权限隔离（`ipc.go:92-127`；`internal/tsgen/generate.go:83`）。\n- 无障碍深度：Apex AccessKit 只映射约 14 种角色、其余 Group，动作仅 Focus/Click/Expand/Collapse/SetValue/Scroll，无 live region 与文本行盒（`crates/apex-runtime/src/accessibility.rs:15-70,78-108,166-180`）；MyGo 覆盖 ARIA 关系/地标/表格/菜单/live region/announcement/文本行范围。验收：NVDA/VoiceOver/Orca 表格编辑与 live region 播报（`docs/architecture.md:3236-3450`）。\n- 交付与更新完整度：Apex 打包仅 `.app`/Windows 目录+NSIS 脚本/AppDir+deb（`crates/apex-cli/src/packager.rs:1,10-16`），有签名增量更新（`crates/apex-cli/src/updater.rs:1,67`）但缺 dmg 公证/staple、rpm/PKGBUILD、更新 UI；MyGo 已闭环。验收：三平台包签名、公证 stapling、rpm 安装、delta 升级回滚（`cmd/mygo/build.go:36-60`；`internal/update/delta.go:77,212`）。\n\n## 12 证据与已读文件\n- 核心 6 文件精读：`ui/runtime.go`（778-1044 帧循环）、`ui/layout.go`（70-108,619-754,931+）、`ui/paint.go`（77-142,290-345）、`internal/text/engine.go`（21-75）+`internal/text/layout.go`（395-470,1101-1132）、`ui/access.go`（732-836）、`bridge.go`+`ipc.go`+`internal/tsgen/generate.go`（IPC/TS）。\n- 支撑源码：`ui/frame.go`、`ui/element.go`、`ui/context.go`、`ui/input.go`、`ui/list.go`、`ui/layoutcache.go`、`ui/grid.go`、`ui/motion.go`、`ui/transition.go`、`ui/theme.go`、`ui/material.go`、`ui/text_layout.go`、`ui/text_input_client.go`、`ui/webview.go`、`internal/scene/scene.go`、`internal/platform/{surface,platform,access}.go`、`internal/surface/surface.go`、`internal/darwin/surface.go`、`internal/web/surface.go`、`internal/pacing/pacing.go`、`cmd/mygo/build.go`、`internal/update/delta.go`。\n- 文档：`README.md`、`docs/architecture.md`（上述行段）。\n- Apex 对照：根 `README.md`、`docs/IMPLEMENTATION.md`（651-659,728-733）、`crates/apex-text/Cargo.toml`、`crates/apex-platform/src/{event,window}.rs`、`crates/apex-runtime/src/{input,accessibility,pacer}.rs`、`crates/apex-app/src/ipc.rs`、`crates/apex-cli/src/{packager,updater}.rs`。\n- 统计口径：累计已读/抽查 48 个文件（MyGo 37 + Apex 对照 11，含文档与抽查）；MyGo 结论均有源码或文档行号，Apex 缺口为对照推断【推演】。\n\n"
+    }
+  ],
+  "status": "source_identity_and_locations_reviewed_not_behavior_tested",
+  "full_parity": "not_verified",
+  "source_identity_policy": "raw SHA256 recorded; a Git checkout-only CRLF difference is accepted only if canonical LF bytes are identical; semantic changes make this immutable review stale",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false
+}

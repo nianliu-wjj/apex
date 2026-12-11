@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\apex\target\reference\mygo-inventory-proposed\prepare-audit.py", line 66, in <module>
+    assert "0.6.12" not in source and "mygoui" not in source and "2784" not in source and "3320" not in source
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

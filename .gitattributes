@@ -58,3 +58,7 @@
 /src/app.rs text eol=lf
 /src/app/benchmark_frames.rs text eol=lf
 /scripts/analyze-benchmark-frames.py text eol=lf
+/scripts/audit-mygo.py text eol=lf
+/scripts/audit-mygo-docs.py text eol=lf
+/scripts/audit-mygo-review.py text eol=lf
+/scripts/audit-mygo-artifacts.py text eol=lf

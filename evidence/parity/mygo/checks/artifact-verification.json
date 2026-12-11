@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "scripts/audit-mygo-artifacts.py"
+  ],
+  "script_sha256": "2bacc3bb83633ff714a42c4a15b2d8bf18edb2310d8667c272de393f195b4296",
+  "script_bytes": 16067,
+  "exit_code": 0,
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "stdout_path": "checks/artifact-verification.stdout.raw",
+  "stdout_bytes": 1104,
+  "stdout_sha256": "f8b9b1bacf0c1cea6bcbf989ff371e7c5c6741d8e5753cf2022558df9eac8c7c",
+  "stderr_path": "checks/artifact-verification.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
