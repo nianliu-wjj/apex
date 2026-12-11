@@ -1,0 +1,43 @@
+[
+  {
+    "name": "id-boundary-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "--lib",
+      "--all-features",
+      "multi_window::id_tests",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "a4116e7d01f652ee63372c61a7eb29328945dcee0e35696c7eb7c152d689144e"
+  },
+  {
+    "name": "platform-runtime-app-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "2560fc598facf1a4b3453f8eba82686f405b80856e195989159420986d4d3462"
+  }
+]

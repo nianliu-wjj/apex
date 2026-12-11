@@ -1,0 +1,19 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.02s
+     Running unittests src\lib.rs (target\debug\deps\apex_platform-f20377acd0ac5551.exe)
+
+running 12 tests
+test multi_window::id_tests::auto_explicit_race_never_enqueues_the_same_id_twice ... ok
+test multi_window::id_tests::automatic_max_is_accepted_once_without_zero_or_wrap ... ok
+test multi_window::id_tests::concurrent_auto_requests_have_unique_nonzero_ids ... ok
+test multi_window::id_tests::dispatch_error_display_keeps_old_messages_and_identifies_new_errors ... ok
+test multi_window::id_tests::explicit_and_auto_requests_share_one_monotonic_reservation_space ... ok
+test multi_window::id_tests::initial_ids_are_reserved_and_duplicates_keep_one_identity ... ok
+test multi_window::id_tests::initial_max_exhausts_auto_but_closed_explicit_max_can_reopen ... ok
+test multi_window::id_tests::legacy_tracker_retains_its_documented_saturating_api ... ok
+test multi_window::id_tests::native_release_allows_explicit_reuse_without_rewinding_auto ... ok
+test multi_window::id_tests::rejected_queue_transactions_leave_every_state_field_unchanged ... ok
+test multi_window::id_tests::shutdown_clears_reservations_and_closed_precedes_other_errors ... ok
+test multi_window::id_tests::simultaneous_explicit_requests_reserve_only_one_pending_slot ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.01s
+

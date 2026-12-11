@@ -1,0 +1,144 @@
+[
+  {
+    "name": "id-boundary-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "--lib",
+      "--all-features",
+      "multi_window::id_tests",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "6d7565373c01dc67891a5f068c985175022d06903cfe02964f56e6babf06fb8f"
+  },
+  {
+    "name": "platform-runtime-app-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "9a549ae2ad9dc9bcc8720ce04ce1f47362b4d3e01e2760c61f0092f1a41d8130"
+  },
+  {
+    "name": "platform-runtime-app-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "04f11b135ae47cf064076e667ea781e8494afa2c9a46d7c8bc104aaa898075b9"
+  },
+  {
+    "name": "hidden-native-test",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-platform",
+      "--lib",
+      "--all-features",
+      "hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline",
+      "--",
+      "--ignored",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "4ed28e5e5eaf3f0e54baac1e0f928ea0bc011884c3330432338a882adcdee715"
+  },
+  {
+    "name": "runtime-native-build",
+    "command": [
+      "cargo",
+      "build",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-runtime",
+      "--example",
+      "multi_view",
+      "--example",
+      "multi_view_failure"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "1e87d1cc096b357312d95c95823aca798417c02c8692dc76250ff4bb5b1f0756"
+  },
+  {
+    "name": "fluent-native-build",
+    "command": [
+      "cargo",
+      "build",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-app",
+      "--features",
+      "i18n-fluent",
+      "--example",
+      "fluent_multi_view"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "c0c8dd5be53577f30aea4cf9b6dc68d6ac11b2329d18c876813942a9bb9d2fff"
+  },
+  {
+    "name": "owned-format",
+    "command": [
+      "rustfmt",
+      "--edition",
+      "2024",
+      "--check",
+      "--config",
+      "skip_children=true",
+      "crates/apex-platform/src/multi_window.rs",
+      "crates/apex-platform/src/dispatcher.rs",
+      "crates/apex-platform/src/window_ids_tests.rs",
+      "crates/apex-platform/src/multi_window_tests.rs"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -1,0 +1,17 @@
+present window=2 label="English" revision=2 frames=1 gpu=0 backend=Software
+present window=1 label="English" revision=2 frames=1 gpu=0 backend=Software
+present window=2 label="English" revision=2 frames=2 gpu=0 backend=Software
+present window=1 label="English" revision=2 frames=2 gpu=0 backend=Software
+present window=2 label="Français" revision=3 frames=3 gpu=0 backend=Software
+present window=1 label="Français" revision=3 frames=3 gpu=0 backend=Software
+present window=2 label="Updated Français" revision=4 frames=4 gpu=0 backend=Software
+present window=1 label="Updated Français" revision=4 frames=4 gpu=0 backend=Software
+idle200 revision=4 callbacks_before=[4, 4] callbacks_after=[4, 4] frames_before=[4, 4] frames_after=[4, 4]
+present window=1 label="Updated Français" revision=4 frames=5 gpu=0 backend=Software
+present window=2 label="English" revision=5 frames=5 gpu=0 backend=Software
+present window=2 label="After-close English" revision=6 frames=6 gpu=0 backend=Software
+present window=2 label="After-close Français" revision=7 frames=7 gpu=0 backend=Software
+present window=2 label="After-close Français" revision=7 frames=8 gpu=0 backend=Software
+final window=1 frames=5 gpu=0 prepare_ns=500 present_ns=129700 sync_ns=0 compensated=true coalesced_transfers=3 raw=FrameStats { frames: 5, gpu_submissions: 0, last_gpu_frame: None, last_frame_time: 148.6µs, last_render_time: 131.3µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 500ns, present: 129.7µs }
+final window=2 frames=8 gpu=0 prepare_ns=600 present_ns=104800 sync_ns=0 compensated=true coalesced_transfers=6 raw=FrameStats { frames: 8, gpu_submissions: 0, last_gpu_frame: None, last_frame_time: 112.3µs, last_render_time: 106.4µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 600ns, present: 104.8µs }
+PASS shared-fluent actual-two-windows registration-race same-revision idle-200ms local-first-close second-continues closed-weaks backend=Software

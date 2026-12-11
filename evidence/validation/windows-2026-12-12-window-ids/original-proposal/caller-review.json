@@ -1,0 +1,17 @@
+{
+  "scope": "Current applied source, not the earlier multiview patch",
+  "public_behavior_change": "open_with_id pending/live duplicates return WindowIdInUse(id), previously Ok plus consumer ignore",
+  "initial_duplicate_behavior": "first declaration wins, unchanged",
+  "reviewed_callers": [
+    {"path": "crates/apex-platform/src/desktop_tests.rs", "result": "new(seed zero) still auto 1; explicit 9 and close 9 remain Ok; retained closed Dispatcher open/close remain Closed"},
+    {"path": "crates/apex-platform/src/dispatcher_tests.rs", "result": "Existing bounded Permit acquire/release test unchanged; no exhaustive error matching"},
+    {"path": "crates/apex-platform/tests/window_slots.rs", "result": "Legacy tracker API untouched; allocate 1 and 2 remain valid"},
+    {"path": "crates/apex-runtime/tests/m5_pacer_multiwindow.rs", "result": "Legacy tracker allocation/deadlines untouched"},
+    {"path": "crates/apex-runtime/examples/multi_view.rs", "result": "One explicit dynamic ID 2, is_err handling already covers new errors; no source change required"},
+    {"path": "crates/apex-runtime/examples/multi_view_failure.rs", "result": "Explicit ID 2 is_err covered; Full-specific queue stress has wildcard fallback; outer Full pattern also has fallback"}
+  ],
+  "private_constructor": "MultiWindowControl::new preserved and used by with_initial; actual production run initializes all initial reservations before callbacks",
+  "display": "Closed and Full text unchanged; new errors independently asserted by Rust test",
+  "production_caller_paths_changed": [],
+  "cargo_or_native_started": false
+}

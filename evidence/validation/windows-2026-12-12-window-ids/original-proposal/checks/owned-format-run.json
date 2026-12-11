@@ -1,0 +1,16 @@
+{
+  "command": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "--config",
+    "skip_children=true",
+    "D:\\apex\\target\\reference\\runtime-window-ids-proposed\\candidate\\crates\\apex-platform\\src\\multi_window.rs",
+    "D:\\apex\\target\\reference\\runtime-window-ids-proposed\\candidate\\crates\\apex-platform\\src\\dispatcher.rs",
+    "D:\\apex\\target\\reference\\runtime-window-ids-proposed\\candidate\\crates\\apex-platform\\src\\multi_window_tests.rs",
+    "D:\\apex\\target\\reference\\runtime-window-ids-proposed\\candidate\\crates\\apex-platform\\src\\window_ids_tests.rs"
+  ],
+  "exit_code": 0,
+  "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "cargo_or_native_started": false
+}

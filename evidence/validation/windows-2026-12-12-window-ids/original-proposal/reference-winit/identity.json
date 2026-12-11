@@ -1,0 +1,37 @@
+{
+  "source": "Local Cargo registry source; no network/package download or official blob validation performed",
+  "local_path": "C:\\rust\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\winit-0.30.13\\src\\platform_impl\\windows\\event_loop.rs",
+  "full_source_bytes": 109774,
+  "full_source_sha256": "f99c748e189ea8ce4bde08ec186ee27306756ce93d5235371e198c07e582c52d",
+  "locked_version": "0.30.13",
+  "locked_source": "registry+https://github.com/rust-lang/crates.io-index",
+  "locked_package_checksum": "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d",
+  "cargo_lock_sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51",
+  "cache_checksum_file_present": false,
+  "selected_files": [
+    {
+      "path": "windows-receive-lines.txt",
+      "first_source_line": 237,
+      "last_source_line": 271,
+      "bytes": 1737,
+      "sha256": "3b9fb36e46143e7abd976b34645aa0ad5709d79bd8edc043e96ddd91e5562233"
+    },
+    {
+      "path": "windows-send-lines.txt",
+      "first_source_line": 814,
+      "last_source_line": 840,
+      "bytes": 928,
+      "sha256": "f7a404ef57434d5237fd0ba5a7985082f1fd42c91d62b5bba79f19748b34a329"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 11323,
+      "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+    },
+    {
+      "path": "Cargo.toml.orig",
+      "bytes": 9844,
+      "sha256": "9e406724f6e8e69ea1986f1f4bc592617c3e19ff855b163cd076939d6c8969b9"
+    }
+  ]
+}

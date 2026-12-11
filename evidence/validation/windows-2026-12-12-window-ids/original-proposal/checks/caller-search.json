@@ -1,0 +1,12 @@
+{
+  "command": [
+    "rg",
+    "-n",
+    "DispatchError::|MultiWindowControl::new|WindowSlotTracker|open_with_id",
+    "crates/apex-platform",
+    "crates/apex-runtime"
+  ],
+  "exit_code": 0,
+  "raw_sha256": "0c7acaae211a252e7ff9ae1e5a1135f7a96e4595a55e188aa60091b86a11f63e",
+  "cargo_or_native_started": false
+}

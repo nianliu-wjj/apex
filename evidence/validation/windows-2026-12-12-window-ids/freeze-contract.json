@@ -1,0 +1,18 @@
+{
+  "original_proposal_artifacts": 40,
+  "owned_production_paths": [
+    "crates/apex-platform/src/multi_window.rs",
+    "crates/apex-platform/src/dispatcher.rs",
+    "crates/apex-platform/src/multi_window_tests.rs",
+    "crates/apex-platform/src/window_ids_tests.rs"
+  ],
+  "frozen_source_count": 676,
+  "frozen_source_sha256": "1ca35d7de8944d9b066af693013b7ddd4b5652e59698fb54e8e19fcdd63bbb73",
+  "binary_files_in_formal_archive": false,
+  "native_tests_reexecuted_by_child": false,
+  "production_changes_after_original_proposal": "only CRLF/LF normalization, identical LF bytes",
+  "macos_linux_development_preserved": true,
+  "macos_linux_tested_in_this_stage": false,
+  "whole_goal_acceptance": false,
+  "performance_acceptance": false
+}

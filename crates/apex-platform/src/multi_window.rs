@@ -1,9 +1,8 @@
 //! Dynamic multi-window runtime (`run_multi_dynamic` / `MultiWindowControl`) enabling runtime
 //! opening and closing of OS windows on a shared event loop (`docs/IMPLEMENTATION.md` §5.7).
 
-use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use accesskit_winit::Adapter;
@@ -35,7 +34,7 @@ pub enum WindowCommand {
 #[derive(Clone, Debug)]
 pub struct MultiWindowControl {
     dispatcher: Dispatcher,
-    next_id: Arc<AtomicU64>,
+    ids: Arc<Mutex<WindowIds>>,
     accessibility: bool,
 }
 
@@ -43,9 +42,37 @@ impl MultiWindowControl {
     pub(crate) fn new(dispatcher: Dispatcher, start_id: u64) -> Self {
         Self {
             dispatcher,
-            next_id: Arc::new(AtomicU64::new(start_id.max(1))),
+            ids: Arc::new(Mutex::new(WindowIds {
+                next: Some(start_id.max(1)),
+                reserved: HashSet::new(),
+                closed: false,
+            })),
             accessibility: false,
         }
+    }
+
+    fn with_initial(dispatcher: Dispatcher, initial: impl IntoIterator<Item = u64>) -> Self {
+        let control = Self::new(dispatcher, 1);
+        *control
+            .ids
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = WindowIds::initial(initial);
+        control
+    }
+
+    fn release_id(&self, id: u64) {
+        self.ids
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .reserved
+            .remove(&id);
+    }
+
+    fn shutdown_ids(&self) {
+        self.ids
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .shutdown();
     }
 
     /// Enables the accessibility bridge for windows subsequently opened through this handle.
@@ -59,25 +86,34 @@ impl MultiWindowControl {
     /// Requests opening a new native window with an automatically allocated logical ID.
     ///
     /// # Errors
-    /// Returns [`DispatchError`] if the event loop queue is full or closed.
+    /// Returns [`DispatchError`] if the queue is full/closed or automatic IDs are exhausted.
+    /// A failed enqueue reserves no ID and does not advance the automatic counter.
     pub fn open(&self, options: WindowOptions) -> Result<u64, DispatchError> {
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        self.open_with_id(id, options)?;
-        Ok(id)
+        self.queue_open(None, options)
     }
 
-    /// Requests opening a new native window with explicit logical `id`.
+    /// Requests opening a new native window with explicit logical `id`. Zero retains its legacy
+    /// explicit-ID meaning; automatic IDs are always nonzero. A closed slot's ID may be reused
+    /// once the native slot is removed, while an ID pending creation or still live is reserved.
+    /// Unlike the earlier silent duplicate enqueue, a duplicate dynamic request now returns
+    /// [`DispatchError::WindowIdInUse`]. Initial duplicate declarations still keep the first.
     ///
     /// # Errors
-    /// Returns [`DispatchError`] if the event loop queue is full or closed.
+    /// Returns [`DispatchError`] for a pending/live ID or when the queue is full/closed.
     pub fn open_with_id(&self, id: u64, options: WindowOptions) -> Result<(), DispatchError> {
+        self.queue_open(Some(id), options).map(|_| ())
+    }
+
+    fn queue_open(&self, id: Option<u64>, options: WindowOptions) -> Result<u64, DispatchError> {
         let options = if self.accessibility {
             options.with_accessibility()
         } else {
             options
         };
-        self.dispatcher
-            .send_window_command(WindowCommand::Open { id, options })
+        reserve_open(&self.ids, id, |id| {
+            self.dispatcher
+                .send_window_command(WindowCommand::Open { id, options })
+        })
     }
 
     /// Requests closing the native window identified by logical `id`.
@@ -85,9 +121,68 @@ impl MultiWindowControl {
     /// # Errors
     /// Returns [`DispatchError`] if the event loop queue is full or closed.
     pub fn close(&self, id: u64) -> Result<(), DispatchError> {
+        let ids = self.ids.lock().unwrap_or_else(|error| error.into_inner());
+        if ids.closed {
+            return Err(DispatchError::Closed);
+        }
         self.dispatcher
             .send_window_command(WindowCommand::Close(id))
     }
+}
+
+// One short transaction serializes automatic/explicit requests across every control clone.
+// Reservation lasts through queued creation and the live slot; slot removal releases it.
+// Sending only queues a Dispatcher command, and never executes factory/app/user callbacks here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WindowIds {
+    next: Option<u64>,
+    reserved: HashSet<u64>,
+    closed: bool,
+}
+
+impl WindowIds {
+    fn initial(initial: impl IntoIterator<Item = u64>) -> Self {
+        let reserved: HashSet<_> = initial.into_iter().collect();
+        let next = reserved
+            .iter()
+            .copied()
+            .max()
+            .map_or(Some(1), |max| max.checked_add(1));
+        Self {
+            next,
+            reserved,
+            closed: false,
+        }
+    }
+
+    fn shutdown(&mut self) {
+        self.closed = true;
+        self.reserved.clear();
+    }
+}
+
+fn reserve_open(
+    ids: &Mutex<WindowIds>,
+    requested: Option<u64>,
+    send: impl FnOnce(u64) -> Result<(), DispatchError>,
+) -> Result<u64, DispatchError> {
+    let mut ids = ids.lock().unwrap_or_else(|error| error.into_inner());
+    if ids.closed {
+        return Err(DispatchError::Closed);
+    }
+    let id = match requested {
+        Some(id) => id,
+        None => ids.next.ok_or(DispatchError::WindowIdExhausted)?,
+    };
+    if ids.reserved.contains(&id) {
+        return Err(DispatchError::WindowIdInUse(id));
+    }
+    send(id)?;
+    ids.reserved.insert(id);
+    if ids.next.is_some_and(|next| id >= next) {
+        ids.next = id.checked_add(1);
+    }
+    Ok(id)
 }
 
 /// Pure-logic bidirectional registry mapping logical window IDs to native handles and aggregating
@@ -100,7 +195,8 @@ pub struct WindowSlotTracker {
 }
 
 impl WindowSlotTracker {
-    /// Allocates the next monotonic non-zero logical window identifier.
+    /// Legacy saturating counter: returns `u64::MAX` repeatedly at exhaustion. This compatible
+    /// tracker API is independent of native control's checked, reserved automatic identifiers.
     pub fn allocate_id(&mut self) -> u64 {
         self.next_id = self.next_id.saturating_add(1);
         self.next_id
@@ -169,7 +265,11 @@ struct MultiHandler<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowCont
 
 impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> MultiHandler<A, F> {
     fn open_slot(&mut self, event_loop: &ActiveEventLoop, logical_id: u64, options: WindowOptions) {
-        if self.logical_map.contains_key(&logical_id) || event_loop.exiting() {
+        if event_loop.exiting() {
+            self.control.shutdown_ids();
+            return;
+        }
+        if self.logical_map.contains_key(&logical_id) {
             return;
         }
         match event_loop.create_window(options.attributes()) {
@@ -204,12 +304,14 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> Mult
                         );
                     }
                     Err(err) => {
+                        self.control.shutdown_ids();
                         self.error = Some(DesktopError::Callback(err));
                         event_loop.exit();
                     }
                 }
             }
             Err(err) => {
+                self.control.shutdown_ids();
                 self.error = Some(DesktopError::Window(err));
                 event_loop.exit();
             }
@@ -219,6 +321,11 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> Mult
     fn close_slot(&mut self, event_loop: &ActiveEventLoop, native_id: WindowId) {
         if let Some(slot) = self.slots.remove(&native_id) {
             self.logical_map.remove(&slot.logical_id);
+            if self.slots.is_empty() {
+                self.control.shutdown_ids();
+            } else {
+                self.control.release_id(slot.logical_id);
+            }
             #[cfg(feature = "logging")]
             apex_log::info!(
                 target: "apex.platform",
@@ -234,6 +341,7 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> Mult
 
     fn dispatch(&mut self, event_loop: &ActiveEventLoop, native_id: WindowId, event: Event) {
         if event_loop.exiting() {
+            self.control.shutdown_ids();
             return;
         }
         let closing = matches!(event, Event::CloseRequested);
@@ -241,6 +349,7 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> Mult
             return;
         };
         if let Err(err) = slot.app.event(&slot.window, event) {
+            self.control.shutdown_ids();
             self.error = Some(DesktopError::Callback(err));
             event_loop.exit();
             return;
@@ -292,11 +401,13 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Message) {
         if event_loop.exiting() {
+            self.control.shutdown_ids();
             return;
         }
         match event {
             Message::Task(task, _permit) => task(),
             Message::Close(_permit) => {
+                self.control.shutdown_ids();
                 let all_ids: Vec<WindowId> = self.slots.keys().copied().collect();
                 for id in all_ids {
                     self.dispatch(event_loop, id, Event::CloseRequested);
@@ -340,10 +451,15 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if event_loop.exiting() {
+            self.control.shutdown_ids();
             return;
         }
         let control = self.request_due_redraw(Instant::now());
         event_loop.set_control_flow(control);
+    }
+
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.control.shutdown_ids();
     }
 }
 
@@ -360,8 +476,9 @@ pub fn run_multi_dynamic<A: DesktopApp>(
 }
 
 /// Runs dynamic windows while forwarding each window's effective configuration to its factory.
-/// The factory runs once after native creation for each newly opened logical ID. Duplicate live
-/// IDs are ignored. An empty initial list returns immediately without creating an event loop.
+/// The factory runs once after native creation for each newly opened logical ID. Duplicate initial
+/// IDs keep the first declaration; duplicate dynamic opens return `WindowIdInUse`. An empty initial
+/// list returns immediately without creating an event loop.
 ///
 /// # Errors
 /// Returns platform errors or the first application callback error. Remaining slots are dropped
@@ -376,8 +493,8 @@ pub fn run_multi_dynamic_with_options<A: DesktopApp>(
     let event_loop = EventLoop::with_user_event().build()?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let dispatcher = Dispatcher::new(event_loop.create_proxy());
-    let max_initial = initial.iter().map(|(id, _)| *id).max().unwrap_or(0);
-    let control = MultiWindowControl::new(dispatcher.clone(), max_initial.saturating_add(1));
+    let control =
+        MultiWindowControl::with_initial(dispatcher.clone(), initial.iter().map(|(id, _)| *id));
     let mut handler = MultiHandler {
         initial,
         factory,
@@ -388,6 +505,7 @@ pub fn run_multi_dynamic_with_options<A: DesktopApp>(
         error: None,
     };
     let result = event_loop.run_app(&mut handler);
+    handler.control.shutdown_ids();
     if let Some(error) = handler.error {
         return Err(error);
     }
@@ -397,3 +515,7 @@ pub fn run_multi_dynamic_with_options<A: DesktopApp>(
 #[cfg(all(test, target_os = "windows"))]
 #[path = "multi_window_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "window_ids_tests.rs"]
+mod id_tests;

@@ -73,3 +73,7 @@
 /scripts/audit-fluent-qt-contracts.py text eol=lf
 /scripts/audit-fluent-qt-review.py text eol=lf
 /scripts/audit-fluent-qt-artifacts.py text eol=lf
+/scripts/audit-window-ids.py text eol=lf
+/scripts/audit-window-ids-selftest.py text eol=lf
+/crates/apex-platform/src/dispatcher.rs text eol=lf
+/crates/apex-platform/src/window_ids_tests.rs text eol=lf

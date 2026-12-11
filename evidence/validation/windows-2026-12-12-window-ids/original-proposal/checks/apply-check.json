@@ -1,0 +1,12 @@
+{
+  "command": [
+    "git",
+    "apply",
+    "--check",
+    "--whitespace=error",
+    "D:\\apex\\target\\reference\\runtime-window-ids-proposed\\changes.patch"
+  ],
+  "exit_code": 0,
+  "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "cargo_or_native_started": false
+}

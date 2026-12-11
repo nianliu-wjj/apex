@@ -1,0 +1,27 @@
+814: type ThreadExecFn = Box<Box<dyn FnMut()>>;
+815: 
+816: pub struct EventLoopProxy<T: 'static> {
+817:     target_window: HWND,
+818:     event_send: Sender<T>,
+819: }
+820: unsafe impl<T: Send + 'static> Send for EventLoopProxy<T> {}
+821: 
+822: impl<T: 'static> Clone for EventLoopProxy<T> {
+823:     fn clone(&self) -> Self {
+824:         Self { target_window: self.target_window, event_send: self.event_send.clone() }
+825:     }
+826: }
+827: 
+828: impl<T: 'static> EventLoopProxy<T> {
+829:     pub fn send_event(&self, event: T) -> Result<(), EventLoopClosed<T>> {
+830:         self.event_send
+831:             .send(event)
+832:             .map(|result| {
+833:                 unsafe { PostMessageW(self.target_window, USER_EVENT_MSG_ID.get(), 0, 0) };
+834:                 result
+835:             })
+836:             .map_err(|e| EventLoopClosed(e.0))
+837:     }
+838: }
+839: 
+840: /// A lazily-initialized window message ID.

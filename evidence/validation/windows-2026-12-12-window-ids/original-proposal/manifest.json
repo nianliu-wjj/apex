@@ -1,0 +1,205 @@
+{
+  "artifacts": [
+    {
+      "path": "base/crates/apex-platform/src/dispatcher.rs",
+      "bytes": 3950,
+      "sha256": "e36bdd72434f33f220a43a6ae17f75daab6bdaa9a0a20d66c8ef528467edf1c2"
+    },
+    {
+      "path": "base/crates/apex-platform/src/multi_window.rs",
+      "bytes": 14954,
+      "sha256": "2f2c53ea1297807ed4eb4c658066d0e0f591d9b4352962617857b53dd256d65b"
+    },
+    {
+      "path": "base/crates/apex-platform/src/multi_window_tests.rs",
+      "bytes": 6563,
+      "sha256": "6388882235150fc1c207bed4035850710d5d5138e20346cc063c00bc07bb5087"
+    },
+    {
+      "path": "base-identity.json",
+      "bytes": 2214,
+      "sha256": "d86d665abc9a94d2a483d53608240633cba86d8fd547d2301125d0dcee23273c"
+    },
+    {
+      "path": "caller-review.json",
+      "bytes": 1608,
+      "sha256": "c20c9da9ab8f3911169ea8720f38d814378a8f60e0e77ac998892b2724ce65e0"
+    },
+    {
+      "path": "candidate/crates/apex-platform/src/dispatcher.rs",
+      "bytes": 4417,
+      "sha256": "c6e60425a4ffcf1c8e7fbd6059d5df5172e51570a8bd54ef76cfd410d7c5cc0f"
+    },
+    {
+      "path": "candidate/crates/apex-platform/src/multi_window.rs",
+      "bytes": 18594,
+      "sha256": "9790e0aa3a6cc0e784e16fa2820acb12ec1a786c6c1b1bad4c98b4976e3d1b84"
+    },
+    {
+      "path": "candidate/crates/apex-platform/src/multi_window_tests.rs",
+      "bytes": 11045,
+      "sha256": "02e63618bc95ef5bc573d6629afc358d1f74f82a8734c93652595e08c2ce1870"
+    },
+    {
+      "path": "candidate/crates/apex-platform/src/window_ids_tests.rs",
+      "bytes": 9259,
+      "sha256": "366200436eb2f4c1bf0bb629cede29016106c75e0e54c24774eefedb3e27adf0"
+    },
+    {
+      "path": "changes.patch",
+      "bytes": 29874,
+      "sha256": "707b82879038fa4c596ce22a6ef75c0a62b2edac5b36cda144cb94d02611da1f"
+    },
+    {
+      "path": "checks/apply-check.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "checks/apply-check.json",
+      "bytes": 304,
+      "sha256": "bf8a02a5916f7187af62c9010505e39db03426ce96cb16b2eaf17d3a03e09395"
+    },
+    {
+      "path": "checks/apply-check.raw",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/caller-search.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "checks/caller-search.json",
+      "bytes": 313,
+      "sha256": "76286d479ab42f4ac7f70f1f70f28a13e9de76abc96d103ebd56e1d4b525ece2"
+    },
+    {
+      "path": "checks/caller-search.raw",
+      "bytes": 3613,
+      "sha256": "0c7acaae211a252e7ff9ae1e5a1135f7a96e4595a55e188aa60091b86a11f63e"
+    },
+    {
+      "path": "checks/exploration-diagnostics.json",
+      "bytes": 856,
+      "sha256": "2aa331d4bed65bed27f7982ae24fa275ba4d2abd0d2ee905b5be533e0ba6966f"
+    },
+    {
+      "path": "checks/owned-format-check.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "checks/owned-format-check.json",
+      "bytes": 749,
+      "sha256": "ac37abc6875c819ce0f52d06cc2571019a405b3c30762462e353750ca925d8c5"
+    },
+    {
+      "path": "checks/owned-format-check.raw",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/owned-format-run.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "checks/owned-format-run.json",
+      "bytes": 734,
+      "sha256": "606ace17dd276dfacdf1454e7ab30e04c68d1f8a1faa913062f43e8b86b1a3d1"
+    },
+    {
+      "path": "checks/owned-format-run.raw",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "contracts.json",
+      "bytes": 1478,
+      "sha256": "1652ba081b978fda8c92f7f288c3f8a8886f506fb7f75f1f9dc528b910387258"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 7131,
+      "sha256": "bcc31f6c91facee898f34b0e045496e7cbedffc3fb8760c3897cb74ebd7dfb46"
+    },
+    {
+      "path": "prepare.py",
+      "bytes": 1545,
+      "sha256": "58c7e6652639fc98a7edcc7568c7d15e3bfcca49e49f0d656a493cbbafbe655d"
+    },
+    {
+      "path": "proposal.json",
+      "bytes": 3118,
+      "sha256": "ff29d6c0142b3075c314f3e779354c778a6067e24d3b47c1a933a5f54e63a818"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4660,
+      "sha256": "ce271ea30178e3d39d61a15e73a18ee77833cc0fccff8ce59003fd1abba438d6"
+    },
+    {
+      "path": "reference-callers/crates/apex-platform/src/desktop_tests.rs",
+      "bytes": 9879,
+      "sha256": "5b3ea15ad7b125042a62a35dd682dc51e034c7dd88a6afd6b3d5e5abc7fae6b0"
+    },
+    {
+      "path": "reference-callers/crates/apex-platform/src/dispatcher_tests.rs",
+      "bytes": 446,
+      "sha256": "e04b2b70e42897449b049b3e62e53bfb6d9a2096d1aeb995db3397fe8778e587"
+    },
+    {
+      "path": "reference-callers/crates/apex-platform/tests/window_slots.rs",
+      "bytes": 1162,
+      "sha256": "1e7efbf5c755b5ee45329457cbe0cfad1e2d8518f4d45bfe10d07ca23d1d73a7"
+    },
+    {
+      "path": "reference-callers/crates/apex-runtime/examples/multi_view.rs",
+      "bytes": 12556,
+      "sha256": "5355bfa9a6dca68bfeffeafb94eadd252bdec8d5c0299ca14790247a14838508"
+    },
+    {
+      "path": "reference-callers/crates/apex-runtime/examples/multi_view_failure.rs",
+      "bytes": 7213,
+      "sha256": "101e0e2eaca6be8fee878be3460fce10d51c20c14d267aafab0f65a44543c828"
+    },
+    {
+      "path": "reference-callers/crates/apex-runtime/tests/m5_pacer_multiwindow.rs",
+      "bytes": 4987,
+      "sha256": "2fdcc6942ee6ffe8d58e3bd9a569fb9d1833374c7d9c9ba356c64cebe74f091d"
+    },
+    {
+      "path": "reference-winit/Cargo.toml.orig",
+      "bytes": 9844,
+      "sha256": "9e406724f6e8e69ea1986f1f4bc592617c3e19ff855b163cd076939d6c8969b9"
+    },
+    {
+      "path": "reference-winit/identity.json",
+      "bytes": 1476,
+      "sha256": "fc1509927fa8daa1018ac764e85fae70e776f8a7383fbab7acdc3cb1a2ca05fe"
+    },
+    {
+      "path": "reference-winit/LICENSE",
+      "bytes": 11323,
+      "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+    },
+    {
+      "path": "reference-winit/windows-receive-lines.txt",
+      "bytes": 1737,
+      "sha256": "3b9fb36e46143e7abd976b34645aa0ad5709d79bd8edc043e96ddd91e5562233"
+    },
+    {
+      "path": "reference-winit/windows-send-lines.txt",
+      "bytes": 928,
+      "sha256": "f7a404ef57434d5237fd0ba5a7985082f1fd42c91d62b5bba79f19748b34a329"
+    },
+    {
+      "path": "verify.py",
+      "bytes": 2542,
+      "sha256": "eb0d7d54f10617e969c25c3f50236e5a87dbfd1d1e024efe158d259e61ecd25f"
+    }
+  ],
+  "manifest_self_hash_excluded": true
+}

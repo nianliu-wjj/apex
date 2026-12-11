@@ -1,0 +1,334 @@
+{
+  "records": [
+    {
+      "backend_requested": "gpu",
+      "mode": "lifecycle",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view.exe",
+        "--gpu"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "7e2d33c6a1ee90d140b3c8153c80e41552e8e47706753a76df48cdbaffc6225b",
+      "visible_owned_windows": [
+        {
+          "hwnd": 3083044,
+          "pid": 38732,
+          "title": "Apex multi-view first",
+          "dpi": 144,
+          "client": [
+            320,
+            160
+          ],
+          "samples": 55,
+          "first_ms": 748.474999996688,
+          "last_ms": 1363.817299999937
+        },
+        {
+          "hwnd": 4131700,
+          "pid": 38732,
+          "title": "Apex multi-view second",
+          "dpi": 144,
+          "client": [
+            320,
+            160
+          ],
+          "samples": 29,
+          "first_ms": 1171.0649999986344,
+          "last_ms": 1490.8480999984022
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "gpu",
+      "mode": "ready",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--gpu",
+        "--ready"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 7668994,
+          "pid": 38656,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 41,
+          "first_ms": 626.907999998366,
+          "last_ms": 1066.215299997566
+        },
+        {
+          "hwnd": 3344606,
+          "pid": 38656,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 13,
+          "first_ms": 934.4581999976072,
+          "last_ms": 1066.2104999973963
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "gpu",
+      "mode": "frame",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--gpu",
+        "--frame"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 7734530,
+          "pid": 38976,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 41,
+          "first_ms": 96.69379999832017,
+          "last_ms": 549.505399998452
+        },
+        {
+          "hwnd": 3017654,
+          "pid": 38976,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 15,
+          "first_ms": 388.4619999989809,
+          "last_ms": 549.5007999998052
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "gpu",
+      "mode": "close-queue",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--gpu",
+        "--close-queue"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 4328308,
+          "pid": 4212,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 42,
+          "first_ms": 80.6217999997898,
+          "last_ms": 537.0178000011947
+        },
+        {
+          "hwnd": 1050564,
+          "pid": 4212,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 15,
+          "first_ms": 378.50299999990966,
+          "last_ms": 537.0082000008551
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "software",
+      "mode": "lifecycle",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view.exe",
+        "--software"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "7e2d33c6a1ee90d140b3c8153c80e41552e8e47706753a76df48cdbaffc6225b",
+      "visible_owned_windows": [
+        {
+          "hwnd": 7865602,
+          "pid": 38368,
+          "title": "Apex multi-view first",
+          "dpi": 144,
+          "client": [
+            320,
+            160
+          ],
+          "samples": 13,
+          "first_ms": 100.33829999883892,
+          "last_ms": 232.31650000161608
+        },
+        {
+          "hwnd": 1837908,
+          "pid": 38368,
+          "title": "Apex multi-view second",
+          "dpi": 144,
+          "client": [
+            320,
+            160
+          ],
+          "samples": 17,
+          "first_ms": 133.21630000064033,
+          "last_ms": 309.40650000047754
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "software",
+      "mode": "ready",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--software",
+        "--ready"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 2163282,
+          "pid": 11480,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 7,
+          "first_ms": 93.83740000339458,
+          "last_ms": 160.60400000060326
+        },
+        {
+          "hwnd": 7931138,
+          "pid": 11480,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 5,
+          "first_ms": 116.71930000011344,
+          "last_ms": 160.5974000012793
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "software",
+      "mode": "frame",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--software",
+        "--frame"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 1968980,
+          "pid": 14532,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 7,
+          "first_ms": 97.46209999866551,
+          "last_ms": 163.77619999911985
+        },
+        {
+          "hwnd": 1247172,
+          "pid": 14532,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 5,
+          "first_ms": 119.50520000027609,
+          "last_ms": 163.7717999983579
+        }
+      ],
+      "passed": true
+    },
+    {
+      "backend_requested": "software",
+      "mode": "close-queue",
+      "command": [
+        "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+        "--software",
+        "--close-queue"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+      "visible_owned_windows": [
+        {
+          "hwnd": 3737822,
+          "pid": 14668,
+          "title": "Apex failure first",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 8,
+          "first_ms": 89.37379999770201,
+          "last_ms": 165.74430000036955
+        },
+        {
+          "hwnd": 3345334,
+          "pid": 14668,
+          "title": "Apex dynamic failure",
+          "dpi": 144,
+          "client": [
+            280,
+            140
+          ],
+          "samples": 5,
+          "first_ms": 121.77249999876949,
+          "last_ms": 165.7402999990154
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "performance_acceptance": false,
+  "physical_scanout_verified": false,
+  "pixel_reference_verified": false
+}

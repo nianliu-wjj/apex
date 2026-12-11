@@ -1,0 +1,10 @@
+{
+  "automatic": {"nonzero": true, "initial_seed": "checked(max(initial)+1), empty private constructor seed 1", "max_once": true, "no_wrap": true, "exhaustion": "WindowIdExhausted", "failed_send_advances": false},
+  "explicit": {"zero_compatible": true, "pending_live_duplicate": "WindowIdInUse(id)", "reuse_after_slot_removal": true, "higher_accepted_id_advances_auto": true, "exhausted_auto_does_not_block_available_explicit": true},
+  "initial": {"duplicates": "first native slot wins", "all_reserved_before_first_factory": true, "max_value_exhausts_auto": true},
+  "transaction": {"shared_all_clones": true, "send_before_commit": true, "queue_failure_state_unchanged": true, "no_user_callbacks_under_ids_lock": true, "queue_permit_atomic": true},
+  "shutdown": {"global_close_before_callbacks": true, "last_slot_before_drop": true, "native_create_error": true, "app_callback_error": true, "event_loop_exiting": true, "run_app_return": true, "reserved_clear": true, "closed_precedes_in_use_or_exhausted": true},
+  "legacy_tracker": {"allocate_api_unchanged": true, "saturating_max_documented": true, "used_by_native_control": false},
+  "native_auxiliary_limits": "Existing single-window harness; real native create/close, manual same receiver body after successful queue send; true multi-loop routing remains root validation",
+  "acceptance": {"typecheck_run": false, "rust_tests_run": false, "native_run": false, "performance_gate_changed": false, "whole_goal_passes": 0}
+}

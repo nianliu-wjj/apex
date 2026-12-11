@@ -1,0 +1,47 @@
+{
+  "crates/apex-platform/src/multi_window.rs": {
+    "bytes": 14954,
+    "raw_sha256": "2f2c53ea1297807ed4eb4c658066d0e0f591d9b4352962617857b53dd256d65b",
+    "lf_sha256": "7175d991ff472cd31e4cf4c157a3ee01a1dbf01eb70c933be096163bc3f0e8c9"
+  },
+  "crates/apex-platform/src/dispatcher.rs": {
+    "bytes": 3950,
+    "raw_sha256": "e36bdd72434f33f220a43a6ae17f75daab6bdaa9a0a20d66c8ef528467edf1c2",
+    "lf_sha256": "e36bdd72434f33f220a43a6ae17f75daab6bdaa9a0a20d66c8ef528467edf1c2"
+  },
+  "crates/apex-platform/src/multi_window_tests.rs": {
+    "bytes": 6563,
+    "raw_sha256": "6388882235150fc1c207bed4035850710d5d5138e20346cc063c00bc07bb5087",
+    "lf_sha256": "b9e9a3954da4a85722c5da9dc3fef56afb04204174f1d83c8ae12f4d0088fc74"
+  },
+  "crates/apex-platform/src/desktop_tests.rs": {
+    "bytes": 9879,
+    "raw_sha256": "5b3ea15ad7b125042a62a35dd682dc51e034c7dd88a6afd6b3d5e5abc7fae6b0",
+    "lf_sha256": "5b3ea15ad7b125042a62a35dd682dc51e034c7dd88a6afd6b3d5e5abc7fae6b0"
+  },
+  "crates/apex-platform/src/dispatcher_tests.rs": {
+    "bytes": 446,
+    "raw_sha256": "e04b2b70e42897449b049b3e62e53bfb6d9a2096d1aeb995db3397fe8778e587",
+    "lf_sha256": "e04b2b70e42897449b049b3e62e53bfb6d9a2096d1aeb995db3397fe8778e587"
+  },
+  "crates/apex-platform/tests/window_slots.rs": {
+    "bytes": 1162,
+    "raw_sha256": "1e7efbf5c755b5ee45329457cbe0cfad1e2d8518f4d45bfe10d07ca23d1d73a7",
+    "lf_sha256": "1e7efbf5c755b5ee45329457cbe0cfad1e2d8518f4d45bfe10d07ca23d1d73a7"
+  },
+  "crates/apex-runtime/tests/m5_pacer_multiwindow.rs": {
+    "bytes": 4987,
+    "raw_sha256": "2fdcc6942ee6ffe8d58e3bd9a569fb9d1833374c7d9c9ba356c64cebe74f091d",
+    "lf_sha256": "e07ec9457723db5546393a0a5ba063d1ca2221303785f4b1536fee540db063fc"
+  },
+  "crates/apex-runtime/examples/multi_view.rs": {
+    "bytes": 12556,
+    "raw_sha256": "5355bfa9a6dca68bfeffeafb94eadd252bdec8d5c0299ca14790247a14838508",
+    "lf_sha256": "1d2bd9f31f6397afee53c2905ca903d6f98f3172085b6494cf1a1529b6cc77eb"
+  },
+  "crates/apex-runtime/examples/multi_view_failure.rs": {
+    "bytes": 7213,
+    "raw_sha256": "101e0e2eaca6be8fee878be3460fce10d51c20c14d267aafab0f65a44543c828",
+    "lf_sha256": "580b40983aa84460db271a5d6b4c1f3c89309dd31a4fc561e46031c74125ca01"
+  }
+}

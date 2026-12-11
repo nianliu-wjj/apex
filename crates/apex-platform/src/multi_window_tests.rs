@@ -7,16 +7,44 @@ struct App {
     retry: Option<Instant>,
     occluded: bool,
     polls: Cell<usize>,
+    lock_probe: Option<MultiWindowControl>,
+    _drop_probe: Option<DropProbe>,
+}
+
+impl App {
+    fn with_control(control: MultiWindowControl) -> Self {
+        Self {
+            lock_probe: Some(control.clone()),
+            _drop_probe: Some(DropProbe(control)),
+            ..Self::default()
+        }
+    }
+
+    fn assert_ids_unlocked(&self) {
+        if let Some(control) = &self.lock_probe {
+            assert!(control.ids.try_lock().is_ok());
+        }
+    }
+}
+
+struct DropProbe(MultiWindowControl);
+
+impl Drop for DropProbe {
+    fn drop(&mut self) {
+        assert!(self.0.ids.try_lock().is_ok());
+    }
 }
 
 impl DesktopApp for App {
     type Error = std::io::Error;
 
     fn ready(&mut self, _window: &Window, _dispatcher: &Dispatcher) -> Result<(), Self::Error> {
+        self.assert_ids_unlocked();
         Ok(())
     }
 
     fn event(&mut self, _window: &Window, event: Event) -> Result<(), Self::Error> {
+        self.assert_ids_unlocked();
         if let Event::Occluded(occluded) = event {
             self.occluded = occluded;
         }
@@ -34,7 +62,7 @@ pub(crate) fn exercise_deadline_requests(
     event_loop: &ActiveEventLoop,
     dispatcher: &Dispatcher,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let control = MultiWindowControl::new(dispatcher.clone(), 1);
+    let control = MultiWindowControl::with_initial(dispatcher.clone(), [1, 2]);
     let mut handler = MultiHandler {
         initial: Vec::new(),
         factory: |_, _: &WindowOptions, _| App::default(),
@@ -138,6 +166,7 @@ pub(crate) fn exercise_deadline_requests(
     let mut factory_handler = MultiHandler {
         initial: Vec::new(),
         factory: move |id, options: &WindowOptions, control: MultiWindowControl| {
+            assert!(control.ids.try_lock().is_ok());
             observed.borrow_mut().push((
                 id,
                 options.title().to_owned(),
@@ -145,11 +174,11 @@ pub(crate) fn exercise_deadline_requests(
                 options.accessibility,
             ));
             assert!(!control.accessibility);
-            assert!(control.with_accessibility().accessibility);
-            App::default()
+            assert!(control.clone().with_accessibility().accessibility);
+            App::with_control(control)
         },
         dispatcher: dispatcher.clone(),
-        control: MultiWindowControl::new(dispatcher.clone(), 3),
+        control: MultiWindowControl::with_initial(dispatcher.clone(), [2, 3]),
         slots: std::mem::take(&mut handler.slots),
         logical_map: std::mem::take(&mut handler.logical_map),
         error: None,
@@ -173,9 +202,110 @@ pub(crate) fn exercise_deadline_requests(
     assert!(factory_handler.error.is_none());
     let new_id = factory_handler.logical_map[&3];
     assert!(factory_handler.slots[&new_id].accessibility.is_some());
-    factory_handler.close_slot(event_loop, new_id);
+    assert_eq!(
+        factory_handler
+            .control
+            .open_with_id(3, WindowOptions::new("Live duplicate", 40, 40)),
+        Err(DispatchError::WindowIdInUse(3))
+    );
+    factory_handler.dispatch(event_loop, new_id, Event::CloseRequested);
     assert_eq!(factory_handler.slots.len(), 1);
     assert!(!event_loop.exiting());
-    // Drop the remaining owned test slot without closing the shared event loop.
+    // The shared single-window harness does not route Message::Window. After a real enqueue,
+    // invoke the same receiver body directly, retaining native create/close and callback checks.
+    let reopened = WindowOptions::new("Reopened identity", 40, 40);
+    factory_handler.control.open_with_id(3, reopened.clone())?;
+    factory_handler.open_slot(event_loop, 3, reopened);
+    assert_eq!(received.borrow().len(), 2);
+    assert_eq!(received.borrow()[1].0, 3);
+    let reopened_id = factory_handler.logical_map[&3];
+    factory_handler.dispatch(event_loop, reopened_id, Event::CloseRequested);
+    assert_eq!(
+        factory_handler
+            .control
+            .open(WindowOptions::new("Next identity", 40, 40)),
+        Ok(4)
+    );
+    factory_handler.open_slot(event_loop, 4, WindowOptions::new("Next identity", 40, 40));
+    assert_eq!(
+        factory_handler
+            .control
+            .open_with_id(4, WindowOptions::new("Auto duplicate", 40, 40)),
+        Err(DispatchError::WindowIdInUse(4))
+    );
+    let automatic_id = factory_handler.logical_map[&4];
+    factory_handler.dispatch(event_loop, automatic_id, Event::CloseRequested);
+    assert_eq!(factory_handler.slots.len(), 1);
+    factory_handler.control.shutdown_ids();
+
+    // Use actual native creation at MAX, then close/reopen it while the original slot survives.
+    let mut max_handler = MultiHandler {
+        initial: Vec::new(),
+        factory: |_, _: &WindowOptions, control: MultiWindowControl| {
+            assert!(control.ids.try_lock().is_ok());
+            App::with_control(control)
+        },
+        dispatcher: dispatcher.clone(),
+        control: MultiWindowControl::with_initial(dispatcher.clone(), [2, u64::MAX]),
+        slots: std::mem::take(&mut factory_handler.slots),
+        logical_map: std::mem::take(&mut factory_handler.logical_map),
+        error: None,
+    };
+    max_handler.open_slot(
+        event_loop,
+        u64::MAX,
+        WindowOptions::new("MAX identity", 40, 40),
+    );
+    assert_eq!(
+        max_handler
+            .control
+            .open(WindowOptions::new("Exhausted auto", 40, 40)),
+        Err(DispatchError::WindowIdExhausted)
+    );
+    assert_eq!(
+        max_handler
+            .control
+            .open_with_id(u64::MAX, WindowOptions::new("MAX duplicate", 40, 40)),
+        Err(DispatchError::WindowIdInUse(u64::MAX))
+    );
+    let native_max = max_handler.logical_map[&u64::MAX];
+    max_handler.dispatch(event_loop, native_max, Event::CloseRequested);
+    max_handler
+        .control
+        .open_with_id(u64::MAX, WindowOptions::new("MAX reopened", 40, 40))?;
+    max_handler.open_slot(
+        event_loop,
+        u64::MAX,
+        WindowOptions::new("MAX reopened", 40, 40),
+    );
+    assert_eq!(
+        max_handler
+            .control
+            .open(WindowOptions::new("Still exhausted", 40, 40)),
+        Err(DispatchError::WindowIdExhausted)
+    );
+    let native_max = max_handler.logical_map[&u64::MAX];
+    max_handler.dispatch(event_loop, native_max, Event::CloseRequested);
+    assert!(max_handler.error.is_none());
+    assert_eq!(max_handler.slots.len(), 1);
+    assert!(!event_loop.exiting());
+    max_handler.control.shutdown_ids();
+    assert_eq!(
+        max_handler
+            .control
+            .open_with_id(2, WindowOptions::new("Closed", 40, 40)),
+        Err(DispatchError::Closed)
+    );
+    assert_eq!(max_handler.control.close(2), Err(DispatchError::Closed));
+    assert!(
+        max_handler
+            .control
+            .ids
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .reserved
+            .is_empty()
+    );
+    // Drop the remaining owned test slot after shutdown without closing the shared event loop.
     Ok(())
 }

@@ -1,0 +1,41 @@
+{
+  "backend_requested": "gpu",
+  "mode": "close-queue",
+  "command": [
+    "target\\reference\\windows-2026-12-12-window-ids\\multi_view_failure.exe",
+    "--gpu",
+    "--close-queue"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "binary_sha256": "0349ea9f75f0fc1dcfd97f5cee53d13e23ec1fbe9f37c5c793e8e4c269e1b8dc",
+  "visible_owned_windows": [
+    {
+      "hwnd": 4328308,
+      "pid": 4212,
+      "title": "Apex failure first",
+      "dpi": 144,
+      "client": [
+        280,
+        140
+      ],
+      "samples": 42,
+      "first_ms": 80.6217999997898,
+      "last_ms": 537.0178000011947
+    },
+    {
+      "hwnd": 1050564,
+      "pid": 4212,
+      "title": "Apex dynamic failure",
+      "dpi": 144,
+      "client": [
+        280,
+        140
+      ],
+      "samples": 15,
+      "first_ms": 378.50299999990966,
+      "last_ms": 537.0082000008551
+    }
+  ],
+  "passed": true
+}

@@ -7,7 +7,7 @@ use winit::event_loop::EventLoopProxy;
 
 const MAX_PENDING: usize = 256;
 
-/// An error delivering a task to the UI thread.
+/// An error dispatching UI work or allocating a dynamic window identifier.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DispatchError {
     /// The event loop has closed and cannot process tasks.
@@ -16,6 +16,15 @@ pub enum DispatchError {
     /// The bounded UI task queue is full.
     #[error("The desktop dispatch queue is full.")]
     Full,
+    /// No larger nonzero automatic logical window identifier can be allocated.
+    #[error("Automatic logical window IDs are exhausted.")]
+    WindowIdExhausted,
+    /// A dynamic open request refers to a pending or live logical window identifier.
+    #[error("Logical window ID {0} is already pending or live.")]
+    WindowIdInUse(
+        /// The identifier already reserved by an accepted open or an initial window.
+        u64,
+    ),
 }
 
 /// A cloneable handle for posting work to the window's UI thread.
