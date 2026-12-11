@@ -81,7 +81,7 @@ fn store_v2_lazy_factory_deep_patch_store_to_refs_actions_and_hmr()
     let id2 = s1.subscribe(SubscribeFlush::Sync, false, Some(&scoped_owner), cb);
     assert_eq!(id1, id2);
 
-    // $patch 深合并 Map、并集 Set、整体替换 List，且仅触发一次订阅。
+    // $patch 深合并普通记录、整体替换 Set 和 List，且仅触发一次订阅。
     let mut patch = BTreeMap::new();
     patch.insert(String::from("count"), StoreValue::Int(5));
     patch.insert(
@@ -104,10 +104,7 @@ fn store_v2_lazy_factory_deep_patch_store_to_refs_actions_and_hmr()
     assert_eq!(s1.getter("double_count"), Some(StoreValue::Int(10)));
     assert_eq!(
         s1.field("tags"),
-        Some(StoreValue::Set(BTreeSet::from([
-            String::from("rust"),
-            String::from("ui")
-        ])))
+        Some(StoreValue::Set(BTreeSet::from([String::from("ui")])))
     );
     assert_eq!(
         s1.field("items"),

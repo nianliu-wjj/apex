@@ -1,0 +1,21 @@
+# Pinia 4.1.0：选项式 store 补丁和重置差分
+
+2026-12-11，参考 `docs/ui-docs/REA-ATLAS.md` §47。官方 `pinia@4.1.0`、`vue@3.5.34`，Node 24.18.0 / npm 11.18.0，生产模式。Pinia 归档 SHA-256：`477f623ece3d61e452f091618917cbdcf0a97851b0954181fbd1964181745204`。
+
+[参考探针](probe-options-patch.mjs)和 Apex 的 `pinia_options_patch` 测试执行同样的 6 步：初始状态、对象补丁、函数补丁、重置、空对象补丁、空函数补丁。[参考结果](options-patch.tsv)含每步的状态和通知；核对嵌套普通对象合并、列表和字符串集合替换、删除字段、保留未在初始状态声明的字段，以及每次补丁对 `sync` / `post` 订阅各派发一次。重置以函数补丁通知订阅者。修复前，Apex 合并集合、静默保留被删除键、重置时清除额外字段，均与参考不同。
+
+```powershell
+$p = (New-Item -ItemType Directory -Force target/reference/pinia-4.1.0-rerun).FullName
+npm pack --ignore-scripts --pack-destination $p pinia@4.1.0
+$pkg = Join-Path $p 'pinia-4.1.0.tgz'
+$hex = (Get-FileHash -Algorithm SHA512 -LiteralPath $pkg).Hash
+$actual = 'sha512-' + [Convert]::ToBase64String([Convert]::FromHexString($hex))
+if ($actual -cne 'sha512-+5/HMuVjYQfKlCD5xQ7zfXn1xUzYFEa7pd0DQK5SaMfZCaFRTHlaH/c02N1FoGOdlzSiwf5EOPgJx//1QDw6gw==') { throw 'Pinia archive integrity mismatch' }
+npm install --ignore-scripts --no-audit --no-fund --prefix $p --save-exact $pkg vue@3.5.34 @vue/devtools-api@8.2.1 nostics@1.2.0
+$env:NODE_ENV = 'production'
+node evidence/parity/pinia/probe-options-patch.mjs $p > "$p/options-patch.tsv"
+git diff --no-index --ignore-cr-at-eol evidence/parity/pinia/options-patch.tsv "$p/options-patch.tsv"
+cargo test --locked -p apex-app --all-features --test pinia_options_patch
+```
+
+**仅本组选项式 store 补丁通过。** 这里只比对补丁通知，不证明直接写入的监听时序。原生 `StoreValue::Map` 表示普通记录而非 JS `Map`；集合元素限字符串，已取出的原生信号在字段被删除后断开，重置不重跑动态状态工厂。Setup store、`$dispose` 与共享根状态、SSR hydration、动作上下文与异步错误、插件、HMR、开发工具及 Vue/TS 集成仍待验收。

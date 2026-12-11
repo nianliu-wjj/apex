@@ -1,5 +1,5 @@
-//! Store v2 (GAP-ANALYSIS-V2 §12.1 & §18.11): lazy store factories, Pinia-grade `$patch`
-//! deep merging (recursive Maps, unioned Sets, replaced Lists) aggregated into a single
+//! Store v2 (GAP-ANALYSIS-V2 §12.1 & §18.11): lazy store factories, Pinia-style `$patch`
+//! deep merging (recursive records, replaced sets and lists) aggregated into a single
 //! notification, `$reset`, `storeToRefs` (distinguishing mutable state signals from read-only
 //! computed getters), `$subscribe` (sync/post, detached/owner-scoped, deduplicated),
 //! `$onAction` (`Before` / `After` / `Error`), devtools timeline, HMR preservation, and
@@ -66,7 +66,7 @@ impl StoreTimelineEntry {
     }
 }
 
-/// Dynamic structured store field value supporting Pinia-compatible deep `$patch` merging.
+/// Dynamic structured store field value with Pinia-style record merging.
 #[derive(Debug, Clone, PartialEq)]
 pub enum StoreValue {
     /// Empty / unset value.
@@ -81,17 +81,16 @@ pub enum StoreValue {
     Str(String),
     /// Ordered list (replaced as a whole during `$patch`, matching Pinia semantics).
     List(Vec<StoreValue>),
-    /// Unique string set (unioned during `$patch`).
+    /// Unique string set (replaced as a whole during object patches).
     Set(BTreeSet<String>),
-    /// Nested key-value map (recursively deep-merged during `$patch`).
+    /// Nested plain record (not a JavaScript `Map`), recursively merged during object patches.
     Map(BTreeMap<String, StoreValue>),
 }
 
 impl StoreValue {
     /// Deep-merges `incoming` into `self`:
-    /// - `Map` + `Map`: recursive key-by-key merge;
-    /// - `Set` + `Set`: set union;
-    /// - `List` or mismatched types: direct replacement.
+    /// - `Map` + `Map`: recursive key-by-key merge of plain records;
+    /// - lists, sets and other values: direct replacement.
     pub fn deep_merge(&mut self, incoming: Self) {
         match (self, incoming) {
             (Self::Map(target), Self::Map(patch)) => {
@@ -103,9 +102,6 @@ impl StoreValue {
                         }
                     }
                 }
-            }
-            (Self::Set(target), Self::Set(patch)) => {
-                target.extend(patch);
             }
             (slot, replacement) => {
                 *slot = replacement;
@@ -172,7 +168,7 @@ struct StoreInner {
     next_sub_id: u64,
 }
 
-/// Pinia-grade reactive store backed directly by `apex-reactive` signals and computeds.
+/// Reactive store backed directly by `apex-reactive` signals and computeds.
 pub struct ReactiveStore {
     name: String,
     graph: Reactive,
@@ -276,12 +272,14 @@ impl ReactiveStore {
     }
 
     /// Applies a mutator closure over a mutable state snapshot inside one reactive batch and
-    /// emits a single [`PatchKind::PatchFunction`] notification.
+    /// emits a single [`PatchKind::PatchFunction`] notification. Removing a key removes it from
+    /// the store; previously extracted signals for that key are no longer connected to the store.
     pub fn patch_fn(&self, mutator: impl FnOnce(&mut BTreeMap<String, StoreValue>)) {
         let mut working = self.snapshot();
         mutator(&mut working);
         self.graph.batch(|| {
             let mut inner = self.inner.borrow_mut();
+            inner.fields.retain(|key, _| working.contains_key(key));
             for (k, val) in working {
                 if let Some(sig) = inner.fields.get(&k).cloned() {
                     sig.set(val);
@@ -293,12 +291,12 @@ impl ReactiveStore {
         self.record_and_notify("$patch(fn)", PatchKind::PatchFunction);
     }
 
-    /// Resets every field back to its initial snapshot in a single batch (`$reset`).
+    /// Restores declared defaults in a single batch, preserving additional fields (options-store `$reset`).
     pub fn reset(&self) {
+        // shortcut: defaults are fixed at construction; re-evaluate them when state factories are supported.
         let initial = self.inner.borrow().initial.clone();
         self.graph.batch(|| {
             let mut inner = self.inner.borrow_mut();
-            inner.fields.retain(|k, _| initial.contains_key(k));
             for (k, val) in initial {
                 if let Some(sig) = inner.fields.get(&k).cloned() {
                     sig.set(val);
@@ -307,7 +305,7 @@ impl ReactiveStore {
                 }
             }
         });
-        self.record_and_notify("$reset", PatchKind::Direct);
+        self.record_and_notify("$reset", PatchKind::PatchFunction);
     }
 
     /// Registers a deduplicated `$subscribe` listener. When `detached == false` and `owner` is
@@ -523,7 +521,7 @@ impl LazyStoreRegistry {
         self.instances.borrow().contains_key(id)
     }
 
-    /// Resets every instantiated store back to its initial state.
+    /// Restores declared defaults on every instantiated store.
     pub fn reset_all(&self) {
         let stores: Vec<_> = self.instances.borrow().values().cloned().collect();
         for store in stores {
