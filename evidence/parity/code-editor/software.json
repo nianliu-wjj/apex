@@ -1,0 +1,110 @@
+{
+  "dpi": 144,
+  "backend_requested": "--software",
+  "palette_rgb": {
+    "keyword": [
+      29,
+      80,
+      152
+    ],
+    "number": [
+      119,
+      84,
+      0
+    ],
+    "string": [
+      23,
+      97,
+      60
+    ],
+    "comment": [
+      71,
+      85,
+      105
+    ]
+  },
+  "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP and WM_KEYDOWN/UP to owned window",
+  "requested_backend_verified_by_frame_counters": true,
+  "observations": [
+    {
+      "name": "opened",
+      "client_px": [
+        795,
+        363
+      ],
+      "palette_pixel_counts_by_row": [
+        {
+          "keyword": 0,
+          "number": 0,
+          "string": 0,
+          "comment": 656
+        },
+        {
+          "keyword": 0,
+          "number": 0,
+          "string": 0,
+          "comment": 302
+        },
+        {
+          "keyword": 41,
+          "number": 0,
+          "string": 0,
+          "comment": 0
+        },
+        {
+          "keyword": 86,
+          "number": 0,
+          "string": 124,
+          "comment": 0
+        },
+        {
+          "keyword": 86,
+          "number": 89,
+          "string": 0,
+          "comment": 0
+        }
+      ],
+      "screenshot_sha256": "f0683a65b4897eab28152ed073ac32df22bffeeadaa63685b832ace3952176cb"
+    },
+    {
+      "name": "edited",
+      "client_px": [
+        795,
+        363
+      ],
+      "palette_pixel_counts_by_row": [
+        {
+          "keyword": 0,
+          "number": 0,
+          "string": 0,
+          "comment": 0
+        },
+        {
+          "keyword": 86,
+          "number": 42,
+          "string": 0,
+          "comment": 0
+        },
+        {
+          "keyword": 41,
+          "number": 0,
+          "string": 0,
+          "comment": 0
+        },
+        {
+          "keyword": 86,
+          "number": 0,
+          "string": 124,
+          "comment": 0
+        },
+        {
+          "keyword": 86,
+          "number": 89,
+          "string": 0,
+          "comment": 0
+        }
+      ],
+      "screenshot_sha256": "273a8f427a46365ba3abd110b1f5106310f7509ef0e3f4a85d499437b70f8230"
+    }
+  ]
+}

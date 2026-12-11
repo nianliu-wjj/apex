@@ -186,6 +186,9 @@ pub enum TextError {
     /// The optional wrap width must be finite and non-negative.
     #[error("Invalid paragraph wrap width: {0}.")]
     WrapWidth(f32),
+    /// A colored span is empty, overlaps its predecessor, or is not a valid UTF-8 byte range.
+    #[error("Invalid foreground span: {0:?}.")]
+    ForegroundSpan(Range<usize>),
     /// Paint position or DPI is invalid, or the physical font size exceeds 256 pixels.
     #[error("Invalid glyph paint position or raster scale: {0}.")]
     RasterScale(f64),
@@ -231,7 +234,7 @@ pub enum TextDecoration {
 
 /// An immutable logical paragraph, independent of paint origin and monitor DPI.
 pub struct ShapedText {
-    pub(super) layout: Layout<()>,
+    pub(super) layout: Layout<Option<Rgba>>,
 }
 
 impl ShapedText {
@@ -329,6 +332,7 @@ impl ShapedText {
 #[derive(Clone, Default, Hash, PartialEq, Eq)]
 struct ShapeKey {
     text: String,
+    foregrounds: Vec<(Range<usize>, Rgba)>,
     family: String,
     size: u32,
     weight: u16,
@@ -343,7 +347,7 @@ struct ShapeKey {
 /// Application-local font database, shaping context and bounded paragraph cache.
 pub struct TextSystem {
     fonts: FontContext,
-    context: LayoutContext<()>,
+    context: LayoutContext<Option<Rgba>>,
     short_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
     long_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
     viewport_shapes: HashMap<u64, LruCache<ShapeKey, Arc<ShapedText>>>,
@@ -511,6 +515,7 @@ impl TextSystem {
         let line_height = style.line_height.to_parley(style.size)?;
         self.lookup.text.clear();
         self.lookup.text.push_str(text);
+        self.lookup.foregrounds.clear();
         self.lookup.family.clear();
         self.lookup.family.push_str(family);
         self.lookup.size = style.size.to_bits();
@@ -605,7 +610,23 @@ impl TextSystem {
         style: TextStyle<'_>,
         wrap: Option<f32>,
     ) -> Result<Arc<ShapedText>, TextError> {
-        self.shape_impl(text, style, wrap, true)
+        self.shape_impl(text, style, wrap, &[], true)
+    }
+
+    /// Shapes an entire paragraph with foreground overrides in sorted, non-overlapping UTF-8
+    /// byte ranges. Unspecified text uses the color supplied to [`Self::paint`].
+    ///
+    /// # Errors
+    /// Returns the same errors as [`Self::shape`] or an invalid foreground span error.
+    pub fn shape_with_foregrounds(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+        foregrounds: &[(Range<usize>, Rgba)],
+    ) -> Result<Arc<ShapedText>, TextError> {
+        // Dense annotations may still be shaped, but don't enlarge the retained layout cache.
+        self.shape_impl(text, style, wrap, foregrounds, foregrounds.len() <= 128)
     }
 
     /// Shapes without keeping the supplied text in the layout cache.
@@ -617,7 +638,7 @@ impl TextSystem {
         style: TextStyle<'_>,
         wrap: Option<f32>,
     ) -> Result<Arc<ShapedText>, TextError> {
-        self.shape_impl(text, style, wrap, false)
+        self.shape_impl(text, style, wrap, &[], false)
     }
 
     fn shape_impl(
@@ -625,6 +646,7 @@ impl TextSystem {
         text: &str,
         style: TextStyle<'_>,
         wrap: Option<f32>,
+        foregrounds: &[(Range<usize>, Rgba)],
         cache: bool,
     ) -> Result<Arc<ShapedText>, TextError> {
         let requested_family = style.family.unwrap_or("sans-serif");
@@ -650,6 +672,13 @@ impl TextSystem {
             return Err(TextError::WrapWidth(width));
         }
         let line_height = style.line_height.to_parley(style.size)?;
+        let mut previous_end = 0;
+        for (range, _) in foregrounds {
+            if range.start < previous_end || range.is_empty() || text.get(range.clone()).is_none() {
+                return Err(TextError::ForegroundSpan(range.clone()));
+            }
+            previous_end = range.end;
+        }
         let shapes = if text.len() <= SHORT_TEXT_BYTES {
             &mut self.short_shapes
         } else {
@@ -658,6 +687,8 @@ impl TextSystem {
         if cache {
             self.lookup.text.clear();
             self.lookup.text.push_str(text);
+            self.lookup.foregrounds.clear();
+            self.lookup.foregrounds.extend_from_slice(foregrounds);
             self.lookup.family.clear();
             self.lookup.family.push_str(family);
             self.lookup.size = style.size.to_bits();
@@ -689,6 +720,9 @@ impl TextSystem {
         }
         if let Some(height) = line_height {
             builder.push_default(StyleProperty::LineHeight(height));
+        }
+        for (range, color) in foregrounds {
+            builder.push(StyleProperty::Brush(Some(*color)), range.clone());
         }
         let mut layout = builder.build(text);
         if style.centered_lines {

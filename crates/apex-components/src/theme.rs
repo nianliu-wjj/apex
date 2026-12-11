@@ -1125,6 +1125,7 @@ impl Ui {
             if node.label.is_some()
                 || node.paint.background.is_some()
                 || node.paint.material.is_some()
+                || node.editor_line.is_some()
             {
                 self.paint_dirty.insert(id);
             }

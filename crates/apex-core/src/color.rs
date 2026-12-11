@@ -15,7 +15,7 @@ static LINEAR_SRGB: LazyLock<[f64; 256]> = LazyLock::new(|| {
 });
 
 /// An opaque sRGB color.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Getter, Setter, AllArgsConstructor)]
 pub struct Color {
     red: u8,
     green: u8,
@@ -288,7 +288,7 @@ fn encode_srgb_channel(linear: f64) -> u8 {
 }
 
 /// A straight-alpha sRGB color.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Getter, Setter, AllArgsConstructor)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Getter, Setter, AllArgsConstructor)]
 pub struct Rgba {
     color: Color,
     alpha: u8,

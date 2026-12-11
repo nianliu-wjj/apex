@@ -170,6 +170,7 @@ impl Atlas {
                 let PositionedLayoutItem::GlyphRun(glyphs) = item else {
                     continue;
                 };
+                let color = glyphs.style().brush.unwrap_or(color);
                 let run = glyphs.run();
                 let size = (f64::from(run.font_size()) * scale) as f32;
                 if size > 256.0 {
@@ -220,7 +221,7 @@ impl Atlas {
                     if let Some((bitmap, region)) = self.glyphs.get(&key) {
                         self.pages.promote(bitmap);
                         stats.set_glyph_hits(*stats.glyph_hits() + 1);
-                        draws.push((Ok((bitmap.clone(), *region)), position));
+                        draws.push((Ok((bitmap.clone(), *region)), position, color));
                     } else if self.blanks.get(&key).is_some() {
                         stats.set_glyph_hits(*stats.glyph_hits() + 1);
                     } else {
@@ -254,7 +255,7 @@ impl Atlas {
                             }
                         };
                         if let Some(value) = pending {
-                            draws.push((Err(value), position));
+                            draws.push((Err(value), position, color));
                         }
                     }
                 }
@@ -266,7 +267,7 @@ impl Atlas {
             .collect::<Result<Vec<_>, _>>()?;
         let draws = draws
             .into_iter()
-            .map(|(source, position)| {
+            .map(|(source, position, color)| {
                 let (bitmap, region) =
                     source.unwrap_or_else(|(page, region)| (pages[page].clone(), region));
                 region.draw(bitmap, position, scale, color)

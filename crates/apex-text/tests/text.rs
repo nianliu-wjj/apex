@@ -186,6 +186,71 @@ fn color_glyphs_rasterize_into_dedicated_rgba_atlas_pages() -> Result<(), TextEr
 }
 
 #[test]
+fn foreground_spans_reuse_masks_without_changing_geometry() -> Result<(), TextError> {
+    let mut system = TextSystem::without_system_fonts();
+    system.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let text = "i i i";
+    let style = cantarell();
+    let fallback = Color::rgb(20, 20, 20).into();
+    let first = Color::rgb(240, 100, 10).into();
+    let last = Color::rgb(10, 90, 140).into();
+    let plain = system.shape(text, style, None)?;
+    let uncolored = system.paint(&plain, Point::default(), 1.0, fallback)?;
+    let misses = *system.stats().glyph_misses();
+    let spans = [(0..1, first), (4..5, last)];
+    let colored = system.shape_with_foregrounds(text, style, None, &spans)?;
+    assert!(!Arc::ptr_eq(&plain, &colored));
+    assert!(Arc::ptr_eq(
+        &colored,
+        &system.shape_with_foregrounds(text, style, None, &spans)?,
+    ));
+    assert!(!Arc::ptr_eq(
+        &colored,
+        &system.shape_with_foregrounds(text, style, None, &[(0..1, last), (4..5, first)])?,
+    ));
+    assert_eq!(colored.size(), plain.size());
+    assert_eq!(colored.selection(0..5), plain.selection(0..5));
+    for at in 0..=text.len() {
+        assert_eq!(colored.caret(at), plain.caret(at));
+    }
+    let draws = system.paint(&colored, Point::default(), 1.0, fallback)?;
+    assert_eq!(*system.stats().glyph_misses(), misses);
+    assert_eq!(draws.len(), 3);
+    for ((actual, original), tint) in draws.iter().zip(uncolored).zip([first, fallback, last]) {
+        assert_eq!(actual.tint(), tint);
+        assert_eq!(actual.bitmap(), original.bitmap());
+        assert_eq!(actual.source(), original.source());
+        assert_eq!(actual.bounds(), original.bounds());
+    }
+    let viewport = system.shape_for_viewport(1, text, style, None)?;
+    assert!(
+        system
+            .paint(&viewport, Point::default(), 1.0, fallback)?
+            .iter()
+            .all(|quad| quad.tint() == fallback)
+    );
+    Ok(())
+}
+
+#[test]
+fn foreground_spans_reject_split_codepoints_and_overlaps() {
+    let mut system = TextSystem::without_system_fonts();
+    let style = cantarell();
+    let red = Color::rgb(255, 0, 0).into();
+    for (spans, invalid) in [
+        (vec![(1..2, red)], 1..2),
+        (vec![(2..2, red)], 2..2),
+        (vec![(0..3, red), (2..4, red)], 2..4),
+        (vec![(0..5, red)], 0..5),
+    ] {
+        assert!(matches!(
+            system.shape_with_foregrounds("éab", style, None, &spans),
+            Err(TextError::ForegroundSpan(range)) if range == invalid
+        ));
+    }
+}
+
+#[test]
 fn tabular_numbers_are_part_of_shaping_and_cache_identity() -> Result<(), TextError> {
     let mut system = TextSystem::without_system_fonts();
     system.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;

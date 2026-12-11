@@ -5,18 +5,19 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use apex_core::{Point, Rect};
+use apex_core::{Point, Rect, Rgba};
 use apex_editor::{
-    Change, ChangeSet, EditorState, LineEnding, Rope, Selection, SelectionRange, Transaction,
-    detect_line_ending,
+    Change, ChangeSet, DecorationSet, EditorState, LineEnding, Rope, Selection, SelectionRange,
+    Transaction, detect_line_ending, highlight_rust,
 };
 use apex_text::{ShapedText, TextStyle, TextSystem};
 
-use crate::{ColorToken, Direction, Element, TextCommand, UiError};
+use crate::{ColorToken, Direction, Element, TextCommand, Theme, UiError};
 
 pub(crate) const LINE_HEIGHT: f32 = 22.0;
 const FONT_SIZE: f32 = 14.0;
 const WINDOW_BYTES: usize = 1024;
+const SYNTAX_BYTES: usize = 64 * 1024;
 const INDENT: &str = "    ";
 
 /// A retained multiline editor with a virtual line gutter, rope transactions and native IME.
@@ -49,6 +50,13 @@ struct Document {
     left_byte: usize,
     goal_column: Option<usize>,
     hide_preedit_caret: bool,
+    syntax: Option<RustSyntax>,
+}
+
+#[derive(Default)]
+struct RustSyntax {
+    revision: Option<u64>,
+    tokens: DecorationSet,
 }
 
 impl CodeEditor {
@@ -61,7 +69,17 @@ impl CodeEditor {
             left_byte: 0,
             goal_column: None,
             hide_preedit_caret: false,
+            syntax: None,
         })))
+    }
+
+    /// Starts with Rust lexical coloring (keywords, strings, numbers, and comments).
+    /// Coloring is limited to a UTF-8 prefix of at most 64 KiB; editing beyond it is unchanged.
+    #[must_use]
+    pub fn new_rust(text: &str) -> Self {
+        let editor = Self::new(text);
+        editor.0.borrow_mut().syntax = Some(RustSyntax::default());
+        editor
     }
 
     /// Builds a labelled editor. Set a definite height on the returned viewport.
@@ -242,6 +260,73 @@ impl CodeEditor {
     pub(crate) fn visual(&self, index: usize) -> LineWindow {
         let doc = self.0.borrow();
         doc.visual(index, doc.left_byte)
+    }
+
+    pub(crate) fn foregrounds(
+        &self,
+        window: &LineWindow,
+        theme: Theme,
+    ) -> Vec<(Range<usize>, Rgba)> {
+        let mut doc = self.0.borrow_mut();
+        let Document { state, syntax, .. } = &mut *doc;
+        syntax
+            .as_mut()
+            .map_or_else(Vec::new, |syntax| syntax.foregrounds(state, window, theme))
+    }
+}
+
+impl RustSyntax {
+    fn foregrounds(
+        &mut self,
+        state: &EditorState,
+        window: &LineWindow,
+        theme: Theme,
+    ) -> Vec<(Range<usize>, Rgba)> {
+        if window.start >= SYNTAX_BYTES || window.start == window.end {
+            return Vec::new();
+        }
+        if self.revision != Some(state.revision()) {
+            let rope = state.doc();
+            let end = boundary(rope, rope.len_bytes().min(SYNTAX_BYTES));
+            let mut prefix = rope.slice_to_string(0..end).unwrap_or_default();
+            // shortcut: color only the bounded prefix, until a disk-backed incremental lexer is wired.
+            // Don't color an incomplete token on the last line at the budget boundary.
+            if end < rope.len_bytes() {
+                prefix.truncate(prefix.rfind('\n').map_or(0, |byte| byte + 1));
+            }
+            self.tokens = highlight_rust(&prefix);
+            self.revision = Some(state.revision());
+        }
+        let tokens = self.tokens.items();
+        let first = tokens.partition_point(|token| token.end() <= window.start);
+        let mut result = Vec::new();
+        for token in tokens[first..]
+            .iter()
+            .take_while(|token| token.start() < window.end)
+        {
+            let shade = match token.tag() {
+                "keyword" => ColorToken::Info,
+                "comment" => ColorToken::TextSecondary,
+                "string" => ColorToken::Success,
+                "number" => ColorToken::Warning,
+                _ => continue,
+            };
+            let color = theme.color(shade).into();
+            let start = token.start().max(window.start) - window.start;
+            let end = token.end().min(window.end) - window.start;
+            let (split, shift) = if window.preedit.is_empty() {
+                (end, 0)
+            } else {
+                (window.preedit.start, window.preedit.len())
+            };
+            if start < end.min(split) {
+                result.push((start..end.min(split), color));
+            }
+            if start.max(split) < end {
+                result.push((start.max(split) + shift..end + shift, color));
+            }
+        }
+        result
     }
 }
 
@@ -520,13 +605,13 @@ pub(crate) fn shape(
     text: &mut TextSystem,
     value: &str,
 ) -> Result<std::sync::Arc<ShapedText>, UiError> {
-    Ok(text.shape(
-        value,
-        TextStyle::default()
-            .with_size(FONT_SIZE)
-            .with_family(Some("monospace")),
-        None,
-    )?)
+    Ok(text.shape(value, style(), None)?)
+}
+
+pub(crate) fn style() -> TextStyle<'static> {
+    TextStyle::default()
+        .with_size(FONT_SIZE)
+        .with_family(Some("monospace"))
 }
 
 fn boundary(rope: &Rope, mut byte: usize) -> usize {
@@ -541,5 +626,58 @@ fn normalized(text: &str) -> Cow<'_, str> {
         Cow::Owned(text.replace("\r\n", "\n").replace('\r', "\n"))
     } else {
         Cow::Borrowed(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_spans_are_clipped_to_the_window_and_skip_uncommitted_ime() {
+        let source = format!("/*\r\n前{}\r\n*/", "i".repeat(WINDOW_BYTES + 100));
+        let editor = CodeEditor::new_rust(&source);
+        editor.0.borrow_mut().left_byte = "前".len();
+        assert!(editor.select(7, 7)); // After the first i, in LF-normalized UTF-8 bytes.
+        assert!(editor.command(
+            TextCommand::Preedit {
+                text: "中",
+                cursor: Some((3, 3))
+            },
+            1,
+            false,
+        ));
+        let window = editor.visual(1);
+        assert_eq!(window.preedit, 1..4);
+        assert_eq!(window.text.get(window.preedit.clone()), Some("中"));
+        assert_eq!(window.caret, Some(4));
+        assert_eq!(editor.text(), source);
+        let comment = Theme::LIGHT.color(ColorToken::TextSecondary).into();
+        assert_eq!(
+            editor.foregrounds(&window, Theme::LIGHT),
+            vec![(0..1, comment), (4..WINDOW_BYTES + 3, comment)],
+        );
+    }
+
+    #[test]
+    fn rust_coloring_does_not_read_or_color_a_partial_line_at_the_prefix_limit() {
+        let rows = SYNTAX_BYTES / 10;
+        let source = format!("{}let b = 9;\nlet c = 1;", "let a = 2\n".repeat(rows));
+        let editor = CodeEditor::new_rust(&source);
+        assert!(
+            !editor
+                .foregrounds(&editor.visual(rows - 1), Theme::LIGHT)
+                .is_empty()
+        );
+        assert!(
+            editor
+                .foregrounds(&editor.visual(rows), Theme::LIGHT)
+                .is_empty()
+        );
+        assert!(
+            editor
+                .foregrounds(&editor.visual(rows + 1), Theme::LIGHT)
+                .is_empty()
+        );
     }
 }

@@ -1071,7 +1071,13 @@ fn paint_editor_line(
         return Ok(());
     };
     let y = top + 2.0;
-    let shape = shape(text, &window.text)?;
+    let foregrounds = line.model.foregrounds(&window, appearance.theme);
+    let shape = text.shape_with_foregrounds(
+        &window.text,
+        crate::widgets::code_editor::style(),
+        None,
+        &foregrounds,
+    )?;
     let place = |rect: Rect| {
         let [l, t, r, b] = rect.edges();
         Rect::from_edges(start + l, y + t, start + r, y + b)
