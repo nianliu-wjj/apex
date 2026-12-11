@@ -1,0 +1,42 @@
+{
+  "scope": "read during the first focused run, before fixture/boxed Err corrections; historical evidence only",
+  "head": "812e905b39e4b14825ff7980ec9be3edc9d330b1",
+  "owned_source": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 3733,
+      "sha256": "71c788e60ca0a16b1d69ac19ce2ccef96037d9e6b62800e15f466ef6558334ac",
+      "lf_sha256": "f9d29ae624b5a8a633d44e61a4641cd55978f707854d533236f44359fad3ff72"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 142457,
+      "sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51",
+      "lf_sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51"
+    },
+    {
+      "path": "crates/apex-app/Cargo.toml",
+      "bytes": 1116,
+      "sha256": "48a94f4514b432f6274be39043fd8a0a0c2084332364df0eca91862a8ce865ee",
+      "lf_sha256": "81bbacc53f1d293384c1b10f6b151491e60cc48e2e19f29609d519d7dccdfd92"
+    },
+    {
+      "path": "crates/apex-app/src/lib.rs",
+      "bytes": 3200,
+      "sha256": "88df4446701fc51655d6f19b8444da3bdaf193889c4b06203c9eec20604a00b7",
+      "lf_sha256": "88df4446701fc51655d6f19b8444da3bdaf193889c4b06203c9eec20604a00b7"
+    },
+    {
+      "path": "crates/apex-app/src/fluent_i18n.rs",
+      "bytes": 35605,
+      "sha256": "613514301a483693292a60b9e06c5b45285694f8579c93b407553583c6fa5103",
+      "lf_sha256": "613514301a483693292a60b9e06c5b45285694f8579c93b407553583c6fa5103"
+    },
+    {
+      "path": "crates/apex-app/tests/fluent_i18n.rs",
+      "bytes": 19328,
+      "sha256": "9f069b9d818da3f187cd4507b47d17a9bd80f84fa8df896c66a07b47fc9a08bb",
+      "lf_sha256": "9f069b9d818da3f187cd4507b47d17a9bd80f84fa8df896c66a07b47fc9a08bb"
+    }
+  ]
+}

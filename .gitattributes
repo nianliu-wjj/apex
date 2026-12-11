@@ -5,3 +5,13 @@
 /scripts/check-qr-code-windows.py text eol=lf
 /scripts/audit-floem.py text eol=lf
 /scripts/audit-floem-review.py text eol=lf
+/Cargo.toml text eol=lf
+/Cargo.lock text eol=lf
+/crates/apex-app/Cargo.toml text eol=lf
+/crates/apex-app/src/lib.rs text eol=lf
+/crates/apex-app/src/fluent_i18n.rs text eol=lf
+/crates/apex-app/tests/fluent_i18n.rs text eol=lf
+/evidence/parity/cpui/fluent-core/** text eol=lf
+/evidence/parity/cpui/fluent-core/checks/** -text
+/evidence/parity/cpui/fluent-core/licenses/** -text
+/evidence/parity/cpui/fluent-core/*.json -text

@@ -1,0 +1,81 @@
+{
+  "pluralrules": {
+    "package": "intl_pluralrules",
+    "version": "7.0.2",
+    "commit": "d0715d5b7cca72e228d6e6c4de154bd30dfdd06a",
+    "crate_license": "Apache-2.0/MIT",
+    "crate_excluded_license_files": true,
+    "official_source_archive_url": "https://codeload.github.com/zbraniecki/pluralrules/tar.gz/d0715d5b7cca72e228d6e6c4de154bd30dfdd06a",
+    "archive_bytes": 53859,
+    "archive_sha256": "3bae6f33b807841191383261b7615323a3969e713118d09a5525b368503186c1",
+    "fixed_commit_matches_published_files": [
+      {
+        "path": "intl_pluralrules/Cargo.toml",
+        "sha256": "e361470b666d4609c301b2c45e8822c36623684b6bbbd490186fc45ebfb7f360"
+      },
+      {
+        "path": "intl_pluralrules/README.md",
+        "sha256": "7516007e35aa847bf81b8b94f45181f532bdc0aad3e389efd14691fa3aace3f0"
+      },
+      {
+        "path": "intl_pluralrules/src/lib.rs",
+        "sha256": "054fd83f1e8b42ef7866ec681c59617952cad48f578ca338e945d2a99178ea7d"
+      },
+      {
+        "path": "intl_pluralrules/src/operands.rs",
+        "sha256": "68d920f66ed67f361b3b0387844dbb8db57fad660f84cfcb361d8f4f5157832a"
+      },
+      {
+        "path": "intl_pluralrules/src/rules.rs",
+        "sha256": "7b3f0c12e0722401efbdb54873e8545f943bf4a34cba9f894ead9dc955112aaf"
+      }
+    ],
+    "official_fixed_commit_license_files": [
+      {
+        "path": "intl_pluralrules/LICENSE-APACHE",
+        "saved_file": "intl_pluralrules-7.0.2-intl_pluralrules_LICENSE-APACHE",
+        "bytes": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "computed_git_blob": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d"
+      },
+      {
+        "path": "intl_pluralrules/LICENSE-MIT",
+        "saved_file": "intl_pluralrules-7.0.2-intl_pluralrules_LICENSE-MIT",
+        "bytes": 1023,
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "computed_git_blob": "31aa79387f27e730e33d871925e152e35e428031"
+      }
+    ],
+    "tree_verified": false,
+    "prior_failures": [
+      "license-audit-first.txt: GitHub API HTTP 403 rate limit",
+      "license-audit-final.txt: assumed LICENSE-APACHE path HTTP 404; archive inventory supplies the actual names"
+    ],
+    "tree_limit_reason": "No API tree comparison; fixed-commit official archive is verified against the published crate's original manifest and four complete source/readme files"
+  },
+  "langneg": {
+    "commit": "7fdc590466ea63ca2367ac10fb1b881fe561f1a8",
+    "crate_license": "Apache-2.0 OR MIT",
+    "crate_excluded_license_files": true,
+    "official_tree_url": "https://api.github.com/repos/projectfluent/fluent-langneg-rs/git/trees/7fdc590466ea63ca2367ac10fb1b881fe561f1a8",
+    "tree_bytes": 2700,
+    "tree_sha256": "37700877b3477def3e3dca84646bf1c8ac7fe12a0e8a9707f62141c9b47fa118",
+    "official_fixed_commit_license_files": [
+      {
+        "path": "LICENSE-APACHE",
+        "url": "https://raw.githubusercontent.com/projectfluent/fluent-langneg-rs/7fdc590466ea63ca2367ac10fb1b881fe561f1a8/LICENSE-APACHE",
+        "git_blob": "8dada3edaf50dbc082c9a125058f25def75e625a",
+        "bytes": 11357,
+        "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "url": "https://raw.githubusercontent.com/projectfluent/fluent-langneg-rs/7fdc590466ea63ca2367ac10fb1b881fe561f1a8/LICENSE-MIT",
+        "git_blob": "00ec7a238dcd2fb765a6abc64ae43d80f0514140",
+        "bytes": 1053,
+        "sha256": "016fcc02048817d628b04b140c54db290fd9d29a5e8a55b77871194e810716ac"
+      }
+    ],
+    "source_executed": false
+  }
+}

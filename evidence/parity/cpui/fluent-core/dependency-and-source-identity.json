@@ -1,0 +1,1060 @@
+{
+  "baseline_head": "7b0277442b1167614a728aed6ffcd1987a0467c2",
+  "old_lock_sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9",
+  "resolved_lock_sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51",
+  "existing_packages_removed": [],
+  "existing_package_records_changed": [
+    [
+      "apex-app",
+      "0.1.0",
+      "workspace"
+    ]
+  ],
+  "existing_package_change_reason": "apex-app gains the four optional direct dependencies; no existing external package record changed",
+  "added_package_count": 9,
+  "packages": [
+    {
+      "name": "fluent-bundle",
+      "version": "0.16.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\fluent-bundle-0.16.0.crate",
+      "archive_bytes": 35301,
+      "archive_sha256": "01203cb8918f5711e73891b347816d932046f95f54207710bda99beaeb423bf4",
+      "license_expression": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "rust_version": "1.67.0",
+      "repository": "https://github.com/projectfluent/fluent-rs",
+      "vcs": {
+        "git": {
+          "sha1": "f22da4ea48328b4c617b7666c482634c49fbe0a7"
+        },
+        "path_in_vcs": "fluent-bundle"
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        }
+      ],
+      "dependencies": [
+        "fluent-langneg",
+        "fluent-syntax",
+        "intl-memoizer",
+        "intl_pluralrules",
+        "rustc-hash 2.1.3",
+        "self_cell",
+        "smallvec",
+        "unic-langid"
+      ],
+      "source_file_count": 29,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 107,
+          "sha256": "fafae055a2c027c41cfd241ae0884a727f6fa40698a27f3e16a086703446b9f7"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 24434,
+          "sha256": "44d57e6cc62555c05ddfa5a09fd655ad22520914d4be92981af7c9caf55893cc"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 2458,
+          "sha256": "47b7d82e31830a9a77cf79f4d40d22e6c19d2141ab0e4f052b36fee155609626"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 1220,
+          "sha256": "7506e275db5a9f87bb0990fef4b09294ee0aef307a7af9b3b6bb3cb1bd75e370"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        },
+        {
+          "path": "README.md",
+          "bytes": 2345,
+          "sha256": "41c6482dc28fe175ef01838a7cb2bb960030fd6eebebe4e5e336e3ef50fc7ea9"
+        },
+        {
+          "path": "benches/resolver.rs",
+          "bytes": 6005,
+          "sha256": "b47c5afc7321afa735e0f32d3855a75515410ea721112587082916de7206a0e4"
+        },
+        {
+          "path": "benches/resolver_iai.rs",
+          "bytes": 2828,
+          "sha256": "bf354daae19fd9d64ebce2925fa733e4d82fac88397a4cb77689095a46b4f2bb"
+        },
+        {
+          "path": "examples/README.md",
+          "bytes": 195,
+          "sha256": "99a51f7d388d2da3c5291e68de5264feaf642ba9a22f6f882c3b940c1b6429b2"
+        },
+        {
+          "path": "src/args.rs",
+          "bytes": 4604,
+          "sha256": "b440de1e47d7bd9d7b3a90ad262688722955bebc2cdbe695a89ccf70f539cb14"
+        },
+        {
+          "path": "src/builtins.rs",
+          "bytes": 348,
+          "sha256": "bfcefeb3ce6de205ee20ad725628543e362d83fed13e1aa79f156793f65a4121"
+        },
+        {
+          "path": "src/bundle.rs",
+          "bytes": 24551,
+          "sha256": "969dd827fa39078455e8b10635d64cf8d9f0ad1f75a6b3dc988710e093c8c5b3"
+        },
+        {
+          "path": "src/concurrent.rs",
+          "bytes": 2111,
+          "sha256": "2f0ec1c20c5635eb780175bed6c7bded995806e30f60aa42edcdfe1f3a357572"
+        },
+        {
+          "path": "src/entry.rs",
+          "bytes": 2510,
+          "sha256": "1bd35e2f5844bbfd8317f91e17394972fa351d971c3113bfd5eb93ff1d52db8b"
+        },
+        {
+          "path": "src/errors.rs",
+          "bytes": 2623,
+          "sha256": "8ac0d0345e587444c1d59ee82d781c15f11f616191bae2dab656de6d7ef128df"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 4030,
+          "sha256": "12598bdf0a08ee5c9172d2968d2c9617a236c6b76b61b5befa65527b25843ca1"
+        },
+        {
+          "path": "src/memoizer.rs",
+          "bytes": 1274,
+          "sha256": "3a85d6de4193f935651210258a4136b41a973a294bcb08814294c1f77b987b6a"
+        },
+        {
+          "path": "src/message.rs",
+          "bytes": 8709,
+          "sha256": "ab7fa2b649bdf982fec6028dcf725e3eb5391c70fc40cca431547bf5223cf67a"
+        },
+        {
+          "path": "src/resolver/errors.rs",
+          "bytes": 3375,
+          "sha256": "0b876a2a2a7df25cb476c0b108efd363db6a0729fbee8f69ece7d00c256778d4"
+        },
+        {
+          "path": "src/resolver/expression.rs",
+          "bytes": 2118,
+          "sha256": "750c6d450d8dd21a0cb7d43c2c1abee3a4d21980e01a4a701946e574097f9354"
+        },
+        {
+          "path": "src/resolver/inline_expression.rs",
+          "bytes": 7383,
+          "sha256": "cd7fd870e7c0b0b6bd07e7415ff157e047b6303f6c9609502f47837b8bd3241a"
+        },
+        {
+          "path": "src/resolver/mod.rs",
+          "bytes": 1588,
+          "sha256": "52a3fbbfe6fc88fd6ee58ae84e4a613b8368a938562247befdcf91932a24ea57"
+        },
+        {
+          "path": "src/resolver/pattern.rs",
+          "bytes": 3427,
+          "sha256": "6b170d2705578faa869dbbf2dd58f461a4946486a7536f5ef5af5ab9b8ca8367"
+        },
+        {
+          "path": "src/resolver/scope.rs",
+          "bytes": 4257,
+          "sha256": "62e4abac48a12abf8d2cd9546aa505b2faced1c8655f9df6d1263ac57b0595e3"
+        },
+        {
+          "path": "src/resource.rs",
+          "bytes": 4654,
+          "sha256": "7c3f4cd48653bf73e2d929fadd17770c9106b268fbbf635a5f8537275ae98fa5"
+        },
+        {
+          "path": "src/types/mod.rs",
+          "bytes": 11756,
+          "sha256": "9ae33fe0e005cabe6716bcccf6347fda9850ee211c7d6d9bfcc630bb22a81eef"
+        },
+        {
+          "path": "src/types/number.rs",
+          "bytes": 7576,
+          "sha256": "a0c25451c7cd91fcf2c19997306cf231dbec73edc8efab47acfa6d6c5a36f0c4"
+        },
+        {
+          "path": "src/types/plural.rs",
+          "bytes": 801,
+          "sha256": "f28834e71d6970d5eb48089132f5242433b1e62b90765d85e3c76f805eecc92e"
+        }
+      ]
+    },
+    {
+      "name": "fluent-langneg",
+      "version": "0.13.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\fluent-langneg-0.13.1.crate",
+      "archive_bytes": 11383,
+      "archive_sha256": "7eebbe59450baee8282d71676f3bfed5689aeab00b27545e83e5f14b1195e8b0",
+      "license_expression": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/projectfluent/fluent-langneg-rs",
+      "vcs": {
+        "git": {
+          "sha1": "7fdc590466ea63ca2367ac10fb1b881fe561f1a8"
+        },
+        "path_in_vcs": ""
+      },
+      "license_files": [],
+      "dependencies": [
+        "unic-langid"
+      ],
+      "source_file_count": 10,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 94,
+          "sha256": "fb990f6cb3fce781aa344a021c02ee55c301a8f699a7ab2ad32aa7596dc60ea6"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 18340,
+          "sha256": "a3c08dfa593f9c3deb4c178f056aa8830c301509feb42b81ced95cf0042435d0"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 1822,
+          "sha256": "30592b2881518521cd996a2a6e332ddf9d8d22f2def90df65ead10afa65e9ed8"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 1062,
+          "sha256": "259f89a8d41e9c905c80edffe2e904b073d89e675f561d918424df67618a12c7"
+        },
+        {
+          "path": "README.md",
+          "bytes": 4375,
+          "sha256": "a4f17c795725dcb84cdf1e327a61306e82aaa2ca1908c9ea95c0fbe9d53216fd"
+        },
+        {
+          "path": "benches/negotiate.rs",
+          "bytes": 1095,
+          "sha256": "f14c49d75413fb4b248f8f586c046340d61f0682eb0860db326f1f415e1bceb9"
+        },
+        {
+          "path": "src/accepted_languages.rs",
+          "bytes": 1449,
+          "sha256": "74fe73bb8c3f36d3b8b85bfdc55731c234c20e92245b0f89eb1e8b68af47c17c"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 1707,
+          "sha256": "529e3c9810688c3a5d216c977b968a775f83a85c2da90d669f2cfc5eb6c71361"
+        },
+        {
+          "path": "src/negotiate/likely_subtags.rs",
+          "bytes": 1225,
+          "sha256": "44531e2bbf3a2155771f197f863dffdce403d3e8dd0e1d4f36f7178e52e5a3a3"
+        },
+        {
+          "path": "src/negotiate/mod.rs",
+          "bytes": 6957,
+          "sha256": "e8aa5ecf08b866d83c957230586cb9c03880473406d7cca28cadf9e883310a15"
+        }
+      ]
+    },
+    {
+      "name": "fluent-syntax",
+      "version": "0.12.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\fluent-syntax-0.12.0.crate",
+      "archive_bytes": 32438,
+      "archive_sha256": "54f0d287c53ffd184d04d8677f590f4ac5379785529e5e08b1c8083acdd5c198",
+      "license_expression": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "rust_version": "1.64.0",
+      "repository": "https://github.com/projectfluent/fluent-rs",
+      "vcs": {
+        "git": {
+          "sha1": "f22da4ea48328b4c617b7666c482634c49fbe0a7"
+        },
+        "path_in_vcs": "fluent-syntax"
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        }
+      ],
+      "dependencies": [
+        "memchr",
+        "thiserror 2.0.21"
+      ],
+      "source_file_count": 27,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 107,
+          "sha256": "ebc10010f51b1cb0f10a80d5f86bacf0f420a3f996d57a6a63fc3b22050053af"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 16934,
+          "sha256": "a0a9550a1f887592f8d3d1dce1d33dc7ed000701aeb788c40247a422b3207947"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 2425,
+          "sha256": "b37c47c508559bcf1b7118c38f7bb0fe0b57701e4a7ed4ef6ff2327cd7ec72a7"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 1383,
+          "sha256": "75e18d0c0701c0fa8bc3739dcf253ff171fa330c56ed8f3b287bf944b40042a5"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        },
+        {
+          "path": "README.md",
+          "bytes": 1557,
+          "sha256": "db9b85bdb86eea38861e4311891263213a3c1cbe0a656037454725c1b21f1da4"
+        },
+        {
+          "path": "benches/contexts/README.md",
+          "bytes": 136,
+          "sha256": "562d317f507caedd62cbe00e6b2bb350cb970168e5ebd5b3c497e68696e21e8b"
+        },
+        {
+          "path": "benches/parser.rs",
+          "bytes": 5528,
+          "sha256": "d3520b384cf84335f53bc25749df5292270173bdb8160bfbb3a916971fa842d1"
+        },
+        {
+          "path": "benches/parser_iai.rs",
+          "bytes": 461,
+          "sha256": "10253310d8abbe979ae0833df4bb0d1e2b770d1e94fe99416dec7fcd23aa3f16"
+        },
+        {
+          "path": "src/ast/helper.rs",
+          "bytes": 774,
+          "sha256": "09f1379141ba8ddd4c6bb5eded8001e864ddcc2b48c025d6fee4e123442b976d"
+        },
+        {
+          "path": "src/ast/mod.rs",
+          "bytes": 48119,
+          "sha256": "59eb21d2d816a255d40ea624619d95b7584bf75f3342efe19454d18c0ae05315"
+        },
+        {
+          "path": "src/bin/parser.rs",
+          "bytes": 1570,
+          "sha256": "eebe03dc02e657f31dc8c929c159ce603173b8be246e5e10e1759f89d631df70"
+        },
+        {
+          "path": "src/bin/update_fixtures.rs",
+          "bytes": 1938,
+          "sha256": "c27019b33f31f2039594dee998f762b4956f27a71bb37024267c0a75203f33da"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 1508,
+          "sha256": "f3dc661b97f5d6b832d4e62da6fcdc6d2121b153239e5b909be0e24c5c257669"
+        },
+        {
+          "path": "src/parser/comment.rs",
+          "bytes": 2310,
+          "sha256": "12a60470ae0ef8be864e446e43a9f2c3aba87d64b19c55b833446b12a4fcb564"
+        },
+        {
+          "path": "src/parser/core.rs",
+          "bytes": 8829,
+          "sha256": "ec18804e148e575d60f12fa3d091d7c9237850ddf9ffb3ae123187d07726aff3"
+        },
+        {
+          "path": "src/parser/errors.rs",
+          "bytes": 5228,
+          "sha256": "797f41af46248d65ff110c8a64192c79b534c2d7d712ee677a5b2704249e669b"
+        },
+        {
+          "path": "src/parser/expression.rs",
+          "bytes": 8288,
+          "sha256": "737b6670e849e8f04b06146ebddb59b8da9f082660f427a564e7eb52ec674326"
+        },
+        {
+          "path": "src/parser/helper.rs",
+          "bytes": 4741,
+          "sha256": "26ba1d0d64455220cc054a2c7c23051854b1915bf7d1028f4db7ec8a8dc9114b"
+        },
+        {
+          "path": "src/parser/macros.rs",
+          "bytes": 338,
+          "sha256": "712a0ae820251331795383eb62fedb200d314e74ff07930b8d0f92786748f1bd"
+        },
+        {
+          "path": "src/parser/mod.rs",
+          "bytes": 7187,
+          "sha256": "8b9abc0ecd6bbbdf73c4c4d435f705da8831c807ab0060e81ce51111377c52fe"
+        },
+        {
+          "path": "src/parser/pattern.rs",
+          "bytes": 8118,
+          "sha256": "5927d27f5092660bcdc8902594c1f9b0a0893c4867242e35c77d234758d154d6"
+        },
+        {
+          "path": "src/parser/runtime.rs",
+          "bytes": 1786,
+          "sha256": "280aefcd960a4e1d402132c38c6764582e471853aa0ef143b099edbdd41f4b6c"
+        },
+        {
+          "path": "src/parser/slice.rs",
+          "bytes": 671,
+          "sha256": "20ed4cc2791c716d24a74a60f9989e303c0836ffafe8baf8bf290f2945a7bd40"
+        },
+        {
+          "path": "src/serializer.rs",
+          "bytes": 20646,
+          "sha256": "95fba7ee88d29732fc3508dd460a3c577d6cdec111ab7486433d06a705b38c40"
+        },
+        {
+          "path": "src/unicode.rs",
+          "bytes": 3358,
+          "sha256": "9fae798b9dc3d82748786d47eae21fbca3c896fd6b5259c96f8045dfdaa570ec"
+        }
+      ]
+    },
+    {
+      "name": "intl-memoizer",
+      "version": "0.5.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\intl-memoizer-0.5.3.crate",
+      "archive_bytes": 12171,
+      "archive_sha256": "310da2e345f5eb861e7a07ee182262e94975051db9e4223e909ba90f392f163f",
+      "license_expression": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "rust_version": "1.67.0",
+      "repository": "https://github.com/projectfluent/fluent-rs",
+      "vcs": {
+        "git": {
+          "sha1": "f22da4ea48328b4c617b7666c482634c49fbe0a7"
+        },
+        "path_in_vcs": "intl-memoizer"
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        }
+      ],
+      "dependencies": [
+        "type-map",
+        "unic-langid"
+      ],
+      "source_file_count": 9,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 107,
+          "sha256": "c1bcf453405bbec48742251f35c6907028772298fc4f5d7b234f10acc5c15e1d"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 3408,
+          "sha256": "31bbeb13a14174ea0ab1302873e09c151e223f1456b1b56390897159912c65f7"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 1763,
+          "sha256": "caf5fc3dab0ef5b356fdf25f3d1af0c7d5b56379c76ffb16da56a3e5d830e992"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 771,
+          "sha256": "30d1d4fdecc82cd1bf0a84cbeb2a000b8b257447697d3c490755980434cb7343"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11337,
+          "sha256": "5db2b182453ff32ed40f7da63589c9667a3f8bd8b16b1471b152caae56f77e45"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1047,
+          "sha256": "49c0b000c03731d9e3970dc059ad4ca345d773681f4a612b0024435b663e0220"
+        },
+        {
+          "path": "README.md",
+          "bytes": 3165,
+          "sha256": "ff9f68d8e8e320cf613c4c678d95ed8a2887520c3993bdc53f484bf82855e57e"
+        },
+        {
+          "path": "src/concurrent.rs",
+          "bytes": 1505,
+          "sha256": "bcc04320ed30096b3bc8a9e9c02153bd1b24a0f6efb0d33706b487dd7a521347"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 15667,
+          "sha256": "3ee6417ecc8ada00b7abf9b69759dbca116a75dc5038fdd068efdf55edc8d547"
+        }
+      ]
+    },
+    {
+      "name": "intl_pluralrules",
+      "version": "7.0.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\intl_pluralrules-7.0.2.crate",
+      "archive_bytes": 9201,
+      "archive_sha256": "078ea7b7c29a2b4df841a7f6ac8775ff6074020c6776d48491ce2268e068f972",
+      "license_expression": "Apache-2.0/MIT",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/zbraniecki/pluralrules",
+      "vcs": {
+        "git": {
+          "sha1": "d0715d5b7cca72e228d6e6c4de154bd30dfdd06a"
+        },
+        "path_in_vcs": "intl_pluralrules"
+      },
+      "license_files": [],
+      "dependencies": [
+        "unic-langid"
+      ],
+      "source_file_count": 8,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 110,
+          "sha256": "eccc6457f87a5ddb8d614a21dfacd1aa68f66113f6a15a619df111699de1f1b0"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 1496,
+          "sha256": "595634ece6249e274c389db766170aa88f78df41e8887d333a7cac8dad6b0bed"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 944,
+          "sha256": "e361470b666d4609c301b2c45e8822c36623684b6bbbd490186fc45ebfb7f360"
+        },
+        {
+          "path": "README.md",
+          "bytes": 1567,
+          "sha256": "7516007e35aa847bf81b8b94f45181f532bdc0aad3e389efd14691fa3aace3f0"
+        },
+        {
+          "path": "benches/pluralrules.rs",
+          "bytes": 2173,
+          "sha256": "9c80009fa94a8dbf31bdba489f320d92a40f482c37149030fbba53cd62b5435f"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 7813,
+          "sha256": "054fd83f1e8b42ef7866ec681c59617952cad48f578ca338e945d2a99178ea7d"
+        },
+        {
+          "path": "src/operands.rs",
+          "bytes": 5350,
+          "sha256": "68d920f66ed67f361b3b0387844dbb8db57fad660f84cfcb361d8f4f5157832a"
+        },
+        {
+          "path": "src/rules.rs",
+          "bytes": 89022,
+          "sha256": "7b3f0c12e0722401efbdb54873e8545f943bf4a34cba9f894ead9dc955112aaf"
+        }
+      ]
+    },
+    {
+      "name": "self_cell",
+      "version": "1.3.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\self_cell-1.3.0.crate",
+      "archive_bytes": 23869,
+      "archive_sha256": "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813",
+      "license_expression": "Apache-2.0 OR GPL-2.0-only",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/Voultapher/self_cell",
+      "vcs": {
+        "git": {
+          "sha1": "93cb06e430e7516ac9b436029a15127782b6c2b6"
+        }
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "LICENSE-GPLv2",
+          "bytes": 18091,
+          "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505"
+        }
+      ],
+      "dependencies": [],
+      "source_file_count": 8,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 74,
+          "sha256": "4bec3984c64d317e10d2b41b5a0fc6ce7f5a39871f6c82a2f2119bf7860a858b"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 1220,
+          "sha256": "749b8099307e198cce66b130b9905175e51ab6b7c0acf2a7125ef256ab72f316"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 953,
+          "sha256": "6827a196e0b6b6c52ed2db4156c67fcc34b59be96976303ff4567e6bc407503f"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "LICENSE-GPLv2",
+          "bytes": 18091,
+          "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505"
+        },
+        {
+          "path": "README.md",
+          "bytes": 7713,
+          "sha256": "0ea57214d1eeb576539fbb2f4542e605d79e6e61f9e6eee7709391466b4ac5cb"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 32300,
+          "sha256": "2336cb23738c82abf7630ef1fa7ea6c51baba699ad6b3bfd6436d97fa5c37817"
+        },
+        {
+          "path": "src/unsafe_self_cell.rs",
+          "bytes": 12685,
+          "sha256": "ac720dc37da3ecdf8dd3d07f7f194bf4e047ca915ee2a53c9e43a9dbc53b9124"
+        }
+      ]
+    },
+    {
+      "name": "type-map",
+      "version": "0.5.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\type-map-0.5.1.crate",
+      "archive_bytes": 8606,
+      "archive_sha256": "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90",
+      "license_expression": "MIT/Apache-2.0",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/kardeiz/type-map",
+      "vcs": {
+        "git": {
+          "sha1": "d3ab3e642736d87f3fa8b1e6c8f13a93fcfb72e1"
+        },
+        "path_in_vcs": ""
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 22600,
+          "sha256": "f70ebc7cddd5befd46ce2aa9a8782deb7b59ac9fd55e8c0e10647d1ac66cecd1"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 3225,
+          "sha256": "b47fb719a40d9ef9c8e3be525c41ce129c46d613cfc96a91bddd7c19dcebf7a1"
+        }
+      ],
+      "dependencies": [
+        "rustc-hash 2.1.3"
+      ],
+      "source_file_count": 8,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 94,
+          "sha256": "15562f13eac6b64e4f59f9ee10582445b7fd597327d36632cb24c6ce0d9973bc"
+        },
+        {
+          "path": ".gitignore",
+          "bytes": 30,
+          "sha256": "6b937008e0a58a438c32574627db6961a4d2aff4bf5c703d4e45cb56ef3b168a"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 974,
+          "sha256": "cc1e1628649bcca552cf7abe5e1d2b9bf437d50a98a287c48f75403b62acca1d"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 350,
+          "sha256": "8bd58fa50a067b342adad9e28425203acfb0d4afd35305bf29bb2cf172449d28"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 22600,
+          "sha256": "f70ebc7cddd5befd46ce2aa9a8782deb7b59ac9fd55e8c0e10647d1ac66cecd1"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 3225,
+          "sha256": "b47fb719a40d9ef9c8e3be525c41ce129c46d613cfc96a91bddd7c19dcebf7a1"
+        },
+        {
+          "path": "README.md",
+          "bytes": 718,
+          "sha256": "57bdb31dfb962b5051c8dd306a1169f762510cc6a4d47ddf854d7c77eb23c708"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 13938,
+          "sha256": "1a2f838391676b1abf269df5ba3f6f0306cae2bc1d90ee2551c32ca7bac5b8b0"
+        }
+      ]
+    },
+    {
+      "name": "unic-langid",
+      "version": "0.9.6",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\unic-langid-0.9.6.crate",
+      "archive_bytes": 9031,
+      "archive_sha256": "a28ba52c9b05311f4f6e62d5d9d46f094bd6e84cb8df7b3ef952748d752a7d05",
+      "license_expression": "MIT OR Apache-2.0",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/zbraniecki/unic-locale",
+      "vcs": {
+        "git": {
+          "sha1": "4f37b35b55ab2354319abe11db6e84fe83abe895"
+        },
+        "path_in_vcs": "unic-langid"
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "dependencies": [
+        "unic-langid-impl"
+      ],
+      "source_file_count": 9,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 105,
+          "sha256": "a81bbde40dbe84d339aa998fd5398dfd74ff1178e5941544b0dc0192eef0f4b1"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 3543,
+          "sha256": "27451f699623b9015bcf38c593a27f2131ee5ffd5295296585cd640609b3a39a"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 1461,
+          "sha256": "226187f2359973ff9dc27cd3d48fcc84d1448e5a4b0ac5007e53d5f4f2965d73"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 638,
+          "sha256": "7eb53f271eb7a69e0426ca941c13d88ad4b5107fd8d281e8edae6a562b97a8f6"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        },
+        {
+          "path": "README.md",
+          "bytes": 1975,
+          "sha256": "f68b87b732b8a0d7fe6bc3b4ff5989207e87bd51f98220136ced4cd65f814f7c"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 4531,
+          "sha256": "af8a91215b975e94cfff7282d948ed74236c1cb10ad047df583ea1b01e2fe4cd"
+        },
+        {
+          "path": "tests/langid.rs",
+          "bytes": 1892,
+          "sha256": "0814412a7968a53123c6220f892b4d7e0a7859057dc69cb92cd1cdad343dada8"
+        }
+      ]
+    },
+    {
+      "name": "unic-langid-impl",
+      "version": "0.9.6",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archive_path": "C:\\rust\\.cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\unic-langid-impl-0.9.6.crate",
+      "archive_bytes": 90020,
+      "archive_sha256": "dce1bf08044d4b7a94028c93786f8566047edc11110595914de93362559bc658",
+      "license_expression": "MIT OR Apache-2.0",
+      "license_file": null,
+      "rust_version": null,
+      "repository": "https://github.com/zbraniecki/unic-locale",
+      "vcs": {
+        "git": {
+          "sha1": "4f37b35b55ab2354319abe11db6e84fe83abe895"
+        },
+        "path_in_vcs": "unic-langid-impl"
+      },
+      "license_files": [
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ],
+      "dependencies": [
+        "tinystr"
+      ],
+      "source_file_count": 31,
+      "source_files": [
+        {
+          "path": ".cargo_vcs_info.json",
+          "bytes": 110,
+          "sha256": "d79d615f17f2f13de3f9e9d5c6d7d44c6ec8932687d51192a9bde3cd71f3c0f8"
+        },
+        {
+          "path": "Cargo.lock",
+          "bytes": 16959,
+          "sha256": "9c6f1f017e43abbb3e3c4b451aea4ea3396637fdcb3e42747f94f99ce6773406"
+        },
+        {
+          "path": "Cargo.toml",
+          "bytes": 2367,
+          "sha256": "076812215b6f964c828cb748f072528e1b7090a4da086270d52891fba3618e37"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "bytes": 1069,
+          "sha256": "13b89ae3758a7c5bfac6753ad542c5d567525ff21a5f93e296af298ff89b7298"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        },
+        {
+          "path": "README.md",
+          "bytes": 86,
+          "sha256": "1ce686b1ba46e7fff771db934d1e8905e3d96c73d9e6712ca85011cf63cf4157"
+        },
+        {
+          "path": "benches/canonicalize.rs",
+          "bytes": 1138,
+          "sha256": "1bc9db6454ed711c1c1d58a9236d1ed02c40645782338697812dc21b26c2295f"
+        },
+        {
+          "path": "benches/langid.rs",
+          "bytes": 1674,
+          "sha256": "bb416edcb45c26cf1eb604a32402e406c738c695fcfa325b1c29e04b873a3bcb"
+        },
+        {
+          "path": "benches/likely_subtags.rs",
+          "bytes": 1831,
+          "sha256": "33debb6db4eabd0166525c7c06868f86e35958c2d0d9e5e7668f28b1aff3da23"
+        },
+        {
+          "path": "benches/parser.rs",
+          "bytes": 1800,
+          "sha256": "bc5460589125aca2ca4c4cf475fde81e7de6aa70c7bf8443996b6246b44110a3"
+        },
+        {
+          "path": "data/cldr-misc-full/README.md",
+          "bytes": 857,
+          "sha256": "3a9754c33ea24a832bf58b4fb0c2b19fb18cda7a3159fa2107960224a7b0e335"
+        },
+        {
+          "path": "src/bin/generate_layout.rs",
+          "bytes": 4339,
+          "sha256": "ac330cef77f526dbfb516c0b59505b9fa3e5a52888c801e6f1280fda7cc3d9f1"
+        },
+        {
+          "path": "src/bin/generate_likelysubtags.rs",
+          "bytes": 6633,
+          "sha256": "a9259a9a76ea5004ad7d92df2f7e48b78fbf2178933d9b897fb2aefd649d3cf6"
+        },
+        {
+          "path": "src/errors.rs",
+          "bytes": 876,
+          "sha256": "091525fd3d704cc4698bab82af9fff1f2e6fc793910700790ec3ef943b3eddfe"
+        },
+        {
+          "path": "src/layout_table.rs",
+          "bytes": 733,
+          "sha256": "a3842941e96f273673cacca6cd81aa270e992aed97fbd96877d05376bd30506c"
+        },
+        {
+          "path": "src/lib.rs",
+          "bytes": 16470,
+          "sha256": "9e263d30ee3f066cf6e00a404c5f5c7d39a9f0f92950d1c8b394caebea37751f"
+        },
+        {
+          "path": "src/likelysubtags/mod.rs",
+          "bytes": 4554,
+          "sha256": "11ca5e94ced8f31b16684b87b195fcf98079c1113eed244618731f23be0698a4"
+        },
+        {
+          "path": "src/likelysubtags/tables.rs",
+          "bytes": 542646,
+          "sha256": "64f8b9788dd792dd9e58c9fd582f662359c7afcda61d105f39069a94bc12bb47"
+        },
+        {
+          "path": "src/parser/errors.rs",
+          "bytes": 493,
+          "sha256": "2dacf5bf388499c9fbecf64ef950038f123335e87b6691bcdb88d185678f38d5"
+        },
+        {
+          "path": "src/parser/mod.rs",
+          "bytes": 2316,
+          "sha256": "30f9ff487ab7b023ec7e6cfbfe4f4ebc41ca524cef0eba96a6b77ad624c9f6b8"
+        },
+        {
+          "path": "src/serde.rs",
+          "bytes": 1836,
+          "sha256": "2ce1fdea1217c4f72b2c8e00f333902ff496c54eef5b4534adb289375c50aef0"
+        },
+        {
+          "path": "src/subtags/language.rs",
+          "bytes": 2668,
+          "sha256": "b40a767b580f2803eee173c83e2b0b032839d55bb980fe2e6fb221607b8818eb"
+        },
+        {
+          "path": "src/subtags/mod.rs",
+          "bytes": 154,
+          "sha256": "ba23712d7ce5e0fa896c97ddc91d7eacbf21a99d62c15f5cf19a6653876bf56b"
+        },
+        {
+          "path": "src/subtags/region.rs",
+          "bytes": 1954,
+          "sha256": "5796f1e382aafebd2d47ca487aca0dd9234d1296b160a7e1b02ad2d257df8175"
+        },
+        {
+          "path": "src/subtags/script.rs",
+          "bytes": 1538,
+          "sha256": "b553f89e3f9c5399a19243b3914657ff33fbf165b5d8efea69893e5cf9c7bcde"
+        },
+        {
+          "path": "src/subtags/variant.rs",
+          "bytes": 1930,
+          "sha256": "4eaaeb95e0793b0fd93125b4e9e56d024d75c6236e9c02a88104a553e21daf45"
+        },
+        {
+          "path": "tests/canonicalize_test.rs",
+          "bytes": 380,
+          "sha256": "5ca005223ae159c15f8809c28c1cc950dc4d69063d9de70b885f18ef8e6cca28"
+        },
+        {
+          "path": "tests/fixtures.rs",
+          "bytes": 1967,
+          "sha256": "d03a280b67080dac1bc333255e89d8903164688a6dfaed5adbea68efd65ef1bc"
+        },
+        {
+          "path": "tests/language_identifier_test.rs",
+          "bytes": 7630,
+          "sha256": "eb0cd5383e0925b051672e5a38b14b87997b667bbbdf0e9d72ce3a82fdbd7964"
+        },
+        {
+          "path": "tests/likelysubtags.rs",
+          "bytes": 3300,
+          "sha256": "c154da2ba3bc31d2f2b37fe544c8e74123fd5470dffa718bbf9f4c350cca451d"
+        }
+      ]
+    }
+  ],
+  "owned_source": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 3615,
+      "sha256": "f9d29ae624b5a8a633d44e61a4641cd55978f707854d533236f44359fad3ff72",
+      "lf_sha256": "f9d29ae624b5a8a633d44e61a4641cd55978f707854d533236f44359fad3ff72"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 142457,
+      "sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51",
+      "lf_sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51"
+    },
+    {
+      "path": "crates/apex-app/Cargo.toml",
+      "bytes": 1077,
+      "sha256": "81bbacc53f1d293384c1b10f6b151491e60cc48e2e19f29609d519d7dccdfd92",
+      "lf_sha256": "81bbacc53f1d293384c1b10f6b151491e60cc48e2e19f29609d519d7dccdfd92"
+    },
+    {
+      "path": "crates/apex-app/src/lib.rs",
+      "bytes": 3200,
+      "sha256": "88df4446701fc51655d6f19b8444da3bdaf193889c4b06203c9eec20604a00b7",
+      "lf_sha256": "88df4446701fc51655d6f19b8444da3bdaf193889c4b06203c9eec20604a00b7"
+    },
+    {
+      "path": "crates/apex-app/src/fluent_i18n.rs",
+      "bytes": 35725,
+      "sha256": "93d01dee5de4e50812b43b1932ab40d830964523dc7c86aa42bcbb103447fa4d",
+      "lf_sha256": "93d01dee5de4e50812b43b1932ab40d830964523dc7c86aa42bcbb103447fa4d"
+    },
+    {
+      "path": "crates/apex-app/tests/fluent_i18n.rs",
+      "bytes": 19587,
+      "sha256": "5c09b7b5e0e8ae7ca0349500c47525bb48d54f4dfead3ed12e0c66c4ac414d82",
+      "lf_sha256": "5c09b7b5e0e8ae7ca0349500c47525bb48d54f4dfead3ed12e0c66c4ac414d82"
+    }
+  ],
+  "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)\nbinary: rustc\ncommit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd\ncommit-date: 2026-06-26\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.1\nLLVM version: 22.1.2",
+  "scope": "Fluent core only; UI wake, multiwindow, framework strings and system language discovery are not validated here"
+}

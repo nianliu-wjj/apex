@@ -1,0 +1,41 @@
+{
+  "framework": "CPUI",
+  "stable_version": "0.2.1",
+  "commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+  "official_source_url": "https://github.com/DEEIX-AI/cpui/blob/4715737c9184addf1b7f8532bb0166b3d21c8ff3/crates/cpui/src/i18n.rs",
+  "source_path": "crates/cpui/src/i18n.rs",
+  "source_bytes": 17655,
+  "source_sha256": "1d0d71e344f74389959c8ba44d668c658d23367889255c5fffca22911846bbb2",
+  "full_framework_inventory": "../verification.json",
+  "read_contracts": [
+    {
+      "line": 231,
+      "behavior": "official concurrent FluentBundle"
+    },
+    {
+      "line": 234,
+      "behavior": "set_use_isolating(false)"
+    },
+    {
+      "line": 239,
+      "behavior": "retain the partial FluentResource on parser failure"
+    },
+    {
+      "line": 241,
+      "behavior": "later add_resource_overriding replaces the whole entry"
+    },
+    {
+      "line": 337,
+      "behavior": "Lookup negotiation with source fallback"
+    },
+    {
+      "line": 370,
+      "behavior": "language revision changes only after an actual language change"
+    },
+    {
+      "line": 461,
+      "behavior": "Message formats actual Fluent values/attributes with fallback"
+    }
+  ],
+  "compatibility_boundary": "four direct exact optional dependency versions preserve this framework contract; langneg0.13.1 is not described as latest0.14.2"
+}

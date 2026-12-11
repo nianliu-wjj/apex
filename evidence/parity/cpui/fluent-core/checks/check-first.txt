@@ -1,0 +1,65 @@
+    Blocking waiting for file lock on package cache
+    Updating crates.io index
+    Blocking waiting for file lock on package cache
+     Locking 9 packages to latest compatible versions
+      Adding fluent-bundle v0.16.0
+      Adding fluent-langneg v0.13.1 (available: v0.14.2)
+      Adding fluent-syntax v0.12.0
+      Adding intl-memoizer v0.5.3
+      Adding intl_pluralrules v7.0.2
+      Adding self_cell v1.3.0
+      Adding type-map v0.5.1
+      Adding unic-langid v0.9.6
+      Adding unic-langid-impl v0.9.6
+    Blocking waiting for file lock on package cache
+ Downloading crates ...
+  Downloaded intl_pluralrules v7.0.2
+  Downloaded unic-langid-impl v0.9.6
+  Downloaded unic-langid v0.9.6
+  Downloaded type-map v0.5.1
+  Downloaded intl-memoizer v0.5.3
+  Downloaded self_cell v1.3.0
+  Downloaded fluent-syntax v0.12.0
+  Downloaded fluent-langneg v0.13.1
+  Downloaded fluent-bundle v0.16.0
+    Blocking waiting for file lock on package cache
+    Checking tinystr v0.8.5
+    Checking icu_locale_core v2.4.0
+    Checking icu_provider v2.4.0
+    Checking apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Checking rustc-hash v2.1.3
+    Checking icu_locale_fallback v2.4.0
+    Checking icu_properties v2.4.0
+    Checking icu_segmenter v2.4.0
+    Checking icu_normalizer v2.4.0
+    Checking parley_data v0.14.0
+    Checking apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Checking parley_engine v0.14.0
+    Checking unic-langid-impl v0.9.6
+    Checking unic-langid v0.9.6
+    Checking parley v0.14.0
+    Checking taffy v0.16.1
+    Checking apex-virtual v0.1.0 (D:\apex\crates\apex-virtual)
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+    Checking apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Checking type-map v0.5.1
+    Checking apex-markdown v0.1.0 (D:\apex\crates\apex-markdown)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-canvas v0.1.0 (D:\apex\crates\apex-canvas)
+    Checking intl-memoizer v0.5.3
+    Checking intl_pluralrules v7.0.2
+    Checking fluent-langneg v0.13.1
+    Checking fluent-syntax v0.12.0
+    Checking self_cell v1.3.0
+    Checking fluent-bundle v0.16.0
+    Checking apex-macos v0.1.0 (D:\apex\crates\apex-macos)
+    Checking apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+    Checking apex-terminal v0.1.0 (D:\apex\crates\apex-terminal)
+    Checking apex-app v0.1.0 (D:\apex\crates\apex-app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 55.08s

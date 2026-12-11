@@ -1,0 +1,51 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+    Checking apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Checking apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Checking apex-virtual v0.1.0 (D:\apex\crates\apex-virtual)
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+    Checking apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-markdown v0.1.0 (D:\apex\crates\apex-markdown)
+    Checking apex-canvas v0.1.0 (D:\apex\crates\apex-canvas)
+    Checking apex-macos v0.1.0 (D:\apex\crates\apex-macos)
+    Checking apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+    Checking apex-terminal v0.1.0 (D:\apex\crates\apex-terminal)
+    Checking apex-log v0.1.0 (D:\apex\crates\apex-log)
+    Checking apex-test v0.1.0 (D:\apex\crates\apex-test)
+    Checking apex-app v0.1.0 (D:\apex\crates\apex-app)
+error: the `Err`-variant returned from this function is very large
+   --> crates\apex-app\src\fluent_i18n.rs:174:69
+    |
+174 |     pub fn add(&mut self, locale: &str, text: impl Into<String>) -> Result<(), FluentDiagnostic> {
+    |                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 176 bytes
+    |
+    = help: try reducing the size of `fluent_i18n::FluentDiagnostic`, for example by boxing large elements or replacing it with `Box<fluent_i18n::FluentDiagnostic>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#result_large_err
+    = note: `-D clippy::result-large-err` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::result_large_err)]`
+
+error: the `Err`-variant returned from this function is very large
+   --> crates\apex-app\src\fluent_i18n.rs:184:10
+    |
+184 |     ) -> Result<(), FluentDiagnostic> {
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 176 bytes
+    |
+    = help: try reducing the size of `fluent_i18n::FluentDiagnostic`, for example by boxing large elements or replacing it with `Box<fluent_i18n::FluentDiagnostic>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#result_large_err
+
+error: the `Err`-variant returned from this function is very large
+   --> crates\apex-app\src\fluent_i18n.rs:196:10
+    |
+196 |     ) -> Result<(), FluentDiagnostic> {
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 176 bytes
+    |
+    = help: try reducing the size of `fluent_i18n::FluentDiagnostic`, for example by boxing large elements or replacing it with `Box<fluent_i18n::FluentDiagnostic>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#result_large_err
+
+error: could not compile `apex-app` (lib) due to 3 previous errors

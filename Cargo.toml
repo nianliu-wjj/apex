@@ -64,6 +64,9 @@ anyhow = "1.0"
 arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 chacha20poly1305 = "0.11"
+fluent-bundle = "=0.16.0"
+fluent-langneg = "=0.13.1"
+fluent-syntax = "=0.12.0"
 font-test-data = "0.10.2"
 global-hotkey = "0.11"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
@@ -86,6 +89,7 @@ syn = { version = "2", features = ["full"] }
 taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
 tray-icon = "0.28"
+unic-langid = "=0.9.6"
 unicode-segmentation = "1.13.3"
 wgpu = { version = "27.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl"] }
 winit = "0.30.13"

@@ -1,0 +1,23 @@
+   Compiling apex-app v0.1.0 (D:\apex\crates\apex-app)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.84s
+     Running tests\fluent_i18n.rs (target\debug\deps\fluent_i18n-c0a8e79447cb8189.exe)
+
+running 15 tests
+test invalid_inputs_are_rejected_and_strict_build_requires_source_patterns ... ok
+test normalized_lookup_priority_and_unmatched_changes_preserve_revision ... ok
+test source_file_metadata_change_refreshes_diagnostics_without_ui_revision ... ok
+test multiple_files_namespaces_attributes_and_live_message ... ok
+test fallback_is_per_value_attribute_and_namespace ... ok
+test partial_empty_or_wholly_invalid_source_keeps_diagnostics_and_id_display ... ok
+test formatting_errors_are_visible_and_do_not_trigger_source_fallback ... ok
+test signature_checks_references_and_term_local_scope ... ok
+test numeric_plural_select_term_arguments_and_number_builtin ... ok
+test reference_cycles_missing_references_and_source_parity_are_diagnosed ... ok
+test replacement_is_atomic_equal_inputs_are_idle_and_messages_observe_changes ... ok
+test resource_overrides_use_the_real_complete_entry_semantics ... ok
+test parser_diagnostics_keep_file_and_unicode_position_and_partial_entries ... ok
+test cloned_handles_are_send_sync_and_worker_changes_are_visible ... ok
+test long_shared_reference_chain_has_iterative_memoized_catalog_checks ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

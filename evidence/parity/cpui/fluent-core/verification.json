@@ -1,0 +1,258 @@
+{
+  "date": "2026-12-11",
+  "host_os": "Windows",
+  "current_head": "7b0277442b1167614a728aed6ffcd1987a0467c2",
+  "scope": "CPUI Fluent core only",
+  "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)\nbinary: rustc\ncommit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd\ncommit-date: 2026-06-26\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.1\nLLVM version: 22.1.2",
+  "cargo_env": {
+    "CARGO_INCREMENTAL": "0",
+    "jobs": 1
+  },
+  "direct_optional_exact_dependencies": {
+    "fluent-bundle": "0.16.0",
+    "fluent-syntax": "0.12.0",
+    "fluent-langneg": "0.13.1",
+    "unic-langid": "0.9.6"
+  },
+  "new_lock_packages": 9,
+  "verified_complete_source_files": 139,
+  "saved_license_files": 18,
+  "existing_external_package_records_changed": false,
+  "commands": [
+    {
+      "name": "check-first",
+      "command": "cargo check -j1 -p apex-app --features i18n-fluent",
+      "phase": "initial applied core",
+      "exit_code": 0,
+      "raw": "checks/check-first.txt",
+      "raw_bytes": 2900,
+      "raw_sha256": "3777c8fc5b917b9124e00e4389064eac730f08660795679e804216e4865f7137",
+      "test_totals": null
+    },
+    {
+      "name": "fmt-first",
+      "command": "rustfmt --edition 2024 --config skip_children=true crates/apex-app/src/fluent_i18n.rs crates/apex-app/tests/fluent_i18n.rs crates/apex-app/src/lib.rs",
+      "phase": "owned files",
+      "exit_code": 0,
+      "raw": "checks/fmt-first.txt",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_totals": null
+    },
+    {
+      "name": "focused-first",
+      "command": "cargo test --locked -j1 -p apex-app --features i18n-fluent --test fluent_i18n",
+      "phase": "historical:13 pass/2 incorrect fixture expectations fail",
+      "exit_code": 101,
+      "raw": "checks/focused-first.txt",
+      "raw_bytes": 4335,
+      "raw_sha256": "988c4676517cbaa7b581e983752ad0e7d325ae5bde46a6d47d32ef8e9624953f",
+      "test_totals": {
+        "passed": 13,
+        "failed": 2,
+        "ignored": 0,
+        "test_binaries": 1
+      }
+    },
+    {
+      "name": "dependency-audit-first",
+      "command": "python -B target/reference/cpui-fluent-checks/audit.py",
+      "phase": "initial source snapshot",
+      "exit_code": 0,
+      "raw": "checks/dependency-audit-first.txt",
+      "raw_bytes": 1127,
+      "raw_sha256": "43e0fffd92d7717dd677ccfe63a004f42b8fe95ace715f02aa20c65df55ec13a",
+      "test_totals": null
+    },
+    {
+      "name": "license-audit-first",
+      "command": "python -B target/reference/cpui-fluent-checks/license-audit.py",
+      "phase": "historical:GitHub API403",
+      "exit_code": 1,
+      "raw": "checks/license-audit-first.txt",
+      "raw_bytes": 1095,
+      "raw_sha256": "04bfe3d8d9fec12fa64517bcc09b2a4628c55256f4f6714a4a31d871b18f8aa9",
+      "test_totals": null
+    },
+    {
+      "name": "license-audit-final",
+      "command": "python -B target/reference/cpui-fluent-checks/license-audit.py",
+      "phase": "historical:assumed root LICENSE-APACHE path404",
+      "exit_code": 1,
+      "raw": "checks/license-audit-final.txt",
+      "raw_bytes": 1085,
+      "raw_sha256": "6d9733e3ca08c736398dc197f7df3f9fced61bb02bdcb4451919f4d58b953040",
+      "test_totals": null
+    },
+    {
+      "name": "license-archive-final",
+      "command": "python -B target/reference/cpui-fluent-checks/license-archive-audit.py",
+      "phase": "fixed-commit archive workaround; actual nested licenses verified",
+      "exit_code": 0,
+      "raw": "checks/license-archive-final.txt",
+      "raw_bytes": 377,
+      "raw_sha256": "db90ab83bdf9a72d2c2d2be1f72b7530f4d8babfef6e64ebb7c6da4dddb7f2e8",
+      "test_totals": null
+    },
+    {
+      "name": "fmt-corrected",
+      "command": "rustfmt --edition 2024 --config skip_children=true crates/apex-app/tests/fluent_i18n.rs",
+      "phase": "fixture correction",
+      "exit_code": 0,
+      "raw": "checks/fmt-corrected.txt",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_totals": null
+    },
+    {
+      "name": "focused-final",
+      "command": "cargo test --locked -j1 -p apex-app --features i18n-fluent --test fluent_i18n",
+      "phase": "fixture-corrected before boxed Err",
+      "exit_code": 0,
+      "raw": "checks/focused-final.txt",
+      "raw_bytes": 1474,
+      "raw_sha256": "5dbb3f55f5db227d066006c1d2fd7fa1eb71de3b1b5131b354ffe3a35ca936b3",
+      "test_totals": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "test_binaries": 1
+      }
+    },
+    {
+      "name": "app-all-first",
+      "command": "cargo test --locked -j1 -p apex-app --all-targets --all-features --no-fail-fast",
+      "phase": "execution dependency snapshot, before boxed Err",
+      "exit_code": 0,
+      "raw": "checks/app-all-first.txt",
+      "raw_bytes": 15650,
+      "raw_sha256": "3dd57a05ad42ef6b43193b09f57bcfc9010e74432a7a3bbcb1c508f08c3eb6d8",
+      "test_totals": {
+        "passed": 93,
+        "failed": 0,
+        "ignored": 1,
+        "test_binaries": 39
+      }
+    },
+    {
+      "name": "clippy-first",
+      "command": "cargo clippy --locked -j1 -p apex-app --all-targets --all-features -- -D warnings",
+      "phase": "historical:three result_large_err diagnostics",
+      "exit_code": 101,
+      "raw": "checks/clippy-first.txt",
+      "raw_bytes": 3311,
+      "raw_sha256": "6b7464eacbed5d3eae699388a1e726315ea0de67dd581023acb0fa955b7a0a2a",
+      "test_totals": null
+    },
+    {
+      "name": "fmt-final",
+      "command": "rustfmt --check --edition 2024 --config skip_children=true crates/apex-app/src/fluent_i18n.rs crates/apex-app/tests/fluent_i18n.rs crates/apex-app/src/lib.rs",
+      "phase": "before boxed Err",
+      "exit_code": 0,
+      "raw": "checks/fmt-final.txt",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_totals": null
+    },
+    {
+      "name": "fmt-boxed",
+      "command": "rustfmt --edition 2024 --config skip_children=true crates/apex-app/src/fluent_i18n.rs",
+      "phase": "boxed Err correction",
+      "exit_code": 0,
+      "raw": "checks/fmt-boxed.txt",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_totals": null
+    },
+    {
+      "name": "clippy-final",
+      "command": "cargo clippy --locked -j1 -p apex-app --all-targets --all-features -- -D warnings",
+      "phase": "final owned logic; execution dependency snapshot; final LF hash matches",
+      "exit_code": 0,
+      "raw": "checks/clippy-final.txt",
+      "raw_bytes": 127,
+      "raw_sha256": "19c75d6c20517abd6328a5a60a54a726afeb059b73d3e83712b1be1b3cf43f6e",
+      "test_totals": null
+    },
+    {
+      "name": "focused-boxed-final",
+      "command": "cargo test --locked -j1 -p apex-app --features i18n-fluent --test fluent_i18n",
+      "phase": "final owned logic; final LF hash matches",
+      "exit_code": 0,
+      "raw": "checks/focused-boxed-final.txt",
+      "raw_bytes": 1665,
+      "raw_sha256": "15bb12d3746313ca1b3d55eb4d17be57305e8d5194828669837547378e90dd5f",
+      "test_totals": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "test_binaries": 1
+      }
+    },
+    {
+      "name": "fmt-owned-final",
+      "command": "rustfmt --check --edition 2024 --config skip_children=true crates/apex-app/src/fluent_i18n.rs crates/apex-app/tests/fluent_i18n.rs crates/apex-app/src/lib.rs",
+      "phase": "final owned bytes",
+      "exit_code": 0,
+      "raw": "checks/fmt-owned-final.txt",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_totals": null
+    },
+    {
+      "name": "app-all-final",
+      "command": "cargo test --locked -j1 -p apex-app --all-targets --all-features --no-fail-fast",
+      "phase": "final owned bytes; runtime/components can change independently; integration rerun required",
+      "exit_code": 0,
+      "raw": "checks/app-all-final.txt",
+      "raw_bytes": 15703,
+      "raw_sha256": "89383f49bde5a6d599d59e24890981a5bd87ba1469c580ae7fcd9f04b9c67f00",
+      "test_totals": {
+        "passed": 93,
+        "failed": 0,
+        "ignored": 1,
+        "test_binaries": 39
+      }
+    },
+    {
+      "name": "dependency-audit-final",
+      "command": "python -B target/reference/cpui-fluent-checks/audit.py",
+      "phase": "final owned bytes",
+      "exit_code": 0,
+      "raw": "checks/dependency-audit-final.txt",
+      "raw_bytes": 1127,
+      "raw_sha256": "43e0fffd92d7717dd677ccfe63a004f42b8fe95ace715f02aa20c65df55ec13a",
+      "test_totals": null
+    },
+    {
+      "name": "diff-check-final",
+      "command": "git diff --check -- .gitattributes Cargo.toml Cargo.lock crates/apex-app/Cargo.toml crates/apex-app/src/lib.rs crates/apex-app/src/fluent_i18n.rs crates/apex-app/tests/fluent_i18n.rs evidence/parity/cpui/fluent-core",
+      "phase": "final owned diff",
+      "exit_code": 0,
+      "raw": "checks/diff-check-final.txt",
+      "raw_bytes": 108,
+      "raw_sha256": "865d1b08e46d14a2d38216cb8529b83006316240e02c5f79403441c507e5121c",
+      "test_totals": null
+    }
+  ],
+  "final_owned_source": "source-identity.json",
+  "source_identity_applicability": "focused-boxed-final and clippy-final share final LF source hash; app-all-final and fmt-owned-final read final owned bytes; historical commands have their recorded earlier phase",
+  "dependency_snapshot_boundary": "runtime/Watermark components were independently changing; app/Clippy executions are retained as their dependency snapshots, not evidence that the final integrated worktree's dependencies passed; root will rerun after integration",
+  "unimplemented": [
+    "actual UI weak subscriptions and wake",
+    "ViewHost binding",
+    "multiwindow language propagation and window closure recovery",
+    "system preferred language discovery",
+    "framework strings/date/RTL/component locales",
+    "full nested term signature semantics",
+    "custom function registration and official DATETIME TODO"
+  ],
+  "not_tested": [
+    "macOS",
+    "Linux",
+    "native UI visual update",
+    "frame rate and physical display acceptance",
+    "complete nine-framework/component-ecosystem parity"
+  ],
+  "full_goal_consecutive_passes": 0
+}

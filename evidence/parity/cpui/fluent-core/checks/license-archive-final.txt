@@ -1,0 +1,3 @@
+PASS: 53859 B official fixed-commit archive; 5 published files byte-equal; 2 actual license files; prior API/path failures retained; archived langneg license blobs verified
+intl_pluralrules/LICENSE-APACHE 9723 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
+intl_pluralrules/LICENSE-MIT 1023 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3

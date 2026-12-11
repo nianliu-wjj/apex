@@ -7,6 +7,8 @@
 mod bus;
 mod bus_v2;
 mod commands;
+#[cfg(feature = "i18n-fluent")]
+mod fluent_i18n;
 mod host_driver;
 mod i18n;
 mod instance;
@@ -26,6 +28,11 @@ mod workspace;
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
 pub use bus_v2::{AnyBusHandler, BackpressurePolicy, BusEvent, WildcardBus, WildcardSubscription};
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
+#[cfg(feature = "i18n-fluent")]
+pub use fluent_i18n::{
+    FluentArgs, FluentCatalog, FluentDiagnostic, FluentDiagnosticKind, FluentFormat, FluentI18n,
+    FluentValue, Message, Translations,
+};
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
 pub use i18n::{I18n, I18nParityError, LocaleCatalog, MissingKeyError, PluralForms};
 pub use instance::{

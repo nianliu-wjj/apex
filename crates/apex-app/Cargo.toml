@@ -10,6 +10,7 @@ workspace = true
 
 [features]
 default = []
+i18n-fluent = ["dep:fluent-bundle", "dep:fluent-langneg", "dep:fluent-syntax", "dep:unic-langid"]
 logging = ["dep:apex-log"]
 
 [dependencies]
@@ -26,8 +27,12 @@ apex-reactive.workspace = true
 apex-runtime.workspace = true
 apex-terminal.workspace = true
 chacha20poly1305.workspace = true
+fluent-bundle = { workspace = true, optional = true }
+fluent-langneg = { workspace = true, optional = true }
+fluent-syntax = { workspace = true, optional = true }
 indexmap.workspace = true
 thiserror.workspace = true
+unic-langid = { workspace = true, optional = true }
 
 [dev-dependencies]
 anyhow.workspace = true

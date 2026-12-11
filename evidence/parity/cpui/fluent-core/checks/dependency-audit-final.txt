@@ -1,0 +1,10 @@
+fluent-bundle 0.16.0: 35301 B, 29 verified files, license=Apache-2.0 OR MIT, rust-version=1.67.0, license files=2
+fluent-langneg 0.13.1: 11383 B, 10 verified files, license=Apache-2.0 OR MIT, rust-version=None, license files=0
+fluent-syntax 0.12.0: 32438 B, 27 verified files, license=Apache-2.0 OR MIT, rust-version=1.64.0, license files=2
+intl-memoizer 0.5.3: 12171 B, 9 verified files, license=Apache-2.0 OR MIT, rust-version=1.67.0, license files=2
+intl_pluralrules 7.0.2: 9201 B, 8 verified files, license=Apache-2.0/MIT, rust-version=None, license files=0
+self_cell 1.3.0: 23869 B, 8 verified files, license=Apache-2.0 OR GPL-2.0-only, rust-version=None, license files=2
+type-map 0.5.1: 8606 B, 8 verified files, license=MIT/Apache-2.0, rust-version=None, license files=2
+unic-langid 0.9.6: 9031 B, 9 verified files, license=MIT OR Apache-2.0, rust-version=None, license files=2
+unic-langid-impl 0.9.6: 90020 B, 31 verified files, license=MIT OR Apache-2.0, rust-version=None, license files=2
+PASS: 9 new packages; 139 complete archive files; no existing external package record changed; no NUL in owned source
