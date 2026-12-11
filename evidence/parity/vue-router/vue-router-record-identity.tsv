@@ -1,0 +1,32 @@
+push	ok	account	"/account/%7e?q=a+b#one%20two"	"~"	""	1
+push	duplicated	account	"/account/%7e?q=a+b#one%20two"	"~"	""	1
+push	ok	archive	"/archive/~?q=a%20b#one two"	"~"	""	1
+push	ok	account	"/profile/~?q=a+b#one%20two"	"~"	""	1
+push	ok	account	"/account/%7E?q=a+b#other"	"~"	""	1
+push	ok	account	"/profile/~?q=a%2Bb#other"	"~"	""	1
+push	ok	account	"/profile/%2B"	"+"	""	1
+push	duplicated	account	"/profile/%2B"	"+"	""	1
+push	ok	account	"/account/%20"	" "	""	1
+push	ok	account	"/profile/%2f"	"/"	""	1
+push	duplicated	account	"/profile/%2f"	"/"	""	1
+push	ok	account	"/account/%252F"	"%2F"	""	1
+push	ok	account	"/profile/%FF%41"	"%FF%41"	""	1
+push	duplicated	account	"/profile/%FF%41"	"%FF%41"	""	1
+push	duplicated	account	"/profile/%FF%41"	"%FF%41"	""	1
+push	duplicated	account	"/profile/%FF%41"	"%FF%41"	""	1
+push	ok	account	"/account/%E2%98%83"	"☃"	""	1
+push	duplicated	account	"/account/%E2%98%83"	"☃"	""	1
+push	ok	account	"/account/A"	"A"	""	1
+push	ok	account	"/profile/a"	"a"	""	1
+push	ok	page	"/documents/%61/page/%31?q#x"	"1"	"a"	2
+push	duplicated	page	"/documents/%61/page/%31?q#x"	"1"	"a"	2
+push	ok	page	"/entry/a/1?q=#x"	"1"	"a"	2
+push	duplicated	page	"/entry/a/1?q=#x"	"1"	"a"	2
+push	ok	page	"/entry/b/1?q=#x"	"1"	"b"	2
+push	ok	documents	"/documents/b"	""	"b"	1
+back	ok	page	"/entry/b/1?q=#x"	"1"	"b"	2
+back	ok	page	"/entry/a/1?q=#x"	"1"	"a"	2
+back	ok	page	"/documents/%61/page/%31?q#x"	"1"	"a"	2
+forward	ok	page	"/entry/a/1?q=#x"	"1"	"a"	2
+forward	ok	page	"/entry/b/1?q=#x"	"1"	"b"	2
+forward	ok	documents	"/documents/b"	""	"b"	1

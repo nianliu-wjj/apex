@@ -669,7 +669,8 @@ impl RouterState {
         &self.location.query
     }
 
-    /// Captured path parameters.
+    /// Captured path parameters, percent-decoded after matching (literal `+` is preserved).
+    /// If decoding fails, that parameter retains its original spelling.
     #[must_use]
     pub const fn params(&self) -> &BTreeMap<String, String> {
         &self.params
@@ -728,16 +729,23 @@ pub enum RouterV2GuardOutcome {
 type RouterV2Guard = Rc<dyn Fn(&RouterState, &str, &Query) -> RouterV2GuardOutcome>;
 
 struct CandidateMatch<'a> {
+    record_index: usize,
     score: Vec<u8>,
     params: BTreeMap<String, String>,
     chain: Vec<(String, &'a RouteRecord)>,
+}
+
+struct HistoryEntry {
+    state: RouterState,
+    // Preorder index in the immutable route tree; an alias uses its original record's index.
+    record_index: Option<usize>,
 }
 
 /// Full-featured application router implementing GAP-ANALYSIS-V2 §12.3 & §18.12.
 pub struct RouterV2 {
     records: Vec<RouteRecord>,
     guards: Vec<RouterV2Guard>,
-    history: Vec<RouterState>,
+    history: Vec<HistoryEntry>,
     cursor: usize,
     scroll: ScrollBehavior,
     generation: u64,
@@ -756,14 +764,18 @@ impl RouterV2 {
             scroll: ScrollBehavior::new(),
             generation: 1,
         };
+        let candidate = find_best_match(&router.records, &location.path);
         let initial = router
-            .build_state(&location)
-            .unwrap_or_else(|_| RouterState {
-                location,
-                params: BTreeMap::new(),
-                meta: BTreeMap::new(),
-                matched: Vec::new(),
-                scroll: (0.0, 0.0),
+            .build_entry(&location, candidate)
+            .unwrap_or_else(|_| HistoryEntry {
+                state: RouterState {
+                    location,
+                    params: BTreeMap::new(),
+                    meta: BTreeMap::new(),
+                    matched: Vec::new(),
+                    scroll: (0.0, 0.0),
+                },
+                record_index: None,
             });
         router.history.push(initial);
         router
@@ -829,18 +841,25 @@ impl RouterV2 {
                 generation: token.generation(),
             });
         }
-        let current = self.current();
+        let current_entry = &self.history[self.cursor];
+        let current = &current_entry.state;
         let mut active_url = Cow::Borrowed(url);
         let mut location = split_url(url, current.path());
         for _hop in 0..8 {
-            if let Some(redirect_to) = self.check_record_redirect(&location.path) {
+            let candidate = find_best_match(&self.records, &location.path);
+            if let Some(redirect_to) = candidate
+                .as_ref()
+                .and_then(|matched| matched.chain.last())
+                .and_then(|(_, record)| record.redirect.as_deref())
+            {
                 location.redirect(redirect_to, current.path());
                 active_url = Cow::Owned(location.full_path.clone());
                 continue;
             }
-            if !current.matched().is_empty()
-                && location.path == current.path()
-                && location.hash == current.hash()
+            if candidate.as_ref().is_some_and(|matched| {
+                Some(matched.record_index) == current_entry.record_index
+                    && matched.params == current.params
+            }) && location.hash == current.hash()
                 && location.query.encode() == current.query().encode()
             {
                 return Err(NavigationFailureKind::Duplicated(active_url.into_owned()));
@@ -863,9 +882,10 @@ impl RouterV2 {
                 active_url = Cow::Owned(next_url);
                 continue;
             }
-            let state = self.build_state(&location)?;
+            let entry = self.build_entry(&location, candidate)?;
+            let state = entry.state.clone();
             self.history.truncate(self.cursor + 1);
-            self.history.push(state.clone());
+            self.history.push(entry);
             self.cursor = self.history.len() - 1;
             #[cfg(feature = "logging")]
             apex_log::info!(
@@ -893,9 +913,9 @@ impl RouterV2 {
             )));
         }
         self.cursor -= 1;
-        let path = self.history[self.cursor].path().to_owned();
-        self.history[self.cursor].scroll = self.scroll.resolve_target(&path, None);
-        Ok(self.history[self.cursor].clone())
+        let state = &mut self.history[self.cursor].state;
+        state.scroll = self.scroll.resolve_target(state.path(), None);
+        Ok(state.clone())
     }
 
     /// Moves one step forward in history, restoring the saved scroll position.
@@ -909,15 +929,15 @@ impl RouterV2 {
             )));
         }
         self.cursor += 1;
-        let path = self.history[self.cursor].path().to_owned();
-        self.history[self.cursor].scroll = self.scroll.resolve_target(&path, None);
-        Ok(self.history[self.cursor].clone())
+        let state = &mut self.history[self.cursor].state;
+        state.scroll = self.scroll.resolve_target(state.path(), None);
+        Ok(state.clone())
     }
 
     /// Currently active [`RouterState`].
     #[must_use]
     pub fn current(&self) -> &RouterState {
-        &self.history[self.cursor]
+        &self.history[self.cursor].state
     }
 
     /// Evaluates active state, `aria-current`, and modifier-key click bypass for a router link.
@@ -928,14 +948,13 @@ impl RouterV2 {
         RouteLinkState::resolve(target.as_ref(), current_path, meta_key, ctrl_key)
     }
 
-    fn check_record_redirect(&self, path: &str) -> Option<&str> {
-        let candidate = find_best_match(&self.records, path)?;
-        candidate.chain.last()?.1.redirect.as_deref()
-    }
-
-    fn build_state(&self, location: &RouteLocation) -> Result<RouterState, NavigationFailureKind> {
+    fn build_entry(
+        &self,
+        location: &RouteLocation,
+        candidate: Option<CandidateMatch<'_>>,
+    ) -> Result<HistoryEntry, NavigationFailureKind> {
         let RouteLocation { path, query, .. } = location;
-        let Some(candidate) = find_best_match(&self.records, path) else {
+        let Some(candidate) = candidate else {
             return Err(NavigationFailureKind::MatcherNotFound(path.clone()));
         };
         let mut merged_meta = BTreeMap::new();
@@ -982,12 +1001,15 @@ impl RouterV2 {
             });
         }
         let scroll = self.scroll.resolve_target(path, None);
-        Ok(RouterState {
-            location: location.clone(),
-            params: candidate.params,
-            meta: merged_meta,
-            matched,
-            scroll,
+        Ok(HistoryEntry {
+            record_index: Some(candidate.record_index),
+            state: RouterState {
+                location: location.clone(),
+                params: candidate.params,
+                meta: merged_meta,
+                matched,
+                scroll,
+            },
         })
     }
 }
@@ -1045,10 +1067,17 @@ fn decode_url_component(input: &str) -> Option<String> {
 }
 
 fn find_best_match<'a>(records: &'a [RouteRecord], path: &str) -> Option<CandidateMatch<'a>> {
-    let mut best: Option<CandidateMatch<'a>> = None;
-    let mut chain: Vec<(String, &'a RouteRecord)> = Vec::new();
-    walk_records(records, path, &mut chain, &mut best);
-    best
+    let mut best = None;
+    walk_records(records, path, &mut Vec::new(), &mut best, &mut 0);
+    let mut best = best?;
+    for param in best.params.values_mut() {
+        if param.contains('%')
+            && let Some(decoded) = decode_url_component(param)
+        {
+            *param = decoded;
+        }
+    }
+    Some(best)
 }
 
 fn walk_records<'a>(
@@ -1056,8 +1085,11 @@ fn walk_records<'a>(
     target_path: &str,
     chain: &mut Vec<(String, &'a RouteRecord)>,
     best: &mut Option<CandidateMatch<'a>>,
+    next_index: &mut usize,
 ) {
     for rec in records {
+        let record_index = *next_index;
+        *next_index += 1;
         let full_pattern = match chain.last() {
             Some((parent, _)) if !rec.path.starts_with('/') => {
                 if rec.path.is_empty() {
@@ -1076,13 +1108,14 @@ fn walk_records<'a>(
                 && best.as_ref().is_none_or(|prev| score > prev.score)
             {
                 *best = Some(CandidateMatch {
+                    record_index,
                     score,
                     params,
                     chain: chain.clone(),
                 });
             }
         }
-        walk_records(&rec.children, target_path, chain, best);
+        walk_records(&rec.children, target_path, chain, best, next_index);
         chain.pop();
     }
 }

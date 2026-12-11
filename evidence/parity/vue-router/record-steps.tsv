@@ -1,0 +1,32 @@
+push	/account/%7e?q=a+b#one%20two
+push	/profile/~?q=a%20b#one two
+push	/archive/~?q=a%20b#one two
+push	/profile/~?q=a+b#one%20two
+push	/account/%7E?q=a+b#other
+push	/profile/~?q=a%2Bb#other
+push	/profile/%2B
+push	/account/+
+push	/account/%20
+push	/profile/%2f
+push	/account/%2F
+push	/account/%252F
+push	/profile/%FF%41
+push	/account/%FF%41
+push	/account/%25FF%2541
+push	/profile/%FF%41
+push	/account/%E2%98%83
+push	/profile/☃
+push	/account/A
+push	/profile/a
+push	/documents/%61/page/%31?q#x
+push	/entry/a/1?q#x
+push	/entry/a/1?q=#x
+push	/documents/a/page/1?q=#x
+push	/entry/b/1?q=#x
+push	/documents/b
+back
+back
+back
+forward
+forward
+forward
