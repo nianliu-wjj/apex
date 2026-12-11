@@ -1,0 +1,14 @@
+{
+    "platform":  "Microsoft Windows NT 10.0.26300.0",
+    "recorded_at_utc":  "2026-12-11T08:29:09.3851796Z",
+    "script_sha256":  "70d81ca765189c44c5418b9e3b29a5f30e13ed87256df8540a1d2c9257b8c97b",
+    "test_binary":  "D:\\apex\\target\\debug\\deps\\apex_platform-24ffe0b802d6ca93.exe",
+    "test_binary_sha256":  "782255363b7db874e78e248153cb2a3a81f54ff2d6d987cd65bd87c6e08abb48",
+    "test_filter":  "clipboard::tests::windows_native_image_roundtrip_preserves_rgba_and_rejects_bad_pixels",
+    "native_test_ran":  true,
+    "native_tests_passed":  1,
+    "original_format_count":  4,
+    "original_formats_restored_byte_for_byte":  true,
+    "exit_code":  0,
+    "error":  null
+}

@@ -62,9 +62,9 @@ pub use apex_components::{
 pub use apex_core::{Color, CursorStyle, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
     AccessibilityEvent, Backdrop, BackdropMask, CapabilitySupport, Clipboard, ClipboardError,
-    DispatchError, Dispatcher, DragDataTransfer, DragEffect, ElementState, Event, FileDialogSpec,
-    FileFilter, HeadlessServices, Key, MenuItemSpec, MenuSpec, ModifiersState, MouseButton,
-    MultiWindowControl, NamedKey, NativeServices, NativeShell, NotificationSpec,
+    ClipboardImage, DispatchError, Dispatcher, DragDataTransfer, DragEffect, ElementState, Event,
+    FileDialogSpec, FileFilter, HeadlessServices, Key, MenuItemSpec, MenuSpec, ModifiersState,
+    MouseButton, MultiWindowControl, NamedKey, NativeServices, NativeShell, NotificationSpec,
     PlatformCapabilities, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, ServiceError,
     ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec, Window, WindowCommand,
     WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle, accesskit,

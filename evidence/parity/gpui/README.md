@@ -18,6 +18,8 @@
 
 [source-manifest.sha256](source-manifest.sha256) 为全部 533 个非目录条目逐一记录 `SHA-256␠␠相对路径`，按路径排序；Rust、其他源码、宏、Cargo 配置、平台资产、文档、示例、测试、网站和许可证均保留，未用 REA Atlas 的子集替代完整仓库。目录条目不计为文件。符号链接与其他条目均按 ZIP 内原始数据取哈希，22 个链接均为 README 或许可证链接。
 
+局部 [.gitattributes](.gitattributes) 保留文件清单、候选表和原生测试产物的原始字节，避免不同系统的 Git 换行转换改变所记录的产物哈希。
+
 根 `Cargo.toml` 的全部 19 个 workspace member 已纳入源码身份：`bench_metrics`、`gpui`、`gpui_macros`、`gpui_platform`、`gpui_platform_apple`、`gpui_platform_ios`、`gpui_platform_linux`、`gpui_platform_macos`、`gpui_platform_web`、`gpui_platform_windows`、`gpui_renderer_d3d11`、`gpui_renderer_wgpu`、`gpui_scheduler`、`gpui_shared_string`、`gpui_util`、`http_client`、`refineable`、`refineable/derive_refineable`、`sum_tree`。复跑脚本核对根清单成员数量，不因平台暂未实测而删除源码。
 
 ## 候选表的含义与边界
@@ -60,11 +62,11 @@ python scripts/audit-gpui.py target/reference/latest-2026-12-11/gpui-source/gpui
 
 ## 已确认的 Apex 缺口线索
 
-以下仅证明冻结 GPUI 0.3.0 源码包含这些能力且当前 Apex 公共实现尚缺相关接口；没有通过旧版本源码比较证明它们都由 0.3.0 新增，也没有完成行为验收。
+以下记录初次清点时确认的能力缺口；没有通过旧版本源码比较证明它们都由 0.3.0 新增。之后完成的图像剪贴板读写与 Windows 原生验证见 [剪贴板证据](clipboard-windows-2026-12-11/README.md)，其余缺口仍待实现与验收。
 
 | 线索 | GPUI 冻结源码位置 | Apex 当前状态 |
 | --- | --- | --- |
-| 剪贴板图像、字符串元数据、多条目与文件写入 | `crates/gpui/src/platform.rs:3332` 的 `ClipboardItem`、`:3373` 的 `ClipboardEntry`，及其构造/读取方法 | `crates/apex-platform/src/clipboard.rs` 当前接口为文本读写、HTML 写入和文件路径读取；图像读写、文件写入、元数据条目缺失 |
+| 剪贴板图像、字符串元数据、多条目与文件写入 | `crates/gpui/src/platform.rs:3332` 的 `ClipboardItem`、`:3373` 的 `ClipboardEntry`，及其构造/读取方法 | 初次清点仅有文本读写、HTML 写入和文件路径读取；图像读写已补齐并通过本轮 Windows 验证，文件写入、元数据、多条目仍缺失 |
 | 屏幕捕获源和流 | `crates/gpui/src/platform.rs:440` 的能力查询/源枚举及 `:797`、`:811` 的源/流 trait | 在 Apex `crates` 的生产 Rust 源码中未找到对应公共捕获能力 |
 | 系统凭据存储 | `crates/gpui/src/platform.rs:655` 的 `write_credentials`、`:672` 的 `read_credentials`、`:673` 的 `delete_credentials` | 在 Apex `crates` 的生产 Rust 源码中未找到对应凭据服务 |
 | 温度、电源模式和阻止空闲休眠 | `crates/gpui/src/platform.rs:553` 起的相关 Platform 方法及状态类型 | 在 Apex `crates` 的生产 Rust 源码中未找到对应状态或系统服务 |

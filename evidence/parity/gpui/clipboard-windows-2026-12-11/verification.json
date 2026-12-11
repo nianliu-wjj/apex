@@ -1,0 +1,87 @@
+{
+  "scope": "GPUI 0.3.0 clipboard RGBA image read/write; Windows only",
+  "gpui_commit": "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
+  "platform": "Microsoft Windows NT 10.0.26300.0",
+  "recorded_at_utc": "2026-12-11T08:29:09.3851796Z",
+  "checks": [
+    {
+      "command": "cargo test --locked --offline -j1 -p apex-platform --lib clipboard",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 1,
+      "status": "passed"
+    },
+    {
+      "command": "cargo test --locked --offline -j1 -p apex-runtime --lib clipboard",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "status": "passed"
+    },
+    {
+      "command": "powershell.exe -NoProfile -STA -File scripts/test-clipboard-windows.ps1 -TestBinary D:/apex/target/debug/deps/apex_platform-24ffe0b802d6ca93.exe",
+      "passed": 1,
+      "failed": 0,
+      "status": "passed",
+      "result": "result.json"
+    },
+    {
+      "command": "cargo clippy --locked --offline -j1 -p apex-platform -p apex-runtime --lib --tests -- -D warnings",
+      "status": "passed",
+      "warnings": 0
+    }
+  ],
+  "native_restore": {
+    "original_format_count": 4,
+    "all_original_format_bytes_verified_after_restore": true,
+    "clipboard_content_saved_to_disk": false,
+    "eliminates_all_global_clipboard_races": false
+  },
+  "dependencies": {
+    "arboard_version": "3.7.0",
+    "enabled_feature": "image-data",
+    "new_locked_packages": [
+      "fax 0.2.7",
+      "tiff 0.11.3"
+    ],
+    "existing_package_versions_changed": []
+  },
+  "sources": {
+    "Cargo.toml": "3be9ec4dc007059d6038608fc273c68f483235663e07b144dd10ecf2f4b22cdb",
+    "Cargo.lock": "b6d37e4df02ce3dc4e527f884e13a54ecc105e30e98dbfb5ce1b346edee26fe7",
+    "crates/apex-platform/src/clipboard.rs": "ab48d3a75cbb6d4d863aff44648d216417071fe8099284031f7d63f055161e57",
+    "crates/apex-platform/src/clipboard_tests.rs": "1b8bb04a294cb329e1f274ea00ffa39e5e834ec8dd586d75cb455b713d936d9d",
+    "crates/apex-platform/src/lib.rs": "5379ff5ed7cfaec9a7ef40eebd114d2ef63e8016f57483951509da68460a8589",
+    "crates/apex-runtime/src/lib.rs": "7f306916d96812259827491ed8f1be1d8db183062174644b0d00ce30a96acb7d",
+    "crates/apex-runtime/src/clipboard.rs": "99e75d04317ab76ca3c3455e4f3a33acd30ddca4fba6bd201ac34b1120d95ae6",
+    "crates/apex-runtime/src/clipboard_tests.rs": "f31dcfabb0262988684dfc0daee2a9fafc35c86b9963fd5a33277e8ed15591f4",
+    "scripts/test-clipboard-windows.ps1": "70d81ca765189c44c5418b9e3b29a5f30e13ed87256df8540a1d2c9257b8c97b"
+  },
+  "source_hash_note": "Exact working-tree bytes at verification time; line-ending conversions change these identities.",
+  "artifacts": {
+    "result.json": {
+      "bytes": 700,
+      "sha256": "47545bf1bc66fab5482b56f67a22d316756d1ec1a50fa7fd2ca2e7948b1c46e1"
+    },
+    "native-stdout.txt": {
+      "bytes": 212,
+      "sha256": "9a8f14cf18bafa45c8228e0ce770d3d3929b8d06c68d346eef3490d3b828532b"
+    },
+    "native-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "not_verified": [
+    "macOS native image clipboard",
+    "Linux native image clipboard",
+    "cross-application interoperability",
+    "image paste into UI controls",
+    "typed clipboard entries and string metadata",
+    "file clipboard write",
+    "full GPUI parity",
+    "all nine framework parity",
+    "performance and FPS"
+  ],
+  "complete_reinspection_success_streak": 0
+}

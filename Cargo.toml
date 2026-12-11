@@ -61,7 +61,7 @@ apex-virtual = { path = "crates/apex-virtual" }
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"
 anyhow = "1.0"
-arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 chacha20poly1305 = "0.11"
 font-test-data = "0.10.2"

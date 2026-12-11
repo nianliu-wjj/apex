@@ -13,7 +13,7 @@ mod window;
 
 pub use accesskit;
 pub use accesskit_winit::WindowEvent as AccessibilityEvent;
-pub use arboard::Error as ClipboardError;
+pub use arboard::{Error as ClipboardError, ImageData as ClipboardImage};
 pub use chrome::{
     AutoLaunchPolicy, ChromeHitResult, CutoutWindowMask, DockBadgeSpec, FileAssociationSpec,
     HiddenWindowHeartbeat, ImeReplaceRequest, MAX_SURROUNDING_RUNES, MenuReservedRole,

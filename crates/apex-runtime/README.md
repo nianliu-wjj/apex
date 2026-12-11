@@ -118,7 +118,7 @@ cargo test --locked -p apex-runtime --test text_input
 
 表单由 `TextInput(value: ..., on_change: ...)` 报告提交后的值。输入、删除、方向键、Home/End、Shift 选择、Ctrl/Cmd+A、Tab 和 Shift+Tab 不需要重新布局。应用将新值写回信号；输入法预编辑只画在控件内部，确认时才发出值变化。焦点退出会取消未提交的组合。Ctrl/Cmd+Z 撤销，Ctrl/Cmd+Shift+Z（Windows/Linux 也可用 Ctrl+Y）重做。每个字段最多保留 32 步，输入法确认作为一步并可恢复选区；外部传入不同的值会清空旧历史。Ctrl/Cmd+C / X / V 复制、剪切、粘贴已提交的文本；剪切只在系统写入成功后删除选区，粘贴遵守同一单行限制（不截断或改写外部内容）。只支持单行，不支持多行或可视双向文本导航。测试注入编辑命令，核对 150% DPI 字形、选区、输入法取消和提交的像素及状态；不能代替原生输入法和候选窗口验收。
 
-`Clipboard` / `SystemClipboard` 提供纯文本、带纯文本备选的 HTML 写入及文件路径读取。窗口按首次使用连接系统剪贴板，并维持所有权直到关闭。`cargo test --locked -p apex-runtime --lib clipboard` 在 Windows 与 WSL 通过，覆盖写入失败、无焦点或 IME 期间不访问剪贴板、Unicode 文本和撤销；尚未在独立桌面会话验证跨进程剪贴板互通。
+`Clipboard` / `SystemClipboard` 提供纯文本、带纯文本备选的 HTML 写入、文件路径读取及 RGBA 图像读写；`ClipboardImage` 的读取结果拥有像素数据，写入前检查非零尺寸、溢出和像素长度，自定义宿主默认报告图像不支持。窗口按首次使用连接系统剪贴板，并维持所有权直到关闭。`cargo test --locked -p apex-runtime --lib clipboard` 在 Windows 与 WSL 通过，覆盖写入失败、无焦点或 IME 期间不访问剪贴板、Unicode 文本和撤销。图像的本轮 Windows 原生实测及完整原格式恢复见 [GPUI 剪贴板证据](../../evidence/parity/gpui/clipboard-windows-2026-12-11/README.md)；macOS / Linux 图像剪贴板尚未实测，图片粘贴进文本控件和跨应用互通仍待独立验收。
 
 点击表单中的 **Switch theme** 切换明暗配色。`Element::theme` 设置子树调色板，`Ui::set_theme` 设置窗口默认调色板（不会重跑组件），`style!` 支持 `background_token` 和 `foreground_token`。`cargo test --locked -p apex-runtime --test theme` 用真实软件像素验证明暗配色、局部调色板、悬停、按压、焦点和禁用，并核对布局、构建计数及相同主题不产生帧。Windows 和 WSL 已通过；当前主题只提供颜色 token，字体与尺寸 token 和系统主题自动切换未实现。
 

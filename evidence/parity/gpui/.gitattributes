@@ -1,0 +1,4 @@
+source-manifest.sha256 -text
+public-api-candidates.tsv -text
+clipboard-windows-2026-12-11/*.json -text
+clipboard-windows-2026-12-11/*.txt -text
