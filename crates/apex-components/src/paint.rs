@@ -685,7 +685,8 @@ fn paint(
             focused
         }
     });
-    let has_outer_focus = focus_ring.is_some_and(|(ring, _)| ring.offset() > 0.0);
+    let has_outer_focus =
+        focus_ring.is_some_and(|(ring, _)| ring.offset() > 0.0 || ring.halo().is_some());
     let effective_radius = utility_style
         .as_ref()
         .and_then(|u| u.radius())
@@ -929,12 +930,21 @@ fn paint(
         let offset = ring.offset();
         let rect =
             Rect::from_edges(l - offset, t - offset, r + offset, b + offset).unwrap_or(bounds);
-        ink.push(visual(
-            Quad::new(rect, Fill::Solid(ring.color().into()))
-                .rounded(ring.radius())
-                .stroked(ring.width()),
-            None,
-        ));
+        let stroke = Quad::new(rect, Fill::Solid(ring.color().into()))
+            .rounded(ring.radius())
+            .stroked(ring.width());
+        if let Some((color, width)) = ring.halo() {
+            let [l, t, r, b] = rect.edges();
+            if let Some(halo) = Rect::from_edges(l - width, t - width, r + width, b + width) {
+                ink.push(visual(
+                    Quad::new(halo, Fill::Solid(color.into()))
+                        .rounded(stroke.radius() + width)
+                        .stroked(width),
+                    None,
+                ));
+            }
+        }
+        ink.push(visual(stroke, None));
     } else if node.paint.focus_ring.is_none()
         && focused
         && let Some(bounds) = geometry.bounds

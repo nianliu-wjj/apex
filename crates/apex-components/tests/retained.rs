@@ -3,12 +3,16 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use apex_components::{Element, PointerInput, Role, TextDecoration, TextLineHeight, Ui, UiError};
+use anyhow::Context;
+
+use apex_components::{
+    Element, FocusRingSpec, PointerInput, Role, TextDecoration, TextLineHeight, Ui, UiError,
+};
 use apex_core::{Color, PhysicalSize, Point};
 use apex_layout::style_helpers::length;
 use apex_layout::{Size, Style};
 use apex_reactive::Reactive;
-use apex_scene::{Node, Primitive, Scene};
+use apex_scene::{Fill, Node, Primitive, Scene};
 use apex_text::{TextStyle, TextSystem};
 
 const VIEWPORT: PhysicalSize = PhysicalSize::new(280, 120);
@@ -462,5 +466,88 @@ fn button_recipe_reacts_to_pointer_in_a_paint_only_update() -> anyhow::Result<()
         );
         assert_eq!(*ui.stats().layouts(), layout_count);
     }
+    Ok(())
+}
+
+#[test]
+fn keyboard_focus_halo_paints_and_invalidates_outside_the_hit_box() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    let white = Color::rgb(255, 255, 255);
+    let black = Color::rgb(16, 16, 16);
+    let ring = FocusRingSpec::new(black, 2.0, 0.0, 4.0).with_halo(white, 1.0);
+    assert!(ring.with_halo(white, f32::NAN).halo().is_none());
+    ui.set_view(
+        &mut scene,
+        Element::column([Element::browser_button("Tab", || {})
+            .key("test-focus")
+            .font_family("Cantarell")
+            .width(36.0)
+            .height(24.0)
+            .focus_ring(ring)])
+        .padding(16.0),
+    )?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let button = ui.find_by_key("test-focus").context("button")?;
+    let before = ui.stats();
+    let bounds = ui.visible_bounds(button).context("initial bounds")?;
+    let inside = Some(Point::new(30.5, 20.5));
+    let halo_point = Point::new(30.5, 15.5);
+    let strokes = |scene: &Scene| {
+        scene
+            .paint_items()
+            .iter()
+            .filter_map(|item| match item.draw() {
+                Primitive::Quad(q) if q.stroke() > 0.0 => {
+                    Some((q.bounds().edges(), q.fill().clone(), q.stroke(), q.radius()))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let damaged = |scene: &Scene| {
+        scene.damage().is_full_redraw()
+            || scene
+                .damage()
+                .rects()
+                .iter()
+                .any(|rect| rect.contains(halo_point))
+    };
+    ui.pointer_input(PointerInput::Down { extend: false }, inside)?;
+    ui.pointer_input(PointerInput::Up, inside)?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.focused(), Some(button));
+    assert!(strokes(&scene).is_empty());
+
+    scene.clear_damage();
+    assert!(ui.reveal_focus());
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(ui.stats().layouts(), before.layouts());
+    assert_eq!(ui.visible_bounds(button), Some(bounds));
+    assert_ne!(ui.hit_test(halo_point), Some(button));
+    assert_eq!(
+        strokes(&scene),
+        [
+            (
+                [15.0, 15.0, 53.0, 41.0],
+                Fill::Solid(white.into()),
+                1.0,
+                5.0
+            ),
+            (
+                [16.0, 16.0, 52.0, 40.0],
+                Fill::Solid(black.into()),
+                2.0,
+                4.0
+            )
+        ],
+    );
+    assert!(damaged(&scene));
+
+    scene.clear_damage();
+    assert!(ui.focus(None));
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert!(strokes(&scene).is_empty());
+    assert!(damaged(&scene));
     Ok(())
 }

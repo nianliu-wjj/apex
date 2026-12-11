@@ -202,6 +202,7 @@ pub struct FocusRingSpec {
     width: f32,
     offset: f32,
     radius: f32,
+    halo: Option<(Color, f32)>,
 }
 
 impl Default for FocusRingSpec {
@@ -211,6 +212,7 @@ impl Default for FocusRingSpec {
             width: 2.0,
             offset: 2.0,
             radius: 6.0,
+            halo: None,
         }
     }
 }
@@ -236,7 +238,22 @@ impl FocusRingSpec {
             } else {
                 0.0
             },
+            halo: None,
         }
+    }
+
+    /// Adds a contrasting stroke immediately outside the ring, without changing its inset or width.
+    /// A non-positive or non-finite width omits the halo.
+    #[must_use]
+    pub fn with_halo(mut self, color: Color, width: f32) -> Self {
+        self.halo = (width.is_finite() && width > 0.0).then_some((color, width));
+        self
+    }
+
+    /// Optional outer stroke as `(color, logical width)`.
+    #[must_use]
+    pub const fn halo(self) -> Option<(Color, f32)> {
+        self.halo
     }
 
     /// Focus ring stroke color.

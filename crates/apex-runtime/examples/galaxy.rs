@@ -40,6 +40,7 @@ struct ButtonSample {
     decorate: fn(Element) -> Element,
     corner_pixel: u32,
     focus_outline: Option<(Color, f32)>,
+    auto_outline_offset: f32,
     // Probe colors at the top center and 4px below it.
     normal_pixels: [u32; 2],
     hover_pixels: [u32; 2],
@@ -66,6 +67,7 @@ const WET_APE: ButtonSample = ButtonSample {
     corner_pixel: 0x00ff_ffff,
     normal_pixels: [0x003e_3e3e, 0x0029_2929],
     focus_outline: None,
+    auto_outline_offset: 0.0,
     hover_pixels: [0x00ff_ffff, 0x0029_2929],
     focus_pixels: [0x0010_1010, 0x0029_2929],
 };
@@ -90,6 +92,7 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     corner_pixel: 0x00ff_ffff,
     normal_pixels: [0x002e_8b57, 0x00ff_ffff],
     focus_outline: None,
+    auto_outline_offset: 0.0,
     hover_pixels: [0x002e_8b57, 0x002e_8b57],
     focus_pixels: [0x0010_1010, 0x00ff_ffff],
 };
@@ -114,6 +117,7 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     decorate: std::convert::identity,
     corner_pixel: 0x00ff_ffff,
     focus_outline: Some((Color::rgb(79, 174, 252), 3.0)),
+    auto_outline_offset: 0.0,
     normal_pixels: [0x004e_adfc, 0x0043_a4fc],
     hover_pixels: [0x004e_adfc, 0x0043_a4fc],
     focus_pixels: [0x0043_adfc, 0x003a_a4fc],
@@ -138,6 +142,7 @@ const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     decorate: std::convert::identity,
     corner_pixel: 0x00ff_ffff,
     focus_outline: None,
+    auto_outline_offset: 1.0,
     normal_pixels: [0x0058_cc02; 2],
     hover_pixels: [0x0058_cc02; 2],
     focus_pixels: [0x0010_1010, 0x0058_cc02],
@@ -162,6 +167,7 @@ const FAT_MULE: ButtonSample = ButtonSample {
     decorate: std::convert::identity,
     corner_pixel: 0x00ff_ffff,
     focus_outline: None,
+    auto_outline_offset: 1.0,
     normal_pixels: [0x00d4_a0d4, 0x00c5_95d7],
     hover_pixels: [0x0090_6ce2, 0x008d_6ae2],
     focus_pixels: [0x0010_1010, 0x00c5_95d7],
@@ -194,6 +200,7 @@ const YELLOW_SKUNK: ButtonSample = ButtonSample {
     },
     corner_pixel: 0x00b5_b5b5,
     focus_outline: None,
+    auto_outline_offset: 0.0,
     normal_pixels: [0x005b_5958, 0],
     hover_pixels: [0x005b_5958, 0],
     focus_pixels: [0x0010_1010, 0],
@@ -232,7 +239,10 @@ impl ButtonSample {
         let button = if let Some((color, width)) = self.focus_outline {
             button.focus_outline(FocusRingSpec::new(color, width, width, self.radius + width))
         } else {
-            button.focus_ring(FocusRingSpec::new(FOCUS, 2.0, 0.0, self.radius))
+            let offset = self.auto_outline_offset;
+            button.focus_ring(
+                FocusRingSpec::new(FOCUS, 2.0, offset, self.radius + offset).with_halo(WHITE, 1.0),
+            )
         };
         let mut canvas = Style {
             display: Display::Flex,
@@ -327,11 +337,20 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     host.ui_mut()
         .context("mounted view")?
         .pointer_input(PointerInput::Down { extend: false }, inside)?;
-    let check_outline = |window: &HeadlessWindow, top: usize| {
+    let check_outline = |window: &HeadlessWindow, top: usize, keyboard: bool| {
         if let Some((color, width)) = sample.focus_outline {
             assert_eq!(pixel(window, x, top - width as usize), color.rgb32());
             assert_eq!(pixel(window, x, top - 1), color.rgb32());
-            assert_eq!(pixel(window, x, top - width as usize - 1), 0x00ff_ffff);
+            assert_eq!(pixel(window, x, top - width as usize - 1), WHITE.rgb32());
+        } else if keyboard {
+            let edge = top - sample.auto_outline_offset as usize;
+            let bottom = edge + (b - t).round() as usize + 2 * sample.auto_outline_offset as usize;
+            for y in [edge, edge + 1, bottom - 2, bottom - 1] {
+                assert_eq!(pixel(window, x, y), FOCUS.rgb32());
+            }
+            for y in [edge - 1, bottom] {
+                assert_eq!(pixel(window, x, y), WHITE.rgb32());
+            }
         } else {
             let expected = if depth > 0.0 && top == active_top {
                 WHITE.rgb32()
@@ -350,7 +369,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
             sample.hover_pixels
         }
     );
-    check_outline(&window, active_top);
+    check_outline(&window, active_top, false);
     assert_eq!(count.get(), 0);
     let ui = host.ui_mut().context("mounted view")?;
     if depth != 0.0 {
@@ -382,11 +401,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     assert_eq!(ui.focused(), Some(button));
     frame(&mut host, &mut window, "focus")?;
     assert_eq!(colors(&window, top), sample.focus_pixels);
-    check_outline(&window, top);
-    if sample.focus_outline.is_none() {
-        assert_eq!(pixel(&window, x, top + 1), 0x0010_1010);
-        assert_eq!(pixel(&window, l as usize, top), sample.corner_pixel);
-    }
+    check_outline(&window, top, true);
     assert!(
         host.ui_mut()
             .context("mounted view")?
@@ -394,7 +409,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     );
     frame(&mut host, &mut window, "space")?;
     assert_eq!(colors(&window, active_top), sample.focus_pixels);
-    check_outline(&window, active_top);
+    check_outline(&window, active_top, true);
     assert_eq!(count.get(), 1);
     assert!(
         host.ui_mut()

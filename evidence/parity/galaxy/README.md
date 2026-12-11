@@ -48,8 +48,8 @@ python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 - [`Buttons/danilppzz_wet-ape-7.html`](danilppzz-wet-ape-7/README.md)：已有可运行原生候选和四态像素对照；圆角描边和键盘可见焦点已修复，已补 Windows 原生光标和 Enter/Space 事件证据，仍有字体、边缘像素及跨后端验收缺口。
 - [`Buttons/AhSiber_great-gecko-98.html`](AhSiber-great-gecko-98/README.md)：已有原生斜体、悬停换色、五态截图与对应的点击/键盘离屏验证；字体位置、边缘像素及其他后端仍未验收。
 - [`Buttons/mrhyddenn_cuddly-zebra-68.html`](mrhyddenn-cuddly-zebra-68/README.md)：已验证两态 sRGB 渐变、任意焦点模态的外描边和五态截图；亮字包围盒已对齐，字形与圆角的像素差异及原生后端仍待验收。
-- [`Buttons/suda-code_unlucky-tiger-39.html`](suda-code-unlucky-tiger-39/README.md)：原生实现下压位移、外阴影和移动后的命中测试，已保存五态离屏截图与浏览器边界对照；字体、圆角、自动焦点描边与原生后端仍待验收。
-- [`Buttons/amralashi_fat-mule-63.html`](amralashi-fat-mule-63/README.md)：原生实现四色渐变悬停变角，完成五态离屏对照与独立 DX12/Vulkan 渐变回读；字形、圆角、自动焦点描边及原生窗口仍待验收。
-- [`Buttons/Artahs_yellow-skunk-98.html`](Artahs-yellow-skunk-98/README.md)：已接通叠加的盒内外阴影和硬边标签阴影，保存 240×86 五态离屏对照；模糊、字形、圆角、键盘焦点及其他后端仍待验收。
+- [`Buttons/suda-code_unlucky-tiger-39.html`](suda-code-unlucky-tiger-39/README.md)：原生实现下压位移、外阴影和移动后的命中测试，已保存五态离屏截图与浏览器边界对照；字体、圆角抗锯齿与原生后端仍待验收。
+- [`Buttons/amralashi_fat-mule-63.html`](amralashi-fat-mule-63/README.md)：原生实现四色渐变悬停变角，完成五态离屏对照与独立 DX12/Vulkan 渐变回读；字形、圆角抗锯齿及原生窗口仍待验收。
+- [`Buttons/Artahs_yellow-skunk-98.html`](Artahs-yellow-skunk-98/README.md)：已接通叠加的盒内外阴影和硬边标签阴影，保存 240×86 五态离屏对照；模糊、字形、圆角抗锯齿及其他后端仍待验收。
 
-公共能力：[行高、多行标签居中与相对字重夹具](typography/README.md)，不计入样例通过数。
+公共能力：[行高、多行标签居中与相对字重夹具](typography/README.md)、[六例双层键盘焦点描边复测](focus-outline/README.md)，不计入样例通过数。
