@@ -41,3 +41,7 @@ apex-test.workspace = true
 [[example]]
 name = "fluent_view"
 required-features = ["i18n-fluent"]
+
+[[example]]
+name = "fluent_multi_view"
+required-features = ["i18n-fluent"]

@@ -1,0 +1,31 @@
+{
+  "sha256": "8218010bb9ee1f0234ac9f560fe5abbfa9201a0125b3ac6c85b27333865ed366",
+  "bytes": 18078208,
+  "source_snapshot_sha256": "84d57434504fc02ffacfdf87556f6a0e568904098f57be55e50944be8093385c",
+  "source_file_count": 675,
+  "win32_helper_sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312",
+  "head": "584cb465c68e8f701dfbbe2d8dc0fbabb406304d",
+  "dirty_worktree": true,
+  "build_command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "-j1",
+    "-p",
+    "apex-app",
+    "--features",
+    "i18n-fluent",
+    "--example",
+    "fluent_multi_view"
+  ],
+  "build_exit_code": 0,
+  "windows_version": [
+    10,
+    0,
+    26300,
+    2,
+    ""
+  ],
+  "release_size_acceptance": false
+}

@@ -1,0 +1,51 @@
+{
+  "head_at_copy": "6e11f962be17a78c2e10255a3e119ff66c0ebe8f",
+  "files": {
+    "crates/apex-app/Cargo.toml": {
+      "bytes": 1147,
+      "raw_sha256": "ea8ca9b8ecfdd102f6695c24016d957c88641919ca4f12b75944940fba31635d",
+      "lf_sha256": "ea8ca9b8ecfdd102f6695c24016d957c88641919ca4f12b75944940fba31635d"
+    },
+    "crates/apex-app/src/fluent_i18n.rs": {
+      "bytes": 36520,
+      "raw_sha256": "d0a76694826164370af2784da1a953c824259b273aff067820a7674755c62bcc",
+      "lf_sha256": "d0a76694826164370af2784da1a953c824259b273aff067820a7674755c62bcc"
+    },
+    "crates/apex-app/src/fluent_i18n/binding.rs": {
+      "bytes": 9474,
+      "raw_sha256": "9c7f990aadd3f25efd5cd074bb001cf5c7bd62add4b0aa2377473f9e2242ecd2",
+      "lf_sha256": "91b890b08e60142225d002c5564d63f56c84ce6f3b05f5dfe4b2fd01632965e1"
+    },
+    "crates/apex-app/src/lib.rs": {
+      "bytes": 3255,
+      "raw_sha256": "2e3d16b24ddd61f9b65b3a644d0fe4b64bfe60ff6bab60aafa11053c6f7c9387",
+      "lf_sha256": "2e3d16b24ddd61f9b65b3a644d0fe4b64bfe60ff6bab60aafa11053c6f7c9387"
+    },
+    "crates/apex-app/examples/fluent_view.rs": {
+      "bytes": 12006,
+      "raw_sha256": "b045d123d0ca36790efbb3aa6fe7455c60394f2372b6dba276344fa699faa0e5",
+      "lf_sha256": "0625a29523ff1a4e5fe5ec3643e72872ce4197aa746b662d6a86b9b7fa69c7cc"
+    },
+    "crates/apex-runtime/src/view.rs": {
+      "bytes": 23661,
+      "raw_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+    },
+    "crates/apex-runtime/src/desktop.rs": {
+      "bytes": 13362,
+      "raw_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    },
+    "crates/apex-runtime/examples/multi_view.rs": {
+      "bytes": 12556,
+      "raw_sha256": "5355bfa9a6dca68bfeffeafb94eadd252bdec8d5c0299ca14790247a14838508",
+      "lf_sha256": "1d2bd9f31f6397afee53c2905ca903d6f98f3172085b6494cf1a1529b6cc77eb"
+    },
+    "scripts/check-native-view-windows.py": {
+      "bytes": 5316,
+      "raw_sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312",
+      "lf_sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    }
+  },
+  "current_api_reference_only": true
+}

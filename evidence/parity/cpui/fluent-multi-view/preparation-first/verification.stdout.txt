@@ -1,0 +1,9 @@
+{
+  "storage": "worktree",
+  "source": "worktree",
+  "checks": 138,
+  "failures": [
+    "exact unique inventory"
+  ],
+  "whole_goal_passes": 0
+}

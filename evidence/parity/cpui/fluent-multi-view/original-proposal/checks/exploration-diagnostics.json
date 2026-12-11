@@ -1,0 +1,15 @@
+{
+  "kind": "Read-only tool failures captured as text, not byte-exact subprocess raw",
+  "failures": [
+    {
+      "path": "crates/apex-app/src/fluent_binding.rs",
+      "exit_code": 1,
+      "message": "Initial inferred path absent; actual binding was located via rg --files at fluent_i18n/binding.rs"
+    },
+    {
+      "path": "crates/apex-runtime/src/frame.rs",
+      "exit_code": 1,
+      "message": "Initial inferred FrameStats path absent; actual stats.rs located via rg and read"
+    }
+  ]
+}

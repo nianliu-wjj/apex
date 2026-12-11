@@ -38,6 +38,8 @@
 
 [Fluent 真实 UI 绑定](cpui/fluent-binding/README.md)随后接入本地 Reactive Signal、弱订阅和 FrameRequester，后台语言与资源替换更新实际挂载标签，并处理注册竞态及关闭后的弱句柄。稳定阶段应用回归 103 通过、1 已有忽略，41 个测试程序；Clippy、示例构建和格式检查通过。Windows GPU/软件 × 普通/注册竞态最终四组全部通过，先前两组竞态示例断言失败原样保留。该证据使用后续多窗口改动之前的固定源码与二进制；多窗口语言传播、系统语言/日期/RTL、完整组件消息 API、像素和性能继续验收。
 
+[共享 Fluent 真双窗](cpui/fluent-multi-view/README.md)随后完成独立响应图共享语言/资源、登记竞态补偿、第一窗局部关闭后第二窗继续更新、200 ms 无额外回调及关闭后的弱句柄验证。675 路径源码下，应用回归为 103 通过、1 已有忽略，42 个测试程序，Clippy/构建/格式均通过；Windows GPU/软件两组原生运行通过。首轮法文测试资源缺失导致的真实 catalog 拒绝原样保留。该阶段没有证明完整 Fluent/CPUI 功能、像素、物理显示或性能。
+
 [原生弱帧请求](../validation/windows-2026-12-11-frame-requester/README.md)已接入 runtime，195 项测试及最终 Clippy 通过；Windows GPU/软件各一轮均验证后台请求、回调再次请求、三次实际呈现与关闭后的 Weak 失效。随后已用于上述 Fluent tracked binding；Floem 的 scope/channel、多窗口、像素或性能仍需独立验收。
 
 [真实动态多窗口 ViewHost](../validation/windows-2026-12-11-multi-view/README.md)已接入共享原生事件循环，每窗保留独立输入、响应图、可访问性、帧请求器及窗口级关闭。两 crate 稳定回归 224 通过、2 已有忽略，Clippy/构建/格式检查通过；Windows GPU/软件各四模式共八组通过，两窗实际创建、关闭第一窗后另一窗继续、三类首错误返回并清理弱句柄。同一 672 路径源码下，应用回归 103 通过、1 已有忽略和 Fluent 四组原生复测通过。四轮先前 Clippy 失败原样保留；生命周期日志有同标签重复呈现，不能证明实际软件 Idle 分支或零重复呈现。逻辑 ID 耗尽、真实遮挡/最小化、共享 Fluent 双窗、像素、物理显示及性能仍待完成。
