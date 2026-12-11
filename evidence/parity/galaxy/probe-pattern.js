@@ -12,6 +12,8 @@ async initial => {
       await page.goto(url);
       for (const [width, height] of sizes) {
         await page.setViewportSize({width, height});
+        // Let the resized viewport present before using it as an input baseline.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const target = page.locator('.container');
         const id = `${width}x${height}-${deviceScaleFactor}`;
         const geometry = await target.evaluate(el => {
@@ -29,8 +31,8 @@ async initial => {
         const steps = [];
         const check = async name => {
           const focus = await page.evaluate(() => document.activeElement.tagName);
-          const unchanged = baseline.equals(await page.screenshot());
-          if (focus !== 'BODY' || !unchanged) throw Error(`visible change or focus after ${id} ${name}`);
+          if (focus !== 'BODY') throw Error(`unexpected ${id} ${name} focus: ${focus}`);
+          const unchanged = baseline.equals(await page.screenshot({path: `chrome-${id}-${name}.png`}));
           steps.push({name, focus, unchanged});
         };
         await page.mouse.move(width / 2, height / 2);

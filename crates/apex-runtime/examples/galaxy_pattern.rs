@@ -1,4 +1,4 @@
-//! Patterns/ArnavK-09_selfish-moose-79.html — Uiverse.io / ArnavK-09 (MIT).
+//! Inert viewport patterns from Galaxy (MIT), by ArnavK-09 and 16alves02 / Uiverse.io.
 
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -12,7 +12,6 @@ use apex_runtime::{
     PhysicalSize, Primitive, Quad, Rect, Scene, SceneError, UiError, WindowOptions, run_with,
 };
 
-const TITLE: &str = "Galaxy · selfish-moose-79";
 const WHITE: Color = Color::rgb(255, 255, 255);
 const CASES: [(u32, u32, f64); 6] = [
     (196, 86, 1.0),
@@ -23,20 +22,51 @@ const CASES: [(u32, u32, f64); 6] = [
     (87, 18, 2.0),
 ];
 
-fn shade(row: u32, scale: f64) -> u8 {
-    // CSS places the 1px hard stop at the bottom of each top-anchored 30px tile.
-    let period = 30.0 * scale;
-    let texels = period.ceil();
-    let sample = (f64::from(row) + 0.5).rem_euclid(period) * texels / period - 0.5;
-    let left = sample.floor();
-    let white = |slot: f64| u32::from((slot.rem_euclid(texels) + 0.5) * 30.0 <= texels * 29.0);
-    // Fractional-period filtering mixes across the wrapped tile seam in encoded sRGB.
-    let fraction = ((sample - left) * 256.0).round() as u32;
-    let weight = white(left) * (256 - fraction) + white(left + 1.0) * fraction;
-    ((255 * weight + 127) >> 8) as u8
+#[derive(Clone, Copy)]
+enum Sample {
+    Moose,
+    Cougar,
+}
+
+impl Sample {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Moose => "Galaxy · selfish-moose-79",
+            Self::Cougar => "Galaxy · tender-cougar-31",
+        }
+    }
+
+    fn paint(self, coordinate: u32, scale: f64) -> Color {
+        let period = match self {
+            Self::Moose => 30.0,
+            Self::Cougar => 120.0,
+        } * scale;
+        let texels = period.ceil();
+        let position = (f64::from(coordinate) + 0.5).rem_euclid(period) * texels / period - 0.5;
+        let left = position.floor();
+        let texel = |slot: f64| {
+            let t = (slot.rem_euclid(texels) + 0.5) / texels;
+            match self {
+                Self::Moose if t <= 29.0 / 30.0 => [255; 3],
+                Self::Moose => [0; 3],
+                Self::Cougar if t < 0.30 => [40, 154, 106],
+                Self::Cougar if t < 0.70 => [255, 205, 0],
+                Self::Cougar => [239, 51, 64],
+            }
+        };
+        // Fractional-period filtering mixes across the tile seam in encoded sRGB.
+        let fraction = ((position - left) * 256.0).round() as u32;
+        let from = texel(left);
+        let to = texel(left + 1.0);
+        let [r, g, b] = std::array::from_fn(|i| {
+            ((from[i] * (256 - fraction) + to[i] * fraction + 127) >> 8) as u8
+        });
+        Color::rgb(r, g, b)
+    }
 }
 
 fn pattern(
+    sample: Sample,
     scene: &mut Scene,
     root: &mut Option<NodeId>,
     size: PhysicalSize,
@@ -50,38 +80,48 @@ fn pattern(
     }
     let parent = scene.insert(None, Node::default())?;
     *root = Some(parent);
-    let height = *size.height();
-    let width = (f64::from(*size.width()) / scale) as f32;
+    let across = matches!(sample, Sample::Cougar);
+    let length = if across {
+        *size.width()
+    } else {
+        *size.height()
+    };
+    let logical = |pixels| (f64::from(pixels) / scale) as f32;
     let mut start = 0;
-    let mut gray = shade(0, scale);
-    for row in 1..=height {
-        let next = if row < height { shade(row, scale) } else { 255 };
-        if next != gray {
-            if gray != 255
-                && let Some(bounds) = Rect::from_edges(
-                    0.0,
-                    (f64::from(start) / scale) as f32,
-                    width,
-                    (f64::from(row) / scale) as f32,
-                )
+    let mut color = sample.paint(0, scale);
+    for end in 1..=length {
+        let next = if end < length {
+            sample.paint(end, scale)
+        } else {
+            WHITE
+        };
+        if color != next {
+            let (a, b) = (logical(start), logical(end));
+            let bounds = if across {
+                Rect::from_edges(a, 0.0, b, logical(*size.height()))
+            } else {
+                Rect::from_edges(0.0, a, logical(*size.width()), b)
+            };
+            if color != WHITE
+                && let Some(bounds) = bounds
             {
-                let quad = Quad::new(bounds, Fill::Solid(Color::rgb(gray, gray, gray).into()));
+                let quad = Quad::new(bounds, Fill::Solid(color.into()));
                 scene.insert(
                     Some(parent),
                     Node::default().with_draw(Some(Primitive::Quad(quad))),
                 )?;
             }
-            start = row;
-            gray = next;
+            start = end;
+            color = next;
         }
     }
     Ok(())
 }
 
-fn semantics() -> TreeUpdate {
+fn semantics(sample: Sample) -> TreeUpdate {
     let id = AccessId(0);
     let mut window = AccessNode::new(Role::Window);
-    window.set_label(TITLE);
+    window.set_label(sample.title());
     TreeUpdate {
         nodes: vec![(id, window)],
         tree: Some(TreeInfo::new(id)),
@@ -90,11 +130,11 @@ fn semantics() -> TreeUpdate {
     }
 }
 
-fn window(backend: Backend) -> anyhow::Result<()> {
+fn window(sample: Sample, backend: Backend) -> anyhow::Result<()> {
     let mut last = None;
     let mut root = None;
     run_with(
-        WindowOptions::new(TITLE, 212, 124).with_accessibility(),
+        WindowOptions::new(sample.title(), 212, 124).with_accessibility(),
         backend,
         WHITE,
         move |ctx, event| {
@@ -104,7 +144,7 @@ fn window(backend: Backend) -> anyhow::Result<()> {
                     let size = ctx.window().physical_size();
                     let scale = ctx.window().scale_factor();
                     if last != Some((size, scale)) {
-                        ctx.update_scene(|scene| pattern(scene, &mut root, size, scale))
+                        ctx.update_scene(|scene| pattern(sample, scene, &mut root, size, scale))
                             .map_err(UiError::from)?;
                         last = Some((size, scale));
                     }
@@ -112,7 +152,7 @@ fn window(backend: Backend) -> anyhow::Result<()> {
                 AppEvent::Window(Event::Accessibility(
                     AccessibilityEvent::InitialTreeRequested,
                 )) => {
-                    ctx.publish_accessibility(semantics());
+                    ctx.publish_accessibility(semantics(sample));
                 }
                 _ => {}
             }
@@ -123,7 +163,7 @@ fn window(backend: Backend) -> anyhow::Result<()> {
     .map_err(|error| anyhow::anyhow!("{error:#}"))
 }
 
-fn capture(output: &Path) -> anyhow::Result<()> {
+fn capture(sample: Sample, output: &Path) -> anyhow::Result<()> {
     let mut window = HeadlessWindow::new(PhysicalSize::default(), WHITE);
     let mut root = None;
     for (width, height, scale) in CASES {
@@ -131,7 +171,7 @@ fn capture(output: &Path) -> anyhow::Result<()> {
         let size = PhysicalSize::new(physical(width), physical(height));
         window.resize(size);
         window.set_scale_factor(scale as f32)?;
-        window.update_scene(|scene| pattern(scene, &mut root, size, scale))?;
+        window.update_scene(|scene| pattern(sample, scene, &mut root, size, scale))?;
         assert!(window.render()?);
         assert!(!window.render()?);
         let file = std::fs::File::options()
@@ -150,10 +190,25 @@ fn capture(output: &Path) -> anyhow::Result<()> {
 
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args_os().skip(1);
-    match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-        None => window(Backend::Software),
-        Some("--gpu") => window(Backend::Gpu),
-        Some("--capture") => capture(Path::new(&args.next().context("capture directory")?)),
+    let mut command = args.next();
+    let sample = if command.as_deref().is_some_and(|arg| arg == "--sample") {
+        let name = args.next().context("sample name")?;
+        command = args.next();
+        match name.to_str() {
+            Some("selfish-moose-79") => Sample::Moose,
+            Some("tender-cougar-31") => Sample::Cougar,
+            _ => anyhow::bail!("unknown Galaxy pattern: {name:?}"),
+        }
+    } else {
+        Sample::Moose
+    };
+    match command.as_deref().and_then(std::ffi::OsStr::to_str) {
+        None => window(sample, Backend::Software),
+        Some("--gpu") => window(sample, Backend::Gpu),
+        Some("--capture") => capture(
+            sample,
+            Path::new(&args.next().context("capture directory")?),
+        ),
         Some(command) => anyhow::bail!("unknown Galaxy pattern command: {command}"),
     }
 }
@@ -190,7 +245,7 @@ fn pattern_survives_resize_without_leaving_stale_rows() -> anyhow::Result<()> {
         let size = PhysicalSize::new(width, height);
         window.resize(size);
         window.set_scale_factor(scale as f32)?;
-        window.update_scene(|scene| pattern(scene, &mut root, size, scale))?;
+        window.update_scene(|scene| pattern(Sample::Moose, scene, &mut root, size, scale))?;
         assert!(window.render()?);
         for (y, row) in window.pixels().chunks_exact(width as usize).enumerate() {
             let gray = nonwhite
@@ -205,12 +260,45 @@ fn pattern_survives_resize_without_leaving_stale_rows() -> anyhow::Result<()> {
         }
         assert!(!window.render()?);
     }
-    let tree = semantics();
+    let tree = semantics(Sample::Moose);
     assert_eq!(tree.nodes.len(), 1);
     let (id, node) = &tree.nodes[0];
     assert_eq!(tree.focus, *id);
     assert_eq!(node.role(), Role::Window);
     assert!(node.children().is_empty());
     assert!(!node.supports_action(apex_runtime::accesskit::Action::Click));
+    Ok(())
+}
+
+#[test]
+fn three_color_bands_keep_their_hard_stops_on_resize() -> anyhow::Result<()> {
+    let mut window = HeadlessWindow::new(PhysicalSize::default(), WHITE);
+    let mut root = None;
+    for (width, height, scale, period, yellow, red) in [
+        (196, 86, 1.0, 120, 36, 84),
+        (265, 155, 1.25, 150, 45, 105),
+        (318, 186, 1.5, 180, 54, 126),
+        (282, 72, 1.5, 180, 54, 126),
+        (226, 182, 2.0, 240, 72, 168),
+        (174, 36, 2.0, 240, 72, 168),
+    ] {
+        let size = PhysicalSize::new(width, height);
+        window.resize(size);
+        window.set_scale_factor(scale as f32)?;
+        window.update_scene(|scene| pattern(Sample::Cougar, scene, &mut root, size, scale))?;
+        assert!(window.render()?);
+        for (i, &pixel) in window.pixels().iter().enumerate() {
+            let x = i % width as usize % period;
+            let expected = if x < yellow {
+                0x28_9a_6a
+            } else if x < red {
+                0xff_cd_00
+            } else {
+                0xef_33_40
+            };
+            assert_eq!(pixel, expected, "{width}x{height} at {scale}, pixel {i}");
+        }
+        assert!(!window.render()?);
+    }
     Ok(())
 }

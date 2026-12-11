@@ -31,6 +31,7 @@ EXPECTED = {
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/parity/galaxy"
 CATALOG = EVIDENCE / "catalog.sha256"
 STATES = ("default", "hover", "pressed", "focus", "space")
+PATTERN_INPUTS = ("hover", "pointer-down", "click", "Tab", "Space", "Enter")
 PATTERN_CASES = ("196x86-1", "212x124-1.25", "212x124-1.5", "188x48-1.5", "113x91-2", "87x18-2")
 
 
@@ -74,7 +75,7 @@ def capture_reference(source, sample, output, cli, size, kind):
         # A definite parent height is required for the original height:100% to resolve.
         page += b'<div style="position:fixed;inset:0">' + source + b'\n</div>'
         probes = {"pattern": "pattern"}
-        captures = PATTERN_CASES
+        captures = list(PATTERN_CASES)
     cli = cli.resolve(strict=True)
     output = output.resolve()
     output.mkdir(parents=True)  # Refuse existing directories so captures cannot be mixed.
@@ -119,8 +120,14 @@ def capture_reference(source, sample, output, cli, size, kind):
                                             or record.get("dpr") != 1
                                             or set(record.get("states", ())) != set(STATES)):
                     raise ValueError("Mismatched viewport, DPR or incomplete browser states")
-                if result == "pattern" and tuple(record.get("cases", ())) != PATTERN_CASES:
-                    raise ValueError("Incomplete browser pattern cases")
+                if result == "pattern":
+                    cases = record["cases"]
+                    if tuple(cases) != PATTERN_CASES:
+                        raise ValueError("Incomplete browser pattern cases")
+                    for case, outcome in cases.items():
+                        if tuple(step["name"] for step in outcome["steps"]) != PATTERN_INPUTS:
+                            raise ValueError(f"Incomplete browser input sequence: {case}")
+                        captures.extend(f"{case}-{step['name']}" for step in outcome["steps"] if not step["unchanged"])
                 (output / f"chrome-{result}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
         finally:
             try:

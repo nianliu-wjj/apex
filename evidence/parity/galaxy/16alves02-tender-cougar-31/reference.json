@@ -1,0 +1,21 @@
+{
+  "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+  "sample": "Patterns/16alves02_tender-cougar-31.html",
+  "source_sha256": "b509d781504a5fc4e643d5d92742e246f670e6c9c75775743145f630b1a9343f",
+  "page_sha256": "080db914f9e00e85e47ced29de8a0e56d9ca5ed0e0d34b552409557ae87413f8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "playwright": "0.1.25",
+  "probes": {
+    "probe-pattern.js": "7e8c2cdb22940eba6c7d2a2c7ea03ac6729417a918df871367d69016ee970732"
+  },
+  "artifacts": {
+    "chrome-196x86-1.png": "2917d0c1db1744330d83fa3bb0cf8d6791f26ab46e419318689c025754c09852",
+    "chrome-212x124-1.25.png": "6de1095b5a925fa832d04c0132152b5caab8a63ae34c015f257035ac48e1794b",
+    "chrome-212x124-1.5.png": "65c2094ff5434725cd2939e28a7af958c0b38257dde8b4aff5b001230d405e19",
+    "chrome-188x48-1.5.png": "a81e8f13919709aaa1fda09c0286cbe79dc6fc26dcc94a231e8f026d380c52b8",
+    "chrome-113x91-2.png": "08103ef3550f9a34d6239606f1668948812e4cb68c67b0ce259616157d42a9d6",
+    "chrome-87x18-2.png": "d3944eb88556c9652595c03880a82bf1df00073a7a64e7b207502e5b413d314f",
+    "chrome-87x18-2-click.png": "61c0fb250aa3257af3433c5187bea7a3fb54a54e0afec972ec45d7447cd16c92",
+    "chrome-pattern.json": "c4ad974561d1f489247b0e101db180b4562ea93e25fdb9051a49f27555ae302d"
+  }
+}

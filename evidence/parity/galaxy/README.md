@@ -43,7 +43,7 @@ python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 
 ## 复刻进度
 
-**收录 3,802/3,802，已有原生入口 7/3,802，Windows 样例验收通过 1/3,802，三平台通过 0/3,802。** 清单中的路径即验收 ID；没有验收记录的路径均待办。每项须记录 Apex 原生入口、与同一样例的视觉对照、适用状态和交互的测试及结果。共有实现不能省略独立样例记录。第二阶段的独立视觉、交互能力验收未开始。前六个候选已实测居中标签；在同一份回环参考页面上，可用 `playwright-cli run-code --filename <仓库绝对路径>/evidence/parity/galaxy/probe-platform-font.js --raw` 比较 Chrome 实际使用的系统字体（仅计算样式不能分辨 `sans-serif` 的实际字体）。
+**收录 3,802/3,802，已有原生入口 8/3,802，Windows 样例验收通过 1/3,802，三平台通过 0/3,802。** 清单中的路径即验收 ID；没有验收记录的路径均待办。每项须记录 Apex 原生入口、与同一样例的视觉对照、适用状态和交互的测试及结果。共有实现不能省略独立样例记录。第二阶段的独立视觉、交互能力验收未开始。前六个候选已实测居中标签；在同一份回环参考页面上，可用 `playwright-cli run-code --filename <仓库绝对路径>/evidence/parity/galaxy/probe-platform-font.js --raw` 比较 Chrome 实际使用的系统字体（仅计算样式不能分辨 `sans-serif` 的实际字体）。
 
 - [`Buttons/danilppzz_wet-ape-7.html`](danilppzz-wet-ape-7/README.md)：已有可运行原生候选和五态像素对照；圆角描边和键盘可见焦点已修复，已补 Windows 原生光标和 Enter/Space 事件证据，仍有字体、边缘像素及跨后端验收缺口。
 - [`Buttons/AhSiber_great-gecko-98.html`](AhSiber-great-gecko-98/README.md)：已有原生斜体、悬停换色、五态截图与对应的点击/键盘离屏验证；字体位置、边缘像素及其他后端仍未验收。
@@ -53,5 +53,6 @@ python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 - [`Buttons/Artahs_yellow-skunk-98.html`](Artahs-yellow-skunk-98/README.md)：已接通叠加的盒内外阴影和硬边标签阴影，保存 240×86 五态离屏对照；模糊、字形、圆角抗锯齿及其他后端仍待验收。
 
 - [`Patterns/ArnavK-09_selfish-moose-79.html`](ArnavK-09-selfish-moose-79/README.md)：六组离屏视口及 Windows 软件/DX12/Vulkan 两组原生尺寸 RGB 零差，已验证窗口缩放和不响应键鼠的装饰行为；Linux/macOS 仍待补测。
+- [`Patterns/16alves02_tender-cougar-31.html`](16alves02-tender-cougar-31/README.md)：三色硬边横向平铺及缩放、尺寸、输入已有原生证据；Windows 三后端均稳定，但仍与 Chrome 有单通道 1/255 的差异，不计通过。
 
 公共能力：[按钮内在尺寸、默认行盒基线、多行标签居中与相对字重夹具](typography/README.md)、[六例双层键盘焦点描边复测](focus-outline/README.md)，不计入样例通过数。

@@ -1,0 +1,178 @@
+{
+  "sample": "Patterns/16alves02_tender-cougar-31.html",
+  "browser": "Chrome/158.0.8127.108",
+  "diagnostic_max_channel_code_delta": 1,
+  "browser_changed_pngs": {
+    "87x18-2-click": {
+      "physical_px": [
+        174,
+        36
+      ],
+      "different_pixels": 143,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "d728d8c67f3f53a5e7d87290b72f6b21a777a639e39b690557446acc4254422d"
+    }
+  },
+  "offscreen_software": {
+    "196x86-1": {
+      "physical_px": [
+        196,
+        86
+      ],
+      "different_pixels": 462,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "b1db34fc8931f82ab400191fa5b171cec50e457c0a7381e995acfd44efd79a2f"
+    },
+    "212x124-1.25": {
+      "physical_px": [
+        265,
+        155
+      ],
+      "different_pixels": 1174,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "13293159d9ccc006aac4c656b3046c00966c96c71a1e8228304b7fc055fdd1db"
+    },
+    "212x124-1.5": {
+      "physical_px": [
+        318,
+        186
+      ],
+      "different_pixels": 1695,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "0c9214802321f694cc0907890da5db857719969521e9f510fa7a702671e863ad"
+    },
+    "188x48-1.5": {
+      "physical_px": [
+        282,
+        72
+      ],
+      "different_pixels": 567,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "db1552862022febc366ffa9de30c1d92417177e6edb0991f0944de3118161b2b"
+    },
+    "113x91-2": {
+      "physical_px": [
+        226,
+        182
+      ],
+      "different_pixels": 1219,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "9de268f7fd477df302a6d2ab2d7b5f928effee264a7cddb600f9806dead967ae"
+    },
+    "87x18-2": {
+      "physical_px": [
+        174,
+        36
+      ],
+      "different_pixels": 164,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "e3f627ce98894ae6781dcf86834033b87f13530a673ebd92375481fdc4616b37"
+    }
+  },
+  "executable_sha256": "15e39d2c4f2c9d4f01bd117bd9799e431cc668610842c3e95557c4a0ae39c0bf",
+  "native_windows": {
+    "software": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 1695,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "0c9214802321f694cc0907890da5db857719969521e9f510fa7a702671e863ad",
+          "png_sha256": "3994a391c1c2b5f71c17b219be19adb3a56ffb220a366bfc59fb5268616a0596"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 567,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "db1552862022febc366ffa9de30c1d92417177e6edb0991f0944de3118161b2b",
+          "png_sha256": "10b1881dc7a4f82ce8148efbe4ffafd71adc5b255b79c794a8f0225a52177e92"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "dx12": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 1695,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "0c9214802321f694cc0907890da5db857719969521e9f510fa7a702671e863ad",
+          "png_sha256": "3994a391c1c2b5f71c17b219be19adb3a56ffb220a366bfc59fb5268616a0596"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 567,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "db1552862022febc366ffa9de30c1d92417177e6edb0991f0944de3118161b2b",
+          "png_sha256": "10b1881dc7a4f82ce8148efbe4ffafd71adc5b255b79c794a8f0225a52177e92"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "vulkan": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 1695,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "0c9214802321f694cc0907890da5db857719969521e9f510fa7a702671e863ad",
+          "png_sha256": "3994a391c1c2b5f71c17b219be19adb3a56ffb220a366bfc59fb5268616a0596"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 567,
+          "max_channel_code_delta": 1,
+          "rgb_sha256": "db1552862022febc366ffa9de30c1d92417177e6edb0991f0944de3118161b2b",
+          "png_sha256": "10b1881dc7a4f82ce8148efbe4ffafd71adc5b255b79c794a8f0225a52177e92"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    }
+  },
+  "all_compared_rgb_exact": false
+}
