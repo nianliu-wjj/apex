@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(disk.page().text().len(), PAGE_BYTES - 1);
         let page = disk.page().clone();
         assert!(page.set_value("界"));
-        assert_eq!(disk.advance().unwrap_err().kind(), ErrorKind::InvalidData);
+        assert!(matches!(disk.advance(), Err(error) if error.kind() == ErrorKind::InvalidData));
         assert!(disk.page().same(&page));
         let mut copy = Vec::new();
         disk.write_to(&mut copy)?;
@@ -341,9 +341,8 @@ mod tests {
         assert!(disk.seek_page_at(offset + 7)?);
         assert_eq!(disk.page_start(), offset + 6);
         assert_eq!(disk.page().text(), "last\r\n");
-        assert_eq!(
-            disk.seek_page_at(u64::MAX).unwrap_err().kind(),
-            ErrorKind::InvalidInput
+        assert!(
+            matches!(disk.seek_page_at(u64::MAX), Err(error) if error.kind() == ErrorKind::InvalidInput)
         );
         assert_eq!(disk.page_start(), offset + 6);
         Ok(())
@@ -376,19 +375,16 @@ mod tests {
             1,
             false
         ));
-        assert_eq!(disk.advance().unwrap_err().kind(), ErrorKind::WouldBlock);
-        assert_eq!(
-            disk.seek_page_at(0).unwrap_err().kind(),
-            ErrorKind::WouldBlock
+        assert!(matches!(disk.advance(), Err(error) if error.kind() == ErrorKind::WouldBlock));
+        assert!(
+            matches!(disk.seek_page_at(0), Err(error) if error.kind() == ErrorKind::WouldBlock)
         );
-        assert_eq!(
-            disk.seek_last_page().unwrap_err().kind(),
-            ErrorKind::WouldBlock
+        assert!(
+            matches!(disk.seek_last_page(), Err(error) if error.kind() == ErrorKind::WouldBlock)
         );
         let mut copy = Vec::new();
-        assert_eq!(
-            disk.write_to(&mut copy).unwrap_err().kind(),
-            ErrorKind::WouldBlock
+        assert!(
+            matches!(disk.write_to(&mut copy), Err(error) if error.kind() == ErrorKind::WouldBlock)
         );
         assert!(copy.is_empty() && disk.page().composing());
         assert!(disk.page().command(TextCommand::Commit("中"), 1, false));
