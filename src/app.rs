@@ -230,7 +230,13 @@ impl DesktopBenchmark {
         }
     }
 
-    fn record(&mut self, stats: FrameStats, now: Instant, diagnostics: &FpsTracker) {
+    fn record(
+        &mut self,
+        backend: Backend,
+        stats: FrameStats,
+        now: Instant,
+        diagnostics: &FpsTracker,
+    ) {
         let scrolled = std::mem::take(&mut self.scrolled);
         if self.finished.get().is_some() {
             return;
@@ -271,11 +277,12 @@ impl DesktopBenchmark {
         if elapsed >= Duration::from_secs(60) {
             let fps = self.frames as f64 / elapsed.as_secs_f64();
             let rate = diagnostics.effective_target_hz();
-            let passed = self.budget_met(fps, rate);
+            let passed = self.budget_met(fps, rate, backend);
             let [build, reconcile, layout, paint, prepare, present] = &self.stages;
             apex_log::info!(
                 target: "apex.workbench.benchmark",
                 scenario = ?self.scenario,
+                backend = ?backend,
                 debug = cfg!(debug_assertions),
                 effective_hz = rate,
                 seconds = elapsed.as_secs_f64(),
@@ -308,18 +315,26 @@ impl DesktopBenchmark {
         1.0 - self.render.over_budget_count() as f64 / self.frames.max(1) as f64
     }
 
-    fn budget_met(&self, fps: f64, rate: u32) -> bool {
+    fn budget_met(&self, fps: f64, rate: u32, backend: Backend) -> bool {
         let minimum_fps = match rate {
-            240.. => 120.0,
-            100.. => 100.0,
+            100.. => 0.9 * f64::from(rate),
             // Display modes reported as 60 Hz can actually run at 59.94 Hz.
             _ => 0.99 * f64::from(rate),
         };
-        self.frames > 0
-            && self.gpu_frames == self.frames
+        rate > 0
+            && fps.is_finite()
+            && self.frames > 1
+            && self.frame_cadence.sample_count() > 0
+            && self.sync.sample_count() > 0
+            && self.render.sample_count() > 0
+            && self.frame_cadence.p95_ms() <= 1000.0 / f64::from(rate)
+            && match backend {
+                Backend::Gpu => self.gpu_frames == self.frames && self.max_draws < 20,
+                Backend::Software => self.gpu_frames == 0,
+                Backend::Auto => false,
+            }
             && (self.scenario != BenchmarkScenario::Table
                 || self.scrolled_frames * 100 >= self.frames * 95)
-            && self.max_draws < 20
             && self.sync.p95_ms() < 1.5
             && self.render.mean_ms() < 3.0
             && self.render.p95_ms() < 4.0
@@ -536,7 +551,7 @@ impl ViewObserver for WorkbenchObserver {
         // 严格只在内存采样器中记录帧数据，绝不在此处写响应式 Signal，避免自激重绘循环。
         self.tracker.record_stats(backend, stats, now);
         if let Some(benchmark) = &mut self.benchmark {
-            benchmark.record(stats, now, &self.tracker);
+            benchmark.record(backend, stats, now, &self.tracker);
         }
 
         if !self.first_presented_logged {
@@ -658,10 +673,9 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
     );
     anyhow::ensure!(
         config.benchmark.is_none()
-            || config.backend() != Backend::Gpu
             || cfg!(debug_assertions)
             || benchmark_completed.get() == Some(true),
-        "Native release benchmark exceeded a GPU performance budget; see the benchmark report"
+        "Native release benchmark exceeded a performance budget; see the benchmark report"
     );
     apex_log::info!(
         target: "apex.workbench.lifecycle",
@@ -861,20 +875,21 @@ mod tests {
     fn native_budget_rejects_unbatched_frames_and_slow_rendering() {
         let mut sample =
             super::DesktopBenchmark::new(BenchmarkScenario::Stress, std::rc::Rc::default());
-        sample.frames = 1;
-        sample.gpu_frames = 1;
+        sample.frames = 2;
+        sample.gpu_frames = 2;
+        sample.frame_cadence.record(4.0);
         sample.sync.record(1.0);
         sample.render.record(1.0);
         sample.max_draws = 19;
-        assert!(sample.budget_met(120.0, 240));
-        assert!(!sample.budget_met(119.0, 240));
+        assert!(sample.budget_met(216.0, 240, Backend::Gpu));
+        assert!(!sample.budget_met(215.0, 240, Backend::Gpu));
         sample.max_draws = 20;
-        assert!(!sample.budget_met(120.0, 240));
+        assert!(!sample.budget_met(216.0, 240, Backend::Gpu));
         sample.max_draws = 1;
         sample.frames += 1;
         sample.gpu_frames += 1;
         sample.render.record(5.0);
-        assert!(!sample.budget_met(120.0, 240));
+        assert!(!sample.budget_met(216.0, 240, Backend::Gpu));
     }
 
     #[test]

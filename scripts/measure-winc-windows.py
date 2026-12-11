@@ -268,8 +268,8 @@ def cadence_sample(folder, backend, attempt, extent):
         require(row["seconds"] >= 60 and row["scrolled_frames"] > 0, "short or stationary sample")
         require(row["extents_px"] == [extent], "client resized or did not match calibration")
         require(row["expose_checks"] >= 100 and not row["occluded_checks"], "window exposure not verified")
-        budget_failure = (backend == "gpu" and not row["workbench_internal_pass"]
-                          and "Native release benchmark exceeded a GPU performance budget" in log)
+        budget_failure = (not row["workbench_internal_pass"]
+                          and "Native release benchmark exceeded a performance budget" in log)
         require(row["exit_code"] == 0 or (row["exit_code"] == 1 and budget_failure),
                 "native process exited with an unexpected error")
     except (RuntimeError, OSError, sp.TimeoutExpired, KeyError) as error:

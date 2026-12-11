@@ -114,20 +114,28 @@ impl BenchMetrics {
     }
 
     /// Formats metrics and pass status as machine-readable JSON for CI consumption.
+    /// Nonfinite observations are represented as `null`.
     #[must_use]
     pub fn to_json(self, passed: bool) -> String {
+        let number = |value: f64, precision: usize| {
+            if value.is_finite() {
+                format!("{value:.precision$}")
+            } else {
+                String::from("null")
+            }
+        };
         format!(
-            "{{\"passed\":{},\"idle_software_frames\":{},\"static_1080p_p50_ms\":{:.3},\"static_1080p_p99_ms\":{:.3},\"list_100k_scroll_ms\":{:.3},\"scene_batches\":{},\"shaping_hit_rate\":{:.4},\"glyph_hit_rate\":{:.4},\"hello_binary_mb\":{}}}",
+            "{{\"passed\":{},\"idle_software_frames\":{},\"static_1080p_p50_ms\":{},\"static_1080p_p99_ms\":{},\"list_100k_scroll_ms\":{},\"scene_batches\":{},\"shaping_hit_rate\":{},\"glyph_hit_rate\":{},\"hello_binary_mb\":{}}}",
             passed,
             self.idle_software_frames,
-            self.static_1080p_p50_ms,
-            self.static_1080p_p99_ms,
-            self.list_100k_scroll_ms,
+            number(self.static_1080p_p50_ms, 3),
+            number(self.static_1080p_p99_ms, 3),
+            number(self.list_100k_scroll_ms, 3),
             self.scene_batches,
-            self.shaping_hit_rate,
-            self.glyph_hit_rate,
+            number(self.shaping_hit_rate, 4),
+            number(self.glyph_hit_rate, 4),
             self.hello_binary_mb
-                .map_or_else(|| String::from("null"), |size| format!("{size:.4}")),
+                .map_or_else(|| String::from("null"), |size| number(size, 4)),
         )
     }
 }
@@ -181,6 +189,8 @@ impl BudgetReport {
 }
 
 /// Evaluates `metrics` against the hard failure thresholds in `docs/APEX.md` §12.1–12.2.
+/// Invalid observations fail, including nonfinite values, negative times, inconsistent
+/// percentiles, empty scene batches, out-of-range hit rates and nonpositive binary sizes.
 #[must_use]
 pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
     let mut violations = Vec::new();
@@ -191,49 +201,54 @@ pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
             limit: 0.0,
         });
     }
-    if metrics.static_1080p_p50_ms > 8.0 {
+    if !(0.0..=8.0).contains(&metrics.static_1080p_p50_ms) {
         violations.push(BudgetViolation {
             metric: "static_1080p_p50_ms",
             actual: metrics.static_1080p_p50_ms,
             limit: 8.0,
         });
     }
-    if metrics.static_1080p_p99_ms > 16.0 {
+    if !(0.0..=16.0).contains(&metrics.static_1080p_p99_ms)
+        || metrics.static_1080p_p99_ms < metrics.static_1080p_p50_ms
+    {
         violations.push(BudgetViolation {
             metric: "static_1080p_p99_ms",
             actual: metrics.static_1080p_p99_ms,
             limit: 16.0,
         });
     }
-    if metrics.list_100k_scroll_ms > 10.0 {
+    if !(0.0..=10.0).contains(&metrics.list_100k_scroll_ms) {
         violations.push(BudgetViolation {
             metric: "list_100k_scroll_ms",
             actual: metrics.list_100k_scroll_ms,
             limit: 10.0,
         });
     }
-    if metrics.scene_batches > 20 {
+    if !(1..=20).contains(&metrics.scene_batches) {
         violations.push(BudgetViolation {
             metric: "scene_batches",
             actual: f64::from(metrics.scene_batches),
             limit: 20.0,
         });
     }
-    if metrics.shaping_hit_rate < 0.85 {
+    if !(0.85..=1.0).contains(&metrics.shaping_hit_rate) {
         violations.push(BudgetViolation {
             metric: "shaping_hit_rate",
             actual: metrics.shaping_hit_rate,
             limit: 0.85,
         });
     }
-    if metrics.glyph_hit_rate < 0.90 {
+    if !(0.90..=1.0).contains(&metrics.glyph_hit_rate) {
         violations.push(BudgetViolation {
             metric: "glyph_hit_rate",
             actual: metrics.glyph_hit_rate,
             limit: 0.90,
         });
     }
-    if let Some(actual) = metrics.hello_binary_mb.filter(|&size| size > 8.0) {
+    if let Some(actual) = metrics
+        .hello_binary_mb
+        .filter(|&size| !size.is_finite() || size <= 0.0 || size > 8.0)
+    {
         violations.push(BudgetViolation {
             metric: "hello_binary_mb",
             actual,

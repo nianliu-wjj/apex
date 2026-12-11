@@ -1,18 +1,19 @@
 use super::*;
 
 #[test]
-fn benchmark_waits_for_warmup_finishes_once_and_rejects_software_frames() {
+fn benchmark_waits_for_warmup_finishes_once_and_rejects_slow_cadence() {
     let finished = Rc::new(Cell::new(None));
     let mut sample = DesktopBenchmark::new(BenchmarkScenario::Stress, Rc::clone(&finished));
     let diagnostics = FpsTracker::new(SamplingMode::Continuous, TargetRefreshRate::Hz120, false);
     let now = Instant::now();
     sample.scrolled = true;
-    sample.record(FrameStats::default(), now, &diagnostics);
+    sample.record(Backend::Software, FrameStats::default(), now, &diagnostics);
     assert_eq!(sample.frames, 0);
     assert!(!sample.scrolled);
     assert_eq!(finished.get(), None);
     sample.scrolled = true;
     sample.record(
+        Backend::Software,
         FrameStats::default(),
         now + Duration::from_secs(2),
         &diagnostics,
@@ -21,6 +22,7 @@ fn benchmark_waits_for_warmup_finishes_once_and_rejects_software_frames() {
     assert_eq!(sample.scrolled_frames, 1);
     assert_eq!(sample.frame_cadence.sample_count(), 0);
     sample.record(
+        Backend::Software,
         FrameStats::default(),
         now + Duration::from_secs(62),
         &diagnostics,
@@ -29,6 +31,7 @@ fn benchmark_waits_for_warmup_finishes_once_and_rejects_software_frames() {
     assert_eq!(sample.frame_cadence.sample_count(), 1);
     assert_eq!(finished.get(), Some(false));
     sample.record(
+        Backend::Software,
         FrameStats::default(),
         now + Duration::from_secs(63),
         &diagnostics,
@@ -75,10 +78,37 @@ fn table_benchmark_budget_requires_ninety_five_percent_scrolling() {
     sample.scrolled_frames = 95;
     sample.sync.record(1.0);
     sample.render.record(1.0);
-    assert!(sample.budget_met(59.94, 60));
-    assert!(!sample.budget_met(59.0, 60));
+    sample.frame_cadence.record(16.0);
+    assert!(sample.budget_met(59.94, 60, Backend::Gpu));
+    assert!(!sample.budget_met(59.0, 60, Backend::Gpu));
     sample.scrolled_frames = 94;
-    assert!(!sample.budget_met(60.0, 60));
+    assert!(!sample.budget_met(60.0, 60, Backend::Gpu));
+}
+
+#[test]
+fn native_budget_checks_each_refresh_tier_cadence_and_actual_backend() {
+    for rate in [120, 144, 165, 180, 240] {
+        let mut sample = DesktopBenchmark::new(BenchmarkScenario::Stress, Rc::default());
+        sample.frames = 2;
+        sample.sync.record(1.0);
+        sample.render.record(1.0);
+        let fps = 0.9 * f64::from(rate);
+        assert!(!sample.budget_met(fps, rate, Backend::Software));
+        sample.frame_cadence.record(1000.0 / f64::from(rate));
+        assert!(sample.budget_met(fps, rate, Backend::Software));
+        assert!(!sample.budget_met(fps - 0.01, rate, Backend::Software));
+        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+            assert!(!sample.budget_met(invalid, rate, Backend::Software));
+        }
+        assert!(!sample.budget_met(fps, 0, Backend::Software));
+        assert!(!sample.budget_met(fps, rate, Backend::Auto));
+        assert!(!sample.budget_met(fps, rate, Backend::Gpu));
+        sample.gpu_frames = sample.frames;
+        assert!(sample.budget_met(fps, rate, Backend::Gpu));
+        assert!(!sample.budget_met(fps, rate, Backend::Software));
+        sample.frame_cadence.record(1000.0 / f64::from(rate) + 0.01);
+        assert!(!sample.budget_met(fps, rate, Backend::Gpu));
+    }
 }
 
 #[test]
