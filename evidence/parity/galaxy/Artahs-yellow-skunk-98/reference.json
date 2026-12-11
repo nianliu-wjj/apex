@@ -1,0 +1,21 @@
+{
+  "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+  "sample": "Buttons/Artahs_yellow-skunk-98.html",
+  "source_sha256": "5935f5459e6f462003a8bb5948ab6a1cca39c30b9e2ffae21e7e6bb5bb9237e8",
+  "page_sha256": "75ccdc60705eb1c236e18cc43a00af156f0fc94e39f988fe3ee957325c7a2ea9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "playwright": "0.1.25",
+  "probes": {
+    "probe-button.js": "c0166b5412a18dd6d132203ac59132811b1f821cd2b03774726c9f2ac9179d93",
+    "probe-platform-font.js": "56b357a50bae0156e654d2db8bdd6197b6828c1c6cd8bc98a36b974ff3f45f20"
+  },
+  "artifacts": {
+    "chrome-default.png": "4f37a8f236633ff6c8bc450938e2520d817a5a4726c0fbb774acbcb44d6b53df",
+    "chrome-hover.png": "3dbfe93c86fcecc4bf0fb9ef2a7566472e4bed8a76ba1b72b7f49916ab28bb56",
+    "chrome-pressed.png": "3dbfe93c86fcecc4bf0fb9ef2a7566472e4bed8a76ba1b72b7f49916ab28bb56",
+    "chrome-focus.png": "caaeed0d33681c1dc50a69c251560ad687bb8ff5c210ddd874a78de7fff53f26",
+    "chrome-space.png": "caaeed0d33681c1dc50a69c251560ad687bb8ff5c210ddd874a78de7fff53f26",
+    "chrome-results.json": "3749dcfd24f292e2e3ce7d3de797e428e91bfdbd7d20f5b61348a0d313ec2399",
+    "chrome-fonts.json": "4f194c5e4be07d5c2ca059524a3bbe3d28153fb6af2ee126c5b53e199c001681"
+  }
+}

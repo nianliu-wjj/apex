@@ -6,7 +6,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use anyhow::Context as _;
-use apex_components::ShadowSpec;
+use apex_components::{BoxShadow, ShadowSpec};
 use apex_layout::{
     Style, style::AlignItems, style::Display, style::FlexDirection, style_helpers::length,
 };
@@ -37,6 +37,8 @@ struct ButtonSample {
     foreground: Color,
     classes: &'static str,
     raised_shadow: Option<(f32, Color)>,
+    decorate: fn(Element) -> Element,
+    corner_pixel: u32,
     focus_outline: Option<(Color, f32)>,
     // Probe colors at the top center and 4px below it.
     normal_pixels: [u32; 2],
@@ -60,6 +62,8 @@ const WET_APE: ButtonSample = ButtonSample {
     foreground: WHITE,
     classes: "ring-1 ring-[#3e3e3e] hover:ring-white",
     raised_shadow: None,
+    decorate: std::convert::identity,
+    corner_pixel: 0x00ff_ffff,
     normal_pixels: [0x003e_3e3e, 0x0029_2929],
     focus_outline: None,
     hover_pixels: [0x00ff_ffff, 0x0029_2929],
@@ -82,6 +86,8 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     foreground: SEA_GREEN,
     classes: "ring-1 ring-[#2e8b57] hover:bg-[#2e8b57] hover:text-white",
     raised_shadow: None,
+    decorate: std::convert::identity,
+    corner_pixel: 0x00ff_ffff,
     normal_pixels: [0x002e_8b57, 0x00ff_ffff],
     focus_outline: None,
     hover_pixels: [0x002e_8b57, 0x002e_8b57],
@@ -105,6 +111,8 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     foreground: WHITE,
     classes: "bg-[linear-gradient(#4faefc,#006bff)] focus:bg-[linear-gradient(#44aefc,#026bff)]",
     raised_shadow: None,
+    decorate: std::convert::identity,
+    corner_pixel: 0x00ff_ffff,
     focus_outline: Some((Color::rgb(79, 174, 252), 3.0)),
     normal_pixels: [0x004e_adfc, 0x0043_a4fc],
     hover_pixels: [0x004e_adfc, 0x0043_a4fc],
@@ -127,6 +135,8 @@ const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     foreground: WHITE,
     classes: "",
     raised_shadow: Some((4.0, Color::rgb(88, 167, 0))),
+    decorate: std::convert::identity,
+    corner_pixel: 0x00ff_ffff,
     focus_outline: None,
     normal_pixels: [0x0058_cc02; 2],
     hover_pixels: [0x0058_cc02; 2],
@@ -149,10 +159,44 @@ const FAT_MULE: ButtonSample = ButtonSample {
     foreground: WHITE,
     classes: "bg-[linear-gradient(135deg,purple,pink,blue,aqua)] hover:bg-[linear-gradient(100deg,purple,pink,blue,aqua)] font-semibold",
     raised_shadow: None,
+    decorate: std::convert::identity,
+    corner_pixel: 0x00ff_ffff,
     focus_outline: None,
     normal_pixels: [0x00d4_a0d4, 0x00c5_95d7],
     hover_pixels: [0x0090_6ce2, 0x008d_6ae2],
     focus_pixels: [0x0010_1010, 0x00c5_95d7],
+};
+
+// Original by Artahs (Uiverse.io, MIT); reference box includes a 3px border.
+const YELLOW_SKUNK: ButtonSample = ButtonSample {
+    title: "Galaxy · yellow-skunk-98",
+    label: "Enter the game",
+    size: PhysicalSize::new(240, 86),
+    bounds: [8.0, 8.0, 208.0, 58.0],
+    padding: [9.0, 4.0, 9.0, 4.0],
+    radius: 7.0,
+    font_size: 16.0,
+    font_family: "Arial, sans-serif",
+    italic: false,
+    cursor: CursorStyle::Pointer,
+    background: Color::rgb(115, 6, 3),
+    foreground: Color::rgb(255, 201, 0),
+    classes: "ring-3 ring-[#5b5958] hover:bg-[#a50000] font-semibold",
+    raised_shadow: None,
+    decorate: |button| {
+        let black = Color::rgb(0, 0, 0).into();
+        button
+            .box_shadows([
+                BoxShadow::Inset(ShadowSpec::new([0.0; 2], 1.5, 2.0, black)),
+                BoxShadow::Outset(ShadowSpec::new([0.0; 2], 15.0, 3.0, black)),
+            ])
+            .text_shadow([2.0, 1.0], black)
+    },
+    corner_pixel: 0x00b5_b5b5,
+    focus_outline: None,
+    normal_pixels: [0x005b_5958, 0],
+    hover_pixels: [0x005b_5958, 0],
+    focus_pixels: [0x0010_1010, 0],
 };
 
 impl ButtonSample {
@@ -177,6 +221,7 @@ impl ButtonSample {
             .background(self.background.into())
             .foreground(self.foreground.into())
             .classes(self.classes);
+        let button = (self.decorate)(button);
         let button = if let Some((depth, shade)) = self.raised_shadow {
             button
                 .shadow(ShadowSpec::new([0.0, depth], 0.0, 0.0, shade.into()))
@@ -239,11 +284,19 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     frame(&mut host, &mut window, "default")?;
     let colors = |window: &HeadlessWindow, y| [pixel(window, x, y), pixel(window, x, y + 4)];
     assert_eq!(colors(&window, top), sample.normal_pixels);
+    let resting_exterior = pixel(&window, x, top - 1);
     if let Some((_, shade)) = sample.raised_shadow {
         assert_eq!(pixel(&window, x, b as usize + 1), shade.rgb32());
     }
-    assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
-    assert_eq!(pixel(&window, 4, 4), 0x00ff_ffff);
+    assert_eq!(pixel(&window, l as usize, top), sample.corner_pixel);
+    assert_eq!(
+        pixel(
+            &window,
+            *size.width() as usize - 1,
+            *size.height() as usize - 1
+        ),
+        0x00ff_ffff
+    );
     assert!(!window.render()?);
     let ui = host.ui_mut().context("mounted view")?;
     let button = ui.find_by_key(BUTTON).context("sample button")?;
@@ -280,7 +333,12 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
             assert_eq!(pixel(window, x, top - 1), color.rgb32());
             assert_eq!(pixel(window, x, top - width as usize - 1), 0x00ff_ffff);
         } else {
-            assert_eq!(pixel(window, x, top - 1), 0x00ff_ffff);
+            let expected = if depth > 0.0 && top == active_top {
+                WHITE.rgb32()
+            } else {
+                resting_exterior
+            };
+            assert_eq!(pixel(window, x, top - 1), expected);
         }
     };
     frame(&mut host, &mut window, "pressed")?;
@@ -327,7 +385,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     check_outline(&window, top);
     if sample.focus_outline.is_none() {
         assert_eq!(pixel(&window, x, top + 1), 0x0010_1010);
-        assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
+        assert_eq!(pixel(&window, l as usize, top), sample.corner_pixel);
     }
     assert!(
         host.ui_mut()
@@ -383,8 +441,9 @@ fn main() -> anyhow::Result<()> {
             Some("cuddly-zebra-68") => &CUDDLY_ZEBRA,
             Some("unlucky-tiger-39") => &UNLUCKY_TIGER,
             Some("fat-mule-63") => &FAT_MULE,
+            Some("yellow-skunk-98") => &YELLOW_SKUNK,
             _ => anyhow::bail!(
-                "expected --sample wet-ape-7, great-gecko-98, cuddly-zebra-68, unlucky-tiger-39, or fat-mule-63"
+                "expected --sample wet-ape-7, great-gecko-98, cuddly-zebra-68, unlucky-tiger-39, fat-mule-63, or yellow-skunk-98"
             ),
         };
         command = args.next();
@@ -444,4 +503,9 @@ fn unlucky_tiger_sample() -> anyhow::Result<()> {
 #[test]
 fn fat_mule_sample() -> anyhow::Result<()> {
     capture(&FAT_MULE, None)
+}
+
+#[test]
+fn yellow_skunk_sample() -> anyhow::Result<()> {
+    capture(&YELLOW_SKUNK, None)
 }

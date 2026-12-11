@@ -110,7 +110,7 @@ def capture_button(source, sample, output, cli, size):
                                             or record.get("dpr") != 1
                                             or set(record.get("states", ())) != set(STATES)):
                     raise ValueError("Mismatched viewport, DPR or incomplete browser states")
-                (output / f"chrome-{result}.json").write_text(text + "\n", encoding="utf-8")
+                (output / f"chrome-{result}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
         finally:
             try:
                 playwright(session, "close")
@@ -124,7 +124,7 @@ def capture_button(source, sample, output, cli, size):
                 "probes": {f"probe-{name}.js": sha256((EVIDENCE / f"probe-{name}.js").read_bytes()).hexdigest()
                            for name in probes},
                 "artifacts": {name: sha256((output / name).read_bytes()).hexdigest() for name in files}}
-    (output / "reference.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (output / "reference.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Captured {sample} at {output}; not a parity result.")
 
 

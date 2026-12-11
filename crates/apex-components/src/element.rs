@@ -13,7 +13,7 @@ use crate::config::Direction;
 use crate::edit::Field;
 use crate::pointer::Handlers;
 use crate::theme::ColorSource;
-use crate::{ColorToken, Cx, FocusRingSpec, IntoView, Material, ShadowSpec, Theme};
+use crate::{BoxShadow, ColorToken, Cx, FocusRingSpec, IntoView, Material, ShadowSpec, Theme};
 
 /// The intrinsic semantic role of a mounted element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,7 +188,22 @@ impl QuietButton {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, PartialEq)]
+pub(crate) enum ShadowStyle {
+    Single(BoxShadow),
+    Stack(Rc<[BoxShadow]>),
+}
+
+impl ShadowStyle {
+    pub(crate) fn as_slice(&self) -> &[BoxShadow] {
+        match self {
+            Self::Single(shadow) => std::slice::from_ref(shadow),
+            Self::Stack(shadows) => shadows,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
 pub(crate) struct PaintStyle {
     pub(crate) background: Option<ColorSource>,
     pub(crate) foreground: Option<ColorSource>,
@@ -202,7 +217,8 @@ pub(crate) struct PaintStyle {
     pub(crate) center_text: bool,
     pub(crate) text_decoration: crate::TextDecoration,
     pub(crate) elevation: Option<u8>,
-    pub(crate) shadow: Option<(ShadowSpec, bool)>,
+    pub(crate) shadow: Option<ShadowStyle>,
+    pub(crate) text_shadow: Option<([f32; 2], Rgba)>,
     pub(crate) press_travel: [f32; 2],
     pub(crate) ring: Option<(ColorSource, f32)>,
     pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
@@ -428,6 +444,7 @@ impl Element {
                 text_decoration: crate::TextDecoration::None,
                 elevation: None,
                 shadow: None,
+                text_shadow: None,
                 press_travel: [0.0; 2],
                 ring: None,
                 focus_ring: None,
@@ -659,15 +676,22 @@ impl Element {
         self
     }
 
-    /// Attaches an explicit outer [`ShadowSpec`] projected as a real analytical SDF shadow primitive.
-    pub const fn shadow(mut self, spec: ShadowSpec) -> Self {
-        self.paint.shadow = Some((spec, false));
+    /// Replaces authored box shadows with a single analytic outer shadow.
+    pub fn shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Single(BoxShadow::Outset(spec)));
         self
     }
 
-    /// Attaches an explicit analytical inset (inner) [`ShadowSpec`] (`inset-shadow-*`).
-    pub const fn inset_shadow(mut self, spec: ShadowSpec) -> Self {
-        self.paint.shadow = Some((spec, true));
+    /// Replaces authored box shadows with a single analytic inner shadow.
+    pub fn inset_shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Single(BoxShadow::Inset(spec)));
+        self
+    }
+
+    /// Replaces authored box shadows. The first entry of each kind is painted on top of
+    /// subsequent entries of that kind. An empty stack suppresses token elevation.
+    pub fn box_shadows(mut self, shadows: impl Into<Rc<[BoxShadow]>>) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Stack(shadows.into()));
         self
     }
 
@@ -724,6 +748,16 @@ impl Element {
     /// Sets an underline or strike-through without affecting text measurement.
     pub const fn text_decoration(mut self, decoration: crate::TextDecoration) -> Self {
         self.paint.text_decoration = decoration;
+        self
+    }
+
+    /// Paints a crisp shadow behind the label glyphs at logical `[dx, dy]`, without
+    /// changing measurement. Non-finite offsets are ignored.
+    pub fn text_shadow(mut self, offset: [f32; 2], color: Rgba) -> Self {
+        // shortcut: a single unblurred glyph shadow; add a mask filter for blurred shadows.
+        if offset.into_iter().all(f32::is_finite) {
+            self.paint.text_shadow = Some((offset, color));
+        }
         self
     }
 

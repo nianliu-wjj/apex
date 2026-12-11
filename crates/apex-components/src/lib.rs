@@ -89,7 +89,8 @@ pub use theme::{
 };
 pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
 pub use tokens::{
-    ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet, TypeRole, TypeSpec,
+    BoxShadow, ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet,
+    TypeRole, TypeSpec,
 };
 pub use traits::{
     Changeable, Disableable, ParentElement, Selectable, Sizable, WidgetSize, WidgetStateAdapter,

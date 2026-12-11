@@ -11,10 +11,13 @@ use apex_text::{
 };
 
 use crate::edit::Edit;
+use crate::element::ShadowStyle;
 
 use crate::tree::{Mounted, compute_scrollbar_geometry};
 use crate::widgets::animated_layout::LayoutFlip;
-use crate::{ColorToken, Elevation, Role, TextDecoration, Theme, Ui, UiError};
+use crate::{
+    BoxShadow, ColorToken, Elevation, Role, ShadowSpec, TextDecoration, Theme, Ui, UiError,
+};
 
 const SHIMMER_PERIOD: Duration = Duration::from_millis(1_200);
 const SHIMMER_STEP: Duration = Duration::from_nanos(16_666_667);
@@ -620,6 +623,15 @@ impl Appearance {
     }
 }
 
+fn shadow_quad(bounds: Rect, radius: f32, spec: ShadowSpec, inset: bool) -> ShadowQuad {
+    ShadowQuad::new(bounds, spec.color())
+        .with_radius(radius)
+        .with_blur(spec.blur())
+        .with_spread(spec.spread())
+        .with_offset(spec.offset())
+        .with_inset(inset)
+}
+
 fn paint(
     scene: &mut Scene,
     text: &mut TextSystem,
@@ -682,62 +694,92 @@ fn paint(
         .as_ref()
         .and_then(|u| u.background_fill())
         .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)));
-    let draw = geometry
+    let mut draw = geometry
         .bounds
         .zip(effective_bg)
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
     let mut ink = Vec::new();
-    // 发射真实 Token V3 Elevation、显式 ShadowSpec 或原子类 shadow-*（含内阴影）到场景图。
     let mut has_outer_shadow = false;
     if let Some(bounds) = geometry.bounds {
-        let shadow_spec = utility_style
-            .as_ref()
-            .and_then(|u| u.shadow())
-            .or(node.paint.shadow)
-            .or_else(|| {
-                node.paint.elevation.and_then(|lvl| {
-                    if lvl == 0 {
-                        None
-                    } else {
-                        let is_dark = appearance
-                            .theme
-                            .color(ColorToken::Canvas)
-                            .relative_luminance()
-                            < 0.25;
-                        let elev = if is_dark {
-                            Elevation::dark()
-                        } else {
-                            Elevation::light()
-                        };
-                        Some((elev.level(usize::from(lvl)), false))
-                    }
-                })
-            });
-        if let Some((spec, is_inset)) = shadow_spec.filter(|(_, inset)| {
-            *inset
-                || !appearance.pressed
-                || !node.browser_button_keys
-                || node.paint.press_travel == [0.0; 2]
-        }) {
-            has_outer_shadow = !is_inset;
-            let shadow_quad = ShadowQuad::new(bounds, spec.color())
-                .with_radius(effective_radius)
-                .with_blur(spec.blur())
-                .with_spread(spec.spread())
-                .with_offset(spec.offset())
-                .with_inset(is_inset);
-            let layer = if is_inset { 0 } else { -1 };
-            ink.push(
-                Node::default()
-                    .with_draw(Some(Primitive::Shadow(shadow_quad)))
-                    .with_layer(layer),
-            );
-        }
         let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
             node.paint
                 .ring
                 .map(|(src, w)| (src.resolve(appearance.theme), w))
         });
+        let single = utility_style
+            .as_ref()
+            .and_then(|u| u.shadow())
+            .map(|(spec, inset)| {
+                if inset {
+                    BoxShadow::Inset(spec)
+                } else {
+                    BoxShadow::Outset(spec)
+                }
+            })
+            .or_else(|| {
+                let lvl = node
+                    .paint
+                    .elevation
+                    .filter(|&lvl| lvl != 0 && node.paint.shadow.is_none())?;
+                let is_dark = appearance
+                    .theme
+                    .color(ColorToken::Canvas)
+                    .relative_luminance()
+                    < 0.25;
+                let elev = if is_dark {
+                    Elevation::dark()
+                } else {
+                    Elevation::light()
+                };
+                Some(BoxShadow::Outset(elev.level(usize::from(lvl))))
+            });
+        let shadows = if single.is_some() {
+            single.as_slice()
+        } else {
+            node.paint
+                .shadow
+                .as_ref()
+                .map_or(&[][..], ShadowStyle::as_slice)
+        };
+        if !shadows.is_empty() {
+            let hide_outset = appearance.pressed
+                && node.browser_button_keys
+                && node.paint.press_travel != [0.0; 2];
+            if !hide_outset {
+                for spec in shadows.iter().rev().filter_map(|shadow| match shadow {
+                    BoxShadow::Outset(spec) => Some(*spec),
+                    BoxShadow::Inset(_) => None,
+                }) {
+                    ink.push(visual(
+                        shadow_quad(bounds, effective_radius, spec, false),
+                        None,
+                    ));
+                    has_outer_shadow = true;
+                }
+            }
+            if has_outer_shadow && let Some(draw) = draw.take() {
+                // Put the fill after its own shadows without lowering them behind ancestor fills.
+                ink.push(visual(draw, None));
+            }
+            let border_width = ring_draw.map_or(0.0, |(_, width)| width);
+            let [l, t, r, b] = bounds.edges();
+            if let Some(padding_box) = Rect::from_edges(
+                l + border_width,
+                t + border_width,
+                r - border_width,
+                b - border_width,
+            ) {
+                for spec in shadows.iter().rev().filter_map(|shadow| match shadow {
+                    BoxShadow::Inset(spec) => Some(*spec),
+                    BoxShadow::Outset(_) => None,
+                }) {
+                    ink.push(visual(
+                        shadow_quad(padding_box, effective_radius - border_width, spec, true),
+                        None,
+                    ));
+                }
+            }
+        }
         if let Some((ring_color, width)) = ring_draw.filter(|(_, width)| *width > 0.0) {
             if effective_radius > 0.0 {
                 ink.push(visual(
@@ -839,6 +881,14 @@ fn paint(
             };
             ink.extend(
                 text.paint(&hint, origin, scale, color)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
+        }
+        if let Some(([dx, dy], color)) = node.paint.text_shadow {
+            let offset = Point::new(*origin.x() + f64::from(dx), *origin.y() + f64::from(dy));
+            ink.extend(
+                text.paint(&shaped, offset, scale, color)?
                     .into_iter()
                     .map(|glyph| visual(glyph, clip)),
             );

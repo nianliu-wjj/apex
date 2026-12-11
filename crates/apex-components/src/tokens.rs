@@ -55,6 +55,15 @@ impl ShadowSpec {
     }
 }
 
+/// One entry of a front-to-back box-shadow stack.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BoxShadow {
+    /// Drawn behind the box fill.
+    Outset(ShadowSpec),
+    /// Drawn above the fill, inside the border's inner edge.
+    Inset(ShadowSpec),
+}
+
 /// Five-tier elevation scale (`0 = flat`, `1..=4 = raised surfaces / dialogs / menus`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Elevation {
