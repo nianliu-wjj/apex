@@ -461,12 +461,8 @@ impl CssWriter<'_> {
             self.line(indent, format_args!("{} {{", at.text), at.offset);
             indent += 1;
         } else if let Some(header) = block.header {
-            flattened = flatten_selector(inherited.map(|span| span.text), header.text).ok_or_else(
-                || {
-                    self.locations
-                        .syntax(header.offset.unwrap_or(0), "expanded selector is too large")
-                },
-            )?;
+            flattened = flatten_selector(inherited.map(|span| span.text), header.text)
+                .map_err(|message| self.locations.syntax(header.offset.unwrap_or(0), message))?;
             selector = Some(Span {
                 text: &flattened,
                 offset: header.offset,
@@ -499,38 +495,124 @@ impl CssWriter<'_> {
     }
 }
 
-fn flatten_selector(parent: Option<&str>, child: &str) -> Option<String> {
-    let Some(parent) = parent else {
-        return (child.len() <= MAX_SELECTOR_BYTES).then(|| child.to_owned());
-    };
-    // shortcut: complex selector lists and repeated `&` need token-aware expansion.
-    let mut out = String::new();
-    for p in parent.split(',').map(str::trim) {
-        for c in child.split(',').map(str::trim) {
-            let count = c.bytes().filter(|&b| b == b'&').count();
-            let size = if count == 0 {
-                p.len() + 1 + c.len()
-            } else {
-                (c.len() - count).saturating_add(p.len().saturating_mul(count))
-            };
-            let separator = if out.is_empty() { "" } else { ", " };
-            if size.saturating_add(out.len() + separator.len()) > MAX_SELECTOR_BYTES {
-                return None;
+fn selector_marks(selector: &str) -> impl Iterator<Item = (usize, char, bool)> {
+    let mut escaped = false;
+    let mut quote = None;
+    let mut brackets = 0usize;
+    let mut parens = 0usize;
+    selector.char_indices().filter_map(move |(i, ch)| {
+        if std::mem::take(&mut escaped) {
+            return None;
+        }
+        if ch == '\\' {
+            escaped = true;
+            return None;
+        }
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
             }
-            out.push_str(separator);
-            if count == 0 {
-                let _ = write!(out, "{p} {c}");
+            return None;
+        }
+        match ch {
+            '\'' | '"' => quote = Some(ch),
+            '[' => brackets += 1,
+            ']' => brackets = brackets.saturating_sub(1),
+            '(' if brackets == 0 => parens += 1,
+            ')' if brackets == 0 => parens = parens.saturating_sub(1),
+            ',' | '&' if brackets == 0 => return Some((i, ch, parens != 0)),
+            _ => {}
+        }
+        None
+    })
+}
+
+fn selector_list(text: &str) -> impl Iterator<Item = &str> {
+    let mut start = 0;
+    selector_marks(text)
+        .filter_map(|(i, ch, grouped)| (ch == ',' && !grouped).then_some(i))
+        .chain(std::iter::once(text.len()))
+        .map(move |end| {
+            let part = text[start..end].trim();
+            start = end + 1;
+            part
+        })
+        .filter(|part| !part.is_empty())
+}
+
+fn flatten_selector(parent: Option<&str>, child: &str) -> Result<String, &'static str> {
+    let too_large = "expanded selector is too large";
+    if child.len() > MAX_SELECTOR_BYTES {
+        return Err(too_large);
+    }
+    let Some(parent) = parent else {
+        return Ok(child.to_owned());
+    };
+    let parents: Vec<_> = selector_list(parent).collect();
+    if parents.is_empty() {
+        return Err("empty parent selector list");
+    }
+    let parent_bytes: usize = parents.iter().map(|selector| selector.len()).sum();
+    let mut out = String::new();
+    for child in selector_list(child) {
+        let mut parts = Vec::new();
+        let mut start = 0;
+        let mut grouped_parent = false;
+        let mut grouped_list = false;
+        for (i, ch, grouped) in selector_marks(child) {
+            if ch == '&' {
+                parts.push(&child[start..i]);
+                start = i + 1;
+                grouped_parent |= grouped;
             } else {
-                for (i, literal) in c.split('&').enumerate() {
-                    if i != 0 {
-                        out.push_str(p);
-                    }
-                    out.push_str(literal);
+                grouped_list |= grouped;
+            }
+        }
+        // shortcut: mixed/grouped parent lists need a functional-selector AST to match Less joining order.
+        if grouped_parent && parents.len() > 1 && (grouped_list || parts.len() > 1) {
+            return Err("multiple parent alternatives inside a complex selector function");
+        }
+        let implicit = parts.is_empty();
+        if implicit {
+            parts.push("");
+        }
+        parts.push(&child[start..]);
+        let refs = parts.len() - 1;
+        let variants = parents.len().checked_pow(refs as u32).ok_or(too_large)?;
+        let literal_bytes =
+            parts.iter().map(|part| part.len()).sum::<usize>() + usize::from(implicit);
+        // Each parent appears equally often at each reference; count the whole product before allocating it.
+        let bytes = variants
+            .saturating_mul(literal_bytes)
+            .saturating_add(
+                (variants / parents.len())
+                    .saturating_mul(refs)
+                    .saturating_mul(parent_bytes),
+            )
+            .saturating_add((variants - usize::from(out.is_empty())).saturating_mul(2));
+        if bytes > MAX_SELECTOR_BYTES - out.len() {
+            return Err(too_large);
+        }
+        for index in 0..variants {
+            if !out.is_empty() {
+                out.push_str(", ");
+            }
+            out.push_str(parts[0]);
+            let mut place = variants;
+            for suffix in &parts[1..] {
+                place /= parents.len();
+                out.push_str(parents[index / place % parents.len()]);
+                if implicit {
+                    out.push(' ');
                 }
+                out.push_str(suffix);
             }
         }
     }
-    Some(out)
+    if out.is_empty() {
+        return Err("empty child selector list");
+    }
+    Ok(out)
 }
 
 fn eval_value<'a>(

@@ -120,6 +120,57 @@ fn standalone_at_rule_does_not_turn_into_a_descendant_selector() -> anyhow::Resu
 }
 
 #[test]
+fn parent_selectors_match_frozen_lessjs_output() -> anyhow::Result<()> {
+    let source = include_str!("../../../evidence/parity/less/parent-selectors.less");
+    let reference = include_str!("../../../evidence/parity/less/parent-selectors.lessjs.css");
+    let output = LessCompiler::new().compile("parent-selectors.less", source)?;
+    assert_eq!(
+        output.css(),
+        reference
+            .replace("\r\n", "\n")
+            .replace(",\n  ", ", ")
+            .replace(",\n", ", ")
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_excessive_repeated_parent_products() {
+    let compiler = LessCompiler::new();
+    for repeats in [20, 64] {
+        let source = format!(
+            ".a,.b {{\n  {}& {{ color: red; }}\n}}",
+            "& + ".repeat(repeats)
+        );
+        let result = compiler.compile("parent-limit.less", &source);
+        assert_eq!(
+            result.err(),
+            Some(LessError::Syntax {
+                file: "parent-limit.less".into(),
+                line: 2,
+                column: 3,
+                message: "expanded selector is too large".into(),
+            })
+        );
+    }
+}
+
+#[test]
+fn unsupported_mixed_functional_parent_reports_its_position() {
+    let result =
+        LessCompiler::new().compile("functional.less", ".a, .b {\n  &:not(&) { color: red; }\n}");
+    assert_eq!(
+        result.err(),
+        Some(LessError::Syntax {
+            file: "functional.less".into(),
+            line: 2,
+            column: 3,
+            message: "multiple parent alternatives inside a complex selector function".into(),
+        })
+    );
+}
+
+#[test]
 fn rejects_excessive_selector_expansion() {
     let source = format!("{}color: red;{}", ".one,.two {".repeat(30), "}".repeat(30));
     let result = LessCompiler::new().compile("nested.less", &source);
