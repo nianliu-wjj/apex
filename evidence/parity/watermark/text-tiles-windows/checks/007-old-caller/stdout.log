@@ -1,0 +1,7 @@
+
+running 2 tests
+test all_22_layout_typography_primitives_and_pro_views_work ... ok
+test all_27_core_missing_widgets_model_and_mount_cleanly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

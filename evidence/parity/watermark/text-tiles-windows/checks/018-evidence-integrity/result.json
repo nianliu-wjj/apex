@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python",
+    "evidence\\parity\\watermark\\text-tiles-windows\\audit-evidence.py"
+  ],
+  "cwd": "D:\\apex",
+  "started_utc": "2026-12-11T13:10:30.021214+00:00",
+  "finished_utc": "2026-12-11T13:10:30.333920+00:00",
+  "exit_code": 0,
+  "evidence_integrity_passed": true,
+  "assertions": 96,
+  "failed": [],
+  "production_source_mutated": false,
+  "cargo_executed": false,
+  "browser_or_native_UI_executed": false
+}

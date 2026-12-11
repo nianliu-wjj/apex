@@ -193,6 +193,7 @@ pub(crate) struct Mounted {
     pub(crate) edit: Option<Edit>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
+    pub(crate) watermark_cache: Option<Box<crate::widgets::watermark::CachedTile>>,
     pub(crate) handlers: Handlers,
     pub(crate) browser_button_keys: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
@@ -557,7 +558,7 @@ impl Ui {
             .iter()
             .rev()
             .find_map(|child| self.hit_subtree(*child, point))
-            .or(inside.then_some(id))
+            .or((inside && node.paint.watermark.is_none()).then_some(id))
     }
 
     /// Scrolls at a logical window point. Positive displacement reveals content below.
@@ -1048,6 +1049,9 @@ impl Ui {
                     self.shimmers.remove(&id);
                 }
             }
+            if element.paint.watermark.is_none() {
+                node.watermark_cache = None;
+            }
             node.paint = element.paint;
             node.classes = element.classes;
             self.paint_dirty.insert(id);
@@ -1252,6 +1256,7 @@ impl Mounted {
             edit: element.field.map(Edit::new),
             editor_line: element.editor_line,
             bitmap: element.bitmap,
+            watermark_cache: None,
             handlers: element.handlers,
             browser_button_keys: element.browser_button_keys,
             activate: element.activate,

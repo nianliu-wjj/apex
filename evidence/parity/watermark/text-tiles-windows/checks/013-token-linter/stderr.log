@@ -1,0 +1,3 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 17.30s
+     Running tests\v5_perf_and_token_lint.rs (target\debug\deps\v5_perf_and_token_lint-1f475e91ecd13463.exe)

@@ -1,0 +1,54 @@
+{
+  "production_applied": true,
+  "apply_exit_code": 0,
+  "before_identity_sha256": "a7a0aa9ba131159f74534a6a03f364cd429d55a821fba640c591670d29b8e8c4",
+  "applied_patch_sha256": "45707f820aa2f43bb322db99c2151349b5cd4aaaa7ee81df2c1e45de3bdc07a4",
+  "files": [
+    {
+      "path": "crates/apex-components/src/element.rs",
+      "bytes": 29771,
+      "sha256": "b1604e48dbe2698e0b6840c01eda25fa62c81bd964b7b2c40de95b3c8159f9e6",
+      "staged_raw_sha256": "b1604e48dbe2698e0b6840c01eda25fa62c81bd964b7b2c40de95b3c8159f9e6"
+    },
+    {
+      "path": "crates/apex-components/src/tree.rs",
+      "bytes": 51237,
+      "sha256": "a89ebe8202fe06dac4392abcbd8c4a7825c17fcdaffc75961b268210d971dfad",
+      "staged_raw_sha256": "392e1a7bb430c07ecf30d773b365c9614612d1602f27aec8ff287f57e4869e6e"
+    },
+    {
+      "path": "crates/apex-components/src/paint.rs",
+      "bytes": 48015,
+      "sha256": "2409eed9db14642fdf06b269d19986182bc3e95fec503168f4f52d0c8faf37ab",
+      "staged_raw_sha256": "2409eed9db14642fdf06b269d19986182bc3e95fec503168f4f52d0c8faf37ab"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/mod.rs",
+      "bytes": 9363,
+      "sha256": "f3b9c45f4e9dc3e3410651f6c3fcafe339b20ba8ea645392882719292baf0cd6",
+      "staged_raw_sha256": "f3b9c45f4e9dc3e3410651f6c3fcafe339b20ba8ea645392882719292baf0cd6"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/catalog_v2.rs",
+      "bytes": 31729,
+      "sha256": "6d77e5b348550c75bd409337cae4459d48fb1566de0214a54c5e465fdf4ebf21",
+      "staged_raw_sha256": "6d77e5b348550c75bd409337cae4459d48fb1566de0214a54c5e465fdf4ebf21"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/watermark.rs",
+      "bytes": 15738,
+      "sha256": "0365fa41077a2c4be3e41e506bac050353eda21f63b648669c6a1e9c2b7913b6",
+      "staged_raw_sha256": "9e3adbf1295bb23cedf67fb85fc22d710beea802d460a81df75b6c525313f350"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/watermark/tests.rs",
+      "bytes": 17753,
+      "sha256": "38ebbc975bfd7645c32a6bbdbe57ef74348748209cdf30b94608d2cf1d142de2",
+      "staged_raw_sha256": "b174b4e29c4357fc87113e13c8e630dd7eb9147573fbffc68df9c34cbe2fe9d3"
+    }
+  ],
+  "cargo_executed": false,
+  "rust_tests_executed": false,
+  "formatter_executed": false,
+  "native_UI_executed": false
+}

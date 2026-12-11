@@ -1,0 +1,14 @@
+
+running 9 tests
+test widgets::watermark::tests::defaults_and_finite_normalization_keep_explicit_alpha ... ok
+test widgets::watermark::tests::rotation_uses_the_tile_origin_and_preserves_transparency ... ok
+test widgets::watermark::tests::exceeded_image_group_or_bitmap_extent_returns_budget_error ... ok
+test widgets::watermark::tests::empty_zero_opacity_and_removed_spec_clear_retained_ink ... ok
+test widgets::watermark::tests::watermark_leaf_passes_buttons_and_preserves_child_hit_testing ... ok
+test widgets::watermark::tests::mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache ... ok
+test widgets::watermark::tests::dpi_change_without_logical_resize_regenerates_only_that_ui_tile ... ok
+test widgets::watermark::tests::fractional_canvas_uses_width_and_auto_height_at_each_dpi ... ok
+test widgets::watermark::tests::real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.01s
+

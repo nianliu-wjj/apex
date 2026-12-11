@@ -895,31 +895,7 @@ pub fn descriptions_view(
         .background_token(ColorToken::Surface)
 }
 
-/// Repeating semi-transparent watermark overlay specification.
-#[derive(Debug, Clone)]
-pub struct WatermarkSpec {
-    text: String,
-    angle_deg: f32,
-    opacity: f32,
-}
-
-impl WatermarkSpec {
-    /// Creates a watermark descriptor.
-    #[must_use]
-    pub fn new(text: impl Into<String>, angle_deg: f32, opacity: f32) -> Self {
-        Self {
-            text: text.into(),
-            angle_deg,
-            opacity: opacity.clamp(0.0, 1.0),
-        }
-    }
-}
-
-/// Renders a decorative Watermark surface layer.
-pub fn watermark_view(spec: &WatermarkSpec, _config: &UiConfig) -> Element {
-    let _ = (spec.angle_deg, spec.opacity);
-    Element::text(spec.text.as_str()).foreground_token(ColorToken::TextTertiary)
-}
+pub use super::watermark::{WatermarkSpec, watermark_view};
 
 /// Trigger-character mention suggestion model (`@user`, `#issue`).
 #[derive(Debug, Clone)]

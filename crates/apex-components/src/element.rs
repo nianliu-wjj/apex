@@ -223,6 +223,7 @@ pub(crate) struct PaintStyle {
     pub(crate) ring: Option<(ColorSource, f32)>,
     pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
     pub(crate) layer_spec: Option<LayerSpec>,
+    pub(crate) watermark: Option<Rc<crate::widgets::WatermarkSpec>>,
 }
 
 impl Element {
@@ -449,6 +450,7 @@ impl Element {
                 ring: None,
                 focus_ring: None,
                 layer_spec: None,
+                watermark: None,
             },
             font_size: 16.0,
             font_weight: 400,

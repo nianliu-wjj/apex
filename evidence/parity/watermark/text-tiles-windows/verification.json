@@ -1,0 +1,851 @@
+{
+  "stage": "Naive UI 2.45.3 Watermark text tiles",
+  "date": "2026-12-11",
+  "platform": "Windows",
+  "started_utc": "2026-12-11T13:10:30.021214+00:00",
+  "finished_utc": "2026-12-11T13:10:30.333920+00:00",
+  "evidence_integrity_passed": true,
+  "owned_source_manifest": "source-final.json",
+  "source_reference": "reference/identity.json",
+  "checks": [
+    {
+      "name": "eight_owned_source_paths",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/element.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/element.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/element.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/element.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/tree.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/tree.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/tree.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/tree.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/paint.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/paint.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/paint.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/paint.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/mod.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/mod.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/mod.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/mod.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/catalog_v2.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/catalog_v2.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/catalog_v2.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/catalog_v2.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/watermark.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/watermark.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/watermark.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/watermark.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/watermark/tests.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/widgets/watermark/tests.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/watermark/tests.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/widgets/watermark/tests.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/tokens.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "working:crates/apex-components/src/tokens.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/tokens.rs:raw",
+      "passed": true
+    },
+    {
+      "name": "frozen:crates/apex-components/src/tokens.rs:lf",
+      "passed": true
+    },
+    {
+      "name": "reference:Watermark.mjs",
+      "passed": true
+    },
+    {
+      "name": "reference:Watermark.d.ts",
+      "passed": true
+    },
+    {
+      "name": "reference:index.cssr.mjs",
+      "passed": true
+    },
+    {
+      "name": "reference:light.mjs",
+      "passed": true
+    },
+    {
+      "name": "reference_call_replay_identity",
+      "passed": true
+    },
+    {
+      "name": "reference_call_replay_eight_cases",
+      "passed": true
+    },
+    {
+      "name": "reference_call_replay_frozen_bytes",
+      "passed": true
+    },
+    {
+      "name": "002-fmt:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "002-fmt:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "003-watermark:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "003-watermark:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "004-watermark:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "004-watermark:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "005-watermark:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "005-watermark:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "006-watermark:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "006-watermark:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "007-old-caller:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "007-old-caller:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "008-components-all:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "008-components-all:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "009-clippy:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "009-clippy:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "010-fmt:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "010-fmt:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "011-clippy:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "011-clippy:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "012-apex-app-all:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "012-apex-app-all:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "013-token-linter:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "013-token-linter:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "013-token-linter:source_stable",
+      "passed": true
+    },
+    {
+      "name": "013-token-linter:source_before:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "013-token-linter:source_after:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "014-components-all:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "014-components-all:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "014-components-all:source_stable",
+      "passed": true
+    },
+    {
+      "name": "014-components-all:source_before:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "014-components-all:source_after:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "015-clippy:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "015-clippy:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "015-clippy:source_stable",
+      "passed": true
+    },
+    {
+      "name": "015-clippy:source_before:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "015-clippy:source_after:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "016-fmt-check:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "016-fmt-check:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "016-fmt-check:source_stable",
+      "passed": true
+    },
+    {
+      "name": "016-fmt-check:source_before:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "016-fmt-check:source_after:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "017-apex-app-all:raw_exit",
+      "passed": true
+    },
+    {
+      "name": "017-apex-app-all:separate_raw_streams",
+      "passed": true
+    },
+    {
+      "name": "017-apex-app-all:source_stable",
+      "passed": true
+    },
+    {
+      "name": "017-apex-app-all:source_before:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "017-apex-app-all:source_after:final_owned_source",
+      "passed": true
+    },
+    {
+      "name": "final_components_191_zero_fail",
+      "passed": true
+    },
+    {
+      "name": "final_apex_app_fresh_93_one_ignored",
+      "passed": true
+    },
+    {
+      "name": "final_apex_app_after_components",
+      "passed": true
+    },
+    {
+      "name": "initial_patch_identity",
+      "passed": true
+    },
+    {
+      "name": "initial_before_identity",
+      "passed": true
+    },
+    {
+      "name": "candidate_to_final_patch_identity",
+      "passed": true
+    },
+    {
+      "name": "owned_source_git_diff_check",
+      "passed": true
+    },
+    {
+      "name": "readme_lf",
+      "passed": true
+    },
+    {
+      "name": "scripts_lf",
+      "passed": true
+    }
+  ],
+  "executions": [
+    {
+      "label": "002-fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "apex-components"
+      ],
+      "started_utc": "2026-12-11T12:38:08.069313+00:00",
+      "finished_utc": "2026-12-11T12:38:08.732585+00:00",
+      "exit_code": 0,
+      "source_changed": true,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/002-fmt/result.json"
+    },
+    {
+      "label": "003-watermark",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--lib",
+        "widgets::watermark::tests::",
+        "--",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:38:31.618265+00:00",
+      "finished_utc": "2026-12-11T12:38:38.948887+00:00",
+      "exit_code": 101,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/003-watermark/result.json"
+    },
+    {
+      "label": "004-watermark",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--lib",
+        "widgets::watermark::tests::",
+        "--",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:39:52.599955+00:00",
+      "finished_utc": "2026-12-11T12:40:17.326367+00:00",
+      "exit_code": 101,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 1,
+        "passed": 7,
+        "failed": 2,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 45
+      },
+      "result_path": "checks/004-watermark/result.json"
+    },
+    {
+      "label": "005-watermark",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--lib",
+        "widgets::watermark::tests::",
+        "--",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:43:06.083227+00:00",
+      "finished_utc": "2026-12-11T12:43:23.198388+00:00",
+      "exit_code": 101,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 1,
+        "passed": 5,
+        "failed": 4,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 45
+      },
+      "result_path": "checks/005-watermark/result.json"
+    },
+    {
+      "label": "006-watermark",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--lib",
+        "widgets::watermark::tests::",
+        "--",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:44:29.094586+00:00",
+      "finished_utc": "2026-12-11T12:44:42.623150+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 1,
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 45
+      },
+      "result_path": "checks/006-watermark/result.json"
+    },
+    {
+      "label": "007-old-caller",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--test",
+        "v2_widgets_and_views",
+        "--",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:45:22.548572+00:00",
+      "finished_utc": "2026-12-11T12:45:47.549514+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 1,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/007-old-caller/result.json"
+    },
+    {
+      "label": "008-components-all",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-targets",
+        "--all-features"
+      ],
+      "started_utc": "2026-12-11T12:48:03.594424+00:00",
+      "finished_utc": "2026-12-11T12:48:28.984594+00:00",
+      "exit_code": 101,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 34,
+        "passed": 156,
+        "failed": 1,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/008-components-all/result.json"
+    },
+    {
+      "label": "009-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "apex-components",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "started_utc": "2026-12-11T12:52:01.695332+00:00",
+      "finished_utc": "2026-12-11T12:52:06.953567+00:00",
+      "exit_code": 101,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/009-clippy/result.json"
+    },
+    {
+      "label": "010-fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "apex-components"
+      ],
+      "started_utc": "2026-12-11T12:52:50.074327+00:00",
+      "finished_utc": "2026-12-11T12:52:50.751802+00:00",
+      "exit_code": 0,
+      "source_changed": true,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/010-fmt/result.json"
+    },
+    {
+      "label": "011-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "apex-components",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "started_utc": "2026-12-11T12:53:14.538927+00:00",
+      "finished_utc": "2026-12-11T12:53:18.212514+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/011-clippy/result.json"
+    },
+    {
+      "label": "012-apex-app-all",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-app",
+        "--all-targets",
+        "--all-features"
+      ],
+      "started_utc": "2026-12-11T12:53:44.259972+00:00",
+      "finished_utc": "2026-12-11T12:54:40.790236+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 39,
+        "passed": 93,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/012-apex-app-all/result.json"
+    },
+    {
+      "label": "013-token-linter",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-features",
+        "--test",
+        "v5_perf_and_token_lint",
+        "token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "started_utc": "2026-12-11T12:56:09.342894+00:00",
+      "finished_utc": "2026-12-11T12:56:27.251235+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 1,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 1
+      },
+      "result_path": "checks/013-token-linter/result.json"
+    },
+    {
+      "label": "014-components-all",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-components",
+        "--all-targets",
+        "--all-features"
+      ],
+      "started_utc": "2026-12-11T12:57:24.958950+00:00",
+      "finished_utc": "2026-12-11T12:58:01.719695+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 42,
+        "passed": 191,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/014-components-all/result.json"
+    },
+    {
+      "label": "015-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "apex-components",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "started_utc": "2026-12-11T12:59:29.399172+00:00",
+      "finished_utc": "2026-12-11T12:59:33.940368+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/015-clippy/result.json"
+    },
+    {
+      "label": "016-fmt-check",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "apex-components",
+        "--",
+        "--check"
+      ],
+      "started_utc": "2026-12-11T12:59:53.399292+00:00",
+      "finished_utc": "2026-12-11T12:59:54.034308+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/016-fmt-check/result.json"
+    },
+    {
+      "label": "017-apex-app-all",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "apex-app",
+        "--all-targets",
+        "--all-features"
+      ],
+      "started_utc": "2026-12-11T13:00:47.597696+00:00",
+      "finished_utc": "2026-12-11T13:01:34.475900+00:00",
+      "exit_code": 0,
+      "source_changed": false,
+      "test_totals": {
+        "targets": 39,
+        "passed": 93,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "result_path": "checks/017-apex-app-all/result.json"
+    }
+  ],
+  "final_windows_regression": {
+    "components": {
+      "targets": 42,
+      "passed": 191,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "apex_app": {
+      "targets": 39,
+      "passed": 93,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "strict_clippy_exit": 0,
+    "format_check_exit": 0,
+    "apex_app_scope": "fresh final eight-path source before subsequent Fluent binding six-path application",
+    "apex_app_ignored": "nested_alias_link_resolution: existing local timing probe; no machine-independent threshold"
+  },
+  "evidence_boundaries": {
+    "text_subset_implemented": true,
+    "all_naive_watermark_features_complete": false,
+    "frozen_source_call_replay": true,
+    "call_replay_final_cargo_window_rerun": false,
+    "actual_browser_pixel_comparison": false,
+    "native_gpu_watermark_capture": false,
+    "native_software_watermark_capture": false,
+    "frame_rate_acceptance": false,
+    "macos_tested": false,
+    "linux_tested": false,
+    "whole_project_full_parity": false,
+    "three_consecutive_full_acceptance_passes": false
+  },
+  "remaining": [
+    "image props, cross, globalRotate, fullscreen, selectable, slots, zIndex, debug and anti-tamper behavior",
+    "center/right textAlign and complete CSS font attributes/selection",
+    "actual browser Canvas/CSS pixel comparison including fractional size/DPI and sampler differences",
+    "native GPU/software six cases and independent Windows capture",
+    "strict native frame-interval and physical display performance acceptance; macOS/Linux tests",
+    "all nine framework and component/application ecosystem coverage"
+  ]
+}

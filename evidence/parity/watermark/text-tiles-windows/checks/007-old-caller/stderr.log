@@ -1,0 +1,3 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 24.62s
+     Running tests\v2_widgets_and_views.rs (target\debug\deps\v2_widgets_and_views-167d5e1764823571.exe)

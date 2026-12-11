@@ -1,0 +1,573 @@
+{
+  "authority": "frozen-source-call-replay",
+  "source_package": "naive-ui",
+  "source_version": "2.45.3",
+  "source_sha256": "40994864091352a3d77c45542fca901ab49ce7c1b4da946c1ecda545004d5ed8",
+  "coverage": "Actual frozen watchEffect and render operations with mocked Canvas assignment, font measurement and VNodes",
+  "limitations": [
+    "Canvas and font measurement are mocks; this is not a pixel/browser comparison.",
+    "No render/CSS layout, image loading, cross/globalRotate/fullscreen, anti-tamper, native GPU/software or performance measurement."
+  ],
+  "cases": [
+    {
+      "name": "default",
+      "ratio": 1,
+      "tile": [
+        32,
+        32
+      ],
+      "background_size": "32px",
+      "aspect_auto_height": 32,
+      "props": {
+        "width": 32,
+        "height": 32,
+        "zIndex": 10,
+        "xGap": 0,
+        "yGap": 0,
+        "yOffset": 0,
+        "xOffset": 0,
+        "rotate": 0,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          32
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          32
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          0
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  14px/14px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          0,
+          14
+        ]
+      ]
+    },
+    {
+      "name": "empty",
+      "ratio": 1,
+      "tile": [
+        32,
+        32
+      ],
+      "background_size": "32px",
+      "aspect_auto_height": 32,
+      "props": {
+        "width": 32,
+        "height": 32,
+        "zIndex": 10,
+        "xGap": 0,
+        "yGap": 0,
+        "yOffset": 0,
+        "xOffset": 0,
+        "rotate": 0,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          32
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          32
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          0
+        ],
+        [
+          "clearRect",
+          0,
+          0,
+          32,
+          32
+        ]
+      ]
+    },
+    {
+      "name": "rotate-gap-offset-lines-dpi2",
+      "ratio": 2,
+      "tile": [
+        112,
+        136
+      ],
+      "background_size": "56px",
+      "aspect_auto_height": 68,
+      "props": {
+        "width": 48,
+        "height": 64,
+        "zIndex": 10,
+        "xGap": 8,
+        "yGap": 4,
+        "yOffset": 6,
+        "xOffset": 4,
+        "rotate": -22,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128,128,128,.12)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A\n\nB"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          112
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          136
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          -0.3839724354387525
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  28px/28px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128,128,128,.12)"
+        ],
+        [
+          "fillText",
+          "A",
+          8,
+          40
+        ],
+        [
+          "fillText",
+          "",
+          8,
+          68
+        ],
+        [
+          "fillText",
+          "B",
+          8,
+          96
+        ]
+      ]
+    },
+    {
+      "name": "font-size-keeps-default-line-height",
+      "ratio": 1,
+      "tile": [
+        32,
+        32
+      ],
+      "background_size": "32px",
+      "aspect_auto_height": 32,
+      "props": {
+        "width": 32,
+        "height": 32,
+        "zIndex": 10,
+        "xGap": 0,
+        "yGap": 0,
+        "yOffset": 0,
+        "xOffset": 0,
+        "rotate": 0,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 28,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A\nB"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          32
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          32
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          0
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  28px/14px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          0,
+          14
+        ],
+        [
+          "fillText",
+          "B",
+          0,
+          28
+        ]
+      ]
+    },
+    {
+      "name": "fractional-dpi-1.25",
+      "ratio": 1.25,
+      "tile": [
+        42,
+        45
+      ],
+      "background_size": "34.300000000000004px",
+      "aspect_auto_height": 36.75000000000001,
+      "props": {
+        "width": 32.1,
+        "height": 33.2,
+        "zIndex": 10,
+        "xGap": 2.2,
+        "yGap": 3.4,
+        "yOffset": 8,
+        "xOffset": 3,
+        "rotate": -22,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          42.87500000000001
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          45.75
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          -0.3839724354387525
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  17.5px/17.5px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          3.75,
+          27.5
+        ]
+      ]
+    },
+    {
+      "name": "fractional-dpi-1.5",
+      "ratio": 1.5,
+      "tile": [
+        51,
+        54
+      ],
+      "background_size": "34.300000000000004px",
+      "aspect_auto_height": 36.31764705882353,
+      "props": {
+        "width": 32.1,
+        "height": 33.2,
+        "zIndex": 10,
+        "xGap": 2.2,
+        "yGap": 3.4,
+        "yOffset": 8,
+        "xOffset": 3,
+        "rotate": -22,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          51.45
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          54.900000000000006
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          -0.3839724354387525
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  21px/21px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          4.5,
+          33
+        ]
+      ]
+    },
+    {
+      "name": "fractional-dpi-1.75",
+      "ratio": 1.75,
+      "tile": [
+        60,
+        64
+      ],
+      "background_size": "34.300000000000004px",
+      "aspect_auto_height": 36.58666666666667,
+      "props": {
+        "width": 32.1,
+        "height": 33.2,
+        "zIndex": 10,
+        "xGap": 2.2,
+        "yGap": 3.4,
+        "yOffset": 8,
+        "xOffset": 3,
+        "rotate": -22,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          60.025000000000006
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          64.05
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          -0.3839724354387525
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  24.5px/24.5px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          5.25,
+          38.5
+        ]
+      ]
+    },
+    {
+      "name": "fractional-dpi-2",
+      "ratio": 2,
+      "tile": [
+        68,
+        73
+      ],
+      "background_size": "34.300000000000004px",
+      "aspect_auto_height": 36.82205882352941,
+      "props": {
+        "width": 32.1,
+        "height": 33.2,
+        "zIndex": 10,
+        "xGap": 2.2,
+        "yGap": 3.4,
+        "yOffset": 8,
+        "xOffset": 3,
+        "rotate": -22,
+        "textAlign": "left",
+        "imageOpacity": 1,
+        "selectable": true,
+        "fontSize": 14,
+        "fontStyle": "normal",
+        "fontVariant": "",
+        "fontWeight": 400,
+        "fontColor": "rgba(128, 128, 128, .3)",
+        "fontStretch": "",
+        "lineHeight": 14,
+        "globalRotate": 0,
+        "content": "A"
+      },
+      "calls": [
+        [
+          "canvas-assignment",
+          "width",
+          68.60000000000001
+        ],
+        [
+          "canvas-assignment",
+          "height",
+          73.2
+        ],
+        [
+          "translate",
+          0,
+          0
+        ],
+        [
+          "rotate",
+          -0.3839724354387525
+        ],
+        [
+          "set",
+          "font",
+          "normal  400  28px/28px sans-serif"
+        ],
+        [
+          "set",
+          "fillStyle",
+          "rgba(128, 128, 128, .3)"
+        ],
+        [
+          "fillText",
+          "A",
+          6,
+          44
+        ]
+      ]
+    }
+  ]
+}

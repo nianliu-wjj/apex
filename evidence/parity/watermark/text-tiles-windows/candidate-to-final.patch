@@ -1,0 +1,361 @@
+diff --git a/crates/apex-components/src/widgets/watermark.rs b/crates/apex-components/src/widgets/watermark.rs
+--- a/crates/apex-components/src/widgets/watermark.rs
++++ b/crates/apex-components/src/widgets/watermark.rs
+@@ -11,6 +11,7 @@
+ };
+ use apex_text::{MAX_TEXT_BYTES, TextError, TextLineHeight, TextStyle, TextSystem};
+ 
++use crate::tokens::WATERMARK_TEXT_COLOR;
+ use crate::{Element, Role, UiConfig};
+ 
+ /// Repeated text watermark with explicit angle and text opacity.
+@@ -66,7 +67,7 @@
+             line_height: 14.0,
+             font_weight: 400,
+             font_family: None,
+-            color: Color::rgb(128, 128, 128),
++            color: WATERMARK_TEXT_COLOR,
+         }
+     }
+ 
+diff --git a/crates/apex-components/src/widgets/watermark/tests.rs b/crates/apex-components/src/widgets/watermark/tests.rs
+--- a/crates/apex-components/src/widgets/watermark/tests.rs
++++ b/crates/apex-components/src/widgets/watermark/tests.rs
+@@ -8,6 +8,7 @@
+ 
+ fn fonts() -> Result<TextSystem, TextError> {
+     let mut text = TextSystem::without_system_fonts();
++    // This trimmed fixture contains the i/l outlines used by apex-text tests.
+     text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+     Ok(text)
+ }
+@@ -58,17 +59,17 @@
+     assert_eq!(default.line_height, 14.0);
+     assert_eq!(default.font_weight, 400);
+     assert_eq!(default.color, Color::rgb(128, 128, 128));
+-    assert_eq!(WatermarkSpec::new("A", -22.0, 0.12).opacity, 0.12);
+-    assert_eq!(WatermarkSpec::new("A", -382.0, 2.0).angle_deg, -22.0);
+-    assert_eq!(WatermarkSpec::new("A", 0.0, -1.0).opacity, 0.0);
+-    let invalid = WatermarkSpec::new("A", f32::NAN, f32::NAN)
++    assert_eq!(WatermarkSpec::new("ill", -22.0, 0.12).opacity, 0.12);
++    assert_eq!(WatermarkSpec::new("ill", -382.0, 2.0).angle_deg, -22.0);
++    assert_eq!(WatermarkSpec::new("ill", 0.0, -1.0).opacity, 0.0);
++    let invalid = WatermarkSpec::new("ill", f32::NAN, f32::NAN)
+         .with_gap([f32::NAN, -1.0])
+         .with_offset([f32::INFINITY, f32::NEG_INFINITY]);
+     assert_eq!(invalid.angle_deg, 0.0);
+     assert_eq!(invalid.opacity, 0.3);
+     assert_eq!(invalid.gap, [0.0; 2]);
+     assert_eq!(invalid.offset, [0.0; 2]);
+-    let larger = WatermarkSpec::new("A", 0.0, 0.3).with_font_size(28.0);
++    let larger = WatermarkSpec::new("ill", 0.0, 0.3).with_font_size(28.0);
+     assert_eq!(larger.font_size, 28.0);
+     assert_eq!(larger.line_height, 14.0);
+ }
+@@ -76,23 +77,34 @@
+ #[test]
+ fn fractional_canvas_uses_width_and_auto_height_at_each_dpi() -> Result<(), Box<dyn Error>> {
+     let mut text = fonts()?;
+-    let spec = Rc::new(WatermarkSpec::new("A", -22.0, 0.3)
+-        .with_font_family("Cantarell")
+-        .with_tile_size([32.1, 33.2])
+-        .with_gap([2.2, 3.4])
+-        .with_offset([3.0, 8.0]));
++    let spec = Rc::new(
++        WatermarkSpec::new("ill", -22.0, 0.3)
++            .with_font_family("Cantarell")
++            .with_tile_size([32.1, 33.2])
++            .with_gap([2.2, 3.4])
++            .with_offset([3.0, 8.0]),
++    );
+     let [width, height] = spec.extent().map(f64::from);
+     for scale in [1.25, 1.5, 1.75, 2.0] {
+         let (bitmap, extent) = spec.rasterize(&mut text, scale)?;
+         let cell_width = (width * scale).floor() as u32;
+         let cell_height = (height * scale).floor() as u32;
+-        assert_eq!(bitmap.size(), PhysicalSize::new(cell_width * 16, cell_height * 16));
++        assert_eq!(
++            bitmap.size(),
++            PhysicalSize::new(cell_width * 16, cell_height * 16)
++        );
+         assert_eq!(extent[0], (width * 16.0) as f32);
+-        assert_eq!(extent[1], (width * f64::from(cell_height) / f64::from(cell_width) * 16.0) as f32);
++        assert_eq!(
++            extent[1],
++            (width * f64::from(cell_height) / f64::from(cell_width) * 16.0) as f32
++        );
+         assert_ne!(extent[1], (height * 16.0) as f32);
+         assert!(bitmap.bytes().chunks_exact(4).any(|pixel| pixel[3] != 0));
+         let mut cache = Some(Box::new(CachedTile {
+-            spec: Rc::clone(&spec), scale_bits: scale.to_bits(), bitmap: bitmap.clone(), extent,
++            spec: Rc::clone(&spec),
++            scale_bits: scale.to_bits(),
++            bitmap: bitmap.clone(),
++            extent,
+         }));
+         let bounds = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("fractional bounds")?;
+         let draws = spec.paint(&mut text, &mut cache, bounds, scale)?;
+@@ -101,7 +113,10 @@
+         assert_eq!(first.bounds().size(), extent);
+         for y in 0..cell_height as usize {
+             for x in 0..cell_width as usize {
+-                assert_eq!(alpha(&bitmap, x, y), alpha(&bitmap, x + cell_width as usize, y + cell_height as usize));
++                assert_eq!(
++                    alpha(&bitmap, x, y),
++                    alpha(&bitmap, x + cell_width as usize, y + cell_height as usize)
++                );
+             }
+         }
+     }
+@@ -110,13 +125,28 @@
+ 
+ #[test]
+ fn real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels() -> Result<(), Box<dyn Error>> {
+-    let base = WatermarkSpec::new("A", 0.0, 1.0)
++    let base = WatermarkSpec::new("ill", 0.0, 1.0)
+         .with_font_family("Cantarell")
+         .with_tile_size([48.0, 64.0])
+         .with_offset([4.0, 0.0])
+         .with_gap([8.0, 4.0]);
+     let mut text = fonts()?;
+     let (opaque, _) = base.rasterize(&mut text, 1.0)?;
++    let shaped = text.shape(
++        "ill",
++        TextStyle::with_all(Some("Cantarell"), 14.0, 400),
++        None,
++    )?;
++    let glyphs = text.paint(
++        &shaped,
++        Point::default(),
++        1.0,
++        Color::rgb(128, 128, 128).into(),
++    )?;
++    assert!(
++        !glyphs.is_empty(),
++        "registered fixture must yield real glyph quads"
++    );
+     let (translucent, _) = WatermarkSpec {
+         opacity: 0.25,
+         ..base.clone()
+@@ -127,7 +157,10 @@
+         ..base.clone()
+     }
+     .rasterize(&mut text, 1.0)?;
+-    assert_ne!(opaque.bytes(), rotated.bytes());
++    assert!(
++        opaque.bytes() != rotated.bytes(),
++        "rotation must change real glyph pixels"
++    );
+     let mut visible = false;
+     for y in 0..64 {
+         for x in 0..48 {
+@@ -150,7 +183,7 @@
+             assert_eq!(alpha(&opaque, x, y), 0);
+         }
+     }
+-    // This bounded A leaves gaps blank, but Naive clips only at the full canvas.
++    // This bounded ill leaves gaps blank, but Naive clips only at the full canvas.
+     // Move a known visible pixel into both gaps to guard against a mark-only clip.
+     let (px, py) = (0..64)
+         .flat_map(|y| (0..48).map(move |x| (x, y)))
+@@ -164,7 +197,7 @@
+     assert_ne!(alpha(&shifted_into_gaps, 48, 64), 0);
+     // A newline containing no text still contributes one full baseline interval.
+     let (multiline, _) = WatermarkSpec {
+-        text: "A\n\nA".into(),
++        text: "ill\n\nill".into(),
+         ..base.clone()
+     }
+     .rasterize(&mut text, 1.0)?;
+@@ -189,7 +222,7 @@
+ 
+ #[test]
+ fn mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache() -> Result<(), Box<dyn Error>> {
+-    let spec = WatermarkSpec::new("A", 0.0, 0.3).with_font_family("Cantarell");
++    let spec = WatermarkSpec::new("ill", 0.0, 0.3).with_font_family("Cantarell");
+     let mut scene = Scene::default();
+     let mut ui = Ui::new(&mut scene, fonts()?)?;
+     let mut previous = None;
+@@ -220,6 +253,7 @@
+         let bitmap = draws.first().ok_or("watermark image")?.bitmap();
+         assert_eq!(bitmap.size(), PhysicalSize::new(512, 512));
+         assert_eq!(bitmap.bytes().len(), 512 * 512 * 4);
++        assert!(bitmap.bytes().chunks_exact(4).any(|pixel| pixel[3] != 0));
+         if let Some(old) = previous {
+             assert_eq!(bitmap, &old);
+         }
+@@ -240,24 +274,39 @@
+ 
+ #[test]
+ fn dpi_change_without_logical_resize_regenerates_only_that_ui_tile() -> Result<(), Box<dyn Error>> {
+-    let spec = WatermarkSpec::new("A", 0.0, 0.3).with_font_family("Cantarell");
++    let spec = WatermarkSpec::new("ill", 0.0, 0.3).with_font_family("Cantarell");
+     let view = watermark_view(&spec, &UiConfig::new())
+         .width(160.0)
+         .height(96.0);
++    let mut other_view = watermark_view(&spec, &UiConfig::new())
++        .width(160.0)
++        .height(96.0);
++    other_view.paint.watermark = view.paint.watermark.clone();
+     let mut scene = Scene::default();
+     let mut ui = Ui::new(&mut scene, fonts()?)?;
+     let mut other_scene = Scene::default();
+     let mut other_ui = Ui::new(&mut other_scene, fonts()?)?;
+-    ui.set_view(&mut scene, view.clone())?;
+-    other_ui.set_view(&mut other_scene, view)?;
++    ui.set_view(&mut scene, view)?;
++    other_ui.set_view(&mut other_scene, other_view)?;
+     ui.sync(&mut scene, PhysicalSize::new(160, 96), 1.0)?;
+     other_ui.sync(&mut other_scene, PhysicalSize::new(160, 96), 1.0)?;
+     let first_draws = images(&scene);
+     let first = first_draws.first().ok_or("first image")?;
+     assert_eq!(first.source(), [0, 0, 512, 512]);
+     assert_eq!(first.bitmap().size(), PhysicalSize::new(512, 512));
++    assert!(
++        first
++            .bitmap()
++            .bytes()
++            .chunks_exact(4)
++            .any(|pixel| pixel[3] != 0)
++    );
+     let old = first.bitmap().clone();
+-    let other = images(&other_scene).first().ok_or("other image")?.bitmap().clone();
++    let other = images(&other_scene)
++        .first()
++        .ok_or("other image")?
++        .bitmap()
++        .clone();
+     assert_ne!(old, other);
+     assert_eq!(old.bytes(), other.bytes());
+     let view_id = ui.view().ok_or("view")?;
+@@ -276,7 +325,10 @@
+     assert_eq!(fresh.size(), PhysicalSize::new(1024, 1024));
+     assert_eq!(fresh.bytes().len(), 4_194_304);
+     other_ui.sync(&mut other_scene, PhysicalSize::new(160, 96), 1.0)?;
+-    assert_eq!(images(&other_scene).first().ok_or("other cache")?.bitmap(), &other);
++    assert_eq!(
++        images(&other_scene).first().ok_or("other cache")?.bitmap(),
++        &other
++    );
+     let revision = scene.revision();
+     let painted = *ui.stats.painted();
+     ui.sync(&mut scene, PhysicalSize::new(320, 192), 2.0)?;
+@@ -295,26 +347,35 @@
+             .width(160.0)
+             .height(96.0)
+     };
+-    ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    ui.set_view(&mut scene, make(&WatermarkSpec::new("ill", 0.0, 0.3)))?;
+     ui.sync(&mut scene, size, 1.0)?;
+     assert!(!images(&scene).is_empty());
+     let id = ui.view().ok_or("view")?;
+     for [width, height] in [[0.0, 96.0], [160.0, 0.0]] {
+         ui.set_view(
+             &mut scene,
+-            watermark_view(&WatermarkSpec::new("A", 0.0, 0.3), &UiConfig::new())
++            watermark_view(&WatermarkSpec::new("ill", 0.0, 0.3), &UiConfig::new())
+                 .width(width)
+                 .height(height),
+         )?;
+         ui.sync(&mut scene, size, 1.0)?;
+         assert!(ui.bounds(id).is_none());
+         assert!(images(&scene).is_empty());
+-        assert!(ui.nodes.get(&id).ok_or("zero mounted")?.watermark_cache.is_none());
+-        ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++        assert!(
++            ui.nodes
++                .get(&id)
++                .ok_or("zero mounted")?
++                .watermark_cache
++                .is_none()
++        );
++        ui.set_view(&mut scene, make(&WatermarkSpec::new("ill", 0.0, 0.3)))?;
+         ui.sync(&mut scene, size, 1.0)?;
+         assert!(!images(&scene).is_empty());
+     }
+-    for spec in [WatermarkSpec::new("A", 0.0, 0.0), WatermarkSpec::default()] {
++    for spec in [
++        WatermarkSpec::new("ill", 0.0, 0.0),
++        WatermarkSpec::default(),
++    ] {
+         ui.set_view(&mut scene, make(&spec))?;
+         ui.sync(&mut scene, size, 1.0)?;
+         assert!(images(&scene).is_empty());
+@@ -326,7 +387,7 @@
+                 .is_none()
+         );
+     }
+-    ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    ui.set_view(&mut scene, make(&WatermarkSpec::new("ill", 0.0, 0.3)))?;
+     ui.sync(&mut scene, size, 1.0)?;
+     ui.set_view(
+         &mut scene,
+@@ -347,17 +408,24 @@
+     // A non-drawable initial native viewport never creates a watermark image.
+     let mut empty_scene = Scene::default();
+     let mut empty_ui = Ui::new(&mut empty_scene, fonts()?)?;
+-    empty_ui.set_view(&mut empty_scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    empty_ui.set_view(&mut empty_scene, make(&WatermarkSpec::new("ill", 0.0, 0.3)))?;
+     empty_ui.sync(&mut empty_scene, PhysicalSize::new(0, 96), 1.0)?;
+     assert!(images(&empty_scene).is_empty());
+     let empty_id = empty_ui.view().ok_or("empty viewport view")?;
+-    assert!(empty_ui.nodes.get(&empty_id).ok_or("empty viewport mounted")?.watermark_cache.is_none());
++    assert!(
++        empty_ui
++            .nodes
++            .get(&empty_id)
++            .ok_or("empty viewport mounted")?
++            .watermark_cache
++            .is_none()
++    );
+     Ok(())
+ }
+ 
+ #[test]
+ fn watermark_leaf_passes_buttons_and_preserves_child_hit_testing() -> Result<(), Box<dyn Error>> {
+-    let spec = WatermarkSpec::new("A", 0.0, 0.3);
++    let spec = WatermarkSpec::new("ill", 0.0, 0.3);
+     let activated = Rc::new(Cell::new(0));
+     let button = {
+         let activated = Rc::clone(&activated);
+@@ -407,13 +475,13 @@
+     let mut text = fonts()?;
+     let mut cached = None;
+     let huge = Rect::from_xywh(0.0, 0.0, 512.0 * 401.0, 10.0).ok_or("huge bounds")?;
+-    let spec = Rc::new(WatermarkSpec::new("A", 0.0, 0.3));
++    let spec = Rc::new(WatermarkSpec::new("ill", 0.0, 0.3));
+     assert!(matches!(
+         spec.paint(&mut text, &mut cached, huge, 1.0),
+         Err(TextError::RasterBudget)
+     ));
+     let spec = Rc::new(
+-        WatermarkSpec::new("A", 0.0, 0.3)
++        WatermarkSpec::new("ill", 0.0, 0.3)
+             .with_tile_size([4096.0; 2])
+             .with_gap([1.0; 2]),
+     );
+@@ -427,8 +495,9 @@
+         Err(TextError::TextLength(_))
+     ));
+     // The 400-cell analytic count misses an extra column introduced by f32 stepping.
+-    let spec = Rc::new(WatermarkSpec::new("A", 0.0, 0.3).with_tile_size([32.1; 2]));
+-    let fractional = Rect::from_xywh(0.0, 0.0, 20_543.998, 5_135.9995).ok_or("fractional bounds")?;
++    let spec = Rc::new(WatermarkSpec::new("ill", 0.0, 0.3).with_tile_size([32.1; 2]));
++    let fractional =
++        Rect::from_xywh(0.0, 0.0, 20_543.998, 5_135.999_5).ok_or("fractional bounds")?;
+     assert!(matches!(
+         spec.paint(&mut text, &mut None, fractional, 1.0),
+         Err(TextError::RasterBudget)
+diff --git a/crates/apex-components/src/tokens.rs b/crates/apex-components/src/tokens.rs
+--- a/crates/apex-components/src/tokens.rs
++++ b/crates/apex-components/src/tokens.rs
+@@ -8,6 +8,9 @@
+ use apex_core::{Color, Rgba};
+ 
+ use crate::{ColorToken, Theme};
++
++/// Fixed text color from Naive UI 2.45.3's Watermark contract.
++pub(crate) const WATERMARK_TEXT_COLOR: Color = Color::rgb(128, 128, 128);
+ 
+ /// Parametric shadow token defining one elevation tier.
+ #[derive(Debug, Clone, Copy, PartialEq)]

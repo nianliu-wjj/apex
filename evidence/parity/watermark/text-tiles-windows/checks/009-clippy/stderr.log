@@ -1,0 +1,14 @@
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+error: digits grouped inconsistently by underscores
+   --> crates\apex-components\src\widgets\watermark\tests.rs:476:47
+    |
+476 |         Rect::from_xywh(0.0, 0.0, 20_543.998, 5_135.9995).ok_or("fractional bounds")?;
+    |                                               ^^^^^^^^^^ help: consider: `5_135.999_5`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#inconsistent_digit_grouping
+    = note: `-D clippy::inconsistent-digit-grouping` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::inconsistent_digit_grouping)]`
+
+error: could not compile `apex-components` (lib test) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

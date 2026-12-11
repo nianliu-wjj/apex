@@ -1,0 +1,17 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 16.44s
+     Running unittests src\lib.rs (target\debug\deps\apex_components-85cdc8d1057c2e57.exe)
+
+thread 'widgets::watermark::tests::mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache' (12284) panicked at crates\apex-components\src\widgets\watermark\tests.rs:238:9:
+assertion failed: bitmap.bytes().chunks_exact(4).any(|pixel| pixel[3] != 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'widgets::watermark::tests::dpi_change_without_logical_resize_regenerates_only_that_ui_tile' (31400) panicked at crates\apex-components\src\widgets\watermark\tests.rs:279:5:
+assertion failed: first.bitmap().bytes().chunks_exact(4).any(|pixel| pixel[3] != 0)
+
+thread 'widgets::watermark::tests::fractional_canvas_uses_width_and_auto_height_at_each_dpi' (13688) panicked at crates\apex-components\src\widgets\watermark\tests.rs:102:9:
+assertion failed: bitmap.bytes().chunks_exact(4).any(|pixel| pixel[3] != 0)
+
+thread 'widgets::watermark::tests::real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels' (34324) panicked at crates\apex-components\src\widgets\watermark\tests.rs:145:5:
+rotation must change real glyph pixels
+error: test failed, to rerun pass `-p apex-components --lib`

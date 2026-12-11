@@ -1,0 +1,803 @@
+use std::rc::Rc;
+
+use apex_core::{CursorStyle, Rgba};
+use apex_layout::style::{Display, FlexDirection, LengthPercentage, Overflow};
+use apex_layout::style_helpers::{length, line};
+use apex_layout::{Size, Style};
+use apex_reactive::Owner;
+use apex_scene::{Bitmap, BlendMode, LayerSpec};
+use apex_text::TextLineHeight;
+
+use crate::component::{Build, ComponentFailure};
+use crate::config::Direction;
+use crate::edit::Field;
+use crate::pointer::Handlers;
+use crate::theme::ColorSource;
+use crate::{BoxShadow, ColorToken, Cx, FocusRingSpec, IntoView, Material, ShadowSpec, Theme};
+
+/// The intrinsic semantic role of a mounted element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Role {
+    /// A grouping or layout node.
+    Group,
+    /// A decorative subtree omitted from accessibility projection.
+    Presentation,
+    /// A vertical scrolling viewport.
+    Scroll,
+    /// A scrolling list that mounts only a window of its rows.
+    VirtualList,
+    /// A grid that mounts only the current window of rows and columns.
+    VirtualGrid,
+    /// A scrolling tree with keyed expansion and windowed items.
+    VirtualTree,
+    /// An item within a virtual tree.
+    TreeItem,
+    /// A logical row within a virtual list.
+    ListItem,
+    /// A section heading, with its text as the accessible name.
+    Heading,
+    /// A data table with a header and virtualized rows.
+    Table,
+    /// The scrolling row group of a data table.
+    TableBody,
+    /// A header or data row of a table.
+    TableRow,
+    /// A column header of a table.
+    TableColumnHeader,
+    /// A data cell of a table.
+    TableCell,
+    /// Static text.
+    Text,
+    /// Named visual media that is not itself an interactive control.
+    Image,
+    /// A control that invokes an action.
+    Button,
+    /// An editable single-line text field.
+    TextInput,
+    /// A multiline code input with a virtual scrolling viewport.
+    CodeEditor,
+    /// A single-line search field.
+    SearchInput,
+    /// A navigable hyperlink.
+    Link,
+    /// A modal or non-modal dialog container.
+    Dialog,
+    /// An assertive alert region.
+    Alert,
+    /// A polite live status region.
+    Status,
+    /// A determinate or indeterminate progress indicator.
+    ProgressBar,
+    /// A bounded range slider control.
+    Slider,
+    /// A numeric spinbutton control.
+    SpinButton,
+    /// A tab selector header.
+    Tab,
+    /// A tab panel region.
+    TabPanel,
+    /// A popup menu container.
+    Menu,
+    /// A selectable menu item.
+    MenuItem,
+    /// A horizontal top-level menu bar.
+    MenuBar,
+    /// A floating tooltip description.
+    Tooltip,
+}
+
+/// Value projected to assistive technology for a control with no text field.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AccessibilityState {
+    /// Work is in progress for this control.
+    Busy,
+    /// Whether this control is selected in a group.
+    Selected(bool),
+    /// Whether the associated disclosure content is open.
+    Expanded(bool),
+    /// A pressed or checked state (`None` means mixed).
+    Toggled(Option<bool>),
+    /// A finite, read-only numeric range.
+    Range {
+        /// Inclusive lower limit.
+        min: f64,
+        /// Inclusive upper limit.
+        max: f64,
+        /// Current value.
+        value: f64,
+    },
+}
+
+#[derive(Default)]
+pub(crate) struct AccessibilityData {
+    pub(crate) label: Option<Rc<str>>,
+    pub(crate) state: Option<AccessibilityState>,
+    pub(crate) multiselectable: bool,
+}
+
+/// A typed description of one UI node. Rebuilding it need not replace the mounted node.
+///
+/// ```
+/// use apex_components::Element;
+/// let view = Element::column([
+///     Element::text("Apex"),
+///     Element::button("Save", || {}).key("save"),
+/// ]).padding(12.0).gap(8.0);
+/// # let _ = view;
+/// ```
+#[must_use]
+pub struct Element {
+    pub(crate) key: Option<Rc<str>>,
+    pub(crate) build: Option<Build>,
+    pub(crate) role: Role,
+    pub(crate) label: Option<Rc<str>>,
+    pub(crate) disabled: bool,
+    pub(crate) cursor: Option<CursorStyle>,
+    pub(crate) field: Option<Field>,
+    pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
+    pub(crate) bitmap: Option<Bitmap>,
+    pub(crate) browser_button_keys: bool,
+    pub(crate) activate: Option<Rc<dyn Fn()>>,
+    pub(crate) accessibility: Option<Box<AccessibilityData>>,
+    pub(crate) modal: Option<Box<crate::focus::Modal>>,
+    pub(crate) animated_container: Option<Box<crate::widgets::AnimatedContainer>>,
+    pub(crate) animated_layout: Option<Box<crate::widgets::AnimatedLayout>>,
+    pub(crate) particle_system: Option<Box<crate::widgets::ParticleSystem>>,
+    pub(crate) number_animation: Option<Box<crate::widgets::NumberAnimation>>,
+    pub(crate) shared_placement: Option<Box<crate::widgets::shared_element::Placement>>,
+    pub(crate) handlers: Handlers,
+    pub(crate) on_mount: Option<Mount>,
+    pub(crate) children: Vec<Self>,
+    pub(crate) tree_item: Option<Box<crate::virtual_tree::TreeItem>>,
+    pub(crate) rows: Option<Box<crate::virtual_list::Rows>>,
+    pub(crate) logical_column: Option<usize>,
+    pub(crate) table_column_count: Option<usize>,
+    pub(crate) style: Style,
+    pub(crate) paint: PaintStyle,
+    pub(crate) theme: Option<Theme>,
+    pub(crate) explicit_direction: Option<Direction>,
+    pub(crate) show_scrollbar: bool,
+    pub(crate) keyboard_scroll: bool,
+    pub(crate) font_size: f32,
+    pub(crate) font_weight: u16,
+    pub(crate) font_family: Option<Rc<str>>,
+    pub(crate) tabular_numbers: bool,
+    pub(crate) italic: bool,
+    pub(crate) line_height: TextLineHeight,
+    pub(crate) classes: Option<Rc<str>>,
+}
+
+pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum QuietButton {
+    Standard(bool),
+    Sidebar(bool),
+}
+
+impl QuietButton {
+    pub(crate) const fn selected(self) -> bool {
+        match self {
+            Self::Standard(selected) | Self::Sidebar(selected) => selected,
+        }
+    }
+
+    pub(crate) const fn is_sidebar(self) -> bool {
+        matches!(self, Self::Sidebar(_))
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub(crate) enum ShadowStyle {
+    Single(BoxShadow),
+    Stack(Rc<[BoxShadow]>),
+}
+
+impl ShadowStyle {
+    pub(crate) fn as_slice(&self) -> &[BoxShadow] {
+        match self {
+            Self::Single(shadow) => std::slice::from_ref(shadow),
+            Self::Stack(shadows) => shadows,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct PaintStyle {
+    pub(crate) background: Option<ColorSource>,
+    pub(crate) foreground: Option<ColorSource>,
+    pub(crate) material: Option<Material>,
+    pub(crate) quiet_button: Option<QuietButton>,
+    pub(crate) shimmer_phase: Option<f32>,
+    pub(crate) button_recipe: Option<(crate::widgets::Variant, crate::widgets::BaseState)>,
+    pub(crate) radius: f32,
+    pub(crate) clip: bool,
+    pub(crate) fixed_text: bool,
+    pub(crate) center_text: bool,
+    pub(crate) text_decoration: crate::TextDecoration,
+    pub(crate) elevation: Option<u8>,
+    pub(crate) shadow: Option<ShadowStyle>,
+    pub(crate) text_shadow: Option<([f32; 2], Rgba)>,
+    pub(crate) press_travel: [f32; 2],
+    pub(crate) ring: Option<(ColorSource, f32)>,
+    pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
+    pub(crate) layer_spec: Option<LayerSpec>,
+    pub(crate) watermark: Option<Rc<crate::widgets::WatermarkSpec>>,
+}
+
+impl Element {
+    /// Creates a horizontal flex container.
+    pub fn row(children: impl IntoIterator<Item = Self>) -> Self {
+        Self::flex(FlexDirection::Row, children)
+    }
+
+    /// Creates a vertical flex container.
+    pub fn column(children: impl IntoIterator<Item = Self>) -> Self {
+        Self::flex(FlexDirection::Column, children)
+    }
+
+    /// Overlaps children in one grid cell; later children paint above earlier ones.
+    pub fn stack(children: impl IntoIterator<Item = Self>) -> Self {
+        let mut element = Self::leaf(Role::Group, None);
+        element.style.display = Display::Grid;
+        element.children = children
+            .into_iter()
+            .map(|mut child| {
+                child.style.grid_row = line(1);
+                child.style.grid_column = line(1);
+                child
+            })
+            .collect();
+        element
+    }
+
+    /// Clips a vertically scrolling column. Give the viewport a bounded height with
+    /// [`Self::height`] or a constrained layout. Wrap items in a column to add spacing.
+    pub fn scroll(children: impl IntoIterator<Item = Self>) -> Self {
+        let mut content = Self::column(children);
+        content.style.flex_shrink = 0.0;
+        let mut element = Self::column([content]);
+        element.role = Role::Scroll;
+        element.style.overflow.y = Overflow::Scroll;
+        element
+    }
+
+    fn flex(direction: FlexDirection, children: impl IntoIterator<Item = Self>) -> Self {
+        let mut element = Self::leaf(Role::Group, None);
+        element.style.display = Display::Flex;
+        element.style.flex_direction = direction;
+        element.children = children.into_iter().collect();
+        element
+    }
+
+    /// Creates a text leaf from UTF-8 content.
+    pub fn text(label: impl Into<Rc<str>>) -> Self {
+        Self::leaf(Role::Text, Some(label.into()))
+    }
+
+    /// Creates a text leaf measured by its declared size, not its glyphs.
+    /// Text is clipped to the content box and does not provide an intrinsic baseline.
+    pub fn fixed_text(label: impl Into<Rc<str>>, width: f32, height: f32) -> Self {
+        let mut element = Self::text(label).width(width).height(height);
+        element.paint.fixed_text = true;
+        element
+    }
+
+    /// Replaces the theme focus indicator with a ring shown on keyboard-visible focus.
+    pub fn focus_ring(mut self, ring: FocusRingSpec) -> Self {
+        self.paint.focus_ring = Some((ring, true));
+        self
+    }
+
+    /// Replaces the theme focus indicator with a ring for any focus modality, including pointer focus.
+    /// Use [`Self::focus_ring`] for keyboard-visible focus only.
+    pub fn focus_outline(mut self, ring: FocusRingSpec) -> Self {
+        self.paint.focus_ring = Some((ring, false));
+        self
+    }
+
+    /// Creates a labeled button that invokes `activate` when enabled.
+    pub fn button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
+        Self::leaf(Role::Button, Some(label.into()))
+            .padding(8.0)
+            .radius(6.0)
+            .on_activate(activate)
+    }
+
+    /// A native button with a centered label and rounded normal line metrics.
+    /// Enter repeats, while Space shows the pressed style on key-down and activates on key-up.
+    pub fn browser_button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
+        let mut button = Self::button(label, activate);
+        button.browser_button_keys = true;
+        button.paint.center_text = true;
+        button
+    }
+
+    /// Makes a semantic control such as a link or tab activatable by pointer, keyboard or AT.
+    pub fn on_activate(mut self, activate: impl Fn() + 'static) -> Self {
+        self.activate = Some(Rc::new(activate));
+        self
+    }
+
+    /// Overrides the accessible name without changing the visible content.
+    pub fn accessibility_label(mut self, label: impl Into<Rc<str>>) -> Self {
+        self.accessibility.get_or_insert_with(Box::default).label = Some(label.into());
+        self
+    }
+
+    /// Exposes a control's current state; non-finite or reversed ranges are ignored.
+    pub fn accessibility_state(mut self, state: AccessibilityState) -> Self {
+        let state = match state {
+            AccessibilityState::Range { min, max, value } => {
+                (min.is_finite() && max.is_finite() && value.is_finite() && min <= max).then(|| {
+                    AccessibilityState::Range {
+                        min,
+                        max,
+                        value: value.clamp(min, max),
+                    }
+                })
+            }
+            state => Some(state),
+        };
+        if state.is_some() || self.accessibility.is_some() {
+            self.accessibility.get_or_insert_with(Box::default).state = state;
+        }
+        self
+    }
+
+    /// Creates a controlled single-line text input with an accessible name.
+    /// Feed the changed value back into the next view description. Composition is
+    /// not sent to `on_change` until committed. Values must not contain controls or
+    /// line separators and must fit in [`apex_text::MAX_TEXT_BYTES`].
+    pub fn text_input(
+        label: impl Into<Rc<str>>,
+        value: impl Into<Rc<str>>,
+        on_change: impl Fn(String) + 'static,
+    ) -> Self {
+        let mut element = Self::leaf(Role::TextInput, Some(label.into()))
+            .width(240.0)
+            .height(36.0)
+            .padding(8.0)
+            .radius(4.0);
+        element.field = Some(Field::new(value.into(), on_change));
+        element
+    }
+
+    /// Invokes the handler with the committed value when a text field is submitted.
+    /// Has no effect on other elements or an active IME composition.
+    pub fn on_text_submit(mut self, on_submit: impl Fn(String) + 'static) -> Self {
+        if let Some(field) = &mut self.field {
+            field.on_submit = Some(Rc::new(on_submit));
+        }
+        self
+    }
+
+    /// Describes a retained component evaluated in its own reactive scope when mounted.
+    /// The scope survives reconciliation with the same sibling key and builder type.
+    /// The returned view is laid out inside a single-child column.
+    pub fn component<F, V>(build: F) -> Self
+    where
+        F: Fn(Cx<'_>) -> V + 'static,
+        V: IntoView,
+    {
+        let mut element = Self::column([]);
+        element.build = Some(Build::new(build));
+        element
+    }
+
+    /// Mounts a component inside an error boundary that catches both returned [`crate::UiError`]
+    /// values and Rust panics (`catch_unwind`), rendering `fallback` instead of tearing down the window.
+    pub fn error_boundary<F, V, B>(build: F, fallback: B) -> Self
+    where
+        F: Fn(Cx<'_>) -> V + 'static,
+        V: IntoView,
+        B: Fn(&ComponentFailure) -> Self + 'static,
+    {
+        let mut element = Self::column([]);
+        element.build = Some(Build::error_boundary(build, fallback));
+        element
+    }
+
+    fn leaf(role: Role, label: Option<Rc<str>>) -> Self {
+        Self {
+            role,
+            label,
+            key: None,
+            build: None,
+            disabled: false,
+            cursor: None,
+            field: None,
+            editor_line: None,
+            bitmap: None,
+            browser_button_keys: false,
+            activate: None,
+            accessibility: None,
+            modal: None,
+            animated_container: None,
+            animated_layout: None,
+            particle_system: None,
+            number_animation: None,
+            shared_placement: None,
+            handlers: Handlers::default(),
+            on_mount: None,
+            children: Vec::new(),
+            tree_item: None,
+            rows: None,
+            logical_column: None,
+            table_column_count: None,
+            style: Style::default(),
+            theme: None,
+            explicit_direction: None,
+            show_scrollbar: false,
+            keyboard_scroll: false,
+            paint: PaintStyle {
+                background: None,
+                material: None,
+                quiet_button: None,
+                shimmer_phase: None,
+                button_recipe: None,
+                foreground: None,
+                radius: 0.0,
+                clip: false,
+                fixed_text: false,
+                center_text: false,
+                text_decoration: crate::TextDecoration::None,
+                elevation: None,
+                shadow: None,
+                text_shadow: None,
+                press_travel: [0.0; 2],
+                ring: None,
+                focus_ring: None,
+                layer_spec: None,
+                watermark: None,
+            },
+            font_size: 16.0,
+            font_weight: 400,
+            font_family: None,
+            tabular_numbers: false,
+            italic: false,
+            line_height: TextLineHeight::Normal,
+            classes: None,
+        }
+    }
+
+    /// Applies Tailwind CSS v4 / UnoCSS atomic utility classes and semantic shortcuts (e.g.
+    /// `"card hover:bg-blue-700 dark:bg-slate-800 p-4 rounded-lg shadow-md"`).
+    ///
+    /// Layout tokens (`p-*`, `px-*`, `py-*`, `gap-*`, `w-*`, `h-*`, `text-*` size) apply immediately
+    /// to layout style, while interactive/theme/responsive variants (`hover:`, `active:`, `focus:`,
+    /// `disabled:`, `dark:`, `rtl:`, `sm:`..`2xl:`) evaluate dynamically inside `Ui::sync`.
+    pub fn classes(mut self, class_list: impl Into<Rc<str>>) -> Self {
+        let rc: Rc<str> = class_list.into();
+        let compiler = crate::css::UtilityCompiler::default();
+        let base = compiler.evaluate(&rc, &crate::css::StyleState::new());
+        let [pt, pr, pb, pl] = base.padding();
+        if let Some(v) = pt {
+            self.style.padding.top = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pr {
+            self.style.padding.right = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pb {
+            self.style.padding.bottom = LengthPercentage::length(positive(v));
+        }
+        if let Some(v) = pl {
+            self.style.padding.left = LengthPercentage::length(positive(v));
+        }
+        if let Some(g) = base.gap() {
+            let g = positive(g);
+            self.style.gap = Size {
+                width: LengthPercentage::length(g),
+                height: LengthPercentage::length(g),
+            };
+        }
+        if let Some(w) = base.width() {
+            self.style.size.width = length(positive(w));
+        }
+        if let Some(h) = base.height() {
+            self.style.size.height = length(positive(h));
+        }
+        if let Some(fs) = base.font_size() {
+            self.font_size = fs.clamp(0.5, 128.0);
+        }
+        if let Some(weight) = base.font_weight() {
+            self.font_weight = weight.clamp(1, 1000);
+        }
+        if let Some(height) = base.line_height() {
+            self.line_height = TextLineHeight::absolute(height);
+        }
+        self.classes = Some(rc);
+        self
+    }
+
+    /// Sets an explicit layout flow direction (`Ltr` or `Rtl`) inherited by all descendant nodes
+    /// that do not declare their own direction override.
+    pub fn direction(mut self, direction: Direction) -> Self {
+        self.explicit_direction = Some(direction);
+        self.style.direction = match direction {
+            Direction::Ltr => apex_layout::style::Direction::Ltr,
+            Direction::Rtl => apex_layout::style::Direction::Rtl,
+        };
+        self
+    }
+
+    /// Enables or disables rendering a proportional vertical scrollbar overlay on a [`Role::Scroll`] viewport.
+    pub const fn scrollbar(mut self, visible: bool) -> Self {
+        self.show_scrollbar = visible;
+        self
+    }
+
+    /// Enables or disables keyboard focus and arrow/page scrolling on a [`Role::Scroll`] viewport.
+    pub const fn keyboard_scroll(mut self, enabled: bool) -> Self {
+        self.keyboard_scroll = enabled;
+        self
+    }
+
+    /// Assigns an identity unique among siblings so state survives reordering.
+    pub fn key(mut self, key: impl Into<Rc<str>>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    /// Overrides the semantic accessibility [`Role`] exposed to platform assistive technologies.
+    pub const fn with_role(mut self, role: Role) -> Self {
+        self.role = role;
+        self
+    }
+
+    /// Installs resources or child effects when this element receives a new identity.
+    /// Register teardown using the supplied owner; reordering does not run this again.
+    pub fn on_mount(mut self, mount: impl FnOnce(&Owner) + 'static) -> Self {
+        self.on_mount = Some(Box::new(mount));
+        self
+    }
+
+    /// Uses a low-emphasis button surface with an optional selected state.
+    pub const fn quiet_button(mut self, selected: bool) -> Self {
+        self.paint.quiet_button = Some(QuietButton::Standard(selected));
+        self
+    }
+
+    pub(crate) const fn sidebar_button(mut self, selected: bool) -> Self {
+        self.paint.quiet_button = Some(QuietButton::Sidebar(selected));
+        self
+    }
+
+    /// Sets the control's disabled state.
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Sets the native mouse cursor over this subtree unless a descendant overrides it.
+    pub const fn cursor(mut self, cursor: CursorStyle) -> Self {
+        self.cursor = Some(cursor);
+        self
+    }
+
+    /// Replaces the underlying Taffy layout style.
+    pub fn layout(mut self, style: Style) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Applies a typed style transformation, such as one built with [`crate::style!`].
+    pub fn styled(self, style: impl FnOnce(Self) -> Self) -> Self {
+        style(self)
+    }
+
+    /// Controls flex shrink when the parent is smaller than its contents (zero keeps the size).
+    pub const fn flex_shrink(mut self, factor: f32) -> Self {
+        if factor.is_finite() && factor >= 0.0 {
+            self.style.flex_shrink = factor;
+        }
+        self
+    }
+
+    /// Sets the desired width in logical pixels.
+    pub fn width(mut self, width: f32) -> Self {
+        self.style.size.width = length(positive(width));
+        self
+    }
+
+    /// Sets the desired height in logical pixels.
+    pub fn height(mut self, height: f32) -> Self {
+        self.style.size.height = length(positive(height));
+        self
+    }
+
+    /// Sets padding on all sides in logical pixels.
+    pub fn padding(mut self, padding: f32) -> Self {
+        let padding = LengthPercentage::length(positive(padding));
+        self.style.padding.left = padding;
+        self.style.padding.top = padding;
+        self.style.padding.right = padding;
+        self.style.padding.bottom = padding;
+        self
+    }
+
+    /// Sets row and column gaps in logical pixels.
+    pub fn gap(mut self, gap: f32) -> Self {
+        let gap = LengthPercentage::length(positive(gap));
+        self.style.gap = Size {
+            width: gap,
+            height: gap,
+        };
+        self
+    }
+
+    /// Sets a solid background without affecting layout.
+    pub const fn background(mut self, color: Rgba) -> Self {
+        self.paint.material = None;
+        self.paint.background = Some(ColorSource::Literal(color));
+        self
+    }
+
+    /// Sets the node's text color without affecting layout.
+    pub const fn foreground(mut self, color: Rgba) -> Self {
+        self.paint.foreground = Some(ColorSource::Literal(color));
+        self
+    }
+
+    /// Paints the background with a token from the nearest theme.
+    pub const fn background_token(mut self, token: ColorToken) -> Self {
+        self.paint.material = None;
+        self.paint.background = Some(ColorSource::Token(token));
+        self
+    }
+
+    /// Paints a themed backdrop without changing layout. Replaces any background.
+    pub const fn material(mut self, material: Material) -> Self {
+        self.paint.background = None;
+        self.paint.material = Some(material);
+        self
+    }
+
+    /// Paints text with a token from the nearest theme.
+    pub const fn foreground_token(mut self, token: ColorToken) -> Self {
+        self.paint.foreground = Some(ColorSource::Token(token));
+        self
+    }
+
+    /// Sets the palette for this element and descendants without another theme.
+    pub const fn theme(mut self, theme: Theme) -> Self {
+        self.theme = Some(theme);
+        self
+    }
+
+    /// Sets the background corner radius without affecting layout.
+    pub fn radius(mut self, radius: f32) -> Self {
+        self.paint.radius = positive(radius);
+        self
+    }
+
+    /// Assigns a Token V3 elevation tier (`0..=4`), emitting a real analytical SDF [`apex_scene::ShadowQuad`].
+    pub const fn elevation(mut self, level: u8) -> Self {
+        self.paint.elevation = Some(if level > 4 { 4 } else { level });
+        self
+    }
+
+    /// Replaces authored box shadows with a single analytic outer shadow.
+    pub fn shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Single(BoxShadow::Outset(spec)));
+        self
+    }
+
+    /// Replaces authored box shadows with a single analytic inner shadow.
+    pub fn inset_shadow(mut self, spec: ShadowSpec) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Single(BoxShadow::Inset(spec)));
+        self
+    }
+
+    /// Replaces authored box shadows. The first entry of each kind is painted on top of
+    /// subsequent entries of that kind. An empty stack suppresses token elevation.
+    pub fn box_shadows(mut self, shadows: impl Into<Rc<[BoxShadow]>>) -> Self {
+        self.paint.shadow = Some(ShadowStyle::Stack(shadows.into()));
+        self
+    }
+
+    /// Moves a [`Self::browser_button`] by logical `[dx, dy]` while the primary pointer
+    /// or Space is held, hiding its outer shadow. The resting layout is unchanged.
+    /// A zero displacement resets the effect; non-finite displacements are ignored.
+    pub fn press_travel(mut self, displacement: [f32; 2]) -> Self {
+        if displacement.into_iter().all(f32::is_finite) {
+            self.paint.press_travel = displacement;
+        }
+        self
+    }
+
+    /// Draws a theme-token border / ring outline (`ring-1`, `ring-2`, card 1px stroke) around the box.
+    pub fn ring_token(mut self, token: ColorToken, width: f32) -> Self {
+        let w = positive(width);
+        self.paint.ring = (w > 0.0).then_some((ColorSource::Token(token), w));
+        self
+    }
+
+    /// Sets group opacity (`0.0..=1.0`) inherited by this node and its descendants via [`LayerSpec`].
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_opacity(opacity));
+        self
+    }
+
+    /// Sets Porter-Duff / W3C [`BlendMode`] compositing via [`LayerSpec`].
+    pub fn blend_mode(mut self, mode: BlendMode) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_blend(mode));
+        self
+    }
+
+    /// Sets backdrop blur radius (`0..=32` logical px) executed via Dual-Kawase GPU / box CPU blur.
+    pub fn backdrop_blur(mut self, radius: f32) -> Self {
+        let prev = self.paint.layer_spec.unwrap_or_default();
+        self.paint.layer_spec = Some(prev.with_backdrop_blur(positive(radius)));
+        self
+    }
+
+    /// Clips the element's contents (including descendants) to its border box.
+    pub const fn clip(mut self, enabled: bool) -> Self {
+        self.paint.clip = enabled;
+        self
+    }
+
+    /// Selects a CSS-style comma-separated list of font families for this node.
+    pub fn font_family(mut self, family: impl Into<Rc<str>>) -> Self {
+        self.font_family = Some(family.into());
+        self
+    }
+
+    /// Sets an underline or strike-through without affecting text measurement.
+    pub const fn text_decoration(mut self, decoration: crate::TextDecoration) -> Self {
+        self.paint.text_decoration = decoration;
+        self
+    }
+
+    /// Paints a crisp shadow behind the label glyphs at logical `[dx, dy]`, without
+    /// changing measurement. Non-finite offsets are ignored.
+    pub fn text_shadow(mut self, offset: [f32; 2], color: Rgba) -> Self {
+        // shortcut: a single unblurred glyph shadow; add a mask filter for blurred shadows.
+        if offset.into_iter().all(f32::is_finite) {
+            self.paint.text_shadow = Some((offset, color));
+        }
+        self
+    }
+
+    /// Aligns digits in changing readouts when the font supports tabular numerals.
+    pub const fn tabular_numbers(mut self, enabled: bool) -> Self {
+        self.tabular_numbers = enabled;
+        self
+    }
+
+    /// Sets the font size in logical pixels. The shaping backend accepts `0.5..=128.0`.
+    pub const fn font_size(mut self, size: f32) -> Self {
+        self.font_size = size;
+        self
+    }
+
+    /// Selects the font weight for shaping and painting, clamped to `1..=1000`.
+    pub fn font_weight(mut self, weight: u16) -> Self {
+        self.font_weight = weight.clamp(1, 1000);
+        self
+    }
+
+    /// Sets the measured and painted line-box height without scaling the glyphs.
+    pub const fn line_height(mut self, height: TextLineHeight) -> Self {
+        self.line_height = height;
+        self
+    }
+
+    /// Requests italic text in both layout measurement and painting.
+    pub const fn italic(mut self, enabled: bool) -> Self {
+        self.italic = enabled;
+        self
+    }
+}
+
+fn positive(value: f32) -> f32 {
+    if value.is_finite() {
+        value.max(0.0)
+    } else {
+        0.0
+    }
+}

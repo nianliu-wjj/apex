@@ -1,0 +1,158 @@
+{
+  "scope": "unapplied_text_watermark_candidate",
+  "date": "2026-12-11",
+  "source_package": {
+    "package": "naive-ui",
+    "version": "2.45.3",
+    "tarball_path": "target\\reference\\latest-2026-12-11\\ecosystem\\naive-ui-2.45.3.tgz",
+    "bytes": 9353666,
+    "sha256": "66d5641c5a47ef3422cad2fa427f404c89392a3ea5e7184f43ebe1cf01be7709",
+    "verified_members": [
+      {
+        "tar_path": "package/es/watermark/src/Watermark.mjs",
+        "path": "Watermark.mjs",
+        "sha256": "40994864091352a3d77c45542fca901ab49ce7c1b4da946c1ecda545004d5ed8",
+        "bytes": 7775
+      },
+      {
+        "tar_path": "package/es/watermark/src/Watermark.d.ts",
+        "path": "Watermark.d.ts",
+        "sha256": "acda10ab0e43143f2607a8523435b8fc402190c6b515183744e789c6c101a9d3",
+        "bytes": 8613
+      },
+      {
+        "tar_path": "package/es/watermark/src/styles/index.cssr.mjs",
+        "path": "index.cssr.mjs",
+        "sha256": "40c14464a455d48eb02423452c581234add1c43991e5a55911db9e3a76d7ce68",
+        "bytes": 780
+      },
+      {
+        "tar_path": "package/es/watermark/styles/light.mjs",
+        "path": "light.mjs",
+        "sha256": "3ea2a9d6207a3f1a26f7d3e0887cb70b05577577f73e5b4a0bac817e27c82d2d",
+        "bytes": 383
+      }
+    ]
+  },
+  "source_head": "7b0277442b1167614a728aed6ffcd1987a0467c2",
+  "candidate_files": [
+    {
+      "path": "crates/apex-components/src/element.rs",
+      "base_sha256": "58f9509733f178418729d7ce3e61e35d141f55673a2d8d5bed73c551a9ef5ba2",
+      "candidate_sha256": "b1604e48dbe2698e0b6840c01eda25fa62c81bd964b7b2c40de95b3c8159f9e6",
+      "candidate_bytes": 29771
+    },
+    {
+      "path": "crates/apex-components/src/tree.rs",
+      "base_sha256": "af2dc1fc17b58f2b81add8ee40479c753a5365d19d53ddc17f2b4aabdd5ca4d1",
+      "candidate_sha256": "392e1a7bb430c07ecf30d773b365c9614612d1602f27aec8ff287f57e4869e6e",
+      "candidate_bytes": 49917
+    },
+    {
+      "path": "crates/apex-components/src/paint.rs",
+      "base_sha256": "e44a71efaed36ea6b359898bfc115730b35cc4f9d3b3c85888c8b6f0d080952b",
+      "candidate_sha256": "2409eed9db14642fdf06b269d19986182bc3e95fec503168f4f52d0c8faf37ab",
+      "candidate_bytes": 48015
+    },
+    {
+      "path": "crates/apex-components/src/widgets/mod.rs",
+      "base_sha256": "c84c3f62b5d78fc3b2d8c0a6ec180c939666b4c007d9fc13884acd212d32bf32",
+      "candidate_sha256": "f3b9c45f4e9dc3e3410651f6c3fcafe339b20ba8ea645392882719292baf0cd6",
+      "candidate_bytes": 9363
+    },
+    {
+      "path": "crates/apex-components/src/widgets/catalog_v2.rs",
+      "base_sha256": "86606f299187191f2a297d22993dbe7e2d60e8e51a4121018bb7d4037c5cbf3a",
+      "candidate_sha256": "6d77e5b348550c75bd409337cae4459d48fb1566de0214a54c5e465fdf4ebf21",
+      "candidate_bytes": 31729
+    },
+    {
+      "path": "crates/apex-components/src/widgets/watermark.rs",
+      "base_sha256": null,
+      "candidate_sha256": "9e3adbf1295bb23cedf67fb85fc22d710beea802d460a81df75b6c525313f350",
+      "candidate_bytes": 15349
+    },
+    {
+      "path": "crates/apex-components/src/widgets/watermark/tests.rs",
+      "base_sha256": null,
+      "candidate_sha256": "b174b4e29c4357fc87113e13c8e630dd7eb9147573fbffc68df9c34cbe2fe9d3",
+      "candidate_bytes": 17316
+    }
+  ],
+  "patch_bytes": 39733,
+  "patch_sha256": "45707f820aa2f43bb322db99c2151349b5cd4aaaa7ee81df2c1e45de3bdc07a4",
+  "apply_check_exit_code": 0,
+  "apply_check_log": {
+    "path": "target/reference/watermark-proposed/prepare-check-005.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "candidate_tests": 9,
+  "reference_probe": {
+    "path": "target/reference/watermark-proposed/reference-contract.json",
+    "bytes": 11519,
+    "sha256": "f5d8c9294cb5da9ccfe3dd591970c5359a023b784dbedb83ca12eff7b51b17f8"
+  },
+  "reference_probe_log": {
+    "path": "target/reference/watermark-proposed/reference-probe.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "default_group_counts": {
+    "4k": 40,
+    "8k": 135
+  },
+  "default_tile_cache_bytes": [
+    {
+      "scale": 1,
+      "physical_axis": 512,
+      "rgba_bytes": 1048576
+    },
+    {
+      "scale": 1.25,
+      "physical_axis": 640,
+      "rgba_bytes": 1638400
+    },
+    {
+      "scale": 1.5,
+      "physical_axis": 768,
+      "rgba_bytes": 2359296
+    },
+    {
+      "scale": 1.75,
+      "physical_axis": 896,
+      "rgba_bytes": 3211264
+    },
+    {
+      "scale": 2,
+      "physical_axis": 1024,
+      "rgba_bytes": 4194304
+    }
+  ],
+  "f32_cap_falsification": {
+    "step": 513.5999755859375,
+    "analytic_groups": 400,
+    "capped_groups": 400,
+    "last": [
+      15407.9951171875,
+      4622.400390625,
+      15921.5947265625,
+      5136.00048828125
+    ],
+    "full_coverage": false
+  },
+  "production_applied": false,
+  "cargo_executed": false,
+  "formatter_executed": false,
+  "rust_tests_executed": false,
+  "native_UI_executed": false,
+  "remaining": [
+    "type_check_and_clippy",
+    "nine_candidate_tests",
+    "existing_callers_and_architecture_checks",
+    "native_GPU_and_software_pixels",
+    "Naive_full_Watermark_contract",
+    "frame_rate_and_memory_budgets",
+    "macOS_and_Linux_actual_tests"
+  ]
+}

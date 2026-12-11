@@ -40,6 +40,8 @@ pub use splash::{SplashEvent, SplashScreen};
 mod surface;
 pub use surface::Surface;
 pub mod views_v2;
+pub(crate) mod watermark;
+pub use watermark::{WatermarkSpec, watermark_view};
 pub mod window;
 
 use apex_core::Rgba;

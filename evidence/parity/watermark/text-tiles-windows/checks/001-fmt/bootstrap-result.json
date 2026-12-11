@@ -1,0 +1,9 @@
+{
+  "command": ["python", "evidence/parity/watermark/text-tiles-windows/run-check.py", "001-fmt", "cargo", "fmt", "-p", "apex-components"],
+  "exit_code": 1,
+  "stage": "source_snapshot_before_command",
+  "cargo_executed": false,
+  "reason": "Runner ROOT selected evidence rather than workspace; corrected to HERE.parents[3].",
+  "output_origin": "complete exec_command output copied from tool result",
+  "source_mutations": false
+}

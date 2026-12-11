@@ -10,6 +10,8 @@
 
 [最新稳定版组件入口清单](component-catalog/README.md)已核对 Element Plus / Naive UI 完整发布包、公共入口及局部 Apex API 映射；没有组件功能通过结论。[二维码标准编码与原生图像子集](qr-code/README.md)已替换伪矩阵和占位文字，105 份矩阵/错误与四份完整 RGBA 差分、场景 ImageQuad/可访问角色及缓存验证通过；随后 [Windows 原生全像素](qr-code/native-windows/README.md)四例 × GPU/软件共八次最终核验全部零差异，并修复 opaque/透明软件与 GPU 的分数 DPI 图像采样。Naive 精确 size/padding、alpha、SVG/icon、外部扫描等仍未完成。旧组件目录是 `755523e` 的源码定位快照，二维码声明路径已变化，不将旧 hash 用于新实现。水印与上传仍有实际缺口，其他组件须逐项提取属性、事件、插槽、模型与无障碍契约并验收。
 
+[Naive UI 文本水印](watermark/text-tiles-windows/README.md)已从占位文字接入实际字形、透明 RGBA 重复图集、原点旋转、gap/offset、分数 DPI、挂载节点缓存和叶节点命中透传。九项聚焦测试通过，最终组件回归为 191 通过，应用回归为 93 通过、1 已有忽略，Clippy/格式检查通过；该应用回归在后续 Fluent binding 应用之前执行。完整 Naive 水印、浏览器像素对照、原生显示与性能仍待验收。
+
 [NSH 0.9.0 全仓](nsh/README.md)已核对全部 3,894 个文件与 495 个官方 Git tree，保存完整多语言源码清单、43 个 Cargo manifest 与 32 个选定语义定位。实际缺口包括 QuickJS/TSX 运行链、字符终端 UI 宿主、Ed25519 证书和持久撤销、平台嵌入与 cssVars/theme 导入；词法候选不作为功能分母。原始 dirty 源码快照与日志保留不变，三个正式只读审计通过。
 
 [Windows 全工作区测试](../validation/windows-2026-12-11-workspace/README.md)在生产源码 `10f10fb` 的全目标/全功能运行退出 0，输出累计 905 通过、9 忽略；另补测原生 GPU 5/5、隐藏桌面窗口 1/1。Pinia 工厂另行测试，不含之后的 QR/CPUI 补丁；这些正确性结果不替代全功能或性能验收。

@@ -1,0 +1,34 @@
+{
+  "package": "naive-ui",
+  "version": "2.45.3",
+  "tarball_path": "target\\reference\\latest-2026-12-11\\ecosystem\\naive-ui-2.45.3.tgz",
+  "tarball_sha256": "66d5641c5a47ef3422cad2fa427f404c89392a3ea5e7184f43ebe1cf01be7709",
+  "tarball_sha1": "7be6e163f1b04e0290302742e20853eec1650dd6",
+  "tarball_integrity": "sha512-D83gJ+6zUdkQ5DuUbmlfyaM1t8pV5WMPa6KmL9mByqQuiL12qBdA0n/iEIth4dQw1x/duNGpOS2anpt5FKO1kw==",
+  "files": [
+    {
+      "tar_path": "package/es/watermark/src/Watermark.mjs",
+      "path": "Watermark.mjs",
+      "sha256": "40994864091352a3d77c45542fca901ab49ce7c1b4da946c1ecda545004d5ed8",
+      "bytes": 7775
+    },
+    {
+      "tar_path": "package/es/watermark/src/Watermark.d.ts",
+      "path": "Watermark.d.ts",
+      "sha256": "acda10ab0e43143f2607a8523435b8fc402190c6b515183744e789c6c101a9d3",
+      "bytes": 8613
+    },
+    {
+      "tar_path": "package/es/watermark/src/styles/index.cssr.mjs",
+      "path": "index.cssr.mjs",
+      "sha256": "40c14464a455d48eb02423452c581234add1c43991e5a55911db9e3a76d7ce68",
+      "bytes": 780
+    },
+    {
+      "tar_path": "package/es/watermark/styles/light.mjs",
+      "path": "light.mjs",
+      "sha256": "3ea2a9d6207a3f1a26f7d3e0887cb70b05577577f73e5b4a0bac817e27c82d2d",
+      "bytes": 383
+    }
+  ]
+}

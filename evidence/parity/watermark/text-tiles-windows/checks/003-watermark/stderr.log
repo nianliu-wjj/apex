@@ -1,0 +1,20 @@
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+error[E0599]: no method named `clone` found for struct `element::Element` in the current scope
+   --> crates\apex-components\src\widgets\watermark\tests.rs:265:34
+    |
+265 |     ui.set_view(&mut scene, view.clone())?;
+    |                                  ^^^^^ method not found in `element::Element`
+    |
+   ::: crates\apex-components\src\element.rs:130:1
+    |
+130 | pub struct Element {
+    | ------------------ method `clone` not found for this struct
+    |
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following trait defines an item `clone`, perhaps you need to implement it:
+            candidate #1: `Clone`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `apex-components` (lib test) due to 1 previous error

@@ -23,3 +23,11 @@
 /scripts/audit-nsh.py text eol=lf
 /scripts/audit-nsh-review.py text eol=lf
 /scripts/audit-nsh-artifacts.py text eol=lf
+/crates/apex-components/src/element.rs text eol=lf
+/crates/apex-components/src/tree.rs text eol=lf
+/crates/apex-components/src/paint.rs text eol=lf
+/crates/apex-components/src/widgets/mod.rs text eol=lf
+/crates/apex-components/src/widgets/catalog_v2.rs text eol=lf
+/crates/apex-components/src/widgets/watermark.rs text eol=lf
+/crates/apex-components/src/widgets/watermark/tests.rs text eol=lf
+/crates/apex-components/src/tokens.rs text eol=lf

@@ -1,0 +1,988 @@
+diff --git a/crates/apex-components/src/element.rs b/crates/apex-components/src/element.rs
+--- a/crates/apex-components/src/element.rs
++++ b/crates/apex-components/src/element.rs
+@@ -223,6 +223,7 @@
+     pub(crate) ring: Option<(ColorSource, f32)>,
+     pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
+     pub(crate) layer_spec: Option<LayerSpec>,
++    pub(crate) watermark: Option<Rc<crate::widgets::WatermarkSpec>>,
+ }
+ 
+ impl Element {
+@@ -449,6 +450,7 @@
+                 ring: None,
+                 focus_ring: None,
+                 layer_spec: None,
++                watermark: None,
+             },
+             font_size: 16.0,
+             font_weight: 400,
+diff --git a/crates/apex-components/src/tree.rs b/crates/apex-components/src/tree.rs
+--- a/crates/apex-components/src/tree.rs
++++ b/crates/apex-components/src/tree.rs
+@@ -193,6 +193,7 @@
+     pub(crate) edit: Option<Edit>,
+     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
+     pub(crate) bitmap: Option<Bitmap>,
++    pub(crate) watermark_cache: Option<Box<crate::widgets::watermark::CachedTile>>,
+     pub(crate) handlers: Handlers,
+     pub(crate) browser_button_keys: bool,
+     pub(crate) activate: Option<Rc<dyn Fn()>>,
+@@ -557,7 +558,7 @@
+             .iter()
+             .rev()
+             .find_map(|child| self.hit_subtree(*child, point))
+-            .or(inside.then_some(id))
++            .or((inside && node.paint.watermark.is_none()).then_some(id))
+     }
+ 
+     /// Scrolls at a logical window point. Positive displacement reveals content below.
+@@ -1048,6 +1049,9 @@
+                     self.shimmers.remove(&id);
+                 }
+             }
++            if element.paint.watermark.is_none() {
++                node.watermark_cache = None;
++            }
+             node.paint = element.paint;
+             node.classes = element.classes;
+             self.paint_dirty.insert(id);
+@@ -1252,6 +1256,7 @@
+             edit: element.field.map(Edit::new),
+             editor_line: element.editor_line,
+             bitmap: element.bitmap,
++            watermark_cache: None,
+             handlers: element.handlers,
+             browser_button_keys: element.browser_button_keys,
+             activate: element.activate,
+diff --git a/crates/apex-components/src/paint.rs b/crates/apex-components/src/paint.rs
+--- a/crates/apex-components/src/paint.rs
++++ b/crates/apex-components/src/paint.rs
+@@ -290,6 +290,7 @@
+             };
+             let geometry = Geometry { bounds, content };
+             let visual = node.label.is_some()
++                || node.paint.watermark.is_some()
+                 || node.paint.background.is_some()
+                 || node.paint.material.is_some()
+                 || node.paint.elevation.is_some()
+@@ -299,7 +300,10 @@
+                 || node.paint.layer_spec.is_some()
+                 || node.classes.is_some()
+                 || node.clips_children();
+-            if visual && (node.geometry != geometry || scaled && content.is_some()) {
++            if visual
++                && (node.geometry != geometry
++                    || scaled && (content.is_some() || node.paint.watermark.is_some()))
++            {
+                 self.paint_dirty.insert(id);
+             }
+             node.geometry = geometry;
+@@ -701,6 +705,9 @@
+         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
+     let mut ink = Vec::new();
+     let mut has_outer_shadow = false;
++    if geometry.bounds.is_none() {
++        node.watermark_cache = None;
++    }
+     if let Some(bounds) = geometry.bounds {
+         let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
+             node.paint
+@@ -809,6 +816,13 @@
+     {
+         ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
+     }
++    if let Some(spec) = &node.paint.watermark
++        && let Some(bounds) = geometry.bounds
++    {
++        for image in spec.paint(text, &mut node.watermark_cache, bounds, scale)? {
++            ink.push(visual(image, Some(bounds)));
++        }
++    }
+     if let Some(line) = &mut node.editor_line {
+         line.candidate = None;
+         if let Some(content) = geometry.content {
+diff --git a/crates/apex-components/src/widgets/mod.rs b/crates/apex-components/src/widgets/mod.rs
+--- a/crates/apex-components/src/widgets/mod.rs
++++ b/crates/apex-components/src/widgets/mod.rs
+@@ -40,6 +40,8 @@
+ mod surface;
+ pub use surface::Surface;
+ pub mod views_v2;
++pub(crate) mod watermark;
++pub use watermark::{WatermarkSpec, watermark_view};
+ pub mod window;
+ 
+ use apex_core::Rgba;
+diff --git a/crates/apex-components/src/widgets/catalog_v2.rs b/crates/apex-components/src/widgets/catalog_v2.rs
+--- a/crates/apex-components/src/widgets/catalog_v2.rs
++++ b/crates/apex-components/src/widgets/catalog_v2.rs
+@@ -895,31 +895,7 @@
+         .background_token(ColorToken::Surface)
+ }
+ 
+-/// Repeating semi-transparent watermark overlay specification.
+-#[derive(Debug, Clone)]
+-pub struct WatermarkSpec {
+-    text: String,
+-    angle_deg: f32,
+-    opacity: f32,
+-}
+-
+-impl WatermarkSpec {
+-    /// Creates a watermark descriptor.
+-    #[must_use]
+-    pub fn new(text: impl Into<String>, angle_deg: f32, opacity: f32) -> Self {
+-        Self {
+-            text: text.into(),
+-            angle_deg,
+-            opacity: opacity.clamp(0.0, 1.0),
+-        }
+-    }
+-}
+-
+-/// Renders a decorative Watermark surface layer.
+-pub fn watermark_view(spec: &WatermarkSpec, _config: &UiConfig) -> Element {
+-    let _ = (spec.angle_deg, spec.opacity);
+-    Element::text(spec.text.as_str()).foreground_token(ColorToken::TextTertiary)
+-}
++pub use super::watermark::{WatermarkSpec, watermark_view};
+ 
+ /// Trigger-character mention suggestion model (`@user`, `#issue`).
+ #[derive(Debug, Clone)]
+diff --git a/crates/apex-components/src/widgets/watermark.rs b/crates/apex-components/src/widgets/watermark.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/apex-components/src/widgets/watermark.rs
+@@ -0,0 +1,389 @@
++//! Retained transparent text watermark tiles shared by native image renderers.
++
++use std::rc::Rc;
++
++use apex_core::{Color, PhysicalSize, Point, Rect, Rgba};
++use apex_layout::Size;
++use apex_layout::style_helpers::percent;
++use apex_scene::{
++    BackgroundImageSpec, BackgroundRepeat, BackgroundSize, Bitmap, BitmapFormat, ImageQuad,
++    MAX_BACKGROUND_TILES,
++};
++use apex_text::{MAX_TEXT_BYTES, TextError, TextLineHeight, TextStyle, TextSystem};
++
++use crate::{Element, Role, UiConfig};
++
++/// Repeated text watermark with explicit angle and text opacity.
++///
++/// Defaults follow Naive UI 2.45.3's text tile: 32 by 32 logical pixels, no gaps or
++/// offsets, 14-pixel text and line height, weight 400, and grey at 30% opacity.
++/// A tile clips its rotated text; use a larger tile and an offset for longer labels.
++/// Image, cross, global rotation, fullscreen and CSS font strings are separate APIs.
++#[derive(Debug, Clone, PartialEq)]
++pub struct WatermarkSpec {
++    text: String,
++    angle_deg: f32,
++    opacity: f32,
++    tile_size: [f32; 2],
++    gap: [f32; 2],
++    offset: [f32; 2],
++    font_size: f32,
++    line_height: f32,
++    font_weight: u16,
++    font_family: Option<Rc<str>>,
++    color: Color,
++}
++
++impl Default for WatermarkSpec {
++    fn default() -> Self {
++        Self::new("", 0.0, 0.3)
++    }
++}
++
++impl WatermarkSpec {
++    /// Creates a text watermark. Angle is clockwise around the tile's origin.
++    ///
++    /// The supplied opacity is the text alpha, replacing the default 0.3; it is
++    /// not multiplied by 0.3. Non-finite angle/opacity use 0 degrees/0.3.
++    #[must_use]
++    pub fn new(text: impl Into<String>, angle_deg: f32, opacity: f32) -> Self {
++        Self {
++            text: text.into(),
++            angle_deg: if angle_deg.is_finite() {
++                angle_deg % 360.0
++            } else {
++                0.0
++            },
++            opacity: if opacity.is_finite() {
++                opacity.clamp(0.0, 1.0)
++            } else {
++                0.3
++            },
++            tile_size: [32.0; 2],
++            gap: [0.0; 2],
++            offset: [0.0; 2],
++            font_size: 14.0,
++            line_height: 14.0,
++            font_weight: 400,
++            font_family: None,
++            color: Color::rgb(128, 128, 128),
++        }
++    }
++
++    /// Sets the logical tile dimensions before adding gaps, each in 1..=4096.
++    /// Non-finite dimensions use 32. The tile including gaps must fit a native
++    /// bitmap of at most 4096 pixels per axis at the display scale.
++    #[must_use]
++    pub fn with_tile_size(mut self, size: [f32; 2]) -> Self {
++        self.tile_size = size.map(|v| finite(v, 32.0).clamp(1.0, 4096.0));
++        self
++    }
++
++    /// Extends the canvas horizontally and vertically, in 0..=4096 logical pixels.
++    /// Text can enter this added space; clipping uses the entire canvas, matching
++    /// Naive's fillText behavior. The entire canvas repeats from the origin.
++    #[must_use]
++    pub fn with_gap(mut self, gap: [f32; 2]) -> Self {
++        self.gap = gap.map(|v| finite(v, 0.0).clamp(0.0, 4096.0));
++        self
++    }
++
++    /// Moves text before rotation. The first baseline is y offset plus line height.
++    /// Non-finite offsets use zero; negative offsets are allowed.
++    #[must_use]
++    pub fn with_offset(mut self, offset: [f32; 2]) -> Self {
++        self.offset = offset.map(|v| finite(v, 0.0));
++        self
++    }
++
++    /// Sets logical text size in 0.5..=128 pixels; non-finite values use 14.
++    /// Line height stays at its independent default of 14 until explicitly set.
++    #[must_use]
++    pub fn with_font_size(mut self, size: f32) -> Self {
++        self.font_size = finite(size, 14.0).clamp(0.5, 128.0);
++        self
++    }
++
++    /// Sets spacing between baselines in 0..=4096 logical pixels.
++    #[must_use]
++    pub fn with_line_height(mut self, height: f32) -> Self {
++        self.line_height = finite(height, 14.0).clamp(0.0, 4096.0);
++        self
++    }
++
++    /// Selects the weight used by the existing text shaper, clamped to 1..=1000.
++    #[must_use]
++    pub fn with_font_weight(mut self, weight: u16) -> Self {
++        self.font_weight = weight.clamp(1, 1000);
++        self
++    }
++
++    /// Selects a family from this UI's font database.
++    #[must_use]
++    pub fn with_font_family(mut self, family: impl Into<Rc<str>>) -> Self {
++        self.font_family = Some(family.into());
++        self
++    }
++
++    /// Replaces the sRGB text color while preserving the explicit text opacity.
++    #[must_use]
++    pub const fn with_font_color(mut self, color: Color) -> Self {
++        self.color = color;
++        self
++    }
++
++    fn extent(&self) -> [f32; 2] {
++        std::array::from_fn(|i| self.tile_size[i] + self.gap[i])
++    }
++
++    pub(crate) fn paint(
++        self: &Rc<Self>,
++        text: &mut TextSystem,
++        cached: &mut Option<Box<CachedTile>>,
++        bounds: Rect,
++        scale: f64,
++    ) -> Result<Vec<ImageQuad>, TextError> {
++        if self.text.is_empty() || self.opacity == 0.0 {
++            *cached = None;
++            return Ok(Vec::new());
++        }
++        if self.text.len() > MAX_TEXT_BYTES {
++            return Err(TextError::TextLength(self.text.len()));
++        }
++        if !cached.as_ref().is_some_and(|tile| {
++            tile.scale_bits == scale.to_bits() && tile.spec.as_ref() == self.as_ref()
++        }) {
++            let (bitmap, extent) = self.rasterize(text, scale)?;
++            *cached = Some(Box::new(CachedTile {
++                spec: Rc::clone(self),
++                scale_bits: scale.to_bits(),
++                bitmap,
++                extent,
++            }));
++        }
++        let Some(tile) = cached.as_ref() else {
++            return Ok(Vec::new());
++        };
++        let [width, height] = tile.extent;
++        let [bw, bh] = bounds.size().map(f64::from);
++        let groups = (bw / f64::from(width)).ceil() * (bh / f64::from(height)).ceil();
++        if groups > MAX_BACKGROUND_TILES as f64 {
++            return Err(TextError::RasterBudget);
++        }
++        let grid = BackgroundImageSpec::new()
++            .with_size(BackgroundSize::Exact { width, height })
++            .with_position(0.0, 0.0)
++            .with_repeat(BackgroundRepeat::Repeat);
++        let rectangles = grid.compute_tiles(bounds, tile.bitmap.size());
++        let [_, _, right, bottom] = bounds.edges();
++        // Float stepping can need an extra cell beyond the analytic ceiling.
++        if !rectangles.last().is_some_and(|rect| {
++            let [_, _, r, b] = rect.edges();
++            r >= right && b >= bottom
++        }) {
++            return Err(TextError::RasterBudget);
++        }
++        Ok(rectangles
++            .into_iter()
++            .map(|rect| ImageQuad::new(tile.bitmap.clone(), rect))
++            .collect())
++    }
++
++    fn rasterize(
++        &self,
++        text: &mut TextSystem,
++        scale: f64,
++    ) -> Result<(Bitmap, [f32; 2]), TextError> {
++        let dimensions = self.extent().map(|v| (f64::from(v) * scale).floor());
++        if dimensions
++            .iter()
++            .any(|v| !v.is_finite() || !(1.0..=4096.0).contains(v))
++        {
++            return Err(TextError::RasterBudget);
++        }
++        let size = PhysicalSize::new(dimensions[0] as u32, dimensions[1] as u32);
++        let style = TextStyle::with_all(
++            self.font_family.as_deref(),
++            self.font_size,
++            self.font_weight,
++        )
++        .with_line_height(TextLineHeight::absolute(self.line_height));
++        let mut glyphs = Vec::new();
++        // Canvas fillText uses each authored line's baseline, including empty lines.
++        for (line_index, line) in self.text.split('\n').enumerate() {
++            if line.is_empty() {
++                continue;
++            }
++            let shaped = text.shape(line, style, None)?;
++            let top = self.offset[1] + self.line_height * (line_index + 1) as f32
++                - shaped.first_baseline().unwrap_or(0.0);
++            glyphs.extend(text.paint(
++                &shaped,
++                Point::new(f64::from(self.offset[0]), f64::from(top)),
++                scale,
++                Rgba::from(self.color),
++            )?);
++        }
++        let bytes = raster_glyphs(&glyphs, size, scale, self.angle_deg, self.opacity);
++        // Repeating a small atlas keeps the original cell period while avoiding the
++        // shared background limit for normal 4K/8K viewports. Grouping depends on
++        // display scale and spec only, so resize reuses the same immutable image.
++        let cells = [*size.width(), *size.height()];
++        let repeat = cells.map(|v| (4096 / v).min(16));
++        let atlas_size = PhysicalSize::new(cells[0] * repeat[0], cells[1] * repeat[1]);
++        let row_bytes = cells[0] as usize * 4;
++        let atlas_row_bytes = *atlas_size.width() as usize * 4;
++        let mut atlas = vec![0; atlas_row_bytes * *atlas_size.height() as usize];
++        for y in 0..*atlas_size.height() as usize {
++            let src = (y % cells[1] as usize) * row_bytes;
++            for x in 0..repeat[0] as usize {
++                let dst = y * atlas_row_bytes + x * row_bytes;
++                atlas[dst..dst + row_bytes].copy_from_slice(&bytes[src..src + row_bytes]);
++            }
++        }
++        // Naive sets one CSS background-size value: authored canvas width, with
++        // automatic height from the integer Canvas aspect ratio. Flooring at DPI
++        // therefore changes the displayed cell height for fractional dimensions.
++        let cell_width = f64::from(self.extent()[0]);
++        let cell_height = cell_width * f64::from(cells[1]) / f64::from(cells[0]);
++        let extent = [
++            (cell_width * f64::from(repeat[0])) as f32,
++            (cell_height * f64::from(repeat[1])) as f32,
++        ];
++        Ok((
++            Bitmap::new(atlas_size, BitmapFormat::Rgba8Srgb, atlas)?,
++            extent,
++        ))
++    }
++}
++
++fn finite(value: f32, fallback: f32) -> f32 {
++    if value.is_finite() { value } else { fallback }
++}
++
++/// Cache belongs to one mounted node and therefore one UI font database.
++pub(crate) struct CachedTile {
++    spec: Rc<WatermarkSpec>,
++    scale_bits: u64,
++    bitmap: Bitmap,
++    extent: [f32; 2],
++}
++
++/// Covers the assigned box with transparent text tiles without becoming an input target.
++///
++/// Put the view last in a stack to overlay content, or assign an explicit width and
++/// height. It fills its parent by default and clips the last row/column.
++/// Empty text or zero opacity draws no image. An unchanged mounted tile is retained;
++/// changing the spec or display DPI regenerates it through the existing text system.
++/// The image uses at most 16 by 16 repeated cells, each physical axis is at most
++/// 4096 pixels, and covering more than MAX_BACKGROUND_TILES groups fails with a
++/// raster budget error rather than silently leaving part of the box uncovered.
++pub fn watermark_view(spec: &WatermarkSpec, config: &UiConfig) -> Element {
++    let mut element = Element::column([])
++        .with_role(Role::Presentation)
++        .clip(true)
++        .theme(config.theme());
++    element.style.size = Size {
++        width: percent(1.0),
++        height: percent(1.0),
++    };
++    element.paint.watermark = Some(Rc::new(spec.clone()));
++    element
++}
++
++// Sample the existing glyph quads into one transparent tile. Rotation happens here;
++// the retained scene still uses ordinary axis-aligned ImageQuad primitives.
++fn raster_glyphs(
++    glyphs: &[ImageQuad],
++    size: PhysicalSize,
++    scale: f64,
++    angle: f32,
++    opacity: f32,
++) -> Vec<u8> {
++    let width = *size.width() as usize;
++    let height = *size.height() as usize;
++    let mut bytes = vec![0; width * height * 4];
++    let (sin, cos) = f64::from(angle).to_radians().sin_cos();
++    for glyph in glyphs {
++        let [left, top, right, bottom] = glyph.bounds().edges().map(f64::from);
++        let corners = [[left, top], [right, top], [right, bottom], [left, bottom]]
++            .map(|[x, y]| [(cos * x - sin * y) * scale, (sin * x + cos * y) * scale]);
++        let min_x = corners.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min);
++        let min_y = corners.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
++        let max_x = corners
++            .iter()
++            .map(|p| p[0])
++            .fold(f64::NEG_INFINITY, f64::max);
++        let max_y = corners
++            .iter()
++            .map(|p| p[1])
++            .fold(f64::NEG_INFINITY, f64::max);
++        let x0 = min_x.floor().clamp(0.0, width as f64) as usize;
++        let y0 = min_y.floor().clamp(0.0, height as f64) as usize;
++        let x1 = max_x.ceil().clamp(0.0, width as f64) as usize;
++        let y1 = max_y.ceil().clamp(0.0, height as f64) as usize;
++        for y in y0..y1 {
++            for x in x0..x1 {
++                let mut src = [0.0; 4];
++                // Four coverage samples preserve rotated edge coverage.
++                for [dx, dy] in [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] {
++                    let px = (x as f64 + dx) / scale;
++                    let py = (y as f64 + dy) / scale;
++                    let sample = sample_glyph(glyph, cos * px + sin * py, -sin * px + cos * py);
++                    for i in 0..4 {
++                        src[i] += sample[i] * f64::from(opacity) * 0.25;
++                    }
++                }
++                if src[3] <= 0.0 {
++                    continue;
++                }
++                let at = (y * width + x) * 4;
++                let dst_alpha = f64::from(bytes[at + 3]) / 255.0;
++                let alpha = src[3] + dst_alpha * (1.0 - src[3]);
++                for channel in 0..3 {
++                    let dst = f64::from(bytes[at + channel]) / 255.0 * dst_alpha;
++                    bytes[at + channel] = ((src[channel] + dst * (1.0 - src[3])) / alpha * 255.0)
++                        .round()
++                        .clamp(0.0, 255.0) as u8;
++                }
++                bytes[at + 3] = (alpha * 255.0).round().clamp(0.0, 255.0) as u8;
++            }
++        }
++    }
++    bytes
++}
++
++fn sample_glyph(glyph: &ImageQuad, x: f64, y: f64) -> [f64; 4] {
++    let [left, top, right, bottom] = glyph.bounds().edges().map(f64::from);
++    if x < left || y < top || x >= right || y >= bottom {
++        return [0.0; 4];
++    }
++    let [sl, st, sr, sb] = glyph.source();
++    let sx = (sl + ((x - left) / (right - left) * f64::from(sr - sl)).floor() as u32).min(sr - 1);
++    let sy = (st + ((y - top) / (bottom - top) * f64::from(sb - st)).floor() as u32).min(sb - 1);
++    let bitmap = glyph.bitmap();
++    let tint = glyph.tint();
++    let color = tint.color();
++    let rgb = [*color.red(), *color.green(), *color.blue()].map(|v| f64::from(v) / 255.0);
++    let tint_alpha = f64::from(*tint.alpha()) / 255.0;
++    let pixel = (sy * *bitmap.size().width() + sx) as usize;
++    match bitmap.format() {
++        BitmapFormat::Mask8 => {
++            let alpha = f64::from(bitmap.bytes()[pixel]) / 255.0 * tint_alpha;
++            [rgb[0] * alpha, rgb[1] * alpha, rgb[2] * alpha, alpha]
++        }
++        BitmapFormat::Rgba8Srgb => {
++            let at = pixel * 4;
++            let alpha = f64::from(bitmap.bytes()[at + 3]) / 255.0 * tint_alpha;
++            [
++                f64::from(bitmap.bytes()[at]) / 255.0 * rgb[0] * alpha,
++                f64::from(bitmap.bytes()[at + 1]) / 255.0 * rgb[1] * alpha,
++                f64::from(bitmap.bytes()[at + 2]) / 255.0 * rgb[2] * alpha,
++                alpha,
++            ]
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/apex-components/src/widgets/watermark/tests.rs b/crates/apex-components/src/widgets/watermark/tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/apex-components/src/widgets/watermark/tests.rs
+@@ -0,0 +1,437 @@
++use std::cell::Cell;
++use std::error::Error;
++
++use apex_scene::{Primitive, Scene};
++
++use super::*;
++use crate::{PointerInput, Ui};
++
++fn fonts() -> Result<TextSystem, TextError> {
++    let mut text = TextSystem::without_system_fonts();
++    text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
++    Ok(text)
++}
++
++fn images(scene: &Scene) -> Vec<ImageQuad> {
++    scene
++        .paint_items()
++        .into_iter()
++        .filter_map(|item| match item.draw() {
++            Primitive::Image(image) => Some(image.clone()),
++            _ => None,
++        })
++        .collect()
++}
++
++fn alpha(bitmap: &Bitmap, x: usize, y: usize) -> u8 {
++    bitmap.bytes()[(y * *bitmap.size().width() as usize + x) * 4 + 3]
++}
++
++#[test]
++fn rotation_uses_the_tile_origin_and_preserves_transparency() -> Result<(), Box<dyn Error>> {
++    let mask = Bitmap::new(PhysicalSize::new(1, 1), BitmapFormat::Mask8, vec![255])?;
++    // Clockwise 90 degrees sends (1,-4)..(3,-3) to (3,1)..(4,3).
++    let bounds = Rect::from_xywh(1.0, -4.0, 2.0, 1.0).ok_or("glyph bounds")?;
++    let glyph = ImageQuad::new(mask, bounds).tinted(Color::rgb(128, 128, 128).into());
++    let bytes = raster_glyphs(&[glyph], PhysicalSize::new(6, 6), 1.0, 90.0, 0.25);
++    let bitmap = Bitmap::new(PhysicalSize::new(6, 6), BitmapFormat::Rgba8Srgb, bytes)?;
++    let nonzero: Vec<_> = (0..6)
++        .flat_map(|y| (0..6).map(move |x| (x, y)))
++        .filter(|&(x, y)| alpha(&bitmap, x, y) != 0)
++        .collect();
++    assert_eq!(nonzero, vec![(3, 1), (3, 2)]);
++    assert_eq!(alpha(&bitmap, 3, 1), 64);
++    assert_eq!(bitmap.bytes()[(6 + 3) * 4], 128);
++    assert_eq!(alpha(&bitmap, 0, 0), 0);
++    Ok(())
++}
++
++#[test]
++fn defaults_and_finite_normalization_keep_explicit_alpha() {
++    let default = WatermarkSpec::default();
++    assert_eq!(default.angle_deg, 0.0);
++    assert_eq!(default.opacity, 0.3);
++    assert_eq!(default.tile_size, [32.0; 2]);
++    assert_eq!(default.gap, [0.0; 2]);
++    assert_eq!(default.offset, [0.0; 2]);
++    assert_eq!(default.font_size, 14.0);
++    assert_eq!(default.line_height, 14.0);
++    assert_eq!(default.font_weight, 400);
++    assert_eq!(default.color, Color::rgb(128, 128, 128));
++    assert_eq!(WatermarkSpec::new("A", -22.0, 0.12).opacity, 0.12);
++    assert_eq!(WatermarkSpec::new("A", -382.0, 2.0).angle_deg, -22.0);
++    assert_eq!(WatermarkSpec::new("A", 0.0, -1.0).opacity, 0.0);
++    let invalid = WatermarkSpec::new("A", f32::NAN, f32::NAN)
++        .with_gap([f32::NAN, -1.0])
++        .with_offset([f32::INFINITY, f32::NEG_INFINITY]);
++    assert_eq!(invalid.angle_deg, 0.0);
++    assert_eq!(invalid.opacity, 0.3);
++    assert_eq!(invalid.gap, [0.0; 2]);
++    assert_eq!(invalid.offset, [0.0; 2]);
++    let larger = WatermarkSpec::new("A", 0.0, 0.3).with_font_size(28.0);
++    assert_eq!(larger.font_size, 28.0);
++    assert_eq!(larger.line_height, 14.0);
++}
++
++#[test]
++fn fractional_canvas_uses_width_and_auto_height_at_each_dpi() -> Result<(), Box<dyn Error>> {
++    let mut text = fonts()?;
++    let spec = Rc::new(WatermarkSpec::new("A", -22.0, 0.3)
++        .with_font_family("Cantarell")
++        .with_tile_size([32.1, 33.2])
++        .with_gap([2.2, 3.4])
++        .with_offset([3.0, 8.0]));
++    let [width, height] = spec.extent().map(f64::from);
++    for scale in [1.25, 1.5, 1.75, 2.0] {
++        let (bitmap, extent) = spec.rasterize(&mut text, scale)?;
++        let cell_width = (width * scale).floor() as u32;
++        let cell_height = (height * scale).floor() as u32;
++        assert_eq!(bitmap.size(), PhysicalSize::new(cell_width * 16, cell_height * 16));
++        assert_eq!(extent[0], (width * 16.0) as f32);
++        assert_eq!(extent[1], (width * f64::from(cell_height) / f64::from(cell_width) * 16.0) as f32);
++        assert_ne!(extent[1], (height * 16.0) as f32);
++        assert!(bitmap.bytes().chunks_exact(4).any(|pixel| pixel[3] != 0));
++        let mut cache = Some(Box::new(CachedTile {
++            spec: Rc::clone(&spec), scale_bits: scale.to_bits(), bitmap: bitmap.clone(), extent,
++        }));
++        let bounds = Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("fractional bounds")?;
++        let draws = spec.paint(&mut text, &mut cache, bounds, scale)?;
++        let first = draws.first().ok_or("fractional draw")?;
++        assert_eq!(first.source(), [0, 0, cell_width * 16, cell_height * 16]);
++        assert_eq!(first.bounds().size(), extent);
++        for y in 0..cell_height as usize {
++            for x in 0..cell_width as usize {
++                assert_eq!(alpha(&bitmap, x, y), alpha(&bitmap, x + cell_width as usize, y + cell_height as usize));
++            }
++        }
++    }
++    Ok(())
++}
++
++#[test]
++fn real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels() -> Result<(), Box<dyn Error>> {
++    let base = WatermarkSpec::new("A", 0.0, 1.0)
++        .with_font_family("Cantarell")
++        .with_tile_size([48.0, 64.0])
++        .with_offset([4.0, 0.0])
++        .with_gap([8.0, 4.0]);
++    let mut text = fonts()?;
++    let (opaque, _) = base.rasterize(&mut text, 1.0)?;
++    let (translucent, _) = WatermarkSpec {
++        opacity: 0.25,
++        ..base.clone()
++    }
++    .rasterize(&mut text, 1.0)?;
++    let (rotated, _) = WatermarkSpec {
++        angle_deg: 25.0,
++        ..base.clone()
++    }
++    .rasterize(&mut text, 1.0)?;
++    assert_ne!(opaque.bytes(), rotated.bytes());
++    let mut visible = false;
++    for y in 0..64 {
++        for x in 0..48 {
++            let a = alpha(&opaque, x, y);
++            visible |= a != 0;
++            assert!(
++                (i16::from(alpha(&translucent, x, y)) - (f32::from(a) * 0.25).round() as i16).abs()
++                    <= 1
++            );
++        }
++    }
++    assert!(visible);
++    for y in 0..68 {
++        for x in 48..56 {
++            assert_eq!(alpha(&opaque, x, y), 0);
++        }
++    }
++    for y in 64..68 {
++        for x in 0..56 {
++            assert_eq!(alpha(&opaque, x, y), 0);
++        }
++    }
++    // This bounded A leaves gaps blank, but Naive clips only at the full canvas.
++    // Move a known visible pixel into both gaps to guard against a mark-only clip.
++    let (px, py) = (0..64)
++        .flat_map(|y| (0..48).map(move |x| (x, y)))
++        .find(|&(x, y)| alpha(&opaque, x, y) != 0)
++        .ok_or("visible glyph")?;
++    let (shifted_into_gaps, _) = base
++        .clone()
++        .with_offset([4.0 + 48.0 - px as f32, 64.0 - py as f32])
++        .rasterize(&mut text, 1.0)?;
++    assert_eq!(alpha(&shifted_into_gaps, 48, 64), alpha(&opaque, px, py));
++    assert_ne!(alpha(&shifted_into_gaps, 48, 64), 0);
++    // A newline containing no text still contributes one full baseline interval.
++    let (multiline, _) = WatermarkSpec {
++        text: "A\n\nA".into(),
++        ..base.clone()
++    }
++    .rasterize(&mut text, 1.0)?;
++    for y in 0..14 {
++        for x in 0..48 {
++            assert_eq!(alpha(&multiline, x, y), alpha(&multiline, x, y + 28));
++        }
++    }
++    for y in 14..28 {
++        for x in 0..48 {
++            assert_eq!(alpha(&multiline, x, y), 0);
++        }
++    }
++    // The image atlas is a byte-for-byte repeated cell, including transparent gaps.
++    for y in 0..68 {
++        for x in 0..56 {
++            assert_eq!(alpha(&opaque, x, y), alpha(&opaque, x + 56, y + 68));
++        }
++    }
++    Ok(())
++}
++
++#[test]
++fn mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache() -> Result<(), Box<dyn Error>> {
++    let spec = WatermarkSpec::new("A", 0.0, 0.3).with_font_family("Cantarell");
++    let mut scene = Scene::default();
++    let mut ui = Ui::new(&mut scene, fonts()?)?;
++    let mut previous = None;
++    for size in [PhysicalSize::new(3840, 2160), PhysicalSize::new(7680, 4320)] {
++        ui.set_view(
++            &mut scene,
++            watermark_view(&spec, &UiConfig::new())
++                .width(*size.width() as f32)
++                .height(*size.height() as f32),
++        )?;
++        ui.sync(&mut scene, size, 1.0)?;
++        let bounds = Rect::from_xywh(0.0, 0.0, *size.width() as f32, *size.height() as f32)
++            .ok_or("viewport")?;
++        let draws = images(&scene);
++        assert_eq!(draws.len(), if *size.width() == 3840 { 40 } else { 135 });
++        let area: f64 = draws
++            .iter()
++            .filter_map(|image| image.bounds().intersect(bounds))
++            .map(|r| {
++                let [w, h] = r.size();
++                f64::from(w) * f64::from(h)
++            })
++            .sum();
++        assert_eq!(area, f64::from(*size.width()) * f64::from(*size.height()));
++        for item in scene.paint_items() {
++            assert_eq!(*item.clip(), Some(bounds));
++        }
++        let bitmap = draws.first().ok_or("watermark image")?.bitmap();
++        assert_eq!(bitmap.size(), PhysicalSize::new(512, 512));
++        assert_eq!(bitmap.bytes().len(), 512 * 512 * 4);
++        if let Some(old) = previous {
++            assert_eq!(bitmap, &old);
++        }
++        previous = Some(bitmap.clone());
++        let revision = scene.revision();
++        ui.sync(&mut scene, size, 1.0)?;
++        assert_eq!(scene.revision(), revision);
++    }
++    let old = previous.ok_or("cached image")?;
++    ui.sync(&mut scene, PhysicalSize::new(7680, 4320), 2.0)?;
++    let draws = images(&scene);
++    let bitmap = draws.first().ok_or("DPI image")?.bitmap();
++    assert_ne!(bitmap, &old);
++    assert_eq!(bitmap.size(), PhysicalSize::new(1024, 1024));
++    assert_eq!(bitmap.bytes().len(), 1024 * 1024 * 4);
++    Ok(())
++}
++
++#[test]
++fn dpi_change_without_logical_resize_regenerates_only_that_ui_tile() -> Result<(), Box<dyn Error>> {
++    let spec = WatermarkSpec::new("A", 0.0, 0.3).with_font_family("Cantarell");
++    let view = watermark_view(&spec, &UiConfig::new())
++        .width(160.0)
++        .height(96.0);
++    let mut scene = Scene::default();
++    let mut ui = Ui::new(&mut scene, fonts()?)?;
++    let mut other_scene = Scene::default();
++    let mut other_ui = Ui::new(&mut other_scene, fonts()?)?;
++    ui.set_view(&mut scene, view.clone())?;
++    other_ui.set_view(&mut other_scene, view)?;
++    ui.sync(&mut scene, PhysicalSize::new(160, 96), 1.0)?;
++    other_ui.sync(&mut other_scene, PhysicalSize::new(160, 96), 1.0)?;
++    let first_draws = images(&scene);
++    let first = first_draws.first().ok_or("first image")?;
++    assert_eq!(first.source(), [0, 0, 512, 512]);
++    assert_eq!(first.bitmap().size(), PhysicalSize::new(512, 512));
++    let old = first.bitmap().clone();
++    let other = images(&other_scene).first().ok_or("other image")?.bitmap().clone();
++    assert_ne!(old, other);
++    assert_eq!(old.bytes(), other.bytes());
++    let view_id = ui.view().ok_or("view")?;
++    let logical_bounds = ui.bounds(view_id);
++    assert!(ui.paint_dirty.is_empty());
++    let painted = *ui.stats.painted();
++    ui.sync(&mut scene, PhysicalSize::new(320, 192), 2.0)?;
++    assert_eq!(ui.bounds(view_id), logical_bounds);
++    assert!(*ui.stats.painted() > painted);
++    assert!(ui.paint_dirty.is_empty());
++    let fresh_draws = images(&scene);
++    let fresh_image = fresh_draws.first().ok_or("DPI image")?;
++    assert_eq!(fresh_image.source(), [0, 0, 1024, 1024]);
++    let fresh = fresh_image.bitmap().clone();
++    assert_ne!(fresh, old);
++    assert_eq!(fresh.size(), PhysicalSize::new(1024, 1024));
++    assert_eq!(fresh.bytes().len(), 4_194_304);
++    other_ui.sync(&mut other_scene, PhysicalSize::new(160, 96), 1.0)?;
++    assert_eq!(images(&other_scene).first().ok_or("other cache")?.bitmap(), &other);
++    let revision = scene.revision();
++    let painted = *ui.stats.painted();
++    ui.sync(&mut scene, PhysicalSize::new(320, 192), 2.0)?;
++    assert_eq!(scene.revision(), revision);
++    assert_eq!(*ui.stats.painted(), painted);
++    Ok(())
++}
++
++#[test]
++fn empty_zero_opacity_and_removed_spec_clear_retained_ink() -> Result<(), Box<dyn Error>> {
++    let mut scene = Scene::default();
++    let mut ui = Ui::new(&mut scene, fonts()?)?;
++    let size = PhysicalSize::new(160, 96);
++    let make = |spec: &WatermarkSpec| {
++        watermark_view(spec, &UiConfig::new())
++            .width(160.0)
++            .height(96.0)
++    };
++    ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    ui.sync(&mut scene, size, 1.0)?;
++    assert!(!images(&scene).is_empty());
++    let id = ui.view().ok_or("view")?;
++    for [width, height] in [[0.0, 96.0], [160.0, 0.0]] {
++        ui.set_view(
++            &mut scene,
++            watermark_view(&WatermarkSpec::new("A", 0.0, 0.3), &UiConfig::new())
++                .width(width)
++                .height(height),
++        )?;
++        ui.sync(&mut scene, size, 1.0)?;
++        assert!(ui.bounds(id).is_none());
++        assert!(images(&scene).is_empty());
++        assert!(ui.nodes.get(&id).ok_or("zero mounted")?.watermark_cache.is_none());
++        ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++        ui.sync(&mut scene, size, 1.0)?;
++        assert!(!images(&scene).is_empty());
++    }
++    for spec in [WatermarkSpec::new("A", 0.0, 0.0), WatermarkSpec::default()] {
++        ui.set_view(&mut scene, make(&spec))?;
++        ui.sync(&mut scene, size, 1.0)?;
++        assert!(images(&scene).is_empty());
++        assert!(
++            ui.nodes
++                .get(&id)
++                .ok_or("mounted")?
++                .watermark_cache
++                .is_none()
++        );
++    }
++    ui.set_view(&mut scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    ui.sync(&mut scene, size, 1.0)?;
++    ui.set_view(
++        &mut scene,
++        Element::column([])
++            .with_role(Role::Presentation)
++            .width(160.0)
++            .height(96.0),
++    )?;
++    ui.sync(&mut scene, size, 1.0)?;
++    assert!(images(&scene).is_empty());
++    assert!(
++        ui.nodes
++            .get(&id)
++            .ok_or("mounted")?
++            .watermark_cache
++            .is_none()
++    );
++    // A non-drawable initial native viewport never creates a watermark image.
++    let mut empty_scene = Scene::default();
++    let mut empty_ui = Ui::new(&mut empty_scene, fonts()?)?;
++    empty_ui.set_view(&mut empty_scene, make(&WatermarkSpec::new("A", 0.0, 0.3)))?;
++    empty_ui.sync(&mut empty_scene, PhysicalSize::new(0, 96), 1.0)?;
++    assert!(images(&empty_scene).is_empty());
++    let empty_id = empty_ui.view().ok_or("empty viewport view")?;
++    assert!(empty_ui.nodes.get(&empty_id).ok_or("empty viewport mounted")?.watermark_cache.is_none());
++    Ok(())
++}
++
++#[test]
++fn watermark_leaf_passes_buttons_and_preserves_child_hit_testing() -> Result<(), Box<dyn Error>> {
++    let spec = WatermarkSpec::new("A", 0.0, 0.3);
++    let activated = Rc::new(Cell::new(0));
++    let button = {
++        let activated = Rc::clone(&activated);
++        Element::button("under", move || activated.set(activated.get() + 1))
++            .width(120.0)
++            .height(80.0)
++    };
++    let mut scene = Scene::default();
++    let mut ui = Ui::new(&mut scene, fonts()?)?;
++    ui.set_view(
++        &mut scene,
++        Element::stack([button, watermark_view(&spec, &UiConfig::new())])
++            .width(120.0)
++            .height(80.0),
++    )?;
++    ui.sync(&mut scene, PhysicalSize::new(120, 80), 1.0)?;
++    let root = ui.view().ok_or("stack")?;
++    let ids = ui.children(root).ok_or("children")?;
++    let button_id = *ids.first().ok_or("button")?;
++    let watermark_id = *ids.get(1).ok_or("watermark")?;
++    assert_eq!(ui.bounds(button_id), ui.bounds(watermark_id));
++    let point = Point::new(20.0, 20.0);
++    assert_eq!(ui.hit_test(point), Some(button_id));
++    ui.pointer_input(PointerInput::Down { extend: false }, Some(point))?;
++    ui.pointer_input(PointerInput::Up, Some(point))?;
++    assert_eq!(activated.get(), 1);
++    // Preserve descendant-first traversal even for the dedicated watermark branch.
++    let mut overlay = watermark_view(&spec, &UiConfig::new())
++        .width(120.0)
++        .height(80.0);
++    overlay
++        .children
++        .push(Element::button("child", || {}).width(40.0).height(40.0));
++    ui.set_view(&mut scene, overlay)?;
++    ui.sync(&mut scene, PhysicalSize::new(120, 80), 1.0)?;
++    let root = ui.view().ok_or("overlay")?;
++    let child = *ui
++        .children(root)
++        .and_then(|ids| ids.first())
++        .ok_or("child")?;
++    assert_eq!(ui.hit_test(point), Some(child));
++    Ok(())
++}
++
++#[test]
++fn exceeded_image_group_or_bitmap_extent_returns_budget_error() -> Result<(), Box<dyn Error>> {
++    let mut text = fonts()?;
++    let mut cached = None;
++    let huge = Rect::from_xywh(0.0, 0.0, 512.0 * 401.0, 10.0).ok_or("huge bounds")?;
++    let spec = Rc::new(WatermarkSpec::new("A", 0.0, 0.3));
++    assert!(matches!(
++        spec.paint(&mut text, &mut cached, huge, 1.0),
++        Err(TextError::RasterBudget)
++    ));
++    let spec = Rc::new(
++        WatermarkSpec::new("A", 0.0, 0.3)
++            .with_tile_size([4096.0; 2])
++            .with_gap([1.0; 2]),
++    );
++    assert!(matches!(
++        spec.paint(&mut text, &mut None, huge, 1.0),
++        Err(TextError::RasterBudget)
++    ));
++    let oversized = Rc::new(WatermarkSpec::new("A\n".repeat(MAX_TEXT_BYTES), 0.0, 0.3));
++    assert!(matches!(
++        oversized.paint(&mut text, &mut None, huge, 1.0),
++        Err(TextError::TextLength(_))
++    ));
++    // The 400-cell analytic count misses an extra column introduced by f32 stepping.
++    let spec = Rc::new(WatermarkSpec::new("A", 0.0, 0.3).with_tile_size([32.1; 2]));
++    let fractional = Rect::from_xywh(0.0, 0.0, 20_543.998, 5_135.9995).ok_or("fractional bounds")?;
++    assert!(matches!(
++        spec.paint(&mut text, &mut None, fractional, 1.0),
++        Err(TextError::RasterBudget)
++    ));
++    Ok(())
++}

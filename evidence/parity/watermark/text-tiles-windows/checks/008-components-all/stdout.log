@@ -1,0 +1,340 @@
+
+running 54 tests
+test tests::component::into_view_keeps_success_and_typed_failures ... ok
+test tests::edit::composition_gates_edits_validates_cursor_and_commits_atomically ... ok
+test tests::edit::controlled_refresh_resets_history_and_preserves_utf8_boundaries ... ok
+test tests::edit::selected_backspace_and_previous_collapse_preserve_single_change_notifications ... ok
+test tests::edit::oversized_grapheme_geometry_uses_scalar_slots_and_preserves_committed_ime_cache ... ok
+test tests::element::authoring_properties_preserve_values_and_background_material_exclusivity ... ok
+test tests::edit::text_validation_and_history_limits_reject_invalid_or_overlong_values ... ok
+test tests::edit::grapheme_navigation_selection_deletion_and_history ... ok
+test tests::tree::validates_depth_duplicate_keys_and_text_controls_before_mounting ... ok
+test tests::edit::password_mask_maps_graphemes_and_never_shapes_preedit_plaintext ... ok
+test tests::edit::geometry_without_glyph_rectangles_retains_finite_zero_width_slots ... ok
+test form::tests::panicking_async_validator_blocks_submission_and_preserves_other_diagnostics ... ok
+test tests::props::cloned_event_and_slot_keep_captured_parent_state ... ok
+test tests::primitives::empty_and_non_wrapping_roving_groups_keep_valid_tab_stops ... ok
+test tests::theme::materials_honor_reduced_transparency_for_every_intent ... ok
+test tests::theme::metrics_and_system_preferences_preserve_authored_settings ... ok
+test tests::tree::scrollbar_geometry_rejects_non_scrolling_content ... ok
+test tests::component::changed_hook_type_is_reported_without_replacing_valid_view ... ok
+test tests::tree::scrollbar_tracks_proportional_offsets_and_translates_drag_in_both_directions ... ok
+test tests::tree::tiny_or_invalid_scrollbars_are_rejected_and_full_track_thumb_cannot_drag ... ok
+test tests::component::lifecycle_hooks_and_retained_computed_state_follow_successful_renders ... ok
+test tests::widgets::recipes_apply_disabled_invalid_press_hover_selected_priority ... ok
+test tests::element::invalid_dimensions_are_sanitized_without_losing_children ... ok
+test tests::primitives::long_press_fires_once_at_exact_threshold_and_reset_cancels ... ok
+test form::tests::stale_async_generation_does_not_publish_outdated_diagnostics ... ok
+test widgets::code_editor::tests::rust_spans_are_clipped_to_the_window_and_skip_uncommitted_ime ... ok
+test widgets::date_time::tests::date_time_picker_validates_clock_format_offsets_and_civil_boundaries ... ok
+test tests::component::config_provider_resolves_default_local_and_ancestor_values ... ok
+test tests::component::adding_or_removing_hooks_after_first_render_is_rejected ... ok
+test widgets::qr_code::tests::render_extent_quiet_zone_and_colors_preserve_allowed_low_contrast ... ok
+test widgets::code_editor::tests::rust_coloring_does_not_read_or_color_a_partial_line_at_the_prefix_limit ... ok
+test widgets::qr_code::tests::mounted_view_is_one_accessible_image_and_repeated_builds_keep_scene_stable ... ok
+test widgets::qr_code::tests::bounded_cache_reuses_identity_and_evicts_previous_configuration ... ok
+test widgets::watermark::tests::defaults_and_finite_normalization_keep_explicit_alpha ... ok
+test widgets::watermark::tests::rotation_uses_the_tile_origin_and_preserves_transparency ... ok
+test widgets::qr_code::tests::concurrent_cache_requests_share_one_asset ... ok
+test widgets::watermark::tests::exceeded_image_group_or_bitmap_extent_returns_budget_error ... ok
+test tests::component::error_boundaries_keep_success_and_capture_errors_and_all_panic_payloads ... ok
+test widgets::qr_code::tests::official_four_complete_rgba_images ... ok
+test widgets::large_code_editor::tests::pending_ime_cannot_be_discarded_by_page_switch_or_written_out ... ok
+test widgets::watermark::tests::empty_zero_opacity_and_removed_spec_clear_retained_ink ... ok
+test widgets::watermark::tests::mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache ... ok
+test tests::tree::direction_changes_reach_retained_virtual_rows_and_respect_explicit_overrides ... ok
+test widgets::watermark::tests::dpi_change_without_logical_resize_regenerates_only_that_ui_tile ... ok
+test widgets::large_code_editor::tests::seeks_do_not_split_multibyte_scalars_or_crlf_inside_long_rows ... ok
+test widgets::large_code_editor::tests::seek_can_repopulate_a_deleted_page_without_losing_following_bytes ... ok
+test widgets::watermark::tests::fractional_canvas_uses_width_and_auto_height_at_each_dpi ... ok
+test widgets::watermark::tests::real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels ... ok
+test widgets::watermark::tests::watermark_leaf_passes_buttons_and_preserves_child_hit_testing ... ok
+test widgets::large_code_editor::tests::refuses_mixed_line_endings_and_keeps_current_page_if_the_next_cannot_be_edited ... ok
+test widgets::large_code_editor::tests::byte_jumps_revisit_and_edit_both_ends_without_changing_source ... ok
+test widgets::large_code_editor::tests::preserves_utf8_bom_crlf_and_untouched_tail_across_edited_pages ... ok
+test widgets::qr_code::tests::fixed_and_automatic_public_encoding_rejects_invalid_sizes_and_capacity ... ok
+test widgets::qr_code::tests::official_105_full_matrices_and_failures ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 2 tests
+test command_palette_preserves_command_identity_and_keyboard_order ... ok
+test catalog_extra_widgets_and_toast_host_build_and_interact ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test mounted_editor_recolors_visible_rows_after_an_edit_undo_and_theme_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test every_override_changes_once_and_preserves_parent ... ok
+test design_tokens_scale_spacing_and_expose_semantic_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test keyframes_interpolate_all_value_types_and_honor_playback_modes ... ok
+test shorthand_parses_duration_delay_iterations_and_ignored_timing_tokens ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test css_media_queries_adapt_to_viewport_color_scheme_and_reduced_motion ... ok
+test css_selectors_specificity_important_inheritance_and_variables_cascade_correctly ... ok
+test css_keyframes_animate_lengths_and_colors_and_apply_to_apex_element ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test all_features_match_inclusive_boundaries_and_negation ... ok
+test unsupported_features_and_malformed_values_return_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test attribute_operators_match_and_missing_attributes_do_not ... ok
+test descendant_child_and_adjacent_sibling_require_correct_relationships ... ok
+test malformed_selector_syntax_is_rejected ... ok
+test every_pseudo_class_matches_only_its_active_state ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test all_color_formats_and_invalid_utf8_hex_are_handled_without_panicking ... ok
+test line_height_preserves_inherited_multipliers_but_resolves_relative_lengths_on_the_parent ... ok
+test source_order_and_important_win_and_unresolved_variables_remain_raw ... ok
+test colors_lengths_keywords_and_custom_variable_fallbacks_are_resolved ... ok
+test font_weight_resolves_relative_to_parent_and_ignores_invalid_declarations ... ok
+test malformed_blocks_keyframe_offsets_and_media_queries_are_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test contrast_theme_oklab_lerp_external_lift_seed_and_precedence_work ... ok
+test unified_traits_datagrid_dock_input_mask_and_menubar_work ... ok
+test less_compiler_handles_lazy_vars_nesting_units_colors_diagnostics_and_modern_css ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test hover_target_changes_emit_leave_and_drop_does_not_emit_second_leave ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 4 tests
+test ime_candidate_anchor_is_projected_clipped_and_hidden_when_window_loses_focus ... ok
+test removing_nested_traps_restores_the_surviving_scope_then_original_focus ... ok
+test focus_traps_skip_disabled_controls_and_restore_previous_focus ... ok
+test window_focus_cancels_composition_and_input_queries_reject_non_fields ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test triggers_filter_rules_and_submit_collects_all_severities ... ok
+test concurrent_rules_and_registry_aggregate_errors_and_warnings ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 14 tests
+test color_functions_match_frozen_lessjs_output ... ok
+test comments_and_css_literals_do_not_split_declarations_or_drift_source_maps ... ok
+test compact_rules_shadow_variables_only_in_their_own_scope ... ok
+test invalid_less_reports_the_original_position ... ok
+test nested_media_keeps_selector_context_and_local_variables ... ok
+test parent_selectors_match_frozen_lessjs_output ... ok
+test rejects_excessive_repeated_parent_products ... ok
+test invalid_non_ascii_hex_in_a_color_function_does_not_panic ... ok
+test unsupported_mixed_functional_parent_reports_its_position ... ok
+test variable_interpolation_matches_frozen_lessjs_output ... ok
+test standalone_at_rule_does_not_turn_into_a_descendant_selector ... ok
+test nested_color_functions_preserve_variable_diagnostics_and_expansion_limits ... ok
+test rejects_excessive_selector_expansion ... ok
+test variable_interpolation_preserves_diagnostics_and_limits ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 3 tests
+test config_merges_nested_overrides_and_tracks_token_version ... ok
+test overlay_root_flips_on_collision_enforces_z_order_and_handles_modals ... ok
+test form_pauses_change_validation_during_ime_and_runs_concurrent_async_rules ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test collisions_flip_or_clamp_and_overlay_defaults_are_consistent ... ok
+test every_placement_aligns_to_its_anchor ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test anchored_overlay_restores_requested_size_and_gap_after_expansion ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test svg_sanitizer_rejects_javascript_uris_and_disallowed_path_chars ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test shadow_stack_and_crisp_label_shadow_keep_local_painter_order ... ok
+test element_elevation_shadow_ring_and_layer_spec_wire_end_to_end_into_scene ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 5 tests
+test tailwind_v4_288_oklch_colors_oklab_mix_and_scales_resolve_deterministically ... ok
+test angular_gradient_resolves_hard_stops_and_hover ... ok
+test arbitrary_vertical_hex_gradient_resolves_on_pointer_focus ... ok
+test utility_compiler_property_order_variants_shortcuts_apply_and_prose_work ... ok
+test element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test sync_rejects_invalid_scale_and_hidden_viewports_resume_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test click_tracker_uses_inclusive_time_and_distance_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test roving_focus_maintains_single_tab_stop_and_wcag_contrast_checks_colors ... ok
+test pressable_handles_click_leave_cancel_and_long_press ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 10 tests
+test button_recipe_reacts_to_pointer_in_a_paint_only_update ... ok
+test text_decoration_repaints_each_line_without_layout ... ok
+test keyboard_focus_halo_paints_and_invalidates_outside_the_hit_box ... ok
+test keyed_reordering_preserves_nodes_actions_and_scoped_state ... ok
+test paint_only_does_not_reflow_and_equal_description_is_idle ... ok
+test browser_button_centers_its_label_within_asymmetric_padding ... ok
+test press_travel_moves_hit_geometry_without_relayout_and_restores_on_disable ... ok
+test mounted_button_weight_updates_intrinsic_width_and_ink ... ok
+test browser_button_wraps_and_centers_each_line_at_its_explicit_line_height ... ok
+test browser_button_uses_rounded_intrinsic_normal_line_height ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test column_resize_ignores_invalid_input_and_clamps_width ... ok
+test table_constructors_reject_invalid_headings_widths_pinning_and_viewports ... ok
+test table_query_orders_ties_stably_and_paginates_after_filtering ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test mixed_template_preserves_keys_and_rust_scope ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test card_foreground_is_paired_with_layer_and_repaints_its_title ... ok
+test popover_foreground_tracks_overlay_without_restyling_dialog ... ok
+test destructive_foreground_follows_danger_fill_and_preserves_disabled_priority ... ok
+test secondary_foreground_tracks_live_button_states_without_restyling_ghost ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test element_plus_light_profile_resolves_accessible_tokens_and_metrics ... ok
+test naive_ui_light_profile_resolves_accessible_tokens_and_metrics ... ok
+test switching_presets_repaints_buttons_and_retains_focused_input ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+test built_in_theme_palettes_match_the_reviewed_token_snapshot ... ok
+test chart_3_meets_contrast_on_plot_surfaces_in_all_three_modes ... ok
+test chart_5_meets_contrast_on_plot_surfaces_in_all_three_modes ... ok
+test chart_1_meets_contrast_on_plot_surfaces_in_all_three_modes ... ok
+test chart_4_meets_contrast_on_plot_surfaces_in_all_three_modes ... ok
+test normal_text_and_control_states_meet_aa_in_standard_presets ... ok
+test chart_2_meets_contrast_on_plot_surfaces_in_all_three_modes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test grid_scroll_steps_use_visible_extent_and_reject_invalid_offsets ... ok
+test visual_updates_reject_invalid_transforms_and_stale_identities ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 3 tests
+test token_v3_covers_5_elevations_motion_metrics_9_type_roles_and_css_export ... ok
+test rich_text_clamping_links_and_200_builtin_icon_registry_work ... ok
+test style_engine_inverted_index_reason_cache_and_scss_compiler_work ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test all_22_layout_typography_primitives_and_pro_views_work ... ok
+test all_27_core_missing_widgets_model_and_mount_cleanly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test ui_config_global_knobs_and_four_directives_behave_deterministically ... ok
+test authoring_property_priority_two_way_binding_resources_and_template ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules ... FAILED
+test ui_wires_measurement_cache_relayout_boundaries_and_steady_frame_invariance ... ok
+
+failures:
+
+---- token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules stdout ----
+
+thread 'token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules' (33628) panicked at crates\apex-components\tests\v5_perf_and_token_lint.rs:76:5:
+Found hardcoded Color::rgb literals outside palette/token/CSS allowlist:
+widgets\watermark.rs:69: color: Color::rgb(128, 128, 128),
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

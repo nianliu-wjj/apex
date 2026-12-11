@@ -1,0 +1,66 @@
+[
+  {
+    "path": "crates/apex-components/src/element.rs",
+    "bytes": 29771,
+    "sha256": "b1604e48dbe2698e0b6840c01eda25fa62c81bd964b7b2c40de95b3c8159f9e6",
+    "lf_bytes": 28968,
+    "lf_sha256": "8632af7a8d711e36d5d961e0ee69e9a1ef80ee6cf87bf905828f6a3886d91a34",
+    "crlf_count": 803
+  },
+  {
+    "path": "crates/apex-components/src/tree.rs",
+    "bytes": 51237,
+    "sha256": "a89ebe8202fe06dac4392abcbd8c4a7825c17fcdaffc75961b268210d971dfad",
+    "lf_bytes": 49917,
+    "lf_sha256": "392e1a7bb430c07ecf30d773b365c9614612d1602f27aec8ff287f57e4869e6e",
+    "crlf_count": 1320
+  },
+  {
+    "path": "crates/apex-components/src/paint.rs",
+    "bytes": 48015,
+    "sha256": "2409eed9db14642fdf06b269d19986182bc3e95fec503168f4f52d0c8faf37ab",
+    "lf_bytes": 46782,
+    "lf_sha256": "733c302d0eafa9c734d369f858991eb4dcc552ec219566f1878ca2d1b57fe468",
+    "crlf_count": 1233
+  },
+  {
+    "path": "crates/apex-components/src/widgets/mod.rs",
+    "bytes": 9363,
+    "sha256": "f3b9c45f4e9dc3e3410651f6c3fcafe339b20ba8ea645392882719292baf0cd6",
+    "lf_bytes": 9050,
+    "lf_sha256": "84c1a9a54ffc41c7440559fdb65133f8e4f1d2f2ed087eb95002230df1949eed",
+    "crlf_count": 313
+  },
+  {
+    "path": "crates/apex-components/src/widgets/catalog_v2.rs",
+    "bytes": 31729,
+    "sha256": "6d77e5b348550c75bd409337cae4459d48fb1566de0214a54c5e465fdf4ebf21",
+    "lf_bytes": 30592,
+    "lf_sha256": "56d54bb0bb16920f61ad12fa67c3763a69f58f10b85dd317bb29ebe137014002",
+    "crlf_count": 1137
+  },
+  {
+    "path": "crates/apex-components/src/widgets/watermark.rs",
+    "bytes": 15775,
+    "sha256": "457dca63f573383347da65a254e37ec98b20c59e402a45de921473aea352be14",
+    "lf_bytes": 15385,
+    "lf_sha256": "1bf0a9b747d0924feeb6014880f538cba24f068e9483cbbe2990cbd2443a1fea",
+    "crlf_count": 390
+  },
+  {
+    "path": "crates/apex-components/src/widgets/watermark/tests.rs",
+    "bytes": 18712,
+    "sha256": "8644e0f21ca024256a6fcd6fc85ac77268598be01f675c0852be4b53f4fadb06",
+    "lf_bytes": 18712,
+    "lf_sha256": "8644e0f21ca024256a6fcd6fc85ac77268598be01f675c0852be4b53f4fadb06",
+    "crlf_count": 0
+  },
+  {
+    "path": "crates/apex-components/src/tokens.rs",
+    "bytes": 14830,
+    "sha256": "6b0b54e34341e584f0f20a362bf9256b5029ef1ecbdb1203da86f79834eb7c55",
+    "lf_bytes": 14830,
+    "lf_sha256": "6b0b54e34341e584f0f20a362bf9256b5029ef1ecbdb1203da86f79834eb7c55",
+    "crlf_count": 0
+  }
+]

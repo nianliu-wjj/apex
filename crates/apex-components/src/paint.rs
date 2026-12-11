@@ -290,6 +290,7 @@ impl Ui {
             };
             let geometry = Geometry { bounds, content };
             let visual = node.label.is_some()
+                || node.paint.watermark.is_some()
                 || node.paint.background.is_some()
                 || node.paint.material.is_some()
                 || node.paint.elevation.is_some()
@@ -299,7 +300,10 @@ impl Ui {
                 || node.paint.layer_spec.is_some()
                 || node.classes.is_some()
                 || node.clips_children();
-            if visual && (node.geometry != geometry || scaled && content.is_some()) {
+            if visual
+                && (node.geometry != geometry
+                    || scaled && (content.is_some() || node.paint.watermark.is_some()))
+            {
                 self.paint_dirty.insert(id);
             }
             node.geometry = geometry;
@@ -701,6 +705,9 @@ fn paint(
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
     let mut ink = Vec::new();
     let mut has_outer_shadow = false;
+    if geometry.bounds.is_none() {
+        node.watermark_cache = None;
+    }
     if let Some(bounds) = geometry.bounds {
         let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
             node.paint
@@ -808,6 +815,13 @@ fn paint(
         && let Some(bitmap) = &node.bitmap
     {
         ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
+    }
+    if let Some(spec) = &node.paint.watermark
+        && let Some(bounds) = geometry.bounds
+    {
+        for image in spec.paint(text, &mut node.watermark_cache, bounds, scale)? {
+            ink.push(visual(image, Some(bounds)));
+        }
     }
     if let Some(line) = &mut node.editor_line {
         line.candidate = None;

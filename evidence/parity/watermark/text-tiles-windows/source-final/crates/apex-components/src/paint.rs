@@ -1,0 +1,1233 @@
+use std::collections::HashMap;
+use std::ops::Range;
+use std::time::{Duration, Instant};
+
+use apex_core::{NodeId, PhysicalSize, Point, Rect, Rgba};
+use apex_layout::{AvailableSpace, Measurement, Size};
+use apex_scene::{Fill, ImageQuad, Node, Primitive, Quad, Scene, ShadowQuad};
+use apex_text::{
+    AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ShapedText,
+    TextLineHeight, TextStyle, TextSystem,
+};
+
+use crate::edit::Edit;
+use crate::element::ShadowStyle;
+
+use crate::tree::{Mounted, compute_scrollbar_geometry};
+use crate::widgets::animated_layout::LayoutFlip;
+use crate::{
+    BoxShadow, ColorToken, Elevation, Role, ShadowSpec, TextDecoration, Theme, Ui, UiError,
+};
+
+const SHIMMER_PERIOD: Duration = Duration::from_millis(1_200);
+const SHIMMER_STEP: Duration = Duration::from_nanos(16_666_667);
+
+#[derive(Default, Clone, Copy, PartialEq)]
+pub(crate) struct Geometry {
+    pub(crate) bounds: Option<Rect>,
+    pub(crate) content: Option<Rect>,
+}
+
+impl Ui {
+    /// Projects dirty layout and paint to the existing scene at the specified monitor scale.
+    /// An unchanged view and viewport do not mutate the scene unless animation is due.
+    /// # Errors
+    /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
+    pub fn sync(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+    ) -> Result<(), UiError> {
+        self.sync_at(scene, size, scale, Instant::now())
+    }
+
+    /// Like [`Self::sync`], using a timestamp from the host's monotonic clock for animations.
+    /// # Errors
+    /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
+    pub fn sync_at(
+        &mut self,
+        scene: &mut Scene,
+        size: PhysicalSize,
+        scale: f64,
+        now: Instant,
+    ) -> Result<(), UiError> {
+        if !scale.is_finite() || scale <= 0.0 || !(scale as f32).is_normal() {
+            return Err(UiError::Scale(scale));
+        }
+        self.stats.set_last_layout_time(Duration::ZERO);
+        self.stats.set_last_paint_time(Duration::ZERO);
+        self.stats.set_last_geometry_nodes(0);
+        if !size.is_drawable() {
+            self.viewport = None;
+            self.shimmer_times = None;
+            self.shared_deadline = None;
+            self.number_deadline = None;
+            self.container_deadline = None;
+            self.layout_deadline = None;
+            self.layout_flips.clear();
+            self.pause_particle_systems();
+            return Ok(());
+        }
+        let extent = logical_size(size, scale);
+        let previous = self.viewport;
+        let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
+        let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
+        self.sample_shared_elements(now)?;
+        let completions = self.sample_number_animations(now)?;
+        let finished_containers = self.sample_animated_containers(now)?;
+        let reflow = resized || self.layout_dirty;
+        let full_geometry = reflow || scaled || self.geometry_dirty;
+        let started =
+            (full_geometry || !self.transform_dirty.is_empty() || !self.layout_flips.is_empty())
+                .then(Instant::now);
+        if reflow {
+            self.layout(scene, extent)?;
+        }
+        if full_geometry {
+            self.layout_virtual_lists(scene, extent, reflow)?;
+            self.retarget_layout_animations(
+                now,
+                previous.is_some() && !self.preferences.reduced_motion(),
+            );
+        }
+        self.sample_layout_animations(now);
+        if full_geometry {
+            self.refresh_geometry(
+                self.root,
+                false,
+                Projection::default(),
+                scale as f32,
+                scaled,
+            )?;
+            self.layout_dirty = false;
+            self.geometry_dirty = false;
+            self.transform_dirty.clear();
+        } else if !self.transform_dirty.is_empty() {
+            self.refresh_transformed_geometry(scale as f32)?;
+        }
+        if let Some(started) = started {
+            self.stats.set_last_layout_time(started.elapsed());
+        }
+        self.viewport = Some((size, scale));
+        self.refresh_focus();
+        self.finish_tree_focus();
+        self.reset_outside_press();
+        self.refresh_pointer_style();
+        // A trap, blur or declarative disable can clear a press during sync.
+        if !self.transform_dirty.is_empty() {
+            self.refresh_transformed_geometry(scale as f32)?;
+            self.refresh_pointer_style();
+        }
+        let shimmer_progress = self.sample_shimmer(now);
+        let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
+        while let Some(id) = self.paint_dirty.first().copied() {
+            let focused = self.window_active && self.focused == Some(id);
+            let appearance = Appearance {
+                theme: self.theme_for(id),
+                reduced_motion: self.preferences.reduced_motion(),
+                reduced_transparency: self.preferences.reduced_transparency(),
+                viewport_width: extent.width,
+                focused,
+                focus_visible: focused && self.focus_visible,
+                editor_focused: self.window_active
+                    && self.focused.is_some()
+                    && self.nodes.get(&id).is_some_and(|node| {
+                        node.editor_line.is_some() && node.parent == self.focused
+                    }),
+                hovered: self.pointer.hovered == Some(id),
+                pressed: self.is_pressed(id),
+                input_hint: self.input_hint(id),
+                shimmer_progress,
+            };
+            let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+            paint(scene, &mut self.text, id, node, scale, appearance)?;
+            self.paint_dirty.remove(&id);
+            self.stats.set_painted(*self.stats.painted() + 1);
+        }
+        self.sample_particle_systems(scene, now)?;
+        if let Some(started) = paint_started {
+            self.stats.set_last_paint_time(started.elapsed());
+        }
+        // Virtual layout can mount new readouts after the initial animation sample.
+        self.number_deadline = self
+            .number_tracks
+            .values()
+            .filter_map(|track| track.deadline(now))
+            .min();
+        self.container_deadline = self
+            .container_tracks
+            .values()
+            .filter_map(|track| track.deadline(now))
+            .min();
+        for (id, event) in finished_containers {
+            if self.container_tracks.contains_key(&id) {
+                event.emit(());
+            }
+        }
+        for (event, value) in completions {
+            event.emit(value);
+        }
+        Ok(())
+    }
+
+    /// Next time-based repaint, or `None` when no visible animation needs another frame.
+    #[must_use]
+    pub fn animation_deadline(&self) -> Option<Instant> {
+        self.shimmer_deadline()
+            .into_iter()
+            .chain(self.shared_deadline)
+            .chain(self.number_deadline)
+            .chain(self.container_deadline)
+            .chain(self.layout_deadline)
+            .chain(self.particle_deadline)
+            .min()
+    }
+
+    fn shimmer_deadline(&self) -> Option<Instant> {
+        self.shimmer_times
+            .and_then(|(_, sample)| sample.checked_add(SHIMMER_STEP))
+    }
+
+    fn sample_shimmer(&mut self, now: Instant) -> Option<f64> {
+        if self.preferences.reduced_motion() {
+            return None;
+        }
+        let due = self.shimmer_deadline().is_none_or(|at| now >= at);
+        let mut visible = false;
+        for id in self.shimmers.iter().copied() {
+            if self.visible_bounds(id).is_some() {
+                visible = true;
+                if due {
+                    self.paint_dirty.insert(id);
+                }
+            }
+        }
+        if !visible {
+            self.shimmer_times = None;
+            return None;
+        }
+        let (epoch, last) = self.shimmer_times.get_or_insert((now, now));
+        if due {
+            *last = now.max(*last);
+        }
+        // Sample elapsed time rather than iterating missed frames after a stall.
+        let period = SHIMMER_PERIOD.as_nanos();
+        let phase = last.duration_since(*epoch).as_nanos() % period;
+        Some(phase as f64 / period as f64)
+    }
+
+    fn refresh_transformed_geometry(&mut self, scale: f32) -> Result<(), UiError> {
+        let mut ancestors = Vec::new();
+        let dirty = std::mem::take(&mut self.transform_dirty);
+        for &id in &dirty {
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
+            ancestors.clear();
+            let (mut parent, mut child) = (node.parent, id);
+            while let Some(id) = parent {
+                ancestors.push((id, child));
+                child = id;
+                parent = self.nodes.get(&id).and_then(|node| node.parent);
+            }
+            if ancestors.iter().any(|(parent, _)| dirty.contains(parent)) {
+                continue;
+            }
+            let mut hidden = false;
+            let mut projection = Projection::default();
+            for &(id, child) in ancestors.iter().rev() {
+                let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
+                hidden |= node.clips_children() && node.geometry.bounds.is_none();
+                let flip = self.layout_flips.get(&id);
+                let rect = if flip.is_some() {
+                    self.layout.rect(id)
+                } else {
+                    None
+                };
+                let parent = projection.visual(node, flip.zip(rect), self.is_pressed(id));
+                projection = parent.scrolled(node);
+                if let Some((pinned, position)) = parent.pinned_child(node)
+                    && pinned == child
+                {
+                    projection.offset[1] = position;
+                }
+            }
+            self.refresh_geometry(id, hidden, projection, scale, false)?;
+        }
+        Ok(())
+    }
+
+    fn refresh_geometry(
+        &mut self,
+        root: NodeId,
+        hidden: bool,
+        projection: Projection,
+        scale: f32,
+        scaled: bool,
+    ) -> Result<(), UiError> {
+        let mut stack = vec![(root, hidden, projection)];
+        let mut count = 0;
+        while let Some((id, hidden, projection)) = stack.pop() {
+            count += 1;
+            let pressed = self.is_pressed(id);
+            let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+            let rect = (!hidden).then(|| self.layout.rect(id)).flatten();
+            let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect), pressed);
+            let bounds = rect.and_then(|rect| projection.bounds(rect, Some(scale)));
+            let content = if bounds.is_some()
+                && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
+            {
+                self.layout.content_rect(id).and_then(|rect| {
+                    if node.role == Role::Image || node.paint.center_text {
+                        projection.bounds(rect, None)
+                    } else {
+                        projection.text(rect)
+                    }
+                })
+            } else {
+                None
+            };
+            let geometry = Geometry { bounds, content };
+            let visual = node.label.is_some()
+                || node.paint.watermark.is_some()
+                || node.paint.background.is_some()
+                || node.paint.material.is_some()
+                || node.paint.elevation.is_some()
+                || node.paint.shadow.is_some()
+                || node.paint.ring.is_some()
+                || node.paint.focus_ring.is_some()
+                || node.paint.layer_spec.is_some()
+                || node.classes.is_some()
+                || node.clips_children();
+            if visual
+                && (node.geometry != geometry
+                    || scaled && (content.is_some() || node.paint.watermark.is_some()))
+            {
+                self.paint_dirty.insert(id);
+            }
+            node.geometry = geometry;
+            if node.role == Role::Scroll && node.rows.is_none() {
+                let content = node
+                    .children
+                    .first()
+                    .and_then(|child| self.layout.rect(*child));
+                let viewport = self.layout.content_rect(id);
+                node.scroll.max = content.zip(viewport).map_or(0.0, |(content, viewport)| {
+                    let delta = content.edges()[3] - viewport.edges()[3];
+                    if delta.is_finite() {
+                        f64::from(delta.max(0.0))
+                    } else {
+                        0.0
+                    }
+                });
+                node.scroll.offset = node.scroll.offset.min(node.scroll.max);
+            }
+            let hide_children = hidden || node.clips_children() && bounds.is_none();
+            let pinned = projection.pinned_child(node);
+            let projection = projection.scrolled(node);
+            stack.extend(node.children.iter().rev().map(|&id| {
+                let mut projection = projection;
+                if let Some((heading, position)) = pinned
+                    && heading == id
+                {
+                    projection.offset[1] = position;
+                }
+                (id, hide_children, projection)
+            }));
+        }
+        self.stats
+            .set_last_geometry_nodes(*self.stats.last_geometry_nodes() + count);
+        Ok(())
+    }
+
+    pub(crate) fn layout(&mut self, scene: &Scene, extent: Size<f32>) -> Result<(), UiError> {
+        if scene.get(self.root).is_none() {
+            return Err(UiError::Missing(self.root));
+        }
+        let mut failed = None;
+        let (nodes, text, measure_cache) = (&self.nodes, &mut self.text, &mut self.measure_cache);
+        let _visited = self.layout.compute_incremental(
+            extent.map(AvailableSpace::Definite),
+            |id, known, available| match measure(nodes, text, measure_cache, id, known, available) {
+                Ok(value) => value,
+                Err(error) => {
+                    if failed.is_none() {
+                        failed = Some((id, error));
+                    }
+                    None
+                }
+            },
+        )?;
+        self.layout_domains.clear_all_dirty();
+        if let Some((id, error)) = failed {
+            self.layout.invalidate(id)?;
+            self.layout_dirty = true;
+            return Err(error);
+        }
+        self.stats.set_layouts(*self.stats.layouts() + 1);
+        Ok(())
+    }
+}
+
+// Composes inherited FLIP scale and scroll/visual translation: axes * point - offset.
+#[derive(Clone, Copy)]
+struct Projection {
+    axes: [f32; 2],
+    offset: [f32; 2],
+}
+
+impl Default for Projection {
+    fn default() -> Self {
+        Self {
+            axes: [1.0; 2],
+            offset: [0.0; 2],
+        }
+    }
+}
+
+impl Projection {
+    fn visual(mut self, node: &Mounted, flip: Option<(&LayoutFlip, Rect)>, pressed: bool) -> Self {
+        let press = if pressed && node.browser_button_keys && !node.disabled {
+            node.paint.press_travel
+        } else {
+            [0.0; 2]
+        };
+        for (i, travel) in press.into_iter().enumerate() {
+            self.offset[i] -= self.axes[i] * (node.visual_translation[i] + travel);
+        }
+        if let Some((flip, rect)) = flip {
+            let (delta, scale) = flip.transform();
+            let anchor = rect.edges();
+            let axes = std::array::from_fn(|i| self.axes[i] * scale[i]);
+            let offset = std::array::from_fn(|i| {
+                self.offset[i] + (axes[i] - self.axes[i]) * anchor[i] - self.axes[i] * delta[i]
+            });
+            if axes.iter().all(|v| *v > 0.0 && v.is_normal())
+                && offset.iter().all(|v| v.is_finite())
+            {
+                return Self { axes, offset };
+            }
+        }
+        self
+    }
+
+    fn scrolled(mut self, node: &Mounted) -> Self {
+        let [x, y] = node
+            .rows
+            .as_ref()
+            .map_or([0.0; 2], |rows| [rows.horizontal_origin(), rows.origin()]);
+        self.offset[0] += self.axes[0] * (node.scroll.x - x) as f32;
+        self.offset[1] += self.axes[1] * (node.scroll.offset - y) as f32;
+        self
+    }
+
+    fn pinned_child(self, node: &Mounted) -> Option<(NodeId, f32)> {
+        let push = node.rows.as_ref()?.pinned_translation()?;
+        Some((*node.children.last()?, self.offset[1] + self.axes[1] * push))
+    }
+
+    fn bounds(self, rect: Rect, dpi: Option<f32>) -> Option<Rect> {
+        let edges = rect.edges();
+        let [left, top, right, bottom] = std::array::from_fn(|i| {
+            let edge = self.axes[i % 2] * edges[i] - self.offset[i % 2];
+            dpi.map_or(edge, |scale| (edge * scale).round() / scale)
+        });
+        Rect::from_edges(left, top, right, bottom)
+    }
+
+    fn text(self, rect: Rect) -> Option<Rect> {
+        if self.axes == [1.0; 2] {
+            return self.bounds(rect, None);
+        }
+        // Keep shaping and caret coordinates in the destination text space; clips follow bounds.
+        let [x, y, ..] = rect.edges();
+        let [w, h] = rect.size();
+        Rect::from_xywh(
+            self.axes[0] * x - self.offset[0],
+            self.axes[1] * y - self.offset[1],
+            w,
+            h,
+        )
+    }
+}
+
+fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
+    Size {
+        width: (f64::from(*size.width()) / scale) as f32,
+        height: (f64::from(*size.height()) / scale) as f32,
+    }
+}
+
+fn available_key(space: AvailableSpace) -> AvailableExtentKey {
+    match space {
+        AvailableSpace::Definite(px) => AvailableExtentKey::definite(px),
+        AvailableSpace::MinContent => AvailableExtentKey::MinContent,
+        AvailableSpace::MaxContent => AvailableExtentKey::MaxContent,
+    }
+}
+
+fn measure(
+    nodes: &HashMap<NodeId, Mounted>,
+    text: &mut TextSystem,
+    measure_cache: &mut MeasurementCache,
+    id: NodeId,
+    known: Size<Option<f32>>,
+    available: Size<AvailableSpace>,
+) -> Result<Option<Measurement>, UiError> {
+    let node = nodes.get(&id).ok_or(UiError::Missing(id))?;
+    if node.paint.fixed_text {
+        return Ok(None);
+    }
+    let Some(label) = &node.label else {
+        return Ok(None);
+    };
+    // 文本换行仅依赖水平可用宽度与已知宽高，忽略垂直可用空间以最大化跨帧测量缓存命中率。
+    let cache_key = MeasureCacheKey::new(
+        id,
+        node.content_rev,
+        known.width,
+        known.height,
+        available_key(available.width),
+        AvailableExtentKey::MaxContent,
+    );
+    if let Some(hit) = measure_cache.get(&cache_key) {
+        return Ok(Some(Measurement::with_all(
+            Size {
+                width: hit.width(),
+                height: hit.height(),
+            },
+            hit.baseline(),
+        )));
+    }
+    let wrap = known.width.or(match available.width {
+        AvailableSpace::Definite(width) => Some(width.max(0.0)),
+        AvailableSpace::MinContent => Some(0.0),
+        AvailableSpace::MaxContent => None,
+    });
+    let (label, wrap) = if node.edit.is_some() {
+        ("M", None)
+    } else {
+        (label.as_ref(), wrap)
+    };
+    let shaped = text.shape(label, style(node), wrap)?;
+    let [width, height] = shaped.size();
+    let final_w = known.width.unwrap_or(width);
+    let final_h = known.height.unwrap_or(height);
+    let baseline = shaped.first_baseline().map(|baseline| {
+        if node.paint.center_text {
+            baseline + (final_h - height) * 0.5
+        } else {
+            baseline
+        }
+    });
+    measure_cache.insert(
+        cache_key,
+        CachedMeasurement::new(final_w, final_h, baseline),
+    );
+    Ok(Some(Measurement::with_all(
+        Size {
+            width: final_w,
+            height: final_h,
+        },
+        baseline,
+    )))
+}
+
+#[derive(Clone, Copy)]
+struct Appearance {
+    theme: Theme,
+    reduced_motion: bool,
+    reduced_transparency: bool,
+    viewport_width: f32,
+    focused: bool,
+    focus_visible: bool,
+    editor_focused: bool,
+    hovered: bool,
+    pressed: bool,
+    input_hint: Option<&'static str>,
+    shimmer_progress: Option<f64>,
+}
+
+impl Appearance {
+    fn background(self, node: &Mounted, recipe: Option<ColorToken>) -> Option<Fill> {
+        if let Some(material) = node.paint.material {
+            return Some(material.resolve(self.reduced_transparency).fill(self.theme));
+        }
+        let token = match node.role {
+            Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
+                Some(ColorToken::Disabled)
+            }
+            Role::SpinButton if node.disabled && node.edit.is_some() => Some(ColorToken::Disabled),
+            Role::Button if recipe.is_some() => recipe,
+            Role::Button if let Some(button) = node.paint.quiet_button => Some(match () {
+                () if self.pressed => ColorToken::SubtlePressed,
+                () if self.hovered && button.is_sidebar() => ColorToken::SidebarAccent,
+                () if self.hovered => ColorToken::SubtleHover,
+                () if button.selected() && button.is_sidebar() => ColorToken::SidebarPrimary,
+                () if button.selected() => ColorToken::Selected,
+                () if button.is_sidebar() => ColorToken::Sidebar,
+                () => ColorToken::Subtle,
+            }),
+            Role::Button | Role::TreeItem if self.pressed => Some(ColorToken::Pressed),
+            Role::Button | Role::TreeItem if self.hovered => Some(ColorToken::Hover),
+            Role::Button => Some(ColorToken::Action),
+            Role::TextInput | Role::SearchInput => Some(ColorToken::Surface),
+            Role::SpinButton if node.edit.is_some() => Some(ColorToken::Surface),
+            _ => None,
+        };
+        let color = node.paint.background.map_or_else(
+            || token.map(|token| self.theme.color(token).into()),
+            |source| Some(source.resolve(self.theme)),
+        );
+        let base = color?;
+        if let (Some(phase), Some(progress)) = (node.paint.shimmer_phase, self.shimmer_progress) {
+            let highlight = self.theme.color(ColorToken::OnDisabled);
+            let tint_at = |offset: f64| {
+                let angle = std::f64::consts::TAU * (progress + f64::from(phase) - offset);
+                let opacity = 0.09 * (1.0 + angle.cos());
+                Rgba::new(base.color().mix_oklab(highlight, opacity), *base.alpha())
+            };
+            return Some(Fill::Vertical {
+                top: tint_at(0.0),
+                bottom: tint_at(0.25),
+            });
+        }
+        Some(Fill::Solid(base))
+    }
+
+    fn foreground(self, node: &Mounted, recipe: Option<ColorToken>) -> Rgba {
+        let token = match node.role {
+            Role::Button | Role::TextInput | Role::SearchInput if node.disabled => {
+                ColorToken::OnDisabled
+            }
+            Role::SpinButton if node.disabled && node.edit.is_some() => ColorToken::OnDisabled,
+            Role::Button if let Some(token) = recipe => token,
+            Role::Button if let Some(button) = node.paint.quiet_button => {
+                match (
+                    button.is_sidebar(),
+                    button.selected() && !self.hovered && !self.pressed,
+                ) {
+                    (true, true) => ColorToken::SidebarPrimaryForeground,
+                    (false, true) => ColorToken::OnSelected,
+                    (true, false) if self.hovered && !self.pressed => {
+                        ColorToken::SidebarAccentForeground
+                    }
+                    (true, false) => ColorToken::SidebarForeground,
+                    (false, false) => ColorToken::Text,
+                }
+            }
+            Role::Button => ColorToken::OnAction,
+            _ => ColorToken::Text,
+        };
+        node.paint.foreground.map_or_else(
+            || self.theme.color(token).into(),
+            |source| source.resolve(self.theme),
+        )
+    }
+}
+
+fn shadow_quad(bounds: Rect, radius: f32, spec: ShadowSpec, inset: bool) -> ShadowQuad {
+    ShadowQuad::new(bounds, spec.color())
+        .with_radius(radius)
+        .with_blur(spec.blur())
+        .with_spread(spec.spread())
+        .with_offset(spec.offset())
+        .with_inset(inset)
+}
+
+fn paint(
+    scene: &mut Scene,
+    text: &mut TextSystem,
+    id: NodeId,
+    node: &mut Mounted,
+    scale: f64,
+    appearance: Appearance,
+) -> Result<(), UiError> {
+    let geometry = node.geometry;
+    // 若节点声明了 Tailwind/UnoCSS 原子类，结合实时交互态/主题/方向/视口宽求值并合并到当前绘制状态。
+    let utility_style = node.classes.as_deref().map(|classes| {
+        let is_dark = appearance
+            .theme
+            .color(ColorToken::Canvas)
+            .relative_luminance()
+            < 0.25;
+        let container_w = geometry
+            .bounds
+            .map_or(appearance.viewport_width, |b| b.size()[0]);
+        let state = crate::css::StyleState::new()
+            .with_hovered(appearance.hovered)
+            .with_pressed(appearance.pressed)
+            .with_focused(appearance.focused, appearance.focus_visible)
+            .with_disabled(node.disabled)
+            .with_environment(
+                is_dark,
+                appearance.theme == Theme::CONTRAST,
+                node.effective_direction == crate::Direction::Rtl,
+                appearance.reduced_motion,
+            )
+            .with_widths(appearance.viewport_width, container_w);
+        crate::css::UtilityCompiler::default().evaluate(classes, &state)
+    });
+    let palette = node.paint.button_recipe.map(|(variant, state)| {
+        crate::widgets::ResolvedRecipe::palette(
+            variant,
+            state
+                .with_hovered(state.is_hovered() || appearance.hovered)
+                .with_pressed(state.is_pressed() || appearance.pressed),
+        )
+    });
+    let foreground = utility_style
+        .as_ref()
+        .and_then(|u| u.foreground())
+        .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink)));
+    let focused = appearance.focused;
+    let focus_ring = node.paint.focus_ring.filter(|(_, keyboard_only)| {
+        if *keyboard_only {
+            appearance.focus_visible
+        } else {
+            focused
+        }
+    });
+    let has_outer_focus =
+        focus_ring.is_some_and(|(ring, _)| ring.offset() > 0.0 || ring.halo().is_some());
+    let effective_radius = utility_style
+        .as_ref()
+        .and_then(|u| u.radius())
+        .unwrap_or(node.paint.radius);
+    let effective_bg = utility_style
+        .as_ref()
+        .and_then(|u| u.background_fill())
+        .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)));
+    let mut draw = geometry
+        .bounds
+        .zip(effective_bg)
+        .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
+    let mut ink = Vec::new();
+    let mut has_outer_shadow = false;
+    if geometry.bounds.is_none() {
+        node.watermark_cache = None;
+    }
+    if let Some(bounds) = geometry.bounds {
+        let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
+            node.paint
+                .ring
+                .map(|(src, w)| (src.resolve(appearance.theme), w))
+        });
+        let single = utility_style
+            .as_ref()
+            .and_then(|u| u.shadow())
+            .map(|(spec, inset)| {
+                if inset {
+                    BoxShadow::Inset(spec)
+                } else {
+                    BoxShadow::Outset(spec)
+                }
+            })
+            .or_else(|| {
+                let lvl = node
+                    .paint
+                    .elevation
+                    .filter(|&lvl| lvl != 0 && node.paint.shadow.is_none())?;
+                let is_dark = appearance
+                    .theme
+                    .color(ColorToken::Canvas)
+                    .relative_luminance()
+                    < 0.25;
+                let elev = if is_dark {
+                    Elevation::dark()
+                } else {
+                    Elevation::light()
+                };
+                Some(BoxShadow::Outset(elev.level(usize::from(lvl))))
+            });
+        let shadows = if single.is_some() {
+            single.as_slice()
+        } else {
+            node.paint
+                .shadow
+                .as_ref()
+                .map_or(&[][..], ShadowStyle::as_slice)
+        };
+        if !shadows.is_empty() {
+            let hide_outset = appearance.pressed
+                && node.browser_button_keys
+                && node.paint.press_travel != [0.0; 2];
+            if !hide_outset {
+                for spec in shadows.iter().rev().filter_map(|shadow| match shadow {
+                    BoxShadow::Outset(spec) => Some(*spec),
+                    BoxShadow::Inset(_) => None,
+                }) {
+                    ink.push(visual(
+                        shadow_quad(bounds, effective_radius, spec, false),
+                        None,
+                    ));
+                    has_outer_shadow = true;
+                }
+            }
+            if has_outer_shadow && let Some(draw) = draw.take() {
+                // Put the fill after its own shadows without lowering them behind ancestor fills.
+                ink.push(visual(draw, None));
+            }
+            let border_width = ring_draw.map_or(0.0, |(_, width)| width);
+            let [l, t, r, b] = bounds.edges();
+            if let Some(padding_box) = Rect::from_edges(
+                l + border_width,
+                t + border_width,
+                r - border_width,
+                b - border_width,
+            ) {
+                for spec in shadows.iter().rev().filter_map(|shadow| match shadow {
+                    BoxShadow::Inset(spec) => Some(*spec),
+                    BoxShadow::Outset(_) => None,
+                }) {
+                    ink.push(visual(
+                        shadow_quad(padding_box, effective_radius - border_width, spec, true),
+                        None,
+                    ));
+                }
+            }
+        }
+        if let Some((ring_color, width)) = ring_draw.filter(|(_, width)| *width > 0.0) {
+            if effective_radius > 0.0 {
+                ink.push(visual(
+                    Quad::new(bounds, Fill::Solid(ring_color))
+                        .rounded(effective_radius)
+                        .stroked(width),
+                    None,
+                ));
+            } else {
+                let [l, t, r, b] = bounds.edges();
+                for [x0, y0, x1, y1] in [
+                    [l, t, r, (t + width).min(b)],
+                    [l, (b - width).max(t + width), r, b],
+                    [l, t + width, (l + width).min(r), b - width],
+                    [(r - width).max(l + width), t + width, r, b - width],
+                ] {
+                    if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
+                        ink.push(visual(Quad::new(rect, Fill::Solid(ring_color)), None));
+                    }
+                }
+            }
+        }
+    }
+    if let Some(bounds) = geometry.content
+        && let Some(bitmap) = &node.bitmap
+    {
+        ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
+    }
+    if let Some(spec) = &node.paint.watermark
+        && let Some(bounds) = geometry.bounds
+    {
+        for image in spec.paint(text, &mut node.watermark_cache, bounds, scale)? {
+            ink.push(visual(image, Some(bounds)));
+        }
+    }
+    if let Some(line) = &mut node.editor_line {
+        line.candidate = None;
+        if let Some(content) = geometry.content {
+            paint_editor_line(text, line, content, scale, appearance, &mut ink)?;
+        }
+    } else if let Some(content) = geometry.content
+        && let Some(label) = &node.label
+        && node.role != Role::CodeEditor
+    {
+        let [left, top, ..] = content.edges();
+        let [width, _] = content.size();
+        let mut origin = Point::new(left.into(), top.into());
+        let (shaped, focused_caret, decoration) = if let Some(edit) = &node.edit {
+            let (display, shaped) = edit.shape_display(text, style(node))?;
+            let cursor = edit
+                .displayed_cursor()
+                .map(|byte| display.visual_byte(byte));
+            let range = edit.decoration_range();
+            (
+                shaped,
+                cursor,
+                display.visual_byte(range.start)..display.visual_byte(range.end),
+            )
+        } else {
+            let wrap = (!(node.paint.center_text && node.paint.fixed_text)).then_some(width);
+            (text.shape(label, style(node), wrap)?, None, 0..0)
+        };
+        if node.paint.center_text {
+            let [ink_w, ink_h] = shaped.size();
+            let [w, h] = content.size();
+            let x = if node.paint.fixed_text {
+                left + (w - ink_w) * 0.5
+            } else {
+                left
+            };
+            origin = Point::new(f64::from(x), f64::from(top + (h - ink_h) * 0.5));
+        }
+        let clip = if node.edit.is_some() || node.paint.fixed_text {
+            Some(content)
+        } else {
+            geometry.bounds.filter(|_| has_outer_focus)
+        };
+        let caret = if let Some(edit) = &mut node.edit {
+            edit.update_character_geometry(&shaped);
+            let cursor = focused_caret
+                .and_then(|byte| shaped.caret(byte))
+                .or_else(|| {
+                    (focused_caret.is_some())
+                        .then(|| Rect::from_xywh(0.0, 0.0, 1.0, node.font_size))
+                        .flatten()
+                });
+            let position = field_decoration(
+                edit, &shaped, content, cursor, decoration, appearance, &mut ink,
+            );
+            origin.set_x(f64::from(left - edit.horizontal_offset));
+            position
+        } else {
+            None
+        };
+        if let Some(edit) = &node.edit
+            && edit.field.value.is_empty()
+            && !edit.composing()
+            && let Some(placeholder) = &edit.field.placeholder
+        {
+            let style = style(node);
+            let hint = text.shape(placeholder, style, None)?;
+            let color = if node.disabled {
+                foreground
+            } else {
+                appearance.theme.color(ColorToken::TextSecondary).into()
+            };
+            ink.extend(
+                text.paint(&hint, origin, scale, color)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
+        }
+        if let Some(([dx, dy], color)) = node.paint.text_shadow {
+            let offset = Point::new(*origin.x() + f64::from(dx), *origin.y() + f64::from(dy));
+            ink.extend(
+                text.paint(&shaped, offset, scale, color)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
+        }
+        ink.extend(
+            text.paint(&shaped, origin, scale, foreground)?
+                .into_iter()
+                .map(|glyph| visual(glyph, clip)),
+        );
+        if node.paint.text_decoration != TextDecoration::None {
+            for rect in shaped.decoration_rects(node.paint.text_decoration) {
+                let translation = Projection {
+                    offset: [-(*origin.x() as f32), -(*origin.y() as f32)],
+                    ..Projection::default()
+                };
+                if let Some(rect) = translation.bounds(rect, None) {
+                    ink.push(visual(Quad::new(rect, Fill::Solid(foreground)), clip));
+                }
+            }
+        }
+        if let Some(caret) = caret {
+            ink.push(visual(Quad::new(caret, Fill::Solid(foreground)), clip));
+        }
+        if let Some(hint) = appearance.input_hint {
+            let shaped = text.shape(hint, TextStyle::default().with_size(12.0), Some(width))?;
+            let origin = Point::new(left.into(), f64::from(top + 20.0));
+            ink.extend(
+                text.paint(&shaped, origin, scale, foreground)?
+                    .into_iter()
+                    .map(|glyph| visual(glyph, clip)),
+            );
+        }
+    }
+    if let Some((ring, _)) = focus_ring
+        && let Some(bounds) = geometry.bounds
+    {
+        let [l, t, r, b] = bounds.edges();
+        let offset = ring.offset();
+        let rect =
+            Rect::from_edges(l - offset, t - offset, r + offset, b + offset).unwrap_or(bounds);
+        let stroke = Quad::new(rect, Fill::Solid(ring.color().into()))
+            .rounded(ring.radius())
+            .stroked(ring.width());
+        if let Some((color, width)) = ring.halo() {
+            let [l, t, r, b] = rect.edges();
+            if let Some(halo) = Rect::from_edges(l - width, t - width, r + width, b + width) {
+                ink.push(visual(
+                    Quad::new(halo, Fill::Solid(color.into()))
+                        .rounded(stroke.radius() + width)
+                        .stroked(width),
+                    None,
+                ));
+            }
+        }
+        ink.push(visual(stroke, None));
+    } else if node.paint.focus_ring.is_none()
+        && focused
+        && let Some(bounds) = geometry.bounds
+    {
+        let [l, t, r, b] = bounds.edges();
+        let outer = if node
+            .paint
+            .quiet_button
+            .is_some_and(|button| button.is_sidebar())
+        {
+            ColorToken::SidebarRing
+        } else {
+            ColorToken::Focus
+        };
+        for (inset, width, token) in [(0.0, 2.0, outer), (2.0, 1.0, ColorToken::FocusInner)] {
+            let [l, t, r, b] = [l + inset, t + inset, r - inset, b - inset];
+            let color = appearance.theme.color(token).into();
+            for [x0, y0, x1, y1] in [
+                [l, t, r, (t + width).min(b)],
+                [l, (b - width).max(t + width), r, b],
+                [l, t + width, (l + width).min(r), b - width],
+                [(r - width).max(l + width), t + width, r, b - width],
+            ] {
+                if let Some(rect) = Rect::from_edges(x0, y0, x1, y1) {
+                    ink.push(visual(Quad::new(rect, Fill::Solid(color)), None));
+                }
+            }
+        }
+    }
+    // 普通滚动视口启用 `.scrollbar(true)` 时在右侧叠加绘制轨道与比例滑块。
+    if node.show_scrollbar
+        && node.is_scrollable()
+        && let Some(bounds) = geometry.bounds
+        && let Some(scrollbar) =
+            compute_scrollbar_geometry(bounds, node.scroll.offset, node.scroll.max)
+    {
+        let track_color = Rgba::new(appearance.theme.color(ColorToken::Disabled), 120);
+        let thumb_color = Rgba::new(appearance.theme.color(ColorToken::Action), 190);
+        ink.push(
+            Node::default()
+                .with_draw(Some(
+                    Quad::new(scrollbar.track(), Fill::Solid(track_color))
+                        .rounded(3.0)
+                        .into(),
+                ))
+                .with_layer(1),
+        );
+        ink.push(
+            Node::default()
+                .with_draw(Some(
+                    Quad::new(scrollbar.thumb(), Fill::Solid(thumb_color))
+                        .rounded(3.0)
+                        .into(),
+                ))
+                .with_layer(2),
+        );
+    }
+    let effective_layer_spec = utility_style
+        .as_ref()
+        .and_then(|u| u.to_layer_spec())
+        .or(node.paint.layer_spec);
+    let node_clip = geometry.bounds.filter(|_| {
+        node.clips_children() || (node.label.is_some() && !has_outer_shadow && !has_outer_focus)
+    });
+    scene.update(
+        id,
+        Node::default()
+            .with_draw(draw)
+            .with_clip(node_clip)
+            .with_layer_spec(effective_layer_spec),
+    )?;
+    while node.ink.len() > ink.len() {
+        if let Some(item) = node.ink.pop() {
+            scene.remove(item)?;
+        }
+    }
+    for (index, item) in ink.into_iter().enumerate() {
+        if let Some(&id) = node.ink.get(index) {
+            scene.update(id, item)?;
+        } else {
+            node.ink.push(scene.insert(Some(id), item)?);
+        }
+    }
+    Ok(())
+}
+
+fn paint_editor_line(
+    text: &mut TextSystem,
+    line: &mut crate::widgets::code_editor::EditorLine,
+    row: Rect,
+    scale: f64,
+    appearance: Appearance,
+    ink: &mut Vec<Node>,
+) -> Result<(), UiError> {
+    use crate::widgets::code_editor::{gutter, shape};
+    let [left, top, right, bottom] = row.edges();
+    let gutter_end = (left + gutter(line.model.line_count())).min(right);
+    let fill = |token| Fill::Solid(appearance.theme.color(token).into());
+    let window = line.model.visual(line.index);
+    if window.current {
+        ink.push(visual(Quad::new(row, fill(ColorToken::Subtle)), None));
+    }
+    if let Some(gutter) = Rect::from_edges(left, top, gutter_end, bottom) {
+        ink.push(visual(Quad::new(gutter, fill(ColorToken::Layer)), None));
+        let number = shape(text, &(line.index + 1).to_string())?;
+        let origin = Point::new(
+            f64::from(gutter_end - 6.0 - number.size()[0]),
+            f64::from(top + 2.0),
+        );
+        let shade = if window.current {
+            ColorToken::Text
+        } else {
+            ColorToken::TextSecondary
+        };
+        ink.extend(
+            text.paint(&number, origin, scale, appearance.theme.color(shade).into())?
+                .into_iter()
+                .map(|glyph| visual(glyph, Some(gutter))),
+        );
+    }
+    let start = gutter_end + 6.0;
+    let Some(code) = Rect::from_edges(gutter_end, top, (right - 6.0).max(gutter_end), bottom)
+    else {
+        return Ok(());
+    };
+    let y = top + 2.0;
+    let foregrounds = line.model.foregrounds(&window, appearance.theme);
+    let shape = text.shape_with_foregrounds(
+        &window.text,
+        crate::widgets::code_editor::style(),
+        None,
+        &foregrounds,
+    )?;
+    let place = |rect: Rect| {
+        let [l, t, r, b] = rect.edges();
+        Rect::from_edges(start + l, y + t, start + r, y + b)
+    };
+    if !window.selection.is_empty() && appearance.editor_focused {
+        for rect in shape
+            .selection(window.selection)
+            .into_iter()
+            .filter_map(place)
+        {
+            ink.push(visual(
+                Quad::new(rect, fill(ColorToken::Selection)),
+                Some(code),
+            ));
+        }
+    }
+    if window.selects_newline && appearance.editor_focused {
+        let x = shape
+            .caret(window.text.len())
+            .map_or(0.0, |rect| rect.edges()[0]);
+        if let Some(rect) = Rect::from_edges(start + x, y, start + x + 5.0, bottom - 2.0) {
+            ink.push(visual(
+                Quad::new(rect, fill(ColorToken::Selection)),
+                Some(code),
+            ));
+        }
+    }
+    ink.extend(
+        text.paint(
+            &shape,
+            Point::new(f64::from(start), f64::from(y)),
+            scale,
+            appearance.theme.color(ColorToken::Text).into(),
+        )?
+        .into_iter()
+        .map(|glyph| visual(glyph, Some(code))),
+    );
+    if !window.preedit.is_empty() {
+        for rect in shape
+            .selection(window.preedit)
+            .into_iter()
+            .filter_map(place)
+        {
+            let [l, _, r, b] = rect.edges();
+            if let Some(underline) = Rect::from_edges(l, b - 1.0, r, b) {
+                ink.push(visual(
+                    Quad::new(underline, fill(ColorToken::Focus)),
+                    Some(code),
+                ));
+            }
+        }
+    }
+    if appearance.editor_focused
+        && let Some(byte) = window.caret
+    {
+        let caret = shape
+            .caret(byte)
+            .and_then(place)
+            .or_else(|| Rect::from_xywh(start, y, 1.0, 16.0));
+        line.candidate = caret.and_then(|rect| rect.intersect(code));
+        if let Some(caret) = line.candidate {
+            ink.push(visual(Quad::new(caret, fill(ColorToken::Text)), Some(code)));
+        }
+    }
+    Ok(())
+}
+
+fn field_decoration(
+    edit: &mut Edit,
+    shaped: &ShapedText,
+    content: Rect,
+    cursor: Option<Rect>,
+    range: Range<usize>,
+    appearance: Appearance,
+    ink: &mut Vec<Node>,
+) -> Option<Rect> {
+    if let Some(cursor) = cursor {
+        let [left, _, right, _] = cursor.edges();
+        let [width, _] = content.size();
+        edit.horizontal_offset = edit
+            .horizontal_offset
+            .clamp((right - width).min(left), left);
+    }
+    let [left, top, ..] = content.edges();
+    let origin_x = left - edit.horizontal_offset;
+    let composing = edit.composing();
+    if appearance.focused && !range.is_empty() {
+        for rect in shaped.selection(range) {
+            let [left, top_edge, right, bottom] = rect.edges();
+            let top_edge = if composing { bottom - 1.0 } else { top_edge };
+            if let Some(rect) = Rect::from_edges(
+                left + origin_x,
+                top_edge + top,
+                right + origin_x,
+                bottom + top,
+            ) {
+                let token = if composing {
+                    ColorToken::Focus
+                } else {
+                    ColorToken::Selection
+                };
+                let color = appearance.theme.color(token);
+                ink.push(visual(
+                    Quad::new(rect, Fill::Solid(color.into())),
+                    Some(content),
+                ));
+            }
+        }
+    }
+    let caret = cursor.and_then(|rect| {
+        let [left, top_edge, right, bottom] = rect.edges();
+        Rect::from_edges(
+            left + origin_x,
+            top_edge + top,
+            right + origin_x,
+            bottom + top,
+        )
+    });
+    edit.cursor_rect = caret.and_then(|rect| rect.intersect(content));
+    caret.filter(|_| appearance.focused)
+}
+
+fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {
+    Node::default().with_draw(Some(draw.into())).with_clip(clip)
+}
+
+pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
+    TextStyle::default()
+        .with_size(node.font_size)
+        .with_weight(node.font_weight)
+        .with_family(node.font_family.as_deref())
+        .with_tabular_numbers(node.tabular_numbers)
+        .with_italic(node.italic)
+        .with_line_height(node.line_height)
+        .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
+        .with_quantized_layout(
+            node.browser_button_keys && node.line_height == TextLineHeight::Normal,
+        )
+}
