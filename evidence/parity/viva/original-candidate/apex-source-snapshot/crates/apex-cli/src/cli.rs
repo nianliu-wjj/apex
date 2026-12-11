@@ -1,0 +1,470 @@
+//! Command parser and dispatcher for
+//! `apex init|check|run|build|dev|package|sign|verify|notarize|update|bench|docs`.
+
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command as ProcessCommand;
+
+use crate::bench_gate::{evaluate_budget, run_live_headless_bench};
+use crate::dev_reload::compute_workspace_fingerprint;
+use crate::docs_gen::generate_catalog_docs;
+use crate::error::CliError;
+use crate::packager::{PackageConfig, TargetPlatform, package_app};
+use crate::scaffold::init_project_with_apex_path;
+use crate::signer::{KeyPair, SignedManifest, sign_manifest, verify_manifest};
+use crate::updater::{apply_verified_update, compute_delta};
+
+/// Parsed subcommand accepted by the `apex` CLI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    /// Print usage help.
+    Help,
+    /// `apex init <name> [--dir <parent>] [--apex-path <workspace>]`
+    Init {
+        /// New project name.
+        name: String,
+        /// Parent directory.
+        parent_dir: PathBuf,
+        /// Optional local Apex workspace path for path dependencies.
+        apex_path: Option<PathBuf>,
+    },
+    /// `apex check [--manifest-path <path>]`
+    Check {
+        /// Optional Cargo.toml manifest path.
+        manifest_path: Option<PathBuf>,
+    },
+    /// `apex build [--release] [--manifest-path <path>]`
+    Build {
+        /// Build with `--release`.
+        release: bool,
+        /// Optional Cargo.toml manifest path.
+        manifest_path: Option<PathBuf>,
+    },
+    /// `apex dev [--dir <path>] [--once]`
+    Dev {
+        /// Project directory to watch.
+        dir: PathBuf,
+        /// Run a single fingerprint inspection pass and return immediately.
+        once: bool,
+    },
+    /// `apex package --target macos|windows|linux --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]`
+    Package {
+        /// Target platform.
+        target: TargetPlatform,
+        /// Application name.
+        app_name: String,
+        /// Application version.
+        version: String,
+        /// Compiled executable path.
+        binary: PathBuf,
+        /// Output directory.
+        out_dir: PathBuf,
+        /// Enable macOS `LSUIElement` (hide Dock icon).
+        lsui_element: bool,
+    },
+    /// `apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>`
+    Sign {
+        /// Release version.
+        version: String,
+        /// Artifact file path.
+        file: PathBuf,
+        /// Signing key identifier.
+        key_id: String,
+        /// Key seed string.
+        seed: String,
+        /// Output manifest path.
+        out_path: PathBuf,
+    },
+    /// `apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>`
+    Verify {
+        /// Signed manifest path.
+        manifest: PathBuf,
+        /// Artifact file path.
+        file: PathBuf,
+        /// Signing key identifier.
+        key_id: String,
+        /// Key seed string.
+        seed: String,
+    },
+    /// `apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>`
+    Update {
+        /// Currently installed semantic version.
+        current_version: String,
+        /// Installed base binary path.
+        base_file: PathBuf,
+        /// Target upgraded binary path used to compute/verify delta patch.
+        target_file: PathBuf,
+        /// Signed release manifest path.
+        manifest: PathBuf,
+        /// Signing key identifier.
+        key_id: String,
+        /// Key seed string.
+        seed: String,
+        /// Output upgraded binary path.
+        out_path: PathBuf,
+    },
+    /// `apex docs --out-dir <dir>`
+    Docs {
+        /// Target output directory for generated `components.md` and `index.html`.
+        out_dir: PathBuf,
+    },
+    /// `apex bench [--json] [--hello-bin <path>]` (runs live headless benchmark & evaluates budget gate)
+    Bench {
+        /// Output machine-readable JSON report.
+        json: bool,
+        /// Optional release hello executable to check against the size budget.
+        hello_bin: Option<PathBuf>,
+    },
+}
+
+/// Parses CLI arguments and executes the matching command, returning human-readable output.
+///
+/// # Errors
+/// Returns [`CliError`] on invalid syntax or command execution failure.
+pub fn run_from_args(args: &[String]) -> Result<String, CliError> {
+    let command = parse_args(args)?;
+    run_command(command)
+}
+
+/// Executes a parsed [`Command`].
+///
+/// # Errors
+/// Returns [`CliError`] on failure.
+pub fn run_command(command: Command) -> Result<String, CliError> {
+    match command {
+        Command::Help => Ok(String::from(
+            "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json] [--hello-bin <path>]",
+        )),
+        Command::Init {
+            name,
+            parent_dir,
+            apex_path,
+        } => {
+            let root = init_project_with_apex_path(&parent_dir, &name, apex_path.as_deref())?;
+            Ok(format!("Created Apex project at {}", root.display()))
+        }
+        Command::Check { manifest_path } => run_cargo("check", false, manifest_path.as_ref()),
+        Command::Build {
+            release,
+            manifest_path,
+        } => run_cargo("build", release, manifest_path.as_ref()),
+        Command::Dev { dir, once } => {
+            let fingerprint = compute_workspace_fingerprint(&dir)?;
+            if once {
+                return Ok(format!(
+                    "Dev watcher ready for {} (fingerprint={fingerprint})",
+                    dir.display()
+                ));
+            }
+            Ok(format!(
+                "Watching {} (fingerprint={fingerprint}); pass --once for non-blocking checks",
+                dir.display()
+            ))
+        }
+        Command::Package {
+            target,
+            app_name,
+            version,
+            binary,
+            out_dir,
+            lsui_element,
+        } => {
+            let bundle_id = format!("dev.apex.{}", app_name.to_ascii_lowercase());
+            let cfg = PackageConfig::new(app_name, bundle_id, version, target, binary, out_dir)
+                .with_lsui_element(lsui_element);
+            let output = package_app(&cfg)?;
+            Ok(format!(
+                "Packaged {} file(s) at {}",
+                output.files_created().len(),
+                output.root_path().display()
+            ))
+        }
+        Command::Sign {
+            version,
+            file,
+            key_id,
+            seed,
+            out_path,
+        } => {
+            let bytes = fs::read(&file).map_err(|source| CliError::Io {
+                path: file.display().to_string(),
+                source,
+            })?;
+            let key = KeyPair::from_seed(key_id, seed.as_bytes());
+            let manifest = sign_manifest(&version, &bytes, &key);
+            fs::write(&out_path, manifest.encode()).map_err(|source| CliError::Io {
+                path: out_path.display().to_string(),
+                source,
+            })?;
+            Ok(format!(
+                "Signed {} (sha256={}) -> {}",
+                version,
+                manifest.artifact_sha256(),
+                out_path.display()
+            ))
+        }
+        Command::Verify {
+            manifest,
+            file,
+            key_id,
+            seed,
+        } => {
+            let raw_manifest = fs::read_to_string(&manifest).map_err(|source| CliError::Io {
+                path: manifest.display().to_string(),
+                source,
+            })?;
+            let decoded = SignedManifest::decode(&raw_manifest)?;
+            let bytes = fs::read(&file).map_err(|source| CliError::Io {
+                path: file.display().to_string(),
+                source,
+            })?;
+            let key = KeyPair::from_seed(key_id, seed.as_bytes());
+            verify_manifest(&decoded, &bytes, &key)?;
+            Ok(format!(
+                "Verified {} (sha256={})",
+                decoded.version(),
+                decoded.artifact_sha256()
+            ))
+        }
+        Command::Update {
+            current_version,
+            base_file,
+            target_file,
+            manifest,
+            key_id,
+            seed,
+            out_path,
+        } => {
+            let base = fs::read(&base_file).map_err(|source| CliError::Io {
+                path: base_file.display().to_string(),
+                source,
+            })?;
+            let target = fs::read(&target_file).map_err(|source| CliError::Io {
+                path: target_file.display().to_string(),
+                source,
+            })?;
+            let raw_manifest = fs::read_to_string(&manifest).map_err(|source| CliError::Io {
+                path: manifest.display().to_string(),
+                source,
+            })?;
+            let decoded = SignedManifest::decode(&raw_manifest)?;
+            let patch = compute_delta(&base, &target);
+            let key = KeyPair::from_seed(key_id, seed.as_bytes());
+            let upgraded = apply_verified_update(&current_version, &base, &patch, &decoded, &key)?;
+            let tmp_out = out_path.with_extension("update.tmp");
+            fs::write(&tmp_out, upgraded.bytes()).map_err(|source| CliError::Io {
+                path: tmp_out.display().to_string(),
+                source,
+            })?;
+            fs::rename(&tmp_out, &out_path).map_err(|source| CliError::Io {
+                path: out_path.display().to_string(),
+                source,
+            })?;
+            Ok(format!(
+                "Updated {} -> {} ({} delta bytes) -> {}",
+                current_version,
+                upgraded.new_version(),
+                patch.delta_bytes(),
+                out_path.display()
+            ))
+        }
+        Command::Docs { out_dir } => {
+            let files = generate_catalog_docs(&out_dir)?;
+            Ok(format!(
+                "Generated {} catalog file(s) in {}",
+                files.len(),
+                out_dir.display()
+            ))
+        }
+        Command::Bench { json, hello_bin } => {
+            let mut live = run_live_headless_bench()?;
+            if let Some(path) = hello_bin {
+                live.measure_hello(&path)?;
+            }
+            let report = evaluate_budget(live);
+            if !report.passed() {
+                let details = report
+                    .violations()
+                    .iter()
+                    .map(|v| {
+                        format!(
+                            "{}={:.3} (threshold {:.3})",
+                            v.metric(),
+                            v.actual(),
+                            v.limit()
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                return Err(CliError::BudgetFailed(details));
+            }
+            if json {
+                Ok(live.to_json(true))
+            } else {
+                Ok(format!(
+                    "Measured headless budgets passed (p50={:.3}ms, p99={:.3}ms, list_100k={:.3}ms, scene_batches={}, hello={})",
+                    live.static_1080p_p50_ms(),
+                    live.static_1080p_p99_ms(),
+                    live.list_100k_scroll_ms(),
+                    live.scene_batches(),
+                    live.hello_binary_mb()
+                        .map_or_else(|| String::from("not measured"), |mb| format!("{mb:.2} MiB"))
+                ))
+            }
+        }
+    }
+}
+
+fn run_cargo(
+    subcommand: &str,
+    release: bool,
+    manifest_path: Option<&PathBuf>,
+) -> Result<String, CliError> {
+    let mut cmd = ProcessCommand::new("cargo");
+    cmd.arg(subcommand);
+    if release {
+        cmd.arg("--release");
+    }
+    if let Some(manifest) = manifest_path {
+        cmd.arg("--manifest-path").arg(manifest);
+    }
+    let status = cmd.status().map_err(|source| CliError::Io {
+        path: format!("cargo {subcommand}"),
+        source,
+    })?;
+    if !status.success() {
+        return Err(CliError::InvalidArgs(format!(
+            "cargo {subcommand} exited with status {status}"
+        )));
+    }
+    Ok(format!("cargo {subcommand} succeeded"))
+}
+
+fn parse_args(args: &[String]) -> Result<Command, CliError> {
+    let Some(sub) = args.first().map(String::as_str) else {
+        return Ok(Command::Help);
+    };
+    match sub {
+        "-h" | "--help" | "help" => Ok(Command::Help),
+        "init" => {
+            let name = args
+                .get(1)
+                .ok_or_else(|| CliError::InvalidArgs(String::from("usage: apex init <name>")))?
+                .clone();
+            let parent_dir =
+                find_flag(args, "--dir").map_or_else(|| PathBuf::from("."), PathBuf::from);
+            let apex_path = find_flag(args, "--apex-path").map(PathBuf::from);
+            Ok(Command::Init {
+                name,
+                parent_dir,
+                apex_path,
+            })
+        }
+        "check" => Ok(Command::Check {
+            manifest_path: find_flag(args, "--manifest-path").map(PathBuf::from),
+        }),
+        "build" => Ok(Command::Build {
+            release: args.iter().any(|a| a == "--release"),
+            manifest_path: find_flag(args, "--manifest-path").map(PathBuf::from),
+        }),
+        "dev" => Ok(Command::Dev {
+            dir: find_flag(args, "--dir").map_or_else(|| PathBuf::from("."), PathBuf::from),
+            once: args.iter().any(|a| a == "--once"),
+        }),
+        "package" => {
+            let target_raw = require_flag(args, "--target")?;
+            let target = TargetPlatform::parse(&target_raw)?;
+            let app_name = require_flag(args, "--name")?;
+            let version = find_flag(args, "--version").unwrap_or_else(|| String::from("0.1.0"));
+            let binary = PathBuf::from(require_flag(args, "--bin")?);
+            let out_dir = PathBuf::from(require_flag(args, "--out")?);
+            let lsui_element = args.iter().any(|a| a == "--lsui-element");
+            Ok(Command::Package {
+                target,
+                app_name,
+                version,
+                binary,
+                out_dir,
+                lsui_element,
+            })
+        }
+        "sign" => {
+            let version = require_flag(args, "--version")?;
+            let file = PathBuf::from(require_flag(args, "--file")?);
+            let key_id = find_flag(args, "--key-id").unwrap_or_else(|| String::from("release-key"));
+            let seed = require_flag(args, "--seed")?;
+            let out_path = PathBuf::from(require_flag(args, "--out")?);
+            Ok(Command::Sign {
+                version,
+                file,
+                key_id,
+                seed,
+                out_path,
+            })
+        }
+        "verify" => Ok(Command::Verify {
+            manifest: PathBuf::from(require_flag(args, "--manifest")?),
+            file: PathBuf::from(require_flag(args, "--file")?),
+            key_id: find_flag(args, "--key-id").unwrap_or_else(|| String::from("release-key")),
+            seed: require_flag(args, "--seed")?,
+        }),
+        "update" => Ok(Command::Update {
+            current_version: require_flag(args, "--current")?,
+            base_file: PathBuf::from(require_flag(args, "--base")?),
+            target_file: PathBuf::from(require_flag(args, "--target")?),
+            manifest: PathBuf::from(require_flag(args, "--manifest")?),
+            key_id: find_flag(args, "--key-id").unwrap_or_else(|| String::from("release-key")),
+            seed: require_flag(args, "--seed")?,
+            out_path: PathBuf::from(require_flag(args, "--out")?),
+        }),
+        "docs" => Ok(Command::Docs {
+            out_dir: find_flag(args, "--out-dir")
+                .map_or_else(|| PathBuf::from("docs"), PathBuf::from),
+        }),
+        "bench" => {
+            let mut json = false;
+            let mut hello_bin = None;
+            let mut args = args[1..].iter();
+            while let Some(arg) = args.next() {
+                match arg.as_str() {
+                    "--json" => json = true,
+                    "--hello-bin" if hello_bin.is_none() => {
+                        hello_bin = Some(PathBuf::from(
+                            args.next()
+                                .filter(|path| !path.starts_with("--"))
+                                .ok_or_else(|| {
+                                    CliError::InvalidArgs(String::from(
+                                        "--hello-bin requires a path",
+                                    ))
+                                })?,
+                        ));
+                    }
+                    other => {
+                        return Err(CliError::InvalidArgs(format!(
+                            "unexpected bench argument '{other}'"
+                        )));
+                    }
+                }
+            }
+            Ok(Command::Bench { json, hello_bin })
+        }
+        other => Err(CliError::InvalidArgs(format!(
+            "unknown subcommand '{other}'"
+        ))),
+    }
+}
+
+fn find_flag(args: &[String], flag: &str) -> Option<String> {
+    args.windows(2)
+        .find(|pair| pair[0] == flag)
+        .map(|pair| pair[1].clone())
+}
+
+fn require_flag(args: &[String], flag: &str) -> Result<String, CliError> {
+    find_flag(args, flag)
+        .ok_or_else(|| CliError::InvalidArgs(format!("missing required flag '{flag}'")))
+}
+
+#[cfg(test)]
+#[path = "cli_tests.rs"]
+mod tests;

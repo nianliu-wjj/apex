@@ -1,0 +1,57 @@
+{
+  "checked_at_utc": "2026-12-11T13:52:28.749762+00:00",
+  "commands": [
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "scripts/audit-viva.py"
+      ],
+      "script": "scripts/audit-viva.py",
+      "script_sha256": "69dfbefd689b9deeb0fdda7c4db86763a0f0e3f89cac3a2748c93877f871e5af",
+      "exit_code": 0,
+      "stdout_file": "checks/audit-viva.py.stdout.raw",
+      "stdout_bytes": 1421,
+      "stdout_sha256": "ad9c8a969aae6e67df8c991ea8e4210a8cd5ad2b0e7bc247c4f0f5748338f20a",
+      "stderr_file": "checks/audit-viva.py.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_matches_original_candidate": true
+    },
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "scripts/audit-viva-review.py"
+      ],
+      "script": "scripts/audit-viva-review.py",
+      "script_sha256": "3647029d2dc5ac0b7ffc1f922b7abf149c1c77f50e7c3d847b4907ad2d0dd528",
+      "exit_code": 0,
+      "stdout_file": "checks/audit-viva-review.py.stdout.raw",
+      "stdout_bytes": 428,
+      "stdout_sha256": "27abb86e641fb9a4e5de7b03739a579932619b17b102e8900726ddf94d6ebac8",
+      "stderr_file": "checks/audit-viva-review.py.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_matches_original_candidate": true
+    }
+  ],
+  "formal_scripts": {
+    "scripts/audit-viva.py": "69dfbefd689b9deeb0fdda7c4db86763a0f0e3f89cac3a2748c93877f871e5af",
+    "scripts/audit-viva-review.py": "3647029d2dc5ac0b7ffc1f922b7abf149c1c77f50e7c3d847b4907ad2d0dd528",
+    "scripts/audit-viva-artifacts.py": "441d9520550546d30119ed6d92ac0a3c0f54a2ebd725e5c1a0dfc5a97f801510"
+  },
+  "original_candidate_lock_sha256": "6d2acca2c4f7e340340a6fa74d93c41c04608713b8e003663914da32341e0f2a",
+  "original_candidate_locked_artifacts": 50,
+  "original_preserved_files": 54,
+  "original_candidate_modified": false,
+  "original_source_review_sha256": "23b9e25f6523dcdffd580b88f2ab28e16e8c82c2138444caeeffa87135b09004",
+  "original_apex_raw_snapshots_restored_not_resampled": 14,
+  "preparation_failures_preserved": "original-candidate/checks/development-incidents.json",
+  "candidate_membership_incident": "none; integration helpers outside candidate root",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "go_executed": false,
+  "native_executed": false,
+  "full_parity": "not_verified"
+}

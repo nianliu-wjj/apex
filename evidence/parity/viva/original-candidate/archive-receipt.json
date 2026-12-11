@@ -1,0 +1,76 @@
+{
+  "url": "https://codeload.github.com/vivaui/viva/zip/92ab4d138411f2c306450e58c820b96bfad12473",
+  "commit": "92ab4d138411f2c306450e58c820b96bfad12473",
+  "downloaded_at_utc": "2026-12-11T13:21:56.607753+00:00",
+  "file": "viva-92ab4d138411f2c306450e58c820b96bfad12473.zip",
+  "archive_bytes": 16469619,
+  "archive_sha256": "6556f874d5317377de0a7397634c4b8bc544953012f9b88d6533908c3511c18a",
+  "headers": [
+    [
+      "Access-Control-Allow-Origin",
+      "https://render.githubusercontent.com"
+    ],
+    [
+      "content-disposition",
+      "attachment; filename=viva-92ab4d138411f2c306450e58c820b96bfad12473.zip"
+    ],
+    [
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    ],
+    [
+      "Content-Type",
+      "application/zip"
+    ],
+    [
+      "cross-origin-resource-policy",
+      "cross-origin"
+    ],
+    [
+      "ETag",
+      "\"2a0cd707837f13396baa223a89ecdcf76a614a37c4fedbb70e64faa49a343c81\""
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000"
+    ],
+    [
+      "Vary",
+      "Authorization,Accept-Encoding"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "X-Frame-Options",
+      "deny"
+    ],
+    [
+      "X-XSS-Protection",
+      "1; mode=block"
+    ],
+    [
+      "Date",
+      "Fri, 11 Dec 2026 13:21:08 GMT"
+    ],
+    [
+      "Transfer-Encoding",
+      "chunked"
+    ],
+    [
+      "X-GitHub-Request-Id",
+      "E9C4:23008A:4C2BC:A2638:6B1BF8C4"
+    ],
+    [
+      "x-github-edge-region",
+      "westus3"
+    ],
+    [
+      "connection",
+      "close"
+    ]
+  ],
+  "status": "complete_archive_download_blob_verification_pending",
+  "upstream_executed": false
+}

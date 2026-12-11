@@ -1,0 +1,169 @@
+
+GO_OS = set("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos".split())
+GO_ARCH = set("386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm".split())
+
+
+def go_candidates(text):
+    """Lexical source candidates; does not parse Go or resolve exported reachability.
+
+    Exported identifiers use Unicode Lu detection. Grouped const/var names,
+    methods and struct/interface fields are retained; body-local declarations
+    are excluded by lexical brace depth. Generics, anonymous embedding and
+    generated/cgo promotion are not language/type resolved.
+    """
+    masked = mask_other(text, go=True)
+    depth, parens, exported_type, group, rows = 0, 0, None, None, []
+    for line_number, (raw, clean) in enumerate(zip(text.splitlines(), masked.splitlines()), 1):
+        stripped = clean.strip()
+        if depth == 0:
+            match = re.match(r"func\s+(?:\(([^)]+)\)\s*)?([^\W\d]\w*)\s*(?:\[|\()", stripped)
+            if match and match[2][0].isupper():
+                rows.append((line_number, "go-export-method" if match[1] else "go-export-function", match[2], "lexical-export", raw.strip()))
+            match = re.match(r"(type|const|var)\s+([^\W\d]\w*)\b", stripped)
+            if match and match[2][0].isupper():
+                rows.append((line_number, "go-export-" + match[1], match[2], "lexical-export", raw.strip()))
+            if re.match(r"(?:const|var)\s*\(", stripped):
+                group = stripped.split()[0]
+            elif group and parens > 0:
+                match = re.match(r"([^\W\d]\w*(?:\s*,\s*[^\W\d]\w*)*)\b", stripped)
+                if match:
+                    for name in re.split(r"\s*,\s*", match[1]):
+                        if name[0].isupper():
+                            rows.append((line_number, "go-export-" + group + "-group", name, "lexical-export", raw.strip()))
+            match = re.match(r"type\s+([^\W\d]\w*)\s*(?:\[[^\]]*\]\s*)?(struct|interface)\s*\{", stripped)
+            exported_type = (match[1], match[2]) if match and match[1][0].isupper() else None
+        elif depth == 1 and exported_type:
+            match = re.match(r"([^\W\d]\w*(?:\s*,\s*[^\W\d]\w*)*)\b", stripped)
+            if match:
+                for name in re.split(r"\s*,\s*", match[1]):
+                    if name[0].isupper():
+                        rows.append((line_number, "go-export-" + exported_type[1] + "-member", exported_type[0] + "." + name, "lexical-member", raw.strip()))
+        depth += clean.count("{") - clean.count("}")
+        parens += clean.count("(") - clean.count(")")
+        assert depth >= 0 and parens >= 0, "unbalanced masked Go delimiters"
+        if parens == 0:
+            group = None
+        if depth == 0:
+            exported_type = None
+    assert depth == 0 and parens == 0, "unbalanced Go source"
+    return rows
+
+
+sample_go = 'package x\n// func Hidden() {}\nfunc Public() { var BodyLocal int; _ = `func Fake(){}` }\nfunc (s *State) Method(){}\ntype State struct {\n Value int\n hidden int\n}\nconst (\n Group = 1\n hidden = 2\n)\n'
+assert [row[2] for row in go_candidates(sample_go)] == ["Public", "Method", "State", "State.Value", "Group"]
+assert [row[2] for row in go_candidates('package x\nfunc Raw() { _ = `\\\\?\\`; _ = "quoted \\\" brace }" }\n')] == ["Raw"]
+manifest = "".join(f"{sha256(content).hexdigest()}  {path}\n" for path, content in sorted(files.items())).encode()
+blobs = "path\tgit_blob_sha1\tmode\tbytes\tsha256\n" + "".join(
+    f"{path}\t{expected[path]['sha']}\t{expected[path]['mode']}\t{len(content)}\t{sha256(content).hexdigest()}\n"
+    for path, content in sorted(files.items()))
+table = StringIO(newline="")
+writer = csv.writer(table, delimiter="\t", lineterminator="\n")
+writer.writerow(scanner.HEADER)
+counts, languages, cargos, packages, modules, sums, works, go_records = Counter(), Counter(), [], [], [], [], [], []
+directories = {}
+for path, content in sorted(files.items()):
+    digest, suffix, basename = sha256(content).hexdigest(), Path(path).suffix, Path(path).name
+    rows = []
+    if suffix == ".go":
+        text = content.decode("utf-8-sig")
+        masked = mask_other(text, go=True)
+        try:
+            rows = go_candidates(text)
+        except AssertionError as error:
+            raise AssertionError(f"Go scanner source {path}: {error}") from error
+        package_matches = list(re.finditer(r"^\s*package\s+([^\W\d]\w*)", masked, re.M))
+        assert len(package_matches) == 1, path
+        package = package_matches[0][1]
+        parts = basename.removesuffix(".go").removesuffix("_test").split("_")
+        platforms = [part for part in parts[-2:] if part in GO_OS or part in GO_ARCH]
+        directives = [{"line": n, "text": line.strip()} for n, line in enumerate(text.splitlines(), 1)
+            if re.match(r"\s*//\s*(?:go:|\+build\s)", line)]
+        cgo = bool(re.search(r'\bimport\s*(?:\(\s*)?"C"', text))
+        record = {"path": path, "sha256": digest, "package": package,
+            "test_source": basename.endswith("_test.go"), "filename_platform_candidates": platforms,
+            "build_constraints": [row for row in directives if re.match(r"//\s*(?:go:build|\+build)", row["text"])],
+            "directives": directives, "cgo_import_C_lexical_candidate": cgo,
+            "cgo_directives": [{"line": n, "text": line.strip()} for n, line in enumerate(text.splitlines(), 1) if re.match(r"\s*(?://\s*)?#cgo\s", line)],
+            "generated_comment_candidates": [{"line": n, "text": line.strip()} for n, line in enumerate(text.splitlines(), 1)
+                if "Code generated" in line or "DO NOT EDIT" in line],
+            "main_function_lexical_candidate": bool(re.search(r"^func\s+main\s*\(", masked, re.M))}
+        go_records.append(record)
+        directory = Path(path).parent.as_posix()
+        group = directories.setdefault(directory, {"path": directory, "package_names": set(), "go_files": [], "test_files": [], "main_candidates": []})
+        group["package_names"].add(package)
+        group["test_files" if record["test_source"] else "go_files"].append(path)
+        if record["main_function_lexical_candidate"]:
+            group["main_candidates"].append(path)
+        for row in directives:
+            rows.append((row["line"], "go-directive-source", row["text"].split()[0].removeprefix("//"), "review", row["text"]))
+        languages[suffix] += 1
+    elif suffix == ".rs":
+        text = content.decode()
+        rows = scanner.rust_candidates(text)
+        languages[suffix] += 1
+    elif suffix in (".ts", ".tsx", ".js", ".mjs", ".java", ".swift", ".c", ".h", ".m", ".metal", ".hlsl", ".glsl", ".vert", ".frag"):
+        text = content.decode("utf-8-sig")
+        rows = list(other_candidates(text, ".c" if suffix == ".m" else suffix))
+        if suffix in (".m", ".h"):
+            for match in re.finditer(r"^[ \t]*([+-])\s*\([^\n)]+\)\s*([A-Za-z_]\w*)", mask_other(text), re.M):
+                line = text.count("\n", 0, match.start()) + 1
+                rows.append((line, "objc-method-source", match[2], "review", text.splitlines()[line - 1].strip()))
+        languages[suffix] += 1
+    if basename in ("go.mod", "go.work"):
+        text = content.decode()
+        go_manifest = {"path": path, "sha256": digest, "raw_lines": text.splitlines(),
+            "declarations_lexical": [{"line": n, "kind": match[1], "text": match[2]} for n, line in enumerate(text.splitlines(), 1)
+                if (match := re.match(r"\s*(module|go|toolchain|require|replace|exclude|retract|tool|use)\s+(.+)", line))]}
+        (modules if basename == "go.mod" else works).append(go_manifest)
+    elif basename in ("go.sum", "go.work.sum"):
+        sums.append({"path": path, "sha256": digest, "bytes": len(content), "entries": content.decode().splitlines()})
+    elif basename == "Cargo.toml":
+        cargos.append({"path": path, "sha256": digest, "metadata": tomllib.loads(content.decode())})
+    elif basename == "package.json":
+        packages.append({"path": path, "sha256": digest, "metadata": json.loads(content)})
+    for line, kind, name, visibility, snippet in sorted(set(rows)):
+        writer.writerow((path, digest, line, kind, name, visibility, snippet))
+        counts[kind] += 1
+assert len(modules) == 3 and len(sums) == 3 and not works and not cargos and len(packages) == 2
+assert "module github.com/vivaui/viva" in next(row for row in modules if row["path"] == "go.mod")["raw_lines"]
+for row in directories.values():
+    row["package_names"] = sorted(row["package_names"])
+metadata = {"go_modules": modules, "go_sums": sums, "go_work": works, "go_source_metadata": go_records,
+    "go_package_directory_candidates": list(directories.values()), "cargo_manifests": cargos, "package_json": packages,
+    "native_and_shader_paths": sorted(path for path in files if path.startswith(("internal/platform/", "window/", "softscene/", "raster/"))
+        or Path(path).suffix in (".m", ".h", ".c", ".metal", ".metallib", ".hlsl", ".dxbc", ".glsl", ".spv", ".vert", ".frag")),
+    "build_and_generator_paths": sorted(path for path in files if path.startswith(("cmd/", "tools/", "scripts/", "website/"))
+        or Path(path).suffix in (".sh", ".ps1", ".py", ".yml") or Path(path).name in ("Makefile", "Taskfile.yml")),
+    "example_and_test_paths": sorted(path for path in files if path.startswith(("examples/", "internal/componentdemo/")) or path.endswith("_test.go")),
+    "committed_binary_candidates_never_executed": sorted(path for path in files if Path(path).suffix in (".test", ".metallib", ".dxbc", ".spv")),
+    "target_discovery": "source lexical metadata only; Go/build-tag/cgo/link/generator/compiler reachability not resolved",
+    "upstream_executed": False, "cargo_executed": False, "go_executed": False}
+candidates = table.getvalue().encode()
+record = {"repository": "vivaui/viva", "version": "0.6.12", "tag": "v0.6.12", "commit": COMMIT,
+    "git_tree": TREE, "scope": "complete_fixed_commit_repository",
+    "status": "every_archive_blob_and_all_recursive_git_tree_objects_verified_not_parity",
+    "archive_file": f"{PREFIX}.zip", "archive_bytes": ARCHIVE_BYTES, "archive_sha256": ARCHIVE_SHA256,
+    "tree_object_count": 277, "file_count": len(files), "source_bytes": total,
+    "symlink_paths_materialized_as_inert_text": sorted(path for path in expected if expected[path]["mode"] == "120000"),
+    "go_file_count": 2784, "go_test_source_count": sum(path.endswith("_test.go") for path in files),
+    "go_module_count": len(modules), "cargo_manifest_count": len(cargos), "package_json_count": len(packages),
+    "suffix_counts": dict(sorted(Counter(Path(path).suffix for path in files).items())),
+    "lexically_scanned_file_counts": dict(sorted(languages.items())),
+    "manifest_sha256": sha256(manifest).hexdigest(), "git_blobs_tsv_sha256": sha256(blobs.encode()).hexdigest(),
+    "candidate_sha256": sha256(candidates).hexdigest(), "candidate_counts": dict(sorted(counts.items())),
+    "metadata_sha256": sha256(json_bytes(metadata)).hexdigest(),
+    "scanner": {"path": "scripts/audit-gpui.py", "canonical_lf_sha256": SCANNER_SHA256},
+    "candidate_reachability": "not_compiler_or_language_parser_resolved", "function_denominator": "not_established", "full_parity": "not_verified",
+    "upstream_executed": False, "cargo_executed": False, "go_executed": False,
+    "lexical_limitations": ["Go export candidates include test/example/internal declarations; package reachability is not resolved",
+        "No Go grammar/typechecking, Unicode category exactness, grouped type declarations, anonymous embedding, generic promotion or cgo binding resolution",
+        "No Go build-tag evaluation, generator execution or transitive dependency download",
+        "Native Objective-C/C/JS and shader rows are source hints, not ABI/backend/runtime behavior",
+        "Website/template/asset/config/binary sources are byte-inventoried without executing them",
+        "REA Atlas v0.6.9 counts and old benchmark claims are not inherited as v0.6.12 parity evidence"]}
+output("source-manifest.sha256", manifest)
+output("repository-git-blobs.tsv", blobs.encode())
+output("public-api-candidates.tsv", candidates)
+output("features-and-targets.json", json_bytes(metadata))
+output("inventory.json", json_bytes(record))
+print(json.dumps({key: record[key] for key in ("status", "commit", "git_tree", "archive_bytes", "archive_sha256", "tree_object_count", "file_count", "source_bytes", "go_file_count", "go_test_source_count", "go_module_count", "cargo_manifest_count", "manifest_sha256", "candidate_sha256", "candidate_counts", "function_denominator", "full_parity")}, indent=2))

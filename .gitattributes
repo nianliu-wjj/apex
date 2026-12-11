@@ -34,3 +34,6 @@
 /crates/apex-app/src/fluent_i18n/binding.rs text eol=lf
 /crates/apex-app/tests/fluent_binding.rs text eol=lf
 /crates/apex-app/examples/fluent_view.rs text eol=lf
+/scripts/audit-viva.py text eol=lf
+/scripts/audit-viva-review.py text eol=lf
+/scripts/audit-viva-artifacts.py text eol=lf

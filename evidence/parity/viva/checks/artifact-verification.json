@@ -1,0 +1,19 @@
+{
+  "checked_at_utc": "2026-12-11T13:53:34.879826+00:00",
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "scripts/audit-viva-artifacts.py"
+  ],
+  "script_sha256": "441d9520550546d30119ed6d92ac0a3c0f54a2ebd725e5c1a0dfc5a97f801510",
+  "exit_code": 0,
+  "stdout_path": "checks/artifact-verification.stdout.raw",
+  "stdout_bytes": 818,
+  "stdout_sha256": "0e68a9728b250a755dc3db4f7a6f0694d47347eb5bfe6f662c23f5f45f7beff3",
+  "stderr_path": "checks/artifact-verification.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "self_reference_policy": "only this record and its two raw streams excluded from immutable formal manifest; script/helper logs are otherwise preserved",
+  "function_denominator": "not_established",
+  "full_parity": "not_verified"
+}
