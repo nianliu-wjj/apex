@@ -1,0 +1,367 @@
+{
+  "document": "docs\\COVERAGE-LEDGERS.md",
+  "document_sha256": "40574c93904a74d716c5c57b0755275737a20f1386717fa06fbdebcd2ff318c2",
+  "rows": [
+    {
+      "id": "MIRUI-01",
+      "capability_lead": "no_std + alloc 裸机 MCU",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "—",
+      "status": "excluded_user_scope",
+      "exclusion": "bare-metal MCU only",
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-02",
+      "capability_lead": "ECS 实体/组件/系统/资源/查询",
+      "legacy_upstream_evidence": "README ECS",
+      "legacy_apex_location": "apex-components / apex-reactive",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-03",
+      "capability_lead": "系统调度器命名优先级槽",
+      "legacy_upstream_evidence": "README ECS",
+      "legacy_apex_location": "apex-reactive",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-04",
+      "capability_lead": "Q24.8 定点布局/命中/绘制几何",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-core",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-05",
+      "capability_lead": "软件光栅：扫描线 AA、任意 Path",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-software",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-06",
+      "capability_lead": "SDF / 2×2 supersample 快路径",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-render / apex-software",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-07",
+      "capability_lead": "矢量 Canvas：fill/stroke/line/arc",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-canvas",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-08",
+      "capability_lead": "文本整形：有界布局/回退/双向/路径排版",
+      "legacy_upstream_evidence": "README Typography",
+      "legacy_apex_location": "apex-text",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-09",
+      "capability_lead": "光标/选区几何与路径命中",
+      "legacy_upstream_evidence": "README Typography",
+      "legacy_apex_location": "apex-text / apex-editor",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-10",
+      "capability_lead": "Flexbox/绝对定位/内外边距/对齐",
+      "legacy_upstream_evidence": "README Layout",
+      "legacy_apex_location": "apex-layout",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-11",
+      "capability_lead": "Tween/Spring（临界阻尼/可重定向）",
+      "legacy_upstream_evidence": "README Animation",
+      "legacy_apex_location": "apex-runtime motion",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-12",
+      "capability_lead": "ColorToken/ThemedColor + 明暗/自定义",
+      "legacy_upstream_evidence": "README Theme",
+      "legacy_apex_location": "apex-components theme",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-13",
+      "capability_lead": "WidgetState 覆盖路由（hover/press/error/disabled）",
+      "legacy_upstream_evidence": "README Theme",
+      "legacy_apex_location": "apex-components",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-14",
+      "capability_lead": "交互状态 ECS 标记与系统级派发",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-components / reactive",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-15",
+      "capability_lead": "多指手势：缩放/旋转 + SimAction",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-runtime / platform",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-16",
+      "capability_lead": "输入反馈：光标点/旋钮水波",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-runtime",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-17",
+      "capability_lead": "Dirty 标记 + PrevRect 局部刷新",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-runtime / apex-render",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-18",
+      "capability_lead": "HiDPI 缩放因子传播",
+      "legacy_upstream_evidence": "README Features",
+      "legacy_apex_location": "apex-platform",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-19",
+      "capability_lead": "插件：frame/input/suspend/shutdown 钩子",
+      "legacy_upstream_evidence": "README Plugins",
+      "legacy_apex_location": "apex-runtime / apex-app",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-20",
+      "capability_lead": "可选音频（PCM 混音/WebAudio/SDL）",
+      "legacy_upstream_evidence": "README Audio",
+      "legacy_apex_location": "—",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-21",
+      "capability_lead": "软件帧缓冲后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "apex-software",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-22",
+      "capability_lead": "SDL2 CPU/GPU 后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "apex-platform",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-23",
+      "capability_lead": "WGPU 后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "apex-render",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-24",
+      "capability_lead": "Web Canvas 后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "apex-web",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-25",
+      "capability_lead": "Linux framebuffer / DRM 后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "apex-platform",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-26",
+      "capability_lead": "NuttX 后端",
+      "legacy_upstream_evidence": "README Backends",
+      "legacy_apex_location": "—",
+      "status": "excluded_user_scope",
+      "exclusion": "NuttX only",
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-27",
+      "capability_lead": "compose_backend! 混合后端路由",
+      "legacy_upstream_evidence": "README Hybrid Backends",
+      "legacy_apex_location": "apex-render",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-28",
+      "capability_lead": "ui! 声明式 DSL（属性/enchants/walk/条件）",
+      "legacy_upstream_evidence": "README DSL",
+      "legacy_apex_location": "apex-components view!",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-29",
+      "capability_lead": "compose / model / observe / component",
+      "legacy_upstream_evidence": "README Model roles",
+      "legacy_apex_location": "apex-components",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-30",
+      "capability_lead": "model! owned child / collections",
+      "legacy_upstream_evidence": "README Model roles",
+      "legacy_apex_location": "apex-reactive",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-31",
+      "capability_lead": "View 的 paint/attach/input/observe/system 钩子",
+      "legacy_upstream_evidence": "README Views",
+      "legacy_apex_location": "apex-components",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-32",
+      "capability_lead": "定时器：after/every/repeat/until",
+      "legacy_upstream_evidence": "README Animation",
+      "legacy_apex_location": "apex-runtime",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-33",
+      "capability_lead": "Scroll：拖拽/惯性/弹性/嵌套链",
+      "legacy_upstream_evidence": "README ScrollView",
+      "legacy_apex_location": "apex-components",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-34",
+      "capability_lead": "查询变更通知与独占借用",
+      "legacy_upstream_evidence": "README ECS",
+      "legacy_apex_location": "apex-reactive",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-35",
+      "capability_lead": "trace_span/Perfetto 导出",
+      "legacy_upstream_evidence": "README Performance",
+      "legacy_apex_location": "apex-log / telemetry",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-36",
+      "capability_lead": "MIRX 纹理/字体资产格式",
+      "legacy_upstream_evidence": "README MIRX",
+      "legacy_apex_location": "—",
+      "status": "excluded_user_scope",
+      "exclusion": "MIRX format only",
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-37",
+      "capability_lead": "gallery 示例与截图基线",
+      "legacy_upstream_evidence": "README Gallery",
+      "legacy_apex_location": "apex-runtime examples",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-38",
+      "capability_lead": "cargo xtask ci 检查集",
+      "legacy_upstream_evidence": "README Development checks",
+      "legacy_apex_location": "apex-cli / CI",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-39",
+      "capability_lead": "ESP32-C3 嵌入式演示",
+      "legacy_upstream_evidence": "README Hardware Examples",
+      "legacy_apex_location": "—",
+      "status": "excluded_user_scope",
+      "exclusion": "ESP32 only",
+      "legacy_readme_version_is_not_current_identity": true
+    },
+    {
+      "id": "MIRUI-40",
+      "capability_lead": "布局响应式属性（@width/@height 编译期依赖）",
+      "legacy_upstream_evidence": "README DSL",
+      "legacy_apex_location": "—",
+      "status": "pending_current_source_semantic_review",
+      "exclusion": null,
+      "legacy_readme_version_is_not_current_identity": true
+    }
+  ],
+  "shared_no_std_or_assets_are_not_excluded": true
+}

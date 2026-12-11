@@ -1,0 +1,28 @@
+{
+  "command": [
+    "git",
+    "-C",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\acquisition\\objects\\official-git",
+    "-c",
+    "core.hooksPath=D:\\apex\\target\\reference\\mirui-inventory-proposed\\acquisition\\objects\\no-hooks",
+    "-c",
+    "maintenance.auto=false",
+    "-c",
+    "fetch.writeCommitGraph=false",
+    "ls-tree",
+    "-r",
+    "-t",
+    "-z",
+    "--full-tree",
+    "7fcb3b33cc083fdd9635b9a300d72854d3b7b624"
+  ],
+  "exit_code": 0,
+  "stdout": {
+    "bytes": 343864,
+    "sha256": "1eb9076d0382233e1fb076f7d0b4b957cf5a92f217f4e902b56d5c48a9dafa74"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

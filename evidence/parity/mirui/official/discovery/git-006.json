@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "ls-remote",
+    "--tags",
+    "https://github.com/W-Mai/mirui.git"
+  ],
+  "exit_code": 0,
+  "stdout": {
+    "bytes": 8469,
+    "sha256": "5f151bb960d736003d88badf2a68b64efbf7ad1aef4bbc665892f5140beae6ee"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

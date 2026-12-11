@@ -1,0 +1,13 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\prepare-review.py"
+  ],
+  "exit_code": 1,
+  "helper_sha256_before": "5aae756dcd51d3b79d3fd4021c657c1134cc20bc5f12cd07afd1a5290a65ddf6",
+  "helper_sha256_after": "5aae756dcd51d3b79d3fd4021c657c1134cc20bc5f12cd07afd1a5290a65ddf6",
+  "helper_unchanged": true,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "379703480af38f799d8b2b0508bcf3efe8d5ac363c1645f0a7821a3512cc38c5"
+}

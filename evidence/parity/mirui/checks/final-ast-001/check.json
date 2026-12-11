@@ -1,0 +1,39 @@
+{
+  "exit_code": 0,
+  "files": [
+    {
+      "path": "acquire-mirui.py",
+      "sha256": "efce46d76875f056d91592598307cc7363df47c731004134f22e9606c5c7a05c"
+    },
+    {
+      "path": "audit-mirui.py",
+      "sha256": "bd6f0141edb328dbfdbe9f048a92773f8bb74d05a4c9af6718ee4bb3023249ee"
+    },
+    {
+      "path": "prepare-review.py",
+      "sha256": "63c112c3ad12ec3cd1866432a383925d3f31ff46b93537d697bc9c5eebf8c542"
+    },
+    {
+      "path": "run-check.py",
+      "sha256": "03adb398c4ab33d20175a864acb7f027634d0b8d66955af0a0bbddde02985780"
+    },
+    {
+      "path": "run-phase.py",
+      "sha256": "e0989529e0bd61c339c50412d03940acc19bfe2380dd649c4d3b1ccf422ce85e"
+    },
+    {
+      "path": "test-mirui.py",
+      "sha256": "09ec74b75b231aab059be116c51efb14022a88d07265c65858b0011dcff86a60"
+    },
+    {
+      "path": "verify-artifacts.py",
+      "sha256": "cd85ab71a92584399789d82a919689481e0223a77e0e20dd261d32d3b1f59a60"
+    },
+    {
+      "path": "verify-identity.py",
+      "sha256": "feb0086e9345ce5daf0dd5ad97670c0fa5dc828aefd89f34d5a21789e6b1a159"
+    }
+  ],
+  "operation": "ast.parse only; no imported or upstream code",
+  "cargo_native_or_network": false
+}

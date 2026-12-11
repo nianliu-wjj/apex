@@ -1,0 +1,29 @@
+{
+  "command": [
+    "git",
+    "-C",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\acquisition\\objects\\official-git",
+    "-c",
+    "core.hooksPath=D:\\apex\\target\\reference\\mirui-inventory-proposed\\acquisition\\objects\\no-hooks",
+    "-c",
+    "maintenance.auto=false",
+    "-c",
+    "fetch.writeCommitGraph=false",
+    "fetch",
+    "--no-tags",
+    "--depth=1",
+    "--filter=blob:none",
+    "--no-write-fetch-head",
+    "https://github.com/W-Mai/mirui.git",
+    "refs/tags/v0.61.1:refs/tags/v0.61.1"
+  ],
+  "exit_code": 0,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "bytes": 79,
+    "sha256": "33a3b9a6e4b118930a074c8b4e58364f0375921b59d6cb949a805b6353e9552b"
+  }
+}

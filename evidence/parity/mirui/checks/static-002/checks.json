@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ast",
+    "exit_code": 0,
+    "files": 5
+  },
+  {
+    "name": "self-tests",
+    "command": [
+      "C:\\Python314\\python.exe",
+      "-B",
+      "D:\\apex\\target\\reference\\mirui-inventory-proposed\\test-mirui.py"
+    ],
+    "exit_code": 0,
+    "raw_sha256": "0295d2f57c3a4c859364738df44c3c7e251326204fd7283b8e74aa75164089a0"
+  }
+]

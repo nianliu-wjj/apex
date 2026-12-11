@@ -26,6 +26,8 @@
 
 [MyGo 0.11.1 全仓](mygo/README.md)已核对完整 3,308 个文件、379 个 Git tree，以及 253 份 Markdown 契约页，保留 33 文件/45 定位与 15 份 Apex 原字节快照。四项正式只读审计通过，七个 MPEG-TS 媒体夹具误作 TypeScript 的首次失败及两次准备失败均保留。完整 UTF-16 输入法文本客户端、WebView 混合布局与 typed bridge、通用 shader、真实音视频、分发更新流程、移动/浏览器和辅助技术验收仍有精选差距；Apex 既有周边文本、live region、文本选择及签名/delta 能力未重报为全缺。源码与文档页数不作为功能分母。
 
+[MirUI 0.61.1 完整身份](mirui/README.md)已固定截至 2026-12-11 的官方稳定版、完整 3,323 个 blob 与 550 个 linked tree，原始 ZIP 和逐文件 Git SHA1/SHA256 独立核验成功。正式归档保留 133 项原始 artifacts、六份历史 Apex 快照、六项精选源契约和十四组待审入口；两项只读审计与九项离线测试通过，默认正式审计不重新读取 target 内的整仓源码或 ZIP。用户四项排除仅适用于专属裸机 MCU、NuttX、ESP32、MIRX 格式；通用渲染、布局、输入、信号、音频、MRVM、语言编译器、live 与其他范围仍须完整实现和验收。功能分母与性能未通过，旧四十行不作为本轮完整分母。
+
 [Windows 全工作区测试](../validation/windows-2026-12-11-workspace/README.md)在生产源码 `10f10fb` 的全目标/全功能运行退出 0，输出累计 905 通过、9 忽略；另补测原生 GPU 5/5、隐藏桌面窗口 1/1。Pinia 工厂另行测试，不含之后的 QR/CPUI 补丁；这些正确性结果不替代全功能或性能验收。
 
 [新 release 的 120 Hz 严格提交基线](../performance/windows-2026-12-11-strict-120/README.md)已取得 GPU/软件各五轮有效 60 秒样本，全部未通过；GPU 间隔 p95 为 11.005–11.916 ms、软件 10.286–10.556 ms，最长连续超预算分别为 6–9 / 7–28。二进制 14,041,088 字节，仍超过体积门槛；[REA 静态体积复核](../performance/windows-2026-12-11-release-size/README.md)确认无节区间隙、overlay 或 PE 资源，未由公共符号推算 crate 字节，体积候选尚未构建。物理显示器 165 Hz，不作为 180 Hz 显示验收。

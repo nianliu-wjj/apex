@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "init",
+    "--bare",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\acquisition\\objects\\official-git"
+  ],
+  "exit_code": 0,
+  "stdout": {
+    "bytes": 120,
+    "sha256": "59ad7c1128d703c025d012387350f32dfa6d16d38193671025387a8a23ccb4b5"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

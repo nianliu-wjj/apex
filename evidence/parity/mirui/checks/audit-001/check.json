@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\audit-mirui.py"
+  ],
+  "exit_code": 0,
+  "script_sha256": "997ed89ae9aedc53779d140843eab319f706dcc87364f550192de344d1b5471b",
+  "raw_output_bytes": 2008,
+  "raw_output_sha256": "d1f37c93298bda02395f8fffa49ddd75adf72c95b6ebfeaebfce517bb1fe359b"
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\mirui-inventory-proposed\\verify-identity.py"
+  ],
+  "exit_code": 0,
+  "script_sha256": "feb0086e9345ce5daf0dd5ad97670c0fa5dc828aefd89f34d5a21789e6b1a159",
+  "raw_output_sha256": "184cd74700091a016c23c2f5ec0c704c80e9115ae79ec4d1ca7cd97d5b60ad4e"
+}
