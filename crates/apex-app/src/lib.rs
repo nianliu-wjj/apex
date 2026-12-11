@@ -49,8 +49,9 @@ pub use recovery::{
 };
 pub use router_v2::{
     LazyComponentLoader, NavigationFailureKind, OutletContext, ParamConstraint, PathPattern, Query,
-    RouteLoader, RouteMatch, RouteMatchOptions, RoutePropsMode, RouteRecord, RouterState, RouterV2,
-    RouterV2GuardOutcome, Segment, TypedRoute,
+    RouteLoader, RouteMatch, RouteMatchOptions, RoutePropsMode, RouteRecord, RouteRecordInfo,
+    RouteRegistration, RouteRegistrationError, RouterState, RouterV2, RouterV2GuardOutcome,
+    Segment, TypedRoute,
 };
 pub use shell_ext::{
     AppPluginShell, BoundedWatcherPolicy, HydrationPolicy, LockedSettingsFile,

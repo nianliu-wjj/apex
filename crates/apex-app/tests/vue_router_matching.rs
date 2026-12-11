@@ -60,17 +60,14 @@ fn global_and_record_options_match_vue_without_rewriting_urls_or_captures() -> R
         let Some((mode, input)) = step.split_once('\t') else {
             bail!("malformed step: {step}");
         };
-        let mut options = RouteMatchOptions::default();
-        match mode {
-            "default" => {}
-            "strict" => options.strict = true,
-            "sensitive" => options.sensitive = true,
-            "exact" => {
-                options.strict = true;
-                options.sensitive = true;
-            }
+        let defaults = RouteMatchOptions::default();
+        let options = match mode {
+            "default" => defaults,
+            "strict" => defaults.with_strict(true),
+            "sensitive" => defaults.with_sensitive(true),
+            "exact" => defaults.with_strict(true).with_sensitive(true),
             _ => bail!("unrecognized match options: {mode}"),
-        }
+        };
         let router = RouterV2::with_match_options(routes(), input, options);
         let state = router.current();
         let name = state

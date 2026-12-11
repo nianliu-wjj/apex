@@ -19,13 +19,37 @@ use crate::{NavToken, RouteLinkState, ScrollBehavior};
 /// retains Apex's original strict, case-sensitive defaults.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RouteMatchOptions {
-    /// Require the declared trailing slash (or lack thereof).
-    pub strict: bool,
-    /// Require the declared case for literals and parameter constraints.
-    pub sensitive: bool,
+    strict: bool,
+    sensitive: bool,
 }
 
 impl RouteMatchOptions {
+    /// Whether matching requires the declared trailing slash (or lack thereof).
+    #[must_use]
+    pub const fn is_strict(&self) -> bool {
+        self.strict
+    }
+
+    /// Whether literals and parameter constraints require the declared case.
+    #[must_use]
+    pub const fn is_sensitive(&self) -> bool {
+        self.sensitive
+    }
+
+    /// Configures matching of the declared trailing slash.
+    #[must_use]
+    pub const fn with_strict(mut self, strict: bool) -> Self {
+        self.strict = strict;
+        self
+    }
+
+    /// Configures case matching for literals and parameter constraints.
+    #[must_use]
+    pub const fn with_sensitive(mut self, sensitive: bool) -> Self {
+        self.sensitive = sensitive;
+        self
+    }
+
     const EXACT: Self = Self {
         strict: true,
         sensitive: true,
@@ -219,7 +243,7 @@ impl PathPattern {
     }
 
     fn priority(&self, options: RouteMatchOptions) -> Vec<u8> {
-        let mut score = self.specificity(options.strict);
+        let mut score = self.specificity(options.is_strict());
         // Preserve the segment weights; Vue adds a small case bonus per token and a
         // larger strictness bonus at the end. The public match_path scores stay unchanged.
         let last = self.segments.len().min(score.len()).saturating_sub(1);
@@ -229,8 +253,8 @@ impl PathPattern {
                 .get(index)
                 .is_some_and(|seg| !matches!(seg, Segment::Static(literal) if literal.is_empty()));
             *weight = *weight * 4
-                + u8::from(options.sensitive && has_token)
-                + 2 * u8::from(options.strict && index == last);
+                + u8::from(options.is_sensitive() && has_token)
+                + 2 * u8::from(options.is_strict() && index == last);
         }
         score
     }
@@ -243,7 +267,7 @@ impl PathPattern {
         if self.leading_slash != path.raw.starts_with('/') {
             return None;
         }
-        if !options.strict
+        if !options.is_strict()
             && path.raw == "//"
             && self.raw != "/"
             && self
@@ -253,7 +277,7 @@ impl PathPattern {
         {
             return None;
         }
-        let parts = if options.strict {
+        let parts = if options.is_strict() {
             &path.parts[..]
         } else {
             &path.parts[..path.loose_len]
@@ -267,16 +291,16 @@ impl PathPattern {
                     return Some(params);
                 }
                 Segment::Static(lit) => {
-                    if !options.strict && lit.is_empty() {
+                    if !options.is_strict() && lit.is_empty() {
                         continue;
                     }
-                    if !literal_matches(lit, parts.get(idx)?, options.sensitive) {
+                    if !literal_matches(lit, parts.get(idx)?, options.is_sensitive()) {
                         return None;
                     }
                 }
                 Segment::Param { name, constraint } => {
                     let candidate = *parts.get(idx)?;
-                    if !constraint.matches(candidate, options.sensitive) {
+                    if !constraint.matches(candidate, options.is_sensitive()) {
                         return None;
                     }
                     params.insert(name.clone(), candidate.to_owned());
@@ -878,6 +902,8 @@ struct CandidateMatch<'a> {
 }
 
 struct IndexedRecord {
+    id: usize,
+    path: String,
     record: RouteRecord,
     parent: Option<usize>,
 }
@@ -885,26 +911,35 @@ struct IndexedRecord {
 struct CompiledMatcher {
     pattern: PathPattern,
     options: RouteMatchOptions,
-    // Preorder id shared by every alias of a canonical record.
+    score: Vec<u8>,
+    alias: bool,
+    // Compact record index shared by every alias of a canonical record.
     record_index: usize,
 }
 
 struct HistoryEntry {
     state: RouterState,
-    record_indices: Vec<usize>,
+    record_ids: Vec<usize>,
     leaf_pattern: String,
 }
 
 impl HistoryEntry {
     fn active_record_index(&self, target: usize, records: &[IndexedRecord]) -> Option<usize> {
-        if let Some(index) = self.record_indices.iter().position(|&id| id == target) {
+        if let Some(index) = self
+            .record_ids
+            .iter()
+            .position(|&id| id == records[target].id)
+        {
             return Some(index);
         }
         // Links to a default child also describe siblings under its parent. Use the
         // current leaf's actual pattern here, not its canonical (unaliased) pattern.
         let record = &records[target];
         let parent_id = record.parent?;
-        let index = self.record_indices.iter().position(|&id| id == parent_id)?;
+        let index = self
+            .record_ids
+            .iter()
+            .position(|&id| id == records[parent_id].id)?;
         let parent = self.state.matched()[index].pattern();
         let path = &record.record.path;
         let repeats_parent = path.is_empty() || (path.starts_with('/') && path == parent);
@@ -912,10 +947,63 @@ impl HistoryEntry {
     }
 }
 
+/// Identity of a registered route, usable repeatedly without deleting a later replacement.
+/// Dropping this handle leaves the route registered.
+#[derive(Debug, Clone)]
+pub struct RouteRegistration {
+    owner: Rc<()>,
+    record_id: usize,
+}
+
+/// Borrowed normalized route information, including aliases, in matcher priority order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RouteRecordInfo<'a> {
+    path: &'a str,
+    name: Option<&'a str>,
+    alias_of: Option<&'a str>,
+}
+
+impl<'a> RouteRecordInfo<'a> {
+    /// Full normalized path, including the parent path for relative child records.
+    #[must_use]
+    pub const fn path(self) -> &'a str {
+        self.path
+    }
+
+    /// Logical name of the canonical record, shared by its aliases.
+    #[must_use]
+    pub const fn name(self) -> Option<&'a str> {
+        self.name
+    }
+
+    /// Canonical full path when this entry is an alias.
+    #[must_use]
+    pub const fn alias_of(self) -> Option<&'a str> {
+        self.alias_of
+    }
+}
+
+/// Invalid dynamic registration; validation happens before existing routes are removed.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RouteRegistrationError {
+    /// Root routes and root aliases must have an absolute path.
+    #[error("root route path must start with '/': {0}")]
+    RelativeRoot(String),
+    /// A child cannot reuse an ancestor's name.
+    #[error("child route reuses ancestor name '{0}'")]
+    AncestorName(String),
+    /// No new stable record identities can be allocated.
+    #[error("route identity capacity exceeded")]
+    Capacity,
+}
+
 /// Application router with in-memory navigation history.
 pub struct RouterV2 {
     records: Vec<IndexedRecord>,
     matchers: Vec<CompiledMatcher>,
+    match_options: RouteMatchOptions,
+    next_record_id: usize,
+    registration_owner: Rc<()>,
     guards: Vec<RouterV2Guard>,
     history: Vec<HistoryEntry>,
     cursor: usize,
@@ -940,14 +1028,18 @@ impl RouterV2 {
     ) -> Self {
         let location = split_url(initial_url, "/");
         let mut ranked = Vec::new();
-        compile_matchers(&records, match_options, None, &mut ranked, &mut 0);
+        compile_matchers(&records, match_options, None, false, &mut ranked, &mut 0);
         // Keep declaration order for otherwise equal candidates.
-        ranked.sort_by(|(a, _), (b, _)| b.cmp(a));
+        ranked.sort_by(|a, b| b.score.cmp(&a.score));
         let mut indexed = Vec::new();
-        index_records(records, None, &mut indexed);
+        let mut next_record_id = 0;
+        index_records(records, None, &mut indexed, &mut next_record_id);
         let mut router = Self {
             records: indexed,
-            matchers: ranked.into_iter().map(|(_, matcher)| matcher).collect(),
+            matchers: ranked,
+            match_options,
+            next_record_id,
+            registration_owner: Rc::new(()),
             guards: Vec::new(),
             history: Vec::with_capacity(1),
             cursor: 0,
@@ -965,11 +1057,202 @@ impl RouterV2 {
                     matched: Vec::new(),
                     scroll: (0.0, 0.0),
                 },
-                record_indices: Vec::new(),
+                record_ids: Vec::new(),
                 leaf_pattern: String::new(),
             });
         router.history.push(initial);
         router
+    }
+
+    /// Registers a root route and its children, replacing any records with the same names.
+    /// Registration does not change the current route or navigation generation.
+    ///
+    /// # Errors
+    /// Returns [`RouteRegistrationError`] for relative root paths, ancestor name reuse,
+    /// or exhausted identities. Invalid registrations leave the route table unchanged.
+    pub fn add_route(
+        &mut self,
+        record: RouteRecord,
+    ) -> Result<RouteRegistration, RouteRegistrationError> {
+        self.register(record, None)
+    }
+
+    /// Registers under the named canonical parent, without copying the child to parent aliases.
+    /// An unknown parent name registers at the root, as Vue Router's production API does.
+    ///
+    /// # Errors
+    /// Returns [`RouteRegistrationError`] without removing existing records on invalid input.
+    pub fn add_child_route(
+        &mut self,
+        parent_name: &str,
+        record: RouteRecord,
+    ) -> Result<RouteRegistration, RouteRegistrationError> {
+        let parent = self
+            .records
+            .iter()
+            .position(|entry| entry.record.name.as_deref() == Some(parent_name));
+        self.register(record, parent)
+    }
+
+    /// Removes the named record, its descendants, and all aliases. The current snapshot is retained.
+    pub fn remove_route(&mut self, name: &str) -> bool {
+        let id = self
+            .records
+            .iter()
+            .find(|entry| entry.record.name.as_deref() == Some(name))
+            .map(|entry| entry.id);
+        id.is_some_and(|id| self.remove_record(id))
+    }
+
+    /// Removes this registration's subtree. Foreign, stale, or already removed handles do nothing.
+    pub fn remove_registration(&mut self, registration: &RouteRegistration) -> bool {
+        Rc::ptr_eq(&registration.owner, &self.registration_owner)
+            && self.remove_record(registration.record_id)
+    }
+
+    /// Whether a canonical record with this name is registered.
+    #[must_use]
+    pub fn has_route(&self, name: &str) -> bool {
+        self.records
+            .iter()
+            .any(|entry| entry.record.name.as_deref() == Some(name))
+    }
+
+    /// Iterates all normalized records and aliases in matching priority order.
+    pub fn get_routes(&self) -> impl Iterator<Item = RouteRecordInfo<'_>> {
+        self.matchers.iter().map(|matcher| {
+            let record = &self.records[matcher.record_index];
+            RouteRecordInfo {
+                path: matcher.pattern.raw(),
+                name: record.record.name.as_deref(),
+                alias_of: matcher.alias.then_some(record.path.as_str()),
+            }
+        })
+    }
+
+    /// Removes every route and alias, retaining current/history snapshots until navigation.
+    pub fn clear_routes(&mut self) {
+        self.records.clear();
+        self.matchers.clear();
+    }
+
+    fn register(
+        &mut self,
+        record: RouteRecord,
+        parent: Option<usize>,
+    ) -> Result<RouteRegistration, RouteRegistrationError> {
+        let mut ancestors = Vec::new();
+        let mut next = parent;
+        while let Some(index) = next {
+            if let Some(name) = self.records[index].record.name.as_deref() {
+                ancestors.push(name);
+            }
+            next = self.records[index].parent;
+        }
+        let count = validate_registration(&record, parent.is_none(), &mut ancestors)?;
+        if count > usize::MAX - self.next_record_id {
+            return Err(RouteRegistrationError::Capacity);
+        }
+        let parent_id = parent.map(|index| self.records[index].id);
+        let mut names = Vec::new();
+        collect_names(&record, &mut names);
+        for name in &names {
+            self.remove_route(name);
+        }
+        let parent = parent_id.and_then(|id| self.records.iter().position(|entry| entry.id == id));
+        let mut ranked = Vec::new();
+        let start = self.records.len();
+        let mut next_index = start;
+        compile_matchers(
+            std::slice::from_ref(&record),
+            self.match_options,
+            parent.map(|index| self.records[index].path.as_str()),
+            false,
+            &mut ranked,
+            &mut next_index,
+        );
+        let registration = RouteRegistration {
+            owner: Rc::clone(&self.registration_owner),
+            record_id: self.next_record_id,
+        };
+        index_records(
+            vec![record],
+            parent,
+            &mut self.records,
+            &mut self.next_record_id,
+        );
+        ranked.sort_by(|a, b| b.score.cmp(&a.score));
+        for matcher in ranked {
+            let index = self
+                .matchers
+                .iter()
+                .position(|old| {
+                    old.score < matcher.score
+                        || (old.score == matcher.score
+                            && !old.alias
+                            && self.descends_from(matcher.record_index, old.record_index))
+                })
+                .unwrap_or(self.matchers.len());
+            self.matchers.insert(index, matcher);
+        }
+        // Later siblings with the same name replace earlier siblings and their subtrees.
+        let added: Vec<_> = self.records[start..]
+            .iter()
+            .filter_map(|entry| entry.record.name.clone().map(|name| (entry.id, name)))
+            .collect();
+        let mut seen = BTreeMap::new();
+        for (id, name) in added {
+            if self.records.iter().any(|entry| entry.id == id)
+                && let Some(old) = seen.insert(name, id)
+            {
+                self.remove_record(old);
+            }
+        }
+        Ok(registration)
+    }
+
+    fn descends_from(&self, child: usize, ancestor: usize) -> bool {
+        let mut next = self.records[child].parent;
+        while let Some(index) = next {
+            if index == ancestor {
+                return true;
+            }
+            next = self.records[index].parent;
+        }
+        false
+    }
+
+    fn remove_record(&mut self, id: usize) -> bool {
+        if !self.records.iter().any(|record| record.id == id) {
+            return false;
+        }
+        let mut removed = vec![false; self.records.len()];
+        for (index, entry) in self.records.iter().enumerate() {
+            removed[index] = entry.id == id || entry.parent.is_some_and(|parent| removed[parent]);
+        }
+        let mut mapping = vec![None; self.records.len()];
+        let mut old = 0;
+        let mut next = 0;
+        self.records.retain(|_| {
+            let keep = !removed[old];
+            if keep {
+                mapping[old] = Some(next);
+                next += 1;
+            }
+            old += 1;
+            keep
+        });
+        for record in &mut self.records {
+            record.parent = record.parent.and_then(|parent| mapping[parent]);
+        }
+        self.matchers
+            .retain(|matcher| !removed[matcher.record_index]);
+        for matcher in &mut self.matchers {
+            if let Some(index) = mapping[matcher.record_index] {
+                matcher.record_index = index;
+            }
+        }
+        true
     }
 
     /// Registers a before-enter / before-leave navigation guard.
@@ -1049,7 +1332,7 @@ impl RouterV2 {
                 continue;
             }
             if candidate.as_ref().is_some_and(|matched| {
-                Some(&matched.record_index) == current_entry.record_indices.last()
+                Some(&self.records[matched.record_index].id) == current_entry.record_ids.last()
                     && matched.params == current.params
             }) && location.hash == current.hash()
                 && location.query.encode() == current.query().encode()
@@ -1097,31 +1380,57 @@ impl RouterV2 {
     /// Moves one step back in history, restoring the saved scroll position.
     ///
     /// # Errors
-    /// Returns [`NavigationFailureKind::Aborted`] if already at the beginning of history.
+    /// Returns [`NavigationFailureKind::Aborted`] if already at the beginning of history,
+    /// or if a replacement record's loader fails while rematching the target.
     pub fn back(&mut self) -> Result<RouterState, NavigationFailureKind> {
         if self.cursor == 0 {
             return Err(NavigationFailureKind::Aborted(String::from(
                 "at start of history",
             )));
         }
-        self.cursor -= 1;
-        let state = &mut self.history[self.cursor].state;
-        state.scroll = self.scroll.resolve_target(state.path(), None);
-        Ok(state.clone())
+        self.restore_history(self.cursor - 1)
     }
 
     /// Moves one step forward in history, restoring the saved scroll position.
     ///
     /// # Errors
-    /// Returns [`NavigationFailureKind::Aborted`] if already at the end of history.
+    /// Returns [`NavigationFailureKind::Aborted`] if already at the end of history,
+    /// or if a replacement record's loader fails while rematching the target.
     pub fn forward(&mut self) -> Result<RouterState, NavigationFailureKind> {
         if self.cursor + 1 >= self.history.len() {
             return Err(NavigationFailureKind::Aborted(String::from(
                 "at end of history",
             )));
         }
-        self.cursor += 1;
-        let state = &mut self.history[self.cursor].state;
+        self.restore_history(self.cursor + 1)
+    }
+
+    fn restore_history(&mut self, index: usize) -> Result<RouterState, NavigationFailureKind> {
+        let location = self.history[index].state.location.clone();
+        let candidate = self.find_match(&location.path);
+        let id = candidate
+            .as_ref()
+            .map(|matched| self.records[matched.record_index].id);
+        if id != self.history[index].record_ids.last().copied() {
+            let entry = if candidate.is_some() {
+                self.build_entry(&location, candidate)?
+            } else {
+                HistoryEntry {
+                    state: RouterState {
+                        location,
+                        params: BTreeMap::new(),
+                        meta: BTreeMap::new(),
+                        matched: Vec::new(),
+                        scroll: (0.0, 0.0),
+                    },
+                    record_ids: Vec::new(),
+                    leaf_pattern: String::new(),
+                }
+            };
+            self.history[index] = entry;
+        }
+        self.cursor = index;
+        let state = &mut self.history[index].state;
         state.scroll = self.scroll.resolve_target(state.path(), None);
         Ok(state.clone())
     }
@@ -1151,7 +1460,7 @@ impl RouterV2 {
                 .all(|(key, value)| params.get(key) == Some(value));
         let exact_active = active
             && target.params.len() == params.len()
-            && index.is_some_and(|index| index + 1 == current.record_indices.len());
+            && index.is_some_and(|index| index + 1 == current.record_ids.len());
         RouteLinkState::from_activity(active, exact_active, intercept_click)
     }
 
@@ -1239,7 +1548,10 @@ impl RouterV2 {
         }
         let scroll = self.scroll.resolve_target(path, None);
         Ok(HistoryEntry {
-            record_indices,
+            record_ids: record_indices
+                .into_iter()
+                .map(|index| self.records[index].id)
+                .collect(),
             leaf_pattern: candidate.leaf_pattern.to_owned(),
             state: RouterState {
                 location: location.clone(),
@@ -1322,33 +1634,34 @@ fn compile_matchers(
     records: &[RouteRecord],
     options: RouteMatchOptions,
     parent_path: Option<&str>,
-    ranked: &mut Vec<(Vec<u8>, CompiledMatcher)>,
+    parent_alias: bool,
+    ranked: &mut Vec<CompiledMatcher>,
     next_id: &mut usize,
 ) {
     for rec in records {
         let record_index = *next_id;
         *next_id += 1;
         let first_child = *next_id;
-        let effective = RouteMatchOptions {
-            strict: rec.strict.unwrap_or(options.strict),
-            sensitive: rec.sensitive.unwrap_or(options.sensitive),
-        };
-        for path in std::iter::once(&rec.path).chain(&rec.aliases) {
+        let effective = options
+            .with_strict(rec.strict.unwrap_or(options.is_strict()))
+            .with_sensitive(rec.sensitive.unwrap_or(options.is_sensitive()));
+        for (variant, path) in std::iter::once(&rec.path).chain(&rec.aliases).enumerate() {
             let full = nested_pattern(parent_path, path);
+            let alias = parent_alias || variant > 0;
             // Finish each variant before trying its aliases. On equal scores, a child
             // (including the default child with an empty path) precedes its parent.
             // Reuse canonical preorder ids across variants for duplicate detection.
             *next_id = first_child;
-            compile_matchers(&rec.children, options, Some(&full), ranked, next_id);
+            compile_matchers(&rec.children, options, Some(&full), alias, ranked, next_id);
             let pattern = PathPattern::parse(&full);
-            ranked.push((
-                pattern.priority(effective),
-                CompiledMatcher {
-                    pattern,
-                    options: effective,
-                    record_index,
-                },
-            ));
+            let score = pattern.priority(effective);
+            ranked.push(CompiledMatcher {
+                pattern,
+                options: effective,
+                score,
+                alias,
+                record_index,
+            });
         }
     }
 }
@@ -1357,11 +1670,63 @@ fn index_records(
     records: Vec<RouteRecord>,
     parent: Option<usize>,
     indexed: &mut Vec<IndexedRecord>,
+    next_id: &mut usize,
 ) {
     for mut record in records {
-        let id = indexed.len();
+        let index = indexed.len();
+        let id = *next_id;
+        *next_id += 1;
+        let path = nested_pattern(
+            parent.map(|index| indexed[index].path.as_str()),
+            &record.path,
+        )
+        .into_owned();
         let children = std::mem::take(&mut record.children);
-        indexed.push(IndexedRecord { record, parent });
-        index_records(children, Some(id), indexed);
+        indexed.push(IndexedRecord {
+            id,
+            path,
+            record,
+            parent,
+        });
+        index_records(children, Some(index), indexed, next_id);
+    }
+}
+
+fn validate_registration<'a>(
+    record: &'a RouteRecord,
+    root: bool,
+    ancestors: &mut Vec<&'a str>,
+) -> Result<usize, RouteRegistrationError> {
+    if root
+        && let Some(path) = std::iter::once(&record.path)
+            .chain(&record.aliases)
+            .find(|path| !path.starts_with('/'))
+    {
+        return Err(RouteRegistrationError::RelativeRoot(path.clone()));
+    }
+    if let Some(name) = record.name.as_deref() {
+        if ancestors.contains(&name) {
+            return Err(RouteRegistrationError::AncestorName(name.to_owned()));
+        }
+        ancestors.push(name);
+    }
+    let mut count = 1_usize;
+    for child in &record.children {
+        count = count
+            .checked_add(validate_registration(child, false, ancestors)?)
+            .ok_or(RouteRegistrationError::Capacity)?;
+    }
+    if record.name.is_some() {
+        ancestors.pop();
+    }
+    Ok(count)
+}
+
+fn collect_names(record: &RouteRecord, names: &mut Vec<String>) {
+    if let Some(name) = &record.name {
+        names.push(name.clone());
+    }
+    for child in &record.children {
+        collect_names(child, names);
     }
 }

@@ -1,0 +1,46 @@
+push	/
+add	old	root-old	-
+push	/old-alias/entry
+add	new	root-new	-
+has	leaf
+remove-handle	old
+push	/new-alias/entry
+remove-handle	old
+back	-
+forward	-
+remove-name	change
+back	-
+add	child	dynamic-child	parent
+push	/p/new/part
+missing	/a/new/part
+push	/a/legacy
+add	default	default-child	parent
+push	/p
+add	rank	rank-second	-
+push	/rank/7
+add	loose	nameless	-
+push	/loose-alias
+remove-handle	loose
+remove-handle	loose
+add	duplicates	duplicates	-
+has	deep
+missing	/duplicates/first
+push	/duplicates/second
+add	fallback	fallback-root	unknown-parent
+push	/orphan
+add	same-old	same-old	-
+push	/same
+add	same-new	same-new	-
+remove-handle	same-old
+push	/same
+push	/
+remove-name	same
+back	-
+forward	-
+add	invalid	relative-root	-
+clear	-
+has	parent
+back	-
+remove-handle	child
+add	last	nameless	-
+push	/loose

@@ -5,6 +5,7 @@ Apex 应用层框架与扩展生态层：提供受守卫保护的路由导航（
 ## 模块职责
 
 - **`Navigator`**：嵌套路由记录树、静态/参数/通配段优先级与纯路由解析、守卫管线（未保存确认拦截/重定向）、`NavToken` 代际竞态取消、历史栈前进/后退与会话恢复。
+- **`RouterV2` 动态路由**：`add_route` / `add_child_route` 返回可重复使用的注册句柄；`remove_route` / `remove_registration` 删除子树与别名，`has_route` / `get_routes` 查询规范记录，`clear_routes` 清空。稳定记录身份使旧句柄不会删除同名替代记录；动态子记录只注册到规范父路径，增删保留当前快照，后退/前进按现有记录表恢复。
 - **`Store` & `StoreRegistry`**：直接复用 `apex-reactive::Signal/Computed/batch` 作为门面，支持插件钩子与派生 selector，不引入第二套响应式系统。
 - **`AppBus<E>`**：类型化窄事件总线 + RAII `Subscription` 自动退订 + 通配观察者在普通监听之后触发；`with_tag` 选择标签，支持同一回调重复注册、按身份退订首次注册、按标签或全量清除。
 - **`CommandRegistry`**：快捷键/菜单栏/工具栏/命令面板单一数据源，支持热改键、同上下文冲突检测与模糊搜索。
@@ -36,7 +37,33 @@ cargo run -p apex-app --example settings_panel -- --headless
 
 ## 测试验证
 
+动态路由使用示例（未知父名字按根注册，根路径须以 `/` 开头）：
+
+```rust
+use apex_app::{RouteRecord, RouterV2};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut router = RouterV2::new(vec![
+        RouteRecord::new("/", "Home"),
+        RouteRecord::new("/workspace", "Workspace").with_name("workspace"),
+    ], "/");
+    let registration = router.add_child_route("workspace",
+        RouteRecord::new("settings", "Settings").with_name("settings"))?;
+    router.navigate("/workspace/settings")?;
+    assert!(router.has_route("settings"));
+    assert!(router.remove_registration(&registration));
+    assert!(!router.remove_registration(&registration));
+    Ok(())
+}
+```
+
+`get_routes` 返回按匹配优先级排序的路径、名字与别名对应的规范路径。
+注册前检查根路径和祖先名字复用，失败不会删除已有记录。
+删除当前记录不会立即导航；后续历史恢复到已删除路径时，URL 保留且匹配链为空。
+这组原生行为对照 Vue Router 5.7.0，不能替代浏览器/Vue 集成或完整路由 API 验收。
+
 ```sh
 cargo test -p apex-app --all-targets --all-features
+cargo test -p apex-app --all-features --test vue_router_dynamic
 cargo clippy -p apex-app --all-targets --all-features -- -D warnings
 ```
