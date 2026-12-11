@@ -192,64 +192,87 @@ impl PathPattern {
     /// Attempts to match `path` against this pattern, returning specificity score and captured params.
     #[must_use]
     pub fn match_path(&self, path: &str) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
-        self.match_with_options(path, RouteMatchOptions::EXACT)
+        let params = self.capture_params(&PathInput::new(path), RouteMatchOptions::EXACT)?;
+        Some((self.specificity(true), params))
     }
 
-    fn match_with_options(
+    fn specificity(&self, strict: bool) -> Vec<u8> {
+        let mut score = Vec::with_capacity(self.segments.len() + 1);
+        for segment in &self.segments {
+            let weight = match segment {
+                Segment::Wildcard(_) => {
+                    score.push(1);
+                    return score;
+                }
+                Segment::Static(literal) if !strict && literal.is_empty() => 6,
+                Segment::Static(_) => 4,
+                Segment::Param {
+                    constraint: ParamConstraint::Any,
+                    ..
+                } => 2,
+                Segment::Param { .. } => 3,
+            };
+            score.push(weight);
+        }
+        score.push(5);
+        score
+    }
+
+    fn priority(&self, options: RouteMatchOptions) -> Vec<u8> {
+        let mut score = self.specificity(options.strict);
+        // Preserve the segment weights; Vue adds a small case bonus per token and a
+        // larger strictness bonus at the end. The public match_path scores stay unchanged.
+        let last = self.segments.len().min(score.len()).saturating_sub(1);
+        for (index, weight) in score.iter_mut().enumerate() {
+            let has_token = self
+                .segments
+                .get(index)
+                .is_some_and(|seg| !matches!(seg, Segment::Static(literal) if literal.is_empty()));
+            *weight = *weight * 4
+                + u8::from(options.sensitive && has_token)
+                + 2 * u8::from(options.strict && index == last);
+        }
+        score
+    }
+
+    fn capture_params(
         &self,
-        path: &str,
+        path: &PathInput<'_>,
         options: RouteMatchOptions,
-    ) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
-        if self.leading_slash != path.starts_with('/') {
+    ) -> Option<BTreeMap<String, String>> {
+        if self.leading_slash != path.raw.starts_with('/') {
             return None;
         }
-        let raw = path.strip_prefix('/').unwrap_or(path);
-        let trimmed = if options.strict {
-            raw
-        } else {
-            raw.strip_suffix('/').unwrap_or(raw)
-        };
         if !options.strict
-            && path == "//"
+            && path.raw == "//"
             && self.raw != "/"
             && self
                 .segments
                 .iter()
-                .all(|segment| matches!(segment, Segment::Static(s) if s.is_empty()))
+                .all(|seg| matches!(seg, Segment::Static(s) if s.is_empty()))
         {
             return None;
         }
-        let parts: Vec<&str> = if trimmed.is_empty() {
-            Vec::new()
+        let parts = if options.strict {
+            &path.parts[..]
         } else {
-            trimmed.split('/').collect()
+            &path.parts[..path.loose_len]
         };
-        let mut score = Vec::new();
         let mut params = BTreeMap::new();
         let mut idx = 0;
         for seg in &self.segments {
             match seg {
                 Segment::Wildcard(name) => {
-                    let tail = if idx < parts.len() {
-                        parts[idx..].join("/")
-                    } else {
-                        String::new()
-                    };
-                    params.insert(name.clone(), tail);
-                    score.push(1);
-                    return Some((score, params));
+                    params.insert(name.clone(), parts[idx..].join("/"));
+                    return Some(params);
                 }
                 Segment::Static(lit) => {
                     if !options.strict && lit.is_empty() {
-                        // Empty template segments consume no input but still affect specificity.
-                        score.push(6);
                         continue;
                     }
-                    let candidate = *parts.get(idx)?;
-                    if !literal_matches(lit, candidate, options.sensitive) {
+                    if !literal_matches(lit, parts.get(idx)?, options.sensitive) {
                         return None;
                     }
-                    score.push(4);
                 }
                 Segment::Param { name, constraint } => {
                     let candidate = *parts.get(idx)?;
@@ -257,21 +280,38 @@ impl PathPattern {
                         return None;
                     }
                     params.insert(name.clone(), candidate.to_owned());
-                    let weight = if matches!(constraint, ParamConstraint::Any) {
-                        2
-                    } else {
-                        3
-                    };
-                    score.push(weight);
                 }
             }
             idx += 1;
         }
-        if parts.len() != idx {
-            return None;
+        (parts.len() == idx).then_some(params)
+    }
+}
+
+struct PathInput<'a> {
+    raw: &'a str,
+    parts: Vec<&'a str>,
+    loose_len: usize,
+}
+
+impl<'a> PathInput<'a> {
+    fn new(path: &'a str) -> Self {
+        let contents = path.strip_prefix('/').unwrap_or(path);
+        let parts: Vec<_> = if contents.is_empty() {
+            Vec::new()
+        } else {
+            contents.split('/').collect()
+        };
+        let loose_len = if contents == "/" {
+            0
+        } else {
+            parts.len() - usize::from(contents.ends_with('/'))
+        };
+        Self {
+            raw: path,
+            parts,
+            loose_len,
         }
-        score.push(5);
-        Some((score, params))
     }
 }
 
@@ -832,11 +872,21 @@ pub enum RouterV2GuardOutcome {
 type RouterV2Guard = Rc<dyn Fn(&RouterState, &str, &Query) -> RouterV2GuardOutcome>;
 
 struct CandidateMatch<'a> {
-    leaf_pattern: String,
-    score: Vec<u8>,
+    leaf_pattern: &'a str,
+    record_index: usize,
     params: BTreeMap<String, String>,
-    // Preorder identity in the immutable tree, shared by all aliases of the original record.
-    chain: Vec<(usize, &'a RouteRecord)>,
+}
+
+struct IndexedRecord {
+    record: RouteRecord,
+    parent: Option<usize>,
+}
+
+struct CompiledMatcher {
+    pattern: PathPattern,
+    options: RouteMatchOptions,
+    // Preorder id shared by every alias of a canonical record.
+    record_index: usize,
 }
 
 struct HistoryEntry {
@@ -846,28 +896,26 @@ struct HistoryEntry {
 }
 
 impl HistoryEntry {
-    fn active_record_index(&self, target: &CandidateMatch<'_>) -> Option<usize> {
-        let (id, record) = target.chain.last()?;
-        if let Some(index) = self.record_indices.iter().position(|current| current == id) {
+    fn active_record_index(&self, target: usize, records: &[IndexedRecord]) -> Option<usize> {
+        if let Some(index) = self.record_indices.iter().position(|&id| id == target) {
             return Some(index);
         }
         // Links to a default child also describe siblings under its parent. Use the
         // current leaf's actual pattern here, not its canonical (unaliased) pattern.
-        let [.., (parent_id, _), _] = target.chain.as_slice() else {
-            return None;
-        };
-        let index = self.record_indices.iter().position(|id| id == parent_id)?;
+        let record = &records[target];
+        let parent_id = record.parent?;
+        let index = self.record_indices.iter().position(|&id| id == parent_id)?;
         let parent = self.state.matched()[index].pattern();
-        let repeats_parent =
-            record.path.is_empty() || (record.path.starts_with('/') && record.path == parent);
+        let path = &record.record.path;
+        let repeats_parent = path.is_empty() || (path.starts_with('/') && path == parent);
         (repeats_parent && self.leaf_pattern != parent).then_some(index)
     }
 }
 
 /// Application router with in-memory navigation history.
 pub struct RouterV2 {
-    records: Vec<RouteRecord>,
-    match_options: RouteMatchOptions,
+    records: Vec<IndexedRecord>,
+    matchers: Vec<CompiledMatcher>,
     guards: Vec<RouterV2Guard>,
     history: Vec<HistoryEntry>,
     cursor: usize,
@@ -891,16 +939,22 @@ impl RouterV2 {
         match_options: RouteMatchOptions,
     ) -> Self {
         let location = split_url(initial_url, "/");
+        let mut ranked = Vec::new();
+        compile_matchers(&records, match_options, None, &mut ranked, &mut 0);
+        // Keep declaration order for otherwise equal candidates.
+        ranked.sort_by(|(a, _), (b, _)| b.cmp(a));
+        let mut indexed = Vec::new();
+        index_records(records, None, &mut indexed);
         let mut router = Self {
-            records,
-            match_options,
+            records: indexed,
+            matchers: ranked.into_iter().map(|(_, matcher)| matcher).collect(),
             guards: Vec::new(),
             history: Vec::with_capacity(1),
             cursor: 0,
             scroll: ScrollBehavior::new(),
             generation: 1,
         };
-        let candidate = find_best_match(&router.records, &location.path, router.match_options);
+        let candidate = router.find_match(&location.path);
         let initial = router
             .build_entry(&location, candidate)
             .unwrap_or_else(|_| HistoryEntry {
@@ -983,18 +1037,19 @@ impl RouterV2 {
         let mut active_url = Cow::Borrowed(url);
         let mut location = split_url(url, current.path());
         for _hop in 0..8 {
-            let candidate = find_best_match(&self.records, &location.path, self.match_options);
-            if let Some(redirect_to) = candidate
-                .as_ref()
-                .and_then(|matched| matched.chain.last())
-                .and_then(|(_, record)| record.redirect.as_deref())
-            {
+            let candidate = self.find_match(&location.path);
+            if let Some(redirect_to) = candidate.as_ref().and_then(|matched| {
+                self.records[matched.record_index]
+                    .record
+                    .redirect
+                    .as_deref()
+            }) {
                 location.redirect(redirect_to, current.path());
                 active_url = Cow::Owned(location.full_path.clone());
                 continue;
             }
             if candidate.as_ref().is_some_and(|matched| {
-                matched.chain.last().map(|(id, _)| id) == current_entry.record_indices.last()
+                Some(&matched.record_index) == current_entry.record_indices.last()
                     && matched.params == current.params
             }) && location.hash == current.hash()
                 && location.query.encode() == current.query().encode()
@@ -1084,10 +1139,10 @@ impl RouterV2 {
         let current = &self.history[self.cursor];
         let (path, _) = path_and_suffix(target_path, current.state.path());
         let intercept_click = !meta_key && !ctrl_key;
-        let Some(target) = find_best_match(&self.records, &path, self.match_options) else {
+        let Some(target) = self.find_match(&path) else {
             return RouteLinkState::from_activity(false, false, intercept_click);
         };
-        let index = current.active_record_index(&target);
+        let index = current.active_record_index(target.record_index, &self.records);
         let params = current.state.params();
         let active = index.is_some()
             && target
@@ -1100,6 +1155,26 @@ impl RouterV2 {
         RouteLinkState::from_activity(active, exact_active, intercept_click)
     }
 
+    fn find_match(&self, path: &str) -> Option<CandidateMatch<'_>> {
+        let input = PathInput::new(path);
+        let (matcher, mut params) = self.matchers.iter().find_map(|matcher| {
+            let params = matcher.pattern.capture_params(&input, matcher.options)?;
+            Some((matcher, params))
+        })?;
+        for param in params.values_mut() {
+            if param.contains('%')
+                && let Some(decoded) = decode_url_component(param)
+            {
+                *param = decoded;
+            }
+        }
+        Some(CandidateMatch {
+            record_index: matcher.record_index,
+            leaf_pattern: matcher.pattern.raw(),
+            params,
+        })
+    }
+
     fn build_entry(
         &self,
         location: &RouteLocation,
@@ -1110,10 +1185,16 @@ impl RouterV2 {
             return Err(NavigationFailureKind::MatcherNotFound(path.clone()));
         };
         let mut merged_meta = BTreeMap::new();
-        let mut matched = Vec::with_capacity(candidate.chain.len());
-        let mut record_indices = Vec::with_capacity(candidate.chain.len());
-        for (id, rec) in candidate.chain {
+        let mut record_indices = Vec::new();
+        let mut next = Some(candidate.record_index);
+        while let Some(id) = next {
             record_indices.push(id);
+            next = self.records[id].parent;
+        }
+        record_indices.reverse();
+        let mut matched = Vec::with_capacity(record_indices.len());
+        for &id in &record_indices {
+            let rec = &self.records[id].record;
             let pattern =
                 nested_pattern(matched.last().map(RouteMatch::pattern), &rec.path).into_owned();
             // 祖先到子级顺序合并 meta，子路由同名字段覆盖父级。
@@ -1159,7 +1240,7 @@ impl RouterV2 {
         let scroll = self.scroll.resolve_target(path, None);
         Ok(HistoryEntry {
             record_indices,
-            leaf_pattern: candidate.leaf_pattern,
+            leaf_pattern: candidate.leaf_pattern.to_owned(),
             state: RouterState {
                 location: location.clone(),
                 params: candidate.params,
@@ -1223,32 +1304,6 @@ fn decode_url_component(input: &str) -> Option<String> {
     String::from_utf8(decoded).ok()
 }
 
-fn find_best_match<'a>(
-    records: &'a [RouteRecord],
-    path: &str,
-    options: RouteMatchOptions,
-) -> Option<CandidateMatch<'a>> {
-    let mut best = None;
-    walk_records(
-        records,
-        path,
-        options,
-        None,
-        &mut Vec::new(),
-        &mut best,
-        &mut 0,
-    );
-    let mut best = best?;
-    for param in best.params.values_mut() {
-        if param.contains('%')
-            && let Some(decoded) = decode_url_component(param)
-        {
-            *param = decoded;
-        }
-    }
-    Some(best)
-}
-
 fn nested_pattern<'a>(parent: Option<&'a str>, path: &'a str) -> Cow<'a, str> {
     match parent {
         Some(parent) if !path.starts_with('/') => {
@@ -1263,64 +1318,50 @@ fn nested_pattern<'a>(parent: Option<&'a str>, path: &'a str) -> Cow<'a, str> {
     }
 }
 
-fn walk_records<'a>(
-    records: &'a [RouteRecord],
-    target_path: &str,
+fn compile_matchers(
+    records: &[RouteRecord],
     options: RouteMatchOptions,
     parent_path: Option<&str>,
-    chain: &mut Vec<(usize, &'a RouteRecord)>,
-    best: &mut Option<CandidateMatch<'a>>,
-    next_index: &mut usize,
+    ranked: &mut Vec<(Vec<u8>, CompiledMatcher)>,
+    next_id: &mut usize,
 ) {
     for rec in records {
-        let record_index = *next_index;
-        *next_index += 1;
-        let first_child = *next_index;
-        chain.push((record_index, rec));
+        let record_index = *next_id;
+        *next_id += 1;
+        let first_child = *next_id;
         let effective = RouteMatchOptions {
             strict: rec.strict.unwrap_or(options.strict),
             sensitive: rec.sensitive.unwrap_or(options.sensitive),
         };
         for path in std::iter::once(&rec.path).chain(&rec.aliases) {
-            let pattern = nested_pattern(parent_path, path);
+            let full = nested_pattern(parent_path, path);
             // Finish each variant before trying its aliases. On equal scores, a child
             // (including the default child with an empty path) precedes its parent.
-            // Reuse canonical preorder indices across those variants for duplicate detection.
-            *next_index = first_child;
-            walk_records(
-                &rec.children,
-                target_path,
-                options,
-                Some(&pattern),
-                chain,
-                best,
-                next_index,
-            );
-            let compiled = PathPattern::parse(&pattern);
-            let Some((mut score, params)) = compiled.match_with_options(target_path, effective)
-            else {
-                continue;
-            };
-            // Preserve the segment weights; Vue adds a small case bonus per token and a
-            // larger strictness bonus at the end. The public match_path scores stay unchanged.
-            let last = compiled.segments.len().min(score.len()).saturating_sub(1);
-            for (index, weight) in score.iter_mut().enumerate() {
-                let has_token = compiled.segments.get(index).is_some_and(
-                    |seg| !matches!(seg, Segment::Static(literal) if literal.is_empty()),
-                );
-                *weight = *weight * 4
-                    + u8::from(effective.sensitive && has_token)
-                    + 2 * u8::from(effective.strict && index == last);
-            }
-            if best.as_ref().is_none_or(|prev| score > prev.score) {
-                *best = Some(CandidateMatch {
-                    leaf_pattern: pattern.into_owned(),
-                    score,
-                    params,
-                    chain: chain.clone(),
-                });
-            }
+            // Reuse canonical preorder ids across variants for duplicate detection.
+            *next_id = first_child;
+            compile_matchers(&rec.children, options, Some(&full), ranked, next_id);
+            let pattern = PathPattern::parse(&full);
+            ranked.push((
+                pattern.priority(effective),
+                CompiledMatcher {
+                    pattern,
+                    options: effective,
+                    record_index,
+                },
+            ));
         }
-        chain.pop();
+    }
+}
+
+fn index_records(
+    records: Vec<RouteRecord>,
+    parent: Option<usize>,
+    indexed: &mut Vec<IndexedRecord>,
+) {
+    for mut record in records {
+        let id = indexed.len();
+        let children = std::mem::take(&mut record.children);
+        indexed.push(IndexedRecord { record, parent });
+        index_records(children, Some(id), indexed);
     }
 }

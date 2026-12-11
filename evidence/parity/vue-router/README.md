@@ -24,6 +24,21 @@ Apex 的 `Query::get` / `get_all` 保持原有字符串接口（裸键仍读作�
 
 Windows 上使用 Node 24.18.0 重新运行四组探针，63 / 59 / 82 / 44 行与收录结果一致；`apex-app` 全功能 `--lib --tests` 共 63 项通过，链接与 Shell 扩展目标 Clippy 无警告。
 
+路径模板、优先级与嵌套别名现在在路由器创建时编译一次；查询共用已分段的输入，先尝试排好序的模板。规范记录用父索引保存链，继续保留同分声明顺序、默认子记录优先、别名判重、参数解码和原有 `PathPattern::match_path` 返回分数。新增两个常规回归覆盖 96 组路由的首/中/末组身份与历史，以及根路径、连续斜杠和空尾通配符的公开分数与原始捕获。
+
+Windows、Rust 1.96.1、工作区 dev 优化配置下，用 385 个规范记录展开的 1,729 个模板查询 1,024 个链接，先预热一次、再记录七次；每次断言 512 个活动链接、256 个精确活动链接。优化前使用保留的 `ff37c98` 探针二进制（SHA-256 `c6a130eb61f9954a1c76609455d6cd1dd1353f6a267057436868b918f48bfdf5`）；[前测原始输出](link-timing-before.txt)与[后测原始输出](link-timing-after.txt)均已收录。
+
+| 此次固定输入 | 创建中位数 | 1,024 次查询中位数 | 查询最小–最大 |
+| --- | --- | --- | --- |
+| 优化前 | 3.3794 ms | 3,019.0895 ms | 777.1320–3,361.0890 ms |
+| 预编译后 | 0.8727 ms | 13.9323 ms | 10.9881–15.3332 ms |
+
+前测机器负载波动明显，不据此承诺优化倍数。此组仅测内存路由 CPU 操作，未测原生 GUI 帧率；仍按模板线性查找，且别名组合占用创建时内存。修改后 `apex-app --all-features --lib --tests` 原有 63 项与新增两个回归通过，局部 Clippy 无警告。计时探针有意忽略，手动运行时不施加跨机器时间阈值：
+
+```powershell
+cargo test --locked -p apex-app --all-features --test router_link_perf -- --ignored --nocapture
+```
+
 ```powershell
 $p = (New-Item -ItemType Directory -Force target/reference/vue-router-5.6.1-rerun).FullName
 npm pack --ignore-scripts --pack-destination $p vue-router@5.6.1

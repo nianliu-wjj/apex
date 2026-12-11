@@ -1,0 +1,14 @@
+
+running 1 test
+sample	init_ns	lookup_total_ns
+1	770000	777132000
+2	677900	793306600
+3	689300	1192933500
+4	3379400	3339335700
+5	3470200	3019089500
+6	3673700	3065836800
+7	3641100	3361089000
+test nested_alias_link_resolution ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.35s
+
