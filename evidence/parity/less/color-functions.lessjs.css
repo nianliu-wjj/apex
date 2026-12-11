@@ -1,0 +1,26 @@
+.colors {
+  default-mix: #808080;
+  explicit-mix: #808080;
+  bare-weight: #bfbfbf;
+  fractional-weight: #fefefe;
+  zero-weight: #abcdef;
+  full-weight: #123456;
+  over-weight: #000000;
+  negative-weight: #ffffff;
+  tint: #415d78;
+  shade: #0e2a45;
+  default-tint: #899aab;
+  default-shade: #091a2b;
+  alpha-mix: rgba(91, 0, 164, 0.3125);
+  alpha-tint: rgba(251, 203, 185, 0.4375);
+  alpha-shade: rgba(11, 4, 1, 0.8125);
+  transparent-first: rgba(0, 0, 0, 0);
+  transparent-last: rgba(0, 0, 0, 0);
+  short-hex: rgba(122, 139, 156, 0.45);
+  alpha-hex: rgba(160, 0, 96, 0.37647059);
+  rgb-percent: #4000bf;
+  nested: #6d87a1;
+  nested-alpha: rgba(113, 100, 236, 0.68);
+  nested-rounding: #000000;
+  variable-rounding: #000000;
+}

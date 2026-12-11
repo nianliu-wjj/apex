@@ -1,4 +1,4 @@
-# Less.js 4.9.1：父选择器与变量插值差分
+# Less.js 4.9.1：父选择器、变量插值与颜色函数差分
 
 2026-12-11，参考 `docs/ui-docs/REA-ATLAS.md` §52。用 Node 24.18.0 执行冻结的官方 npm `less@4.9.1` 包，登记 `gitHead` `1df9072ee9ebdadc791bf35dfb1dbc3ef9f1948f`，下载包的 SHA-512 与 npm `dist.integrity` 相符：
 
@@ -26,3 +26,17 @@ cargo test --locked -p apex-components --all-features --test less_compiler --tes
 ```
 
 这不是 Less 全量验收，也不证明 Apex 样式匹配引擎支持这里所有 CSS 选择器。多父分支与复合函数内的多个引用/选择器列表尚未支持。插值仅验证简单变量名；属性查找链、非引号 URL、生成后再次插值和引用带引号的属性名称等边界尚未覆盖。Mixin、guard、import、extend 等也未完成。
+
+## mix / tint / shade 的通道与透明度
+
+[颜色输入](color-functions.less)与[冻结官方包输出](color-functions.lessjs.css)包含 24 个声明。先运行新增 Rust 差分测试，旧编译器将 `mix(#000000, #ffffff, 50%)` 输出成 `#636363`，官方输出为 `#808080`；省略权重、裸数权重、透明度和嵌套调用也不一致。根因是使用 OKLab 混色、过早限制权重，以及按所有逗号分割参数。
+
+当前改用 Less 的 sRGB 通道/alpha 加权公式，省略权重取 50%，裸数 `25` 和百分数 `25%` 都取 25/100；保留超出 0–100 的权重，最终 CSS 才裁剪通道和 alpha。顶层逗号复用已有选择器扫描器，嵌套函数和变量中的中间通道/alpha 保持浮点精度，输出时才舍入。差分覆盖 `mix/tint/shade`、默认/显式/零/满/越界权重、3/4/6/8 位十六进制、逗号形式 `rgb/rgba` 与百分比通道、透明颜色端点、嵌套与变量精度；Rust 另验证原源码映射、缺失/循环变量、128 层深度和 1 MiB 单次颜色表达式上限。
+
+```powershell
+node target/reference/less-4.9.1/node_modules/less/bin/lessc evidence/parity/less/color-functions.less target/reference/less-4.9.1/color-functions.css
+git diff --no-index --ignore-cr-at-eol evidence/parity/less/color-functions.lessjs.css target/reference/less-4.9.1/color-functions.css
+cargo test --locked -p apex-components --all-features --test less_compiler --test domain4_extensions
+```
+
+该批仅验证整个声明值的上述颜色表达式；列表内函数、HSL/其他色彩空间、全部颜色关键字、`rgba(color, alpha)` 重载及完整 Less 值表达式仍待实现或验收。无效或尚不支持的颜色形式沿用原行为保留文本，不计为兼容通过；没有把 24 个声明计为 Less 全量覆盖。

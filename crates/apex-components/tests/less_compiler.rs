@@ -243,3 +243,53 @@ fn invalid_non_ascii_hex_in_a_color_function_does_not_panic() -> anyhow::Result<
     assert!(output.css().contains("tint(#aéxyz, 20%)"));
     Ok(())
 }
+
+#[test]
+fn color_functions_match_frozen_lessjs_output() -> anyhow::Result<()> {
+    let source = include_str!("../../../evidence/parity/less/color-functions.less");
+    let reference = include_str!("../../../evidence/parity/less/color-functions.lessjs.css");
+    let output = LessCompiler::new().compile("color-functions.less", source)?;
+    assert_eq!(output.css(), reference.replace("\r\n", "\n"));
+    assert_eq!(
+        output
+            .source_map()
+            .iter()
+            .find(|item| item.generated_line() == 2)
+            .map(|item| (item.source_file(), item.source_line())),
+        Some(("color-functions.less", 5)),
+    );
+    Ok(())
+}
+
+#[test]
+fn nested_color_functions_preserve_variable_diagnostics_and_expansion_limits() {
+    let compiler = LessCompiler::new();
+    let source = ".x { color: tint(mix(#fff, @missing), 20%); }";
+    assert_eq!(
+        compiler.compile("colors.less", source).err(),
+        Some(LessError::UndefinedVariable {
+            file: "colors.less".into(),
+            line: 1,
+            column: source.find("@missing").unwrap_or(0) + 1,
+            name: "missing".into(),
+        }),
+    );
+    assert!(matches!(
+        compiler.compile("cycle.less", "@a: tint(@b, 50%); @b: @a; .x { color: mix(@a, #fff); }"),
+        Err(LessError::CircularVariable { name, .. }) if name == "a"
+    ));
+    let deep = format!(
+        ".x {{ color: {}#fff{}; }}",
+        "tint(".repeat(128),
+        ", 50%)".repeat(128)
+    );
+    assert!(matches!(
+        compiler.compile("deep.less", &deep),
+        Err(LessError::Syntax { message, .. }) if message == "value expansion is too deep"
+    ));
+    let large = format!(".x {{ color: mix(#fff, {}); }}", "x".repeat(1024 * 1024));
+    assert!(matches!(
+        compiler.compile("large.less", &large),
+        Err(LessError::Syntax { message, .. }) if message == "color expression is too large"
+    ));
+}

@@ -5,7 +5,6 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::{Arguments, Write as _};
 
-use apex_core::{Color, OklabColor};
 use thiserror::Error;
 
 /// Structured compile diagnostic carrying source location (`file:line:column`).
@@ -687,45 +686,12 @@ fn eval_value<'a>(
         return Err(locations.syntax(raw.offset.unwrap_or(0), "value expansion is too deep"));
     }
     let trimmed = raw.text;
-    if let Some(open) = trimmed.find('(')
-        && trimmed.ends_with(')')
-        && matches!(&trimmed[..open], "mix" | "tint" | "shade")
+    // shortcut: whole color values only; use a value AST for colors embedded in CSS lists or other functions.
+    if matches!(trimmed.split_once('('), Some(("mix" | "tint" | "shade", _)))
+        && let Some(color) =
+            eval_color(locations, raw, scope, variables, &mut HashMap::new(), depth)?
     {
-        let mut start = open + 1;
-        // shortcut: split simple color arguments until the value evaluator handles nested expressions.
-        let parts: Vec<_> = trimmed[start..trimmed.len() - 1]
-            .split(',')
-            .map(|part| {
-                let end = start + part.len();
-                let span = raw.slice(start, end);
-                start = end + 1;
-                span
-            })
-            .collect();
-        let mut eval = |arg| eval_value(locations, arg, scope, variables, depth + 1, false);
-        let colors = match (&trimmed[..open], parts.as_slice()) {
-            ("mix", [a, b, weight]) => (
-                parse_hex_color(&eval(*b)?),
-                parse_hex_color(&eval(*a)?),
-                parse_percent(&eval(*weight)?),
-            ),
-            (function, [base, weight]) if matches!(function, "tint" | "shade") => (
-                parse_hex_color(&eval(*base)?),
-                Some(if function == "tint" {
-                    Color::rgb(255, 255, 255)
-                } else {
-                    Color::rgb(0, 0, 0)
-                }),
-                parse_percent(&eval(*weight)?),
-            ),
-            _ => (None, None, None),
-        };
-        if let (Some(a), Some(b), Some(w)) = colors {
-            let color = OklabColor::from_color(a)
-                .lerp(OklabColor::from_color(b), w)
-                .to_color();
-            return Ok(format!("#{:06x}", color.rgb32()));
-        }
+        return Ok(color.css());
     }
 
     if let Some(name) = trimmed.strip_prefix('@').filter(|name| identifier(name)) {
@@ -888,27 +854,197 @@ fn format_dim(value: f64, unit: &str) -> String {
     }
 }
 
-fn parse_percent(s: &str) -> Option<f64> {
-    let t = s.trim();
-    if let Some(num) = t.strip_suffix('%') {
-        num.trim()
-            .parse::<f64>()
-            .ok()
-            .map(|p| (p / 100.0).clamp(0.0, 1.0))
-    } else {
-        t.parse::<f64>().ok().map(|v| v.clamp(0.0, 1.0))
+// Less retains fractional channels and alpha until final CSS serialization, including through variables.
+#[derive(Clone, Copy)]
+struct LessColor {
+    rgb: [f64; 3],
+    alpha: f64,
+}
+
+impl LessColor {
+    fn mix(self, other: Self, weight: f64) -> Self {
+        let w = weight * 2.0 - 1.0;
+        let a = self.alpha - other.alpha;
+        let first = (if w * a == -1.0 {
+            w
+        } else {
+            (w + a) / (1.0 + w * a)
+        } + 1.0)
+            / 2.0;
+        Self {
+            rgb: std::array::from_fn(|i| self.rgb[i] * first + other.rgb[i] * (1.0 - first)),
+            alpha: self.alpha * weight + other.alpha * (1.0 - weight),
+        }
+    }
+
+    fn css(self) -> String {
+        let [r, g, b] = self.rgb.map(|value| value.round().clamp(0.0, 255.0) as u8);
+        let alpha = ((self.alpha + 2e-16) * 100_000_000.0).round() / 100_000_000.0;
+        if alpha < 1.0 {
+            let alpha = format!("{:.8}", alpha.clamp(0.0, 1.0));
+            format!(
+                "rgba({r}, {g}, {b}, {})",
+                alpha.trim_end_matches('0').trim_end_matches('.')
+            )
+        } else {
+            format!("#{r:02x}{g:02x}{b:02x}")
+        }
     }
 }
 
-fn parse_hex_color(s: &str) -> Option<Color> {
-    let hex = s.trim().strip_prefix('#')?;
-    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
+fn function_parts(raw: Span<'_>) -> Option<(&str, Vec<Span<'_>>)> {
+    let open = raw.text.find('(')?;
+    raw.text.strip_suffix(')')?;
+    let inner = raw.slice(open + 1, raw.text.len() - 1);
+    let mut start = 0;
+    let parts = selector_marks(inner.text)
+        .filter_map(|(i, ch, grouped)| (ch == ',' && !grouped).then_some(i))
+        .chain(std::iter::once(inner.text.len()))
+        .map(|end| {
+            let span = inner.slice(start, end);
+            start = end + 1;
+            span
+        })
+        .collect();
+    Some((&raw.text[..open], parts))
+}
+
+fn eval_color<'a>(
+    locations: &Locations<'_>,
+    raw: Span<'a>,
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    colors: &mut HashMap<&'a str, Option<LessColor>>,
+    depth: usize,
+) -> Result<Option<LessColor>, LessError> {
+    let offset = raw.offset.unwrap_or(0);
+    if depth == MAX_DEPTH {
+        return Err(locations.syntax(offset, "value expansion is too deep"));
     }
-    let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-    let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-    let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-    Some(Color::rgb(r, g, b))
+    if raw.text.len() > MAX_EXPANDED_BYTES {
+        return Err(locations.syntax(offset, "color expression is too large"));
+    }
+    if let Some(name) = raw.text.strip_prefix('@').filter(|name| identifier(name)) {
+        if let Some(color) = colors.get(name) {
+            return color.map(Some).ok_or_else(|| {
+                let (line, column) = locations.position(offset);
+                LessError::CircularVariable {
+                    file: locations.file.to_owned(),
+                    line,
+                    column,
+                    name: name.into(),
+                }
+            });
+        }
+        let Some(value) = scope.lookup(name) else {
+            resolve_variable(locations, name, offset, scope, variables, depth)?;
+            return Ok(None);
+        };
+        colors.insert(name, None);
+        let color = eval_color(locations, value, scope, variables, colors, depth + 1)?;
+        if let Some(color) = color {
+            colors.insert(name, Some(color));
+        } else {
+            colors.remove(name);
+        }
+        return Ok(color);
+    }
+    if let Some(hex) = raw.text.strip_prefix('#') {
+        if !matches!(hex.len(), 3 | 4 | 6 | 8) || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Ok(None);
+        }
+        let step = if hex.len() < 5 { 1 } else { 2 };
+        let channels: Option<Vec<_>> = (0..hex.len())
+            .step_by(step)
+            .map(|i| {
+                u8::from_str_radix(&hex[i..i + step], 16)
+                    .ok()
+                    .map(|v| f64::from(v) * if step == 1 { 17.0 } else { 1.0 })
+            })
+            .collect();
+        return Ok(channels.map(|values| LessColor {
+            rgb: [values[0], values[1], values[2]],
+            alpha: values.get(3).map_or(1.0, |a| a / 255.0),
+        }));
+    }
+    let Some((function, parts)) = function_parts(raw) else {
+        return Ok(
+            super::stylesheet::parse_color(raw.text).map(|color| LessColor {
+                rgb: [
+                    *color.color().red(),
+                    *color.color().green(),
+                    *color.color().blue(),
+                ]
+                .map(f64::from),
+                alpha: f64::from(*color.alpha()) / 255.0,
+            }),
+        );
+    };
+    let mut number = |arg| eval_value(locations, arg, scope, variables, depth + 1, false);
+    if matches!(function, "rgb" | "rgba") {
+        if parts.len() != if function == "rgb" { 3 } else { 4 } {
+            return Ok(None);
+        }
+        let mut channels = [0.0; 4];
+        channels[3] = 1.0;
+        for (i, arg) in parts.iter().enumerate() {
+            let value = number(*arg)?;
+            let percent = value.trim().ends_with('%');
+            let Some(value) = parse_number(value.trim().strip_suffix('%').unwrap_or(value.trim()))
+            else {
+                return Ok(None);
+            };
+            channels[i] = if percent {
+                value * if i == 3 { 1.0 } else { 255.0 } / 100.0
+            } else {
+                value
+            };
+        }
+        return Ok(Some(LessColor {
+            rgb: [channels[0], channels[1], channels[2]],
+            alpha: channels[3],
+        }));
+    }
+    let (a, b, weight) = match (function, parts.as_slice()) {
+        ("mix", [a, b]) => (*a, Some(*b), None),
+        ("mix", [a, b, weight]) => (*a, Some(*b), Some(*weight)),
+        ("tint" | "shade", [a]) => (*a, None, None),
+        ("tint" | "shade", [a, weight]) => (*a, None, Some(*weight)),
+        _ => return Ok(None),
+    };
+    let weight = if let Some(weight) = weight {
+        let Some(weight) = parse_percent(&number(weight)?) else {
+            return Ok(None);
+        };
+        weight
+    } else {
+        0.5
+    };
+    let Some(a) = eval_color(locations, a, scope, variables, colors, depth + 1)? else {
+        return Ok(None);
+    };
+    let color = if let Some(b) = b {
+        let Some(b) = eval_color(locations, b, scope, variables, colors, depth + 1)? else {
+            return Ok(None);
+        };
+        a.mix(b, weight)
+    } else {
+        LessColor {
+            rgb: [if function == "tint" { 255.0 } else { 0.0 }; 3],
+            alpha: 1.0,
+        }
+        .mix(a, weight)
+    };
+    Ok(Some(color))
+}
+
+fn parse_number(s: &str) -> Option<f64> {
+    s.trim().parse::<f64>().ok().filter(|v| v.is_finite())
+}
+
+fn parse_percent(s: &str) -> Option<f64> {
+    let s = s.trim();
+    parse_number(s.strip_suffix('%').unwrap_or(s)).map(|value| value / 100.0)
 }
 
 fn compute_cache_key(source: &str, modify_vars: &BTreeMap<String, String>) -> u64 {
