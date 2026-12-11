@@ -1,10 +1,15 @@
 use std::collections::TryReserveError;
+use std::sync::LazyLock;
+use std::thread;
 
 use apex_core::{Color, PhysicalSize};
 use apex_scene::{DamageTracker, PaintItem, Primitive};
 use thiserror::Error;
 
 use crate::raster;
+
+static NATIVE_WORKERS: LazyLock<usize> =
+    LazyLock::new(|| thread::available_parallelism().map_or(1, |count| count.get().min(4)));
 
 /// Why a software framebuffer could not be prepared or drawn.
 #[derive(Debug, Error)]
@@ -115,7 +120,7 @@ impl Framebuffer {
     ) -> Result<(), FramebufferError> {
         validate_scale(scale)?;
         self.resize(size)?;
-        draw_opaque(&mut self.pixels, size, background, scale, items, None);
+        draw_opaque(&mut self.pixels, size, background, scale, items, None, 1);
         self.raster_state = Some((background, scale));
         Ok(())
     }
@@ -138,28 +143,17 @@ impl Framebuffer {
             return self.draw(size, background, scale, items);
         }
         validate_scale(scale)?;
-        self.clear(size, background)?;
+        self.resize(size)?;
         if size.is_drawable() {
-            let width = *size.width() as usize;
-            let height = *size.height() as usize;
-            let rows_per_band = height.div_ceil(workers);
-            let band_pixels_len = rows_per_band * width;
-            std::thread::scope(|scope| {
-                for (band_idx, band) in self.pixels.chunks_mut(band_pixels_len).enumerate() {
-                    let row_start = band_idx * rows_per_band;
-                    let row_end = (row_start + band.len() / width).min(height);
-                    scope.spawn(move || {
-                        raster::draw(
-                            band,
-                            size,
-                            scale,
-                            items,
-                            [0, row_start, width, row_end],
-                            row_start,
-                        );
-                    });
-                }
-            });
+            paint_region(
+                &mut self.pixels,
+                size,
+                background.rgb32(),
+                scale,
+                items,
+                [0, 0, *size.width() as usize, *size.height() as usize],
+                workers,
+            );
         }
         self.raster_state = Some((background, scale));
         Ok(())
@@ -191,11 +185,13 @@ impl Framebuffer {
             scale,
             items,
             Some(damage),
+            1,
         );
         Ok(())
     }
 
-    /// Draws into an existing native `0x00RRGGBB` buffer with no intermediate allocation.
+    /// Draws into an existing native `0x00RRGGBB` buffer without allocating an intermediate framebuffer.
+    /// Large, row-independent regions may use multiple threads.
     ///
     /// Pass damage only if `pixels` contains the immediately preceding frame at the same
     /// extent, scale, and background. Otherwise the entire buffer is repainted.
@@ -218,7 +214,15 @@ impl Framebuffer {
                 expected,
             });
         }
-        draw_opaque(pixels, size, background, scale, items, damage);
+        draw_opaque(
+            pixels,
+            size,
+            background,
+            scale,
+            items,
+            damage,
+            *NATIVE_WORKERS,
+        );
         Ok(())
     }
 
@@ -281,23 +285,37 @@ fn draw_opaque(
     scale: f32,
     items: &[PaintItem],
     damage: Option<&DamageTracker>,
+    workers: usize,
 ) {
     if !size.is_drawable() {
         return;
     }
-    let Some(damage) = damage.filter(|damage| !damage.is_full_redraw()) else {
-        pixels.fill(background.rgb32());
-        raster::draw(
+    let mut repaint = |region: [usize; 4]| {
+        let [x0, y0, x1, y1] = region;
+        // Scoped threads must amortize startup on a substantial repaint.
+        let workers = if workers > 1
+            && (x1 - x0) * (y1 - y0) >= 512 * 1024
+            && y1 - y0 >= workers * 8
+            && can_split_bands(items)
+        {
+            workers
+        } else {
+            1
+        };
+        paint_region(
             pixels,
             size,
+            background.rgb32(),
             scale,
             items,
-            [0, 0, *size.width() as usize, *size.height() as usize],
-            0,
+            region,
+            workers,
         );
+    };
+    let Some(damage) = damage.filter(|damage| !damage.is_full_redraw()) else {
+        repaint([0, 0, *size.width() as usize, *size.height() as usize]);
         return;
     };
-    let stride = *size.width() as usize;
     let pixel = |edge: f32, round: fn(f32) -> f32, pad: f32, limit: u32| {
         (round(edge * scale) + pad).clamp(0.0, limit as f32) as usize
     };
@@ -309,10 +327,58 @@ fn draw_opaque(
         let x1 = pixel(r, f32::ceil, 1.0, *size.width());
         let y1 = pixel(b, f32::ceil, 1.0, *size.height());
         if x0 < x1 && y0 < y1 {
-            for y in y0..y1 {
-                pixels[y * stride + x0..y * stride + x1].fill(background.rgb32());
-            }
-            raster::draw(pixels, size, scale, items, [x0, y0, x1, y1], 0);
+            repaint([x0, y0, x1, y1]);
         }
     }
+}
+
+fn paint_region(
+    pixels: &mut [u32],
+    size: PhysicalSize,
+    background: u32,
+    scale: f32,
+    items: &[PaintItem],
+    [x0, y0, x1, y1]: [usize; 4],
+    workers: usize,
+) {
+    let stride = *size.width() as usize;
+    let paint = |pixels: &mut [u32], first_row, start, end| {
+        let rows = &mut pixels[(start - first_row) * stride..(end - first_row) * stride];
+        if x0 == 0 && x1 == stride {
+            rows.fill(background);
+        } else {
+            for row in rows.chunks_exact_mut(stride) {
+                row[x0..x1].fill(background);
+            }
+        }
+        raster::draw(pixels, size, scale, items, [x0, start, x1, end], first_row);
+    };
+    if workers > 1 {
+        let rows_per_band = (y1 - y0).div_ceil(workers);
+        let mut bands = pixels[y0 * stride..y1 * stride].chunks_mut(rows_per_band * stride);
+        let complete = thread::scope(|scope| {
+            let Some(first) = bands.next() else {
+                return true;
+            };
+            let first_end = y0 + first.len() / stride;
+            let mut start = first_end;
+            for band in bands {
+                let end = start + band.len() / stride;
+                if thread::Builder::new()
+                    .spawn_scoped(scope, move || paint(band, start, start, end))
+                    .is_err()
+                {
+                    return false;
+                }
+                start = end;
+            }
+            paint(first, y0, y0, first_end);
+            true
+        });
+        if complete {
+            return;
+        }
+        // Worker creation failed; all started workers have joined before the serial retry.
+    }
+    paint(pixels, 0, y0, y1);
 }

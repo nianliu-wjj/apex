@@ -126,3 +126,48 @@ fn striped_full_and_damage_repaints_match_with_fractional_clip()
     }
     Ok(())
 }
+
+#[test]
+fn large_native_damage_keeps_neighbors_and_matches_full_repaint()
+-> Result<(), Box<dyn std::error::Error>> {
+    let size = PhysicalSize::new(1200, 800);
+    let background = Color::rgb(10, 20, 30);
+    let previous = Rect::from_xywh(40.0, 32.0, 750.0, 392.0).ok_or("old bounds")?;
+    let next = Rect::from_xywh(52.5, 71.25, 750.0, 392.0).ok_or("new bounds")?;
+    let quad = |bounds, color: Color| {
+        Node::default().with_draw(Some(
+            Quad::new(bounds, Fill::Solid(color.into()))
+                .rounded(17.0)
+                .into(),
+        ))
+    };
+    let mut scene = Scene::default();
+    let fixed = Rect::from_xywh(1.0, 12.0, 26.0, 600.0).ok_or("fixed bounds")?;
+    scene.insert(None, quad(fixed, Color::rgb(57, 169, 226)))?;
+    let color = Color::rgb(231, 76, 127);
+    let moving = scene.insert(None, quad(previous, color))?;
+    let scale = 1.25;
+    let mut native = vec![0; Framebuffer::pixel_count(size)?];
+    let mut serial = Framebuffer::default();
+    let items = scene.paint_items();
+    Framebuffer::draw_to(&mut native, size, background, scale, &items, None)?;
+    serial.draw(size, background, scale, &items)?;
+    assert!(native == serial.pixels(), "full native repaint");
+    let neighbor = native[400 * 1200 + 10];
+    assert_ne!(neighbor, background.rgb32());
+
+    scene.update(moving, quad(next, color))?;
+    let mut damage = DamageTracker::default();
+    damage.record_change(Some(previous), Some(next), 0.0);
+    assert!(damage.dirty_pixel_area(scale) >= 512.0 * 1024.0);
+    assert_eq!(damage.rects().len(), 1);
+    let items = scene.paint_items();
+    Framebuffer::draw_to(&mut native, size, background, scale, &items, Some(&damage))?;
+    serial.draw(size, background, scale, &items)?;
+    assert!(
+        native == serial.pixels(),
+        "native repaint with large inset damage"
+    );
+    assert_eq!(native[400 * 1200 + 10], neighbor);
+    Ok(())
+}
