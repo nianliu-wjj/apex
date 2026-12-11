@@ -1,6 +1,7 @@
 async page => {
-  if (!/^http:\/\/127\.0\.0\.1:\d+\/reference\.html$/.test(page.url())) throw Error('open the local fixture');
-  await page.setViewportSize({width:196,height:86});
+  const fixture = /^http:\/\/127\.0\.0\.1:\d+\/reference\.html(?:\?size=(\d{1,4})x(\d{1,4}))?$/.exec(page.url());
+  if (!fixture) throw Error('open the local fixture');
+  await page.setViewportSize({width:Number(fixture[1] ?? 196),height:Number(fixture[2] ?? 86)});
   await page.mouse.move(4,4);
   await page.reload();
   const button = page.getByRole('button');

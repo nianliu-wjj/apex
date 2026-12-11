@@ -28,6 +28,19 @@ python -B scripts/audit-galaxy.py $zip
 
 ZIP SHA-256：`4fad5b896f0b03f59c54667b3b6cec2ee8a7481e4e4e0350c9674f41ab87a321`。脚本只读归档，不加载样例页面或执行其代码。
 
+## 按钮参考与原生五态对照
+
+从仓库根目录运行；需已安装 Node、Playwright CLI、Google Chrome、Python 和 Pillow。`$cli` 是已安装的 `playwright-cli.js` 绝对路径。每次使用一个不存在的输出目录：
+
+```powershell
+$dir = 'target/reference/galaxy-fat-mule-rerun'
+python -B scripts/audit-galaxy.py $zip --capture-button 'Buttons/amralashi_fat-mule-63.html' --output $dir --playwright-cli $cli
+cargo run --locked -p apex-runtime --example galaxy -- --sample fat-mule-63 --capture $dir
+python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
+```
+
+捕获命令先验证 ZIP 和完整清单，再把单个原始页面提供给回环 Chrome；页面脚本和外部资源被禁止。`reference.json` 固定原始页面、探针、浏览器输出的哈希；`chrome-fonts.json` 记录浏览器实际字体和版本。比较器输出五态接触表（上 Chrome，下 Apex）及像素统计；`>3/255` 仅用于定位差异，不是验收阈值。当前探针只支持一个可聚焦静态 HTML `button`，不覆盖 Tailwind、动画或其他类别。可用 `--size WIDTH HEIGHT` 指定与原生截图一致的视口（如首例 `--size 148 86`）。
+
 ## 复刻进度
 
 **收录 3,802/3,802，原生候选 5/3,802，原生复刻验收通过 0/3,802。** 清单中的路径即验收 ID；没有验收记录的路径均待办。每项须记录 Apex 原生入口、与同一样例的视觉对照、适用状态和交互的测试及结果。共有实现不能省略独立样例记录。第二阶段的独立视觉、交互能力验收未开始。前五个候选已实测居中标签；在同一份回环参考页面上，可用 `playwright-cli run-code --filename <仓库绝对路径>/evidence/parity/galaxy/probe-platform-font.js --raw` 比较 Chrome 实际使用的系统字体（仅计算样式不能分辨 `sans-serif` 的实际字体）。

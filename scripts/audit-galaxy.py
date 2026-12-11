@@ -1,9 +1,15 @@
-"""Check the per-sample Galaxy catalog against the pinned upstream ZIP; no HTML is executed."""
+"""Verify the Galaxy catalog or capture a static button from the verified ZIP."""
 import argparse
 from collections import Counter
 from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
+import json
 from pathlib import Path
+import platform
+import subprocess
+from threading import Thread
+from uuid import uuid4
 from zipfile import ZipFile
 
 COMMIT = "adbd2adde0a299a3956ea288fb444ec01891ca41"
@@ -22,42 +28,134 @@ EXPECTED = {
     "Tooltips": 62,
     "Notifications": 23,
 }
-CATALOG = Path(__file__).resolve().parents[1] / "evidence/parity/galaxy/catalog.sha256"
+EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/parity/galaxy"
+CATALOG = EVIDENCE / "catalog.sha256"
+STATES = ("default", "hover", "pressed", "focus", "space")
 
 
-def build_catalog(archive_path):
+def open_verified_zip(archive_path):
     with archive_path.open("rb") as file:
         data = file.read(ARCHIVE_SIZE + 1)
     if len(data) != ARCHIVE_SIZE or sha256(data).hexdigest() != ARCHIVE_SHA256:
         raise ValueError(f"ZIP does not match Galaxy commit {COMMIT}")
 
+    return ZipFile(BytesIO(data))
+
+
+def build_catalog(archive):
     prefix = f"galaxy-{COMMIT}/"
     samples = {}
     counts = Counter()
-    with ZipFile(BytesIO(data)) as archive:
-        for entry in archive.infolist():
-            if not entry.filename.endswith(".html"):
-                continue
-            path = entry.filename.removeprefix(prefix)
-            category, _, name = path.partition("/")
-            if category not in EXPECTED or "/" in name or path in samples:
-                raise ValueError(f"Unexpected or duplicate sample: {entry.filename}")
-            samples[path] = sha256(archive.read(entry)).hexdigest()
-            counts[category] += 1
+    for entry in archive.infolist():
+        if not entry.filename.endswith(".html"):
+            continue
+        path = entry.filename.removeprefix(prefix)
+        category, _, name = path.partition("/")
+        if category not in EXPECTED or "/" in name or path in samples:
+            raise ValueError(f"Unexpected or duplicate sample: {entry.filename}")
+        samples[path] = sha256(archive.read(entry)).hexdigest()
+        counts[category] += 1
     if counts != EXPECTED:
         raise ValueError(f"Unexpected category counts: {dict(counts)}")
     return "".join(f"{samples[path]}  {path}\n" for path in sorted(samples)).encode("utf-8")
 
 
+def capture_button(source, sample, output, cli, size):
+    # shortcut: one static, focusable HTML button; custom controls and timelines need their own probes.
+    width, height = size
+    route = f"/reference.html?size={width}x{height}"
+    page = b'<!doctype html><meta charset="utf-8">\n' + source
+    cli = cli.resolve(strict=True)
+    output = output.resolve()
+    output.mkdir(parents=True)  # Refuse existing directories so captures cannot be mixed.
+
+    class ReferenceHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != route:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; "
+                             "base-uri 'none'; form-action 'none'")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+
+        def log_message(self, *_args):
+            pass
+
+    session = f"-s=galaxy-{uuid4().hex}"
+
+    def playwright(*args):
+        result = subprocess.run(["node", str(cli), *args], cwd=output, timeout=45,
+                                capture_output=True, text=True, encoding="utf-8")
+        if result.returncode:
+            raise ValueError(f"Playwright {args[0]} failed: {result.stderr or result.stdout}")
+        return result.stdout.strip()
+
+    version = playwright("--version")
+    probes = {"button": "results", "platform-font": "fonts"}
+    with ThreadingHTTPServer(("127.0.0.1", 0), ReferenceHandler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}{route}"
+            playwright(session, "open", "--browser=chrome", "--idle-timeout=60000", url)
+            for probe, result in probes.items():
+                text = playwright(session, "run-code", "--filename",
+                                  str(EVIDENCE / f"probe-{probe}.js"), "--raw")
+                record = json.loads(text)
+                if result == "results" and (record.get("viewport") != {"width": width, "height": height}
+                                            or record.get("dpr") != 1
+                                            or set(record.get("states", ())) != set(STATES)):
+                    raise ValueError("Mismatched viewport, DPR or incomplete browser states")
+                (output / f"chrome-{result}.json").write_text(text + "\n", encoding="utf-8")
+        finally:
+            try:
+                playwright(session, "close")
+            finally:
+                server.shutdown()
+                thread.join()
+
+    files = [f"chrome-{state}.png" for state in STATES] + ["chrome-results.json", "chrome-fonts.json"]
+    manifest = {"commit": COMMIT, "sample": sample, "source_sha256": sha256(source).hexdigest(),
+                "page_sha256": sha256(page).hexdigest(), "platform": platform.platform(), "playwright": version,
+                "probes": {f"probe-{name}.js": sha256((EVIDENCE / f"probe-{name}.js").read_bytes()).hexdigest()
+                           for name in probes},
+                "artifacts": {name: sha256((output / name).read_bytes()).hexdigest() for name in files}}
+    (output / "reference.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"Captured {sample} at {output}; not a parity result.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--capture-button", metavar="CATALOG_ID")
+    parser.add_argument("--output", type=Path, help="new directory for the capture")
+    parser.add_argument("--playwright-cli", type=Path, help="path to the installed playwright-cli.js")
+    parser.add_argument("--size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"), default=(196, 86))
     args = parser.parse_args()
+    if args.capture_button and (not args.output or not args.playwright_cli):
+        parser.error("--capture-button requires --output and --playwright-cli")
+    if not all(1 <= part <= 4096 for part in args.size):
+        parser.error("both viewport dimensions must be between 1 and 4096")
     try:
-        expected = build_catalog(args.archive)
-        if expected != CATALOG.read_bytes().replace(b"\r\n", b"\n"):
-            raise ValueError(f"{CATALOG}: paths or source SHA-256 do not match the pinned ZIP")
-    except (ValueError, OSError) as error:
+        with open_verified_zip(args.archive) as archive:
+            expected = build_catalog(archive)
+            if expected != CATALOG.read_bytes().replace(b"\r\n", b"\n"):
+                raise ValueError(f"{CATALOG}: paths or source SHA-256 do not match the pinned ZIP")
+            if args.capture_button:
+                sample = args.capture_button
+                if not sample.startswith("Buttons/") or not sample.endswith(".html"):
+                    raise ValueError("--capture-button requires a Buttons/ catalog ID")
+                try:
+                    source = archive.read(f"galaxy-{COMMIT}/{sample}")
+                except KeyError:
+                    raise ValueError(f"Not in the frozen catalog: {sample}") from None
+                capture_button(source, sample, args.output, args.playwright_cli, args.size)
+                return
+    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{error}\n")
     print(f"{len(expected.splitlines())} sample IDs verified; this does not check their implementations.")
 
