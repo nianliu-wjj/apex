@@ -1,0 +1,46 @@
+{
+  "checked_at_utc": "2026-12-11T12:53:13.542054+00:00",
+  "commands": [
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\nsh-inventory-proposed\\audit-nsh.py",
+        "--write"
+      ],
+      "exit_code": 0,
+      "stdout_file": "audit-generate-stdout.txt",
+      "stdout_sha256": "972b892b2a408b927c24b2382f7649d1e0c0f1cf3e52e9c7440dbad6c2655e2d",
+      "stderr_file": "audit-generate-stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\nsh-inventory-proposed\\audit-nsh.py"
+      ],
+      "exit_code": 0,
+      "stdout_file": "audit-fixed-stdout.txt",
+      "stdout_sha256": "972b892b2a408b927c24b2382f7649d1e0c0f1cf3e52e9c7440dbad6c2655e2d",
+      "stderr_file": "audit-fixed-stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "D:\\apex\\target\\reference\\nsh-inventory-proposed\\audit-nsh-review.py"
+      ],
+      "exit_code": 0,
+      "stdout_file": "audit-review-stdout.txt",
+      "stdout_sha256": "0382e202c775c16a1c978e877df43e8b7c086d296c8d558d2e2637b7eef1f150",
+      "stderr_file": "audit-review-stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "full_parity": "not_verified"
+}

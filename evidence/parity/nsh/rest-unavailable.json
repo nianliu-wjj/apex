@@ -1,0 +1,7 @@
+{
+  "url": "https://api.github.com/repos/longbridge/nsh/git/commits/24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "observed_status": 403,
+  "observed_reason": "rate limit exceeded",
+  "response_body_retained": false,
+  "fallback": "official pinned Git objects; no version substitution"
+}

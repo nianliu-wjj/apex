@@ -1,0 +1,12 @@
+tree 8f8767c8e264361f276dce0026611173b047797c
+parent 82eb033376f57ece6285371e779718a2fc0be2a5
+author Jason Lee <huacnlee@gmail.com> 1796782289 +0800
+committer Jason Lee <huacnlee@gmail.com> 1796782295 +0800
+
+testing: Build Screen::chain for wasm32, which the pointer hit test now uses
+
+#5072 made hit_pointer_for call Screen::chain on every target, but chain was
+still compiled out of wasm32, so the web runtime (nsh-platform-web's dev
+feature) failed to build and the v0.9.0 Linux distribution build stopped.
+
+Agent: release-manager

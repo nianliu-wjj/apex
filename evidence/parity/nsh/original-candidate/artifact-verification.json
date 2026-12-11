@@ -1,0 +1,11 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "target\\reference\\nsh-inventory-proposed\\audit-nsh-artifacts.py"
+  ],
+  "exit_code": 0,
+  "stdout_sha256": "538ab7f323fd9531add9463f3927dd77993b8e1c8e18c40c4b55f1b5f738cf7e",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "full_parity": "not_verified"
+}

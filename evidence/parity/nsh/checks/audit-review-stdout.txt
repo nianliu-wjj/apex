@@ -1,0 +1,10 @@
+{
+  "status": "source_identity_and_locations_reviewed_not_behavior_tested",
+  "source_file_count": 28,
+  "source_site_count": 32,
+  "apex_git_head_at_capture": "3644d8cae39f4ff46632fb7eebc0a50f99b4a6b5",
+  "apex_source_is_dirty_snapshot": true,
+  "canonical_only_checkout_differences": [],
+  "source_review_sha256": "978b35d0603054a34ab46785e13373b99e1580eb14fb62b5c1c4671342e087b3",
+  "full_parity": "not_verified"
+}

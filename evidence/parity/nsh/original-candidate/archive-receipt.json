@@ -1,0 +1,28 @@
+{
+  "url": "https://codeload.github.com/longbridge/nsh/zip/24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "commit": "24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "file": "nsh-24aaed6cad66d4456cbaae5145694dd9c1aafae0.zip",
+  "bytes": 29146580,
+  "sha256": "5aca0e8e5c04e60955b9321de951fa7bf541b2b5b87b4a24ea156665e2a3b278",
+  "headers": {
+    "Access-Control-Allow-Origin": "https://render.githubusercontent.com",
+    "content-disposition": "attachment; filename=nsh-24aaed6cad66d4456cbaae5145694dd9c1aafae0.zip",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "Content-Type": "application/zip",
+    "cross-origin-resource-policy": "cross-origin",
+    "ETag": "\"c4c315911d03f447a2840ef72b6544ebc76fae83f8704c33a7c29292d46908a9\"",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Vary": "Authorization,Accept-Encoding",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "deny",
+    "X-XSS-Protection": "1; mode=block",
+    "Date": "Fri, 11 Dec 2026 12:29:41 GMT",
+    "Transfer-Encoding": "chunked",
+    "X-GitHub-Request-Id": "10FB:1D0EBC:46ABA:963EA:6B1BECB5",
+    "x-github-edge-region": "westus3",
+    "connection": "close"
+  },
+  "downloaded_at_utc": "2026-12-11T12:31:57.071437+00:00",
+  "status": "archive_download_complete_blob_verification_pending",
+  "upstream_executed": false
+}

@@ -1,0 +1,34 @@
+{
+  "repository": "longbridge/nsh",
+  "version": "0.9.0",
+  "tag": "v0.9.0",
+  "commit": "24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "git_tree": "8f8767c8e264361f276dce0026611173b047797c",
+  "source": "official Git remote shallow blob:none fetch; no checkout or upstream execution",
+  "commit_raw": {
+    "bytes": 534,
+    "sha256": "410ff1e050847de42cca8ee4fc8b80a5c9a9dbfee907b0880d7ce6ab4e8fb093",
+    "git_object_sha1_verified": true
+  },
+  "root_tree_raw": {
+    "bytes": 777,
+    "sha256": "a4433dd131ae55a4ab728e5fa941a5d2ae11b9065a84fffb8f089cccd4019b5f",
+    "git_object_sha1_verified": true
+  },
+  "recursive_listing_raw": {
+    "bytes": 369454,
+    "sha256": "1d5afbf6f0ceb9fb445503b8f9d471467580cf349106cd6eda1e4bcc13e69fd9"
+  },
+  "blob_count": 3894,
+  "submodules": [],
+  "archive_downloaded": false,
+  "full_parity": "not_verified",
+  "all_tree_objects": {
+    "count": 495,
+    "bytes": 200393,
+    "sha256": "46acc2c4a9b27738765d76aacc8fa28dc4e03721498c4558670b6537ed7b13ea",
+    "file": "official-git-trees.batch",
+    "every_git_object_sha1_verified": true,
+    "network_during_read": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "scripts/audit-nsh-artifacts.py"
+  ],
+  "script_sha256": "5c16324c6480170e1e23b405ac79659291c099f92a954df59f26f3b4858d97c0",
+  "exit_code": 0,
+  "stdout_file": "checks/audit-artifacts-stdout.txt",
+  "stdout_sha256": "abae50d1ec863a77e2c497552a06c532cfc0ddd47fab57a5f6d8885ad09373cb",
+  "stderr_file": "checks/audit-artifacts-stderr.txt",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "formal_lock_sha256": "b4f5bfe7010ad343fa5b0cebc074abcb6cb0983c5231fffb71272167fbb8029f",
+  "full_parity": "not_verified"
+}

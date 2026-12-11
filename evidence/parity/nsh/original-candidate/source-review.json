@@ -1,0 +1,566 @@
+{
+  "created_at_utc": "2026-12-11T12:48:54.333650+00:00",
+  "nsh_commit": "24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "nsh_source_manifest_sha256": "2226d4f5541c981e69d2e6793120059ca6a4cfc6fc5084d030b176f0c918cb48",
+  "apex_git_head": "3644d8cae39f4ff46632fb7eebc0a50f99b4a6b5",
+  "apex_source_is_dirty_snapshot": true,
+  "apex_git_status_at_capture": " M .gitignore\n M crates/apex-components/src/element.rs\n M crates/apex-components/src/paint.rs\n M crates/apex-components/src/tree.rs\n M crates/apex-components/src/widgets/catalog_v2.rs\n M crates/apex-components/src/widgets/mod.rs\n",
+  "source_files": [
+    {
+      "project": "nsh",
+      "path": "crates/nsh-js/src/host.rs",
+      "bytes": 189537,
+      "sha256": "2e3fbdae871c7a35bef635d78d69ba154586a7d4e0315bb4fe1975ce7dab5fae",
+      "canonical_lf_sha256": "2e3fbdae871c7a35bef635d78d69ba154586a7d4e0315bb4fe1975ce7dab5fae"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-js/src/sandbox.rs",
+      "bytes": 17356,
+      "sha256": "74edc6aef7a8b6789cbabf3bfd96b9bd9790037ccf1a554e2c7ed1813644916b",
+      "canonical_lf_sha256": "74edc6aef7a8b6789cbabf3bfd96b9bd9790037ccf1a554e2c7ed1813644916b"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-core/src/access.rs",
+      "bytes": 203395,
+      "sha256": "78ffd373f67f1191096a02fa0ad0dc26cce90ecf1b57dfa3f0a156bd14d7edfc",
+      "canonical_lf_sha256": "78ffd373f67f1191096a02fa0ad0dc26cce90ecf1b57dfa3f0a156bd14d7edfc"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "bytes": 7053,
+      "sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3",
+      "canonical_lf_sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-bundler/src/types.rs",
+      "bytes": 18381,
+      "sha256": "c089a92f73f997d25733a5eb0bbd29eaa0a584a8848ee6c9a45df1992f6ccbf1",
+      "canonical_lf_sha256": "c089a92f73f997d25733a5eb0bbd29eaa0a584a8848ee6c9a45df1992f6ccbf1"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-js/src/hot.rs",
+      "bytes": 30460,
+      "sha256": "8464d273a31c665425f9958da7c7c1dfa6f4195e94989db5ef592343969235d4",
+      "canonical_lf_sha256": "8464d273a31c665425f9958da7c7c1dfa6f4195e94989db5ef592343969235d4"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-engine/src/lib.rs",
+      "bytes": 298720,
+      "sha256": "9e79e87b6cdbf81814cd942c36df2ba4fc9b65ceb063c442b5b24ff0a1316b5e",
+      "canonical_lf_sha256": "9e79e87b6cdbf81814cd942c36df2ba4fc9b65ceb063c442b5b24ff0a1316b5e"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-macros/src/reflect.rs",
+      "bytes": 4294,
+      "sha256": "695c9e36d5dbdba9e2393c324ee8c205080cd96974d7d8eca8fe1c473cad6d4f",
+      "canonical_lf_sha256": "695c9e36d5dbdba9e2393c324ee8c205080cd96974d7d8eca8fe1c473cad6d4f"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/hotswap.rs",
+      "bytes": 6784,
+      "sha256": "4c60ce77c42d9978e19c7834c4c183d260d9f218c17e71ea3b482cd516d5a0b5",
+      "canonical_lf_sha256": "4c60ce77c42d9978e19c7834c4c183d260d9f218c17e71ea3b482cd516d5a0b5"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/dev_reload.rs",
+      "bytes": 5242,
+      "sha256": "eb316bb536edfe423533c6d94c0b6f9df2f7e8106c938bd0c350f29b60303216",
+      "canonical_lf_sha256": "eb316bb536edfe423533c6d94c0b6f9df2f7e8106c938bd0c350f29b60303216"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/cli.rs",
+      "bytes": 17896,
+      "sha256": "d1a3ed60875727035245c032aace2692f56f61246018d7629cae193158c504eb",
+      "canonical_lf_sha256": "d1a3ed60875727035245c032aace2692f56f61246018d7629cae193158c504eb"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-platform-tui/src/app.rs",
+      "bytes": 80533,
+      "sha256": "c539cd582ac4ae3f6d161002899f1c47d6d2bb1a0ce122be8348afca672e765a",
+      "canonical_lf_sha256": "c539cd582ac4ae3f6d161002899f1c47d6d2bb1a0ce122be8348afca672e765a"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-platform-tui/src/run.rs",
+      "bytes": 2718,
+      "sha256": "37932b79d1927ee045deab6c21750cefc119dc6ab7fa37384b57292c7ea01bd8",
+      "canonical_lf_sha256": "37932b79d1927ee045deab6c21750cefc119dc6ab7fa37384b57292c7ea01bd8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-terminal/src/lib.rs",
+      "bytes": 1427,
+      "sha256": "3d66bc4ada0eefb130c44a2145d9b0ac6dbf8c768f6b5f565d100db99bd04b76",
+      "canonical_lf_sha256": "3d66bc4ada0eefb130c44a2145d9b0ac6dbf8c768f6b5f565d100db99bd04b76"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "bytes": 5642,
+      "sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58",
+      "canonical_lf_sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-package/src/trust.rs",
+      "bytes": 12253,
+      "sha256": "47257a1d9b5d81a77eaa2093f1abb0cfe9c54df2e26f557002326b386047a355",
+      "canonical_lf_sha256": "47257a1d9b5d81a77eaa2093f1abb0cfe9c54df2e26f557002326b386047a355"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-package/src/package.rs",
+      "bytes": 36610,
+      "sha256": "488d2dd33ede04d90825d691d575b9f0a532c936ae0950b77e0e2c91b8312fbf",
+      "canonical_lf_sha256": "488d2dd33ede04d90825d691d575b9f0a532c936ae0950b77e0e2c91b8312fbf"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/signer.rs",
+      "bytes": 9695,
+      "sha256": "ebb17a1a387650ceaf907c2042716e71f38a628e9b41bb3c3840fc2c98b65e67",
+      "canonical_lf_sha256": "ebb17a1a387650ceaf907c2042716e71f38a628e9b41bb3c3840fc2c98b65e67"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/updater.rs",
+      "bytes": 5275,
+      "sha256": "a2173a5c94daa968a516f23501964b95ad088eeff5b1fec80ec1487b9cdf0e59",
+      "canonical_lf_sha256": "a2173a5c94daa968a516f23501964b95ad088eeff5b1fec80ec1487b9cdf0e59"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-cli/src/run.rs",
+      "bytes": 105367,
+      "sha256": "8db0d545cf7f866a7299112742082d4e3729a4541fac6ae36f281d8eb23376f1",
+      "canonical_lf_sha256": "8db0d545cf7f866a7299112742082d4e3729a4541fac6ae36f281d8eb23376f1"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/gpui/nsh-platform-gpui/src/app.rs",
+      "bytes": 56938,
+      "sha256": "6be5aa5cce432ff93edb6abeda3938c3bf385a6861a8b93ea9a916bfb245f948",
+      "canonical_lf_sha256": "6be5aa5cce432ff93edb6abeda3938c3bf385a6861a8b93ea9a916bfb245f948"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "bytes": 11379,
+      "sha256": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236",
+      "canonical_lf_sha256": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/lib.rs",
+      "bytes": 1735,
+      "sha256": "5379ff5ed7cfaec9a7ef40eebd114d2ef63e8016f57483951509da68460a8589",
+      "canonical_lf_sha256": "5379ff5ed7cfaec9a7ef40eebd114d2ef63e8016f57483951509da68460a8589"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "bytes": 8272,
+      "sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd",
+      "canonical_lf_sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-bundler/src/bundle.rs",
+      "bytes": 123520,
+      "sha256": "d8951ca45ee94de71303a0fff8007a9247895b695112a0b55e9df50850b5dd15",
+      "canonical_lf_sha256": "d8951ca45ee94de71303a0fff8007a9247895b695112a0b55e9df50850b5dd15"
+    },
+    {
+      "project": "nsh",
+      "path": "crates/nsh-base/src/theme.rs",
+      "bytes": 76829,
+      "sha256": "b0e0ceadd832488c82cd83c1e1165387b4f0d95897498d8c7422c19b0c3f311e",
+      "canonical_lf_sha256": "b0e0ceadd832488c82cd83c1e1165387b4f0d95897498d8c7422c19b0c3f311e"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/theme.rs",
+      "bytes": 40231,
+      "sha256": "768d790ba1cf7389705c02d973de96322ed920e93e82b3c021f7968bf546f052",
+      "canonical_lf_sha256": "768d790ba1cf7389705c02d973de96322ed920e93e82b3c021f7968bf546f052"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/css/runtime.rs",
+      "bytes": 13029,
+      "sha256": "80facd49f7778ca84630a4b76568400723af2f6d6164384d1e25d7421b5be157",
+      "canonical_lf_sha256": "80facd49f7778ca84630a4b76568400723af2f6d6164384d1e25d7421b5be157"
+    }
+  ],
+  "sites": [
+    {
+      "group": "N01",
+      "project": "nsh",
+      "path": "crates/nsh-js/src/host.rs",
+      "anchor": "pub struct Host {",
+      "anchor_line": 132,
+      "start_line": 131,
+      "end_line": 160,
+      "excerpt_canonical_lf_sha256": "8749b5b584833d273cb3f5efaf5fcce2a6fae289b6cb6b782140ff113c1f2435",
+      "excerpt": "/// One QuickJS runtime + context with the nsh host APIs installed.\npub struct Host {\n    // Field order matters: the context must drop before the runtime.\n    cx: Context,\n    rt: RefCell<Option<AsyncRuntime>>,\n    scheduler: Rc<Scheduler>,\n    /// Set by the heap's allocator when it refuses an allocation.\n    exhausted: Arc<AtomicBool>,\n    shared: Rc<Shared>,\n    on_error: Option<ErrorHandler>,\n    on_rejection: Option<ErrorHandler>,\n    budget: Budget,\n    evaluations: RefCell<Vec<Persistent<Promise<'static>>>>,\n    entry_depth: Cell<usize>,\n    coverage: RefCell<Option<crate::CoverageSink>>,\n}\n\n/// How a VM is set up.\n#[derive(Debug, Clone, Default)]\npub struct HostOptions {\n    /// Resource limits.\n    pub limits: Limits,\n    /// Removes `eval` and the function constructors and freezes the shared\n    /// prototypes (see `sandbox`). Off for development bundles.\n    pub harden: bool,\n    /// The UI sets apps import as native modules\n    /// (`nsh_base::registry()`, served as `nsh/base`, and an app's own).\n    pub ui_sets: Vec<nsh_core::element::Registry>,\n    /// The queue of the JS calls Rust posts (`Callback::post`,\n    /// `call_async`): the engine hands the core the same one\n"
+    },
+    {
+      "group": "N01",
+      "project": "nsh",
+      "path": "crates/nsh-js/src/host.rs",
+      "anchor": "pub fn with_options(options: HostOptions)",
+      "anchor_line": 179,
+      "start_line": 177,
+      "end_line": 227,
+      "excerpt_canonical_lf_sha256": "cfa4b38f5cb8473e33dd263879cc4f6a781c41146f38321cb8c8802e1f4d9d0b",
+      "excerpt": "    /// Creates a runtime set up by `options` and installs `console`, timers\n    /// and the op bridge.\n    pub fn with_options(options: HostOptions) -> Result<Host, JsError> {\n        let limits = options.limits;\n        // The allocator enforces the heap limit (`set_memory_limit` does\n        // nothing with one) and tells when it was reached.\n        let (allocator, exhausted) = sandbox::HeapAllocator::new(limits.memory_bytes);\n        let scheduler = Scheduler::new();\n        let rt = AsyncRuntime::new_with_alloc(allocator)?;\n        scheduler.ready(rt.set_loader(crate::modules::Resolver, crate::modules::Loader));\n        // The engine thread is spawned with a larger stack; keep a margin.\n        scheduler.ready(rt.set_max_stack_size(limits.stack_bytes));\n        let budget = Budget::new(limits);\n        scheduler.ready(rt.set_interrupt_handler(Some(budget.interrupt_handler(None))));\n        let cx = Context::full(&rt, scheduler.clone())?;\n        let shared = Rc::new(Shared {\n            limits,\n            scheduler: Rc::downgrade(&scheduler),\n            ..Shared::default()\n        });\n        let tracked = shared.clone();\n        scheduler.ready(rt.set_host_promise_rejection_tracker(Some(Box::new(\n            move |cx, promise, reason, handled| {\n                tracked\n                    .rejections\n                    .borrow_mut()\n                    .track(&cx, promise, reason, handled);\n            },\n        ))));\n        cx.with(|cx| {\n            crate::state::install(&cx, shared.clone(), &options.ui_sets, options.posts.clone());\n            web::web(cx.as_raw().as_ptr()).base_url = options\n                .base_url\n                .as_deref()\n                .and_then(|u| url::Url::parse(u).ok());\n            install(&cx, &shared)?;\n            crate::standard::install(&cx)?;\n            // Before hardening freezes the globals.\n            crate::clock::install(&cx)?;\n            if options.harden {\n                sandbox::harden(&cx)?;\n            }\n            Ok(())\n        })\n        .map_err(|e| cx.with(|cx| JsError::from_engine(&cx, e)))?;\n        Ok(Host {\n            cx,\n            rt: RefCell::new(Some(rt)),\n            scheduler,\n            exhausted,\n            shared,\n"
+    },
+    {
+      "group": "N01",
+      "project": "nsh",
+      "path": "crates/nsh-js/src/sandbox.rs",
+      "anchor": "pub(crate) fn harden",
+      "anchor_line": 411,
+      "start_line": 408,
+      "end_line": 428,
+      "excerpt_canonical_lf_sha256": "f5328369c82f74840faa8b7e66f701593c6c5120d58ff0a38a87d50866b12993",
+      "excerpt": "\n/// Installs the hardening. Runs after the host's own globals and before the\n/// bundle.\npub(crate) fn harden(cx: &Ctx<'_>) -> rquickjs::Result<()> {\n    cx.eval::<(), _>(HARDEN)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn an_unwind_out_of_a_call_stops_its_clock() {\n        let budget = Budget::new(Limits::default());\n        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {\n            let _running = budget.run(Phase::Call);\n            panic!(\"out of the call\");\n        }));\n        assert!(unwound.is_err());\n        // No clock left running: the next call starts its own.\n        assert!(budget.run(Phase::Call).started);\n"
+    },
+    {
+      "group": "N01",
+      "project": "nsh",
+      "path": "crates/nsh-core/src/access.rs",
+      "anchor": "pub struct Capabilities {",
+      "anchor_line": 692,
+      "start_line": 689,
+      "end_line": 737,
+      "excerpt_canonical_lf_sha256": "7ffdc8c024d45cca721047632af7d909371476abbed64774cde5b388a177f808",
+      "excerpt": "/// default to denied.\n#[derive(Debug, Clone, PartialEq, Eq, Default)]\n#[non_exhaustive]\npub struct Capabilities {\n    /// Explicit native subprocess grants.\n    pub process: ProcessGrants,\n    /// Explicit native filesystem grants.\n    pub fs: FileGrants,\n    /// `fetch`, remote images and video.\n    pub network: NetworkGrants,\n    /// The hosts web views may show; `None`: no web views.\n    pub webview: Option<Vec<HostPattern>>,\n    /// Web views may take trusted input (`sendInput`, `webview.input`):\n    /// never without a declaration ([`Capabilities::all`] leaves it off).\n    pub webview_input: bool,\n    /// A web view's `allowOrigin` adds one origin to the hosts it may show\n    /// (`webview.runtimeOrigin`): never without a declaration\n    /// ([`Capabilities::all`] leaves it off).\n    pub webview_runtime_origin: bool,\n    /// What web views' pages may capture (`webview.media`): never without a\n    /// declaration ([`Capabilities::all`] leaves it empty).\n    pub webview_media: Vec<WebMedia>,\n    /// The app may set the status bar.\n    pub status_bar: bool,\n    /// The app may read and write the system clipboard (`nsh/clipboard`).\n    pub clipboard: bool,\n    /// The app may show the system's picker (`nsh/picker`): the files the\n    /// user picks in it reach the app.\n    pub picker: bool,\n    /// The app may show the system's share sheet (`Share` of `nsh-extra`): the\n    /// text, links and files it shares leave the app where the user sends\n    /// them.\n    pub share: bool,\n    /// The app may recognize the user's speech (`Speech` of `nsh-extra`): the\n    /// microphone listens while a session runs, and the transcript reaches\n    /// the app.\n    pub speech: bool,\n    /// The app may show notifications and set its badge (`Notifications` of\n    /// `nsh`). The user's permission is the system's, on top of this.\n    pub notifications: bool,\n    /// The app may play sound (`Sound` and `AudioPlayer` of `nsh`).\n    pub audio: bool,\n    /// Media sources may name Android MediaStore items\n    /// (`content://media/…`), which the system gates by the app's media\n    /// permission (`mediaLibrary`).\n    pub media_library: bool,\n    /// The app may act on the application as a whole: the main window, the\n    /// application menu, the tray, global shortcuts, quitting, restarting\n    /// and launching at login (`nsh/desktop`), and the app's page in the\n"
+    },
+    {
+      "group": "N01",
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "anchor": "pub enum PluginCapability {",
+      "anchor_line": 11,
+      "start_line": 9,
+      "end_line": 35,
+      "excerpt_canonical_lf_sha256": "36e13d94e06f49e3815c057076ea2f6eae628446e6ca19cfa036c4dda3be761a",
+      "excerpt": "/// Explicit capability granted to a plugin (deny-by-default ACL).\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum PluginCapability {\n    /// Register commands in the unified [`CommandRegistry`].\n    RegisterCommands,\n    /// Register custom themes or design tokens.\n    RegisterThemes,\n    /// Register editor syntax/language extensions.\n    RegisterLanguages,\n    /// Register custom Inspector diagnostic panels.\n    RegisterInspectorPanels,\n}\n\n/// Errors returned during plugin installation or capability enforcement.\n#[derive(Debug, Clone, PartialEq, Eq, Error)]\n#[non_exhaustive]\npub enum PluginError {\n    /// Plugin with this id is already installed.\n    #[error(\"plugin '{0}' is already installed\")]\n    AlreadyInstalled(String),\n    /// Plugin attempted an action outside its declared capability ACL.\n    #[error(\"plugin '{plugin}' lacks required capability {capability:?}\")]\n    PermissionDenied {\n        /// Plugin identifier.\n        plugin: String,\n        /// Missing capability.\n        capability: PluginCapability,\n"
+    },
+    {
+      "group": "N02",
+      "project": "nsh",
+      "path": "crates/nsh-bundler/src/types.rs",
+      "anchor": "pub fn type_definitions()",
+      "anchor_line": 53,
+      "start_line": 50,
+      "end_line": 87,
+      "excerpt_canonical_lf_sha256": "3acc1bb314f8a8783593454aeb596e3357de51ef1ad8fe401ae63bd187ce5268",
+      "excerpt": "\"#;\n\n/// The bundler's files of `.nsh/types`.\npub fn type_definitions() -> Vec<(String, String)> {\n    vec![(\"nsh/assets.d.ts\".to_owned(), assets())]\n}\n\n/// `tokens.d.ts`: the names of the app's design tokens `tokens` (its\n/// theme's over the default's), for `token()` of `nsh`.\npub fn tokens_declaration(tokens: &nsh_core::element::Tokens) -> String {\n    use std::fmt::Write as _;\n    let mut names: Vec<(&str, &str)> = tokens\n        .colors()\n        .map(|(n, _)| (n, \"string\"))\n        .chain(tokens.numbers().map(|(n, _)| (n, \"number\")))\n        .chain(tokens.fonts().map(|(n, _)| (n, \"string\")))\n        .collect();\n    names.sort_unstable();\n    names.dedup_by_key(|(n, _)| *n);\n    let mut out = String::from(\n        \"// Generated by nsh from nsh.json's \\\"theme\\\": the app's design tokens.\\nimport \\\"nsh\\\";\\n\\ndeclare module \\\"nsh\\\" {\\n  interface Tokens {\\n\",\n    );\n    for (name, ty) in names {\n        let _ = writeln!(out, \"    {name:?}: {ty};\");\n    }\n    out.push_str(\"  }\\n}\\n\");\n    out\n}\n\n/// `translations.d.ts`: the keys, `%{name}` parameters and locale tags of the\n/// app's `locales/` directory, for `nsh/i18n`. When `translations` is empty (no\n/// `locales/` directory), emits an empty module so `Translations` stays `{}`\n/// and `t()` continues accepting any `string`.\npub fn translations_declaration(translations: &nsh_i18n::Translations) -> String {\n    use std::{\n        collections::{BTreeMap, BTreeSet},\n        fmt::Write as _,\n    };\n"
+    },
+    {
+      "group": "N02",
+      "project": "nsh",
+      "path": "crates/nsh-js/src/hot.rs",
+      "anchor": "//! Hot module replacement",
+      "anchor_line": 1,
+      "start_line": 1,
+      "end_line": 27,
+      "excerpt_canonical_lf_sha256": "fab7efaeb9f81783df282749a02b09fdc648a8f1c591c6c670d7bbaa0055a8e3",
+      "excerpt": "//! Hot module replacement (development bundles only): the module system\n//! and component registry behind `__nsh_hot`.\n//!\n//! A development bundle (`nsh-bundler` `HotBundle`) defines every module\n//! as a factory (rolldown CommonJS output, one chunk per module) and\n//! starts the entry with the namespaces of the native modules it imports\n//! (`import \"nsh:hot\"` makes `__nsh_hot`). An update script redefines the\n//! modules that changed; `update` runs them again, together with the\n//! importers that cannot take the change on their own, in place: the JS\n//! context, the native views and every other module keep their state.\n//!\n//! Components (top-level functions returning JSX, wrapped by the bundler)\n//! are registered by module and name and rendered through a stable proxy.\n//! Running a module again swaps the implementation behind its proxies; the\n//! mounted instances whose code changed render again. Contexts keep their\n//! identity across updates, so providers and consumers stay connected, and\n//! so do the top-level signals and navigators the bundler marks\n//! (`keep`) while their initializer's code is the same. A `mount` call made\n//! again with the same component (a proxy) keeps what it mounted: only the\n//! components whose code changed render again, and a navigator keeps its\n//! screens. Other `mount` calls of a module that runs again are undone, from\n//! the first one that differs, and made anew.\n\nuse std::{\n    cell::RefCell,\n    collections::{BTreeMap, BTreeSet, HashMap},\n    ffi::CString,\n"
+    },
+    {
+      "group": "N02",
+      "project": "nsh",
+      "path": "crates/nsh-engine/src/lib.rs",
+      "anchor": "pub fn hot_update(&self, update: HotUpdate)",
+      "anchor_line": 2097,
+      "start_line": 2089,
+      "end_line": 2115,
+      "excerpt_canonical_lf_sha256": "64f4f00b9c35fe3f68ffc062ecb091533d81ea1afcc7970222a9144cef6c1c55",
+      "excerpt": "    /// The platform measured where the content of screen `id` starts below\n    /// its header (`None`: let the core estimate it).\n    pub fn set_screen_header(&self, id: NodeId, height: Option<Points>) {\n        let _ = self.tx.send(Message::ScreenHeader(id, height));\n    }\n\n    /// Applies a development update in place. When it cannot be applied,\n    /// [`MountSink::hot_update_failed`] asks the platform to reload.\n    pub fn hot_update(&self, update: HotUpdate) {\n        let _ = self.tx.send(Message::Hot(Box::new(update)));\n    }\n\n    /// Hands over the chunk [`MountSink::load_chunk`] asked for: the\n    /// dynamic imports waiting for it continue.\n    pub fn chunk_loaded(&self, chunk: Chunk) {\n        let _ = self.tx.send(Message::Chunk(Box::new(Ok(chunk))));\n    }\n\n    /// Chunk `id` could not be loaded: the dynamic imports waiting for it\n    /// fail with `message` (a later import asks for it again).\n    pub fn chunk_failed(&self, id: String, message: String) {\n        let _ = self.tx.send(Message::Chunk(Box::new(Err((id, message)))));\n    }\n\n    /// A display frame began, after [`MountSink::request_frame`]: runs the\n    /// `requestAnimationFrame` callbacks and the tasks waiting for it.\n    pub fn frame(&self) {\n"
+    },
+    {
+      "group": "N02",
+      "project": "apex",
+      "path": "crates/apex-macros/src/reflect.rs",
+      "anchor": "pub fn typescript_interface()",
+      "anchor_line": 92,
+      "start_line": 89,
+      "end_line": 107,
+      "excerpt_canonical_lf_sha256": "e50449d98993ebb89969f7b70ed594617738c826b385392f85cb968e46494e6d",
+      "excerpt": "\n            /// Returns a TypeScript interface stub matching the reflected field signatures.\n            #[must_use]\n            pub fn typescript_interface() -> ::std::string::String {\n                ::std::string::String::from(#ts_interface)\n            }\n\n            /// Returns a Python `.pyi` stub matching the reflected field signatures.\n            #[must_use]\n            pub fn python_stub() -> ::std::string::String {\n                ::std::string::String::from(#py_stub)\n            }\n        }\n    })\n}\n\nfn compact_type_string(ty: &Type) -> String {\n    quote!(#ty)\n        .to_string()\n"
+    },
+    {
+      "group": "N02",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/hotswap.rs",
+      "anchor": "pub trait HotSwapModule {",
+      "anchor_line": 45,
+      "start_line": 43,
+      "end_line": 75,
+      "excerpt_canonical_lf_sha256": "0de112c90b9805fcca27a0b2a5ffd4de4b38aeacc054635d5eb60cc3fbeb444a",
+      "excerpt": "\n/// Trait implemented by hot-swappable UI modules participating in safe state-preserving reload.\npub trait HotSwapModule {\n    /// Human-readable module identifier or build tag.\n    fn id(&self) -> &str;\n\n    /// Declared ABI and state schema contract.\n    fn abi(&self) -> HotSwapAbi;\n\n    /// Serializes live module state prior to hot-swap handoff.\n    fn capture_state(&self) -> Vec<u8>;\n\n    /// Restores serialized state into the newly constructed replacement module.\n    ///\n    /// # Errors\n    /// Returning `Err` aborts the swap and rolls back cleanly to the previous live module.\n    fn restore_state(&mut self, bytes: &[u8]) -> Result<(), String>;\n\n    /// Projects the module's current retained [`Element`] tree.\n    fn render_view(&self) -> Element;\n}\n\n/// Immutable audit record emitted after each swap attempt.\n#[derive(Debug, Clone, PartialEq, Eq, Getter, AllArgsConstructor)]\npub struct HotSwapRecord {\n    generation: u64,\n    module_id: String,\n    abi: HotSwapAbi,\n    rolled_back: bool,\n}\n\n/// Zero-`unsafe` atomic hot-swap coordinator managing live module replacement, ABI verification,\n/// state migration, and instantaneous rollback.\n"
+    },
+    {
+      "group": "N02",
+      "project": "apex",
+      "path": "crates/apex-cli/src/dev_reload.rs",
+      "anchor": "pub struct DevWatcher {",
+      "anchor_line": 15,
+      "start_line": 13,
+      "end_line": 48,
+      "excerpt_canonical_lf_sha256": "2606ecb9a8d523d4afe4d621703e8a3964c194384687994fc535ae34ab1a2314",
+      "excerpt": "/// Polling file modification watcher triggering `apex dev` rebuilds without OS-specific hooks.\n#[derive(Debug, Default)]\npub struct DevWatcher {\n    timestamps: BTreeMap<PathBuf, SystemTime>,\n}\n\nimpl DevWatcher {\n    /// Creates an empty watcher.\n    #[must_use]\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    /// Scans `paths` and returns the list of files whose modification timestamp changed or appeared.\n    pub fn poll_changed(&mut self, paths: &[PathBuf]) -> Vec<PathBuf> {\n        let mut changed = Vec::new();\n        for path in paths {\n            if let Ok(meta) = fs::metadata(path)\n                && let Ok(modified) = meta.modified()\n            {\n                let prev = self.timestamps.insert(path.clone(), modified);\n                if prev.is_some_and(|old| old != modified) {\n                    changed.push(path.clone());\n                }\n            }\n        }\n        changed\n    }\n}\n\n/// Computes a deterministic SHA-256 content fingerprint across all files under `root`,\n/// skipping build artifacts (`target`) and VCS metadata (`.git`).\n///\n/// # Errors\n/// Returns [`CliError::Io`] if `root` cannot be traversed.\npub fn compute_workspace_fingerprint(root: &Path) -> Result<String, CliError> {\n"
+    },
+    {
+      "group": "N02",
+      "project": "apex",
+      "path": "crates/apex-cli/src/cli.rs",
+      "anchor": "pub enum Command {",
+      "anchor_line": 19,
+      "start_line": 17,
+      "end_line": 71,
+      "excerpt_canonical_lf_sha256": "eee49ad188e774460bab602b33d5dc3fdc5607b4e60292cbab007d9d36bb837a",
+      "excerpt": "/// Parsed subcommand accepted by the `apex` CLI.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub enum Command {\n    /// Print usage help.\n    Help,\n    /// `apex init <name> [--dir <parent>] [--apex-path <workspace>]`\n    Init {\n        /// New project name.\n        name: String,\n        /// Parent directory.\n        parent_dir: PathBuf,\n        /// Optional local Apex workspace path for path dependencies.\n        apex_path: Option<PathBuf>,\n    },\n    /// `apex check [--manifest-path <path>]`\n    Check {\n        /// Optional Cargo.toml manifest path.\n        manifest_path: Option<PathBuf>,\n    },\n    /// `apex build [--release] [--manifest-path <path>]`\n    Build {\n        /// Build with `--release`.\n        release: bool,\n        /// Optional Cargo.toml manifest path.\n        manifest_path: Option<PathBuf>,\n    },\n    /// `apex dev [--dir <path>] [--once]`\n    Dev {\n        /// Project directory to watch.\n        dir: PathBuf,\n        /// Run a single fingerprint inspection pass and return immediately.\n        once: bool,\n    },\n    /// `apex package --target macos|windows|linux --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]`\n    Package {\n        /// Target platform.\n        target: TargetPlatform,\n        /// Application name.\n        app_name: String,\n        /// Application version.\n        version: String,\n        /// Compiled executable path.\n        binary: PathBuf,\n        /// Output directory.\n        out_dir: PathBuf,\n        /// Enable macOS `LSUIElement` (hide Dock icon).\n        lsui_element: bool,\n    },\n    /// `apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>`\n    Sign {\n        /// Release version.\n        version: String,\n        /// Artifact file path.\n        file: PathBuf,\n        /// Signing key identifier.\n"
+    },
+    {
+      "group": "N03",
+      "project": "nsh",
+      "path": "crates/nsh-platform-tui/src/app.rs",
+      "anchor": "pub fn render(&mut self, frame: &mut Frame, area: Rect)",
+      "anchor_line": 1619,
+      "start_line": 1617,
+      "end_line": 1655,
+      "excerpt_canonical_lf_sha256": "5209e6e2ba308674fadebc4f29b5793ca67627462ecb090f5543a9dc24f1df39",
+      "excerpt": "\n    /// Applies complete pending batches, resizes to `area`, and draws into the frame.\n    pub fn render(&mut self, frame: &mut Frame, area: Rect) {\n        self.draw(area, frame.buffer_mut());\n        #[cfg(feature = \"dev\")]\n        if self.diagnostics.open {\n            self.set_cursor_style(crate::CursorStyle::Default);\n            return;\n        }\n        let mut style = crate::CursorStyle::Default;\n        if self.focused {\n            if let Some(cursor) = self.minibuffer.cursor() {\n                frame.set_cursor_position(cursor);\n            } else if let Some(cursor) = self.keyboard.cursor(&self.tree, &self.geometry) {\n                frame.set_cursor_position(cursor);\n                style = crate::CursorStyle::Bar;\n            }\n        }\n        self.set_cursor_style(style);\n    }\n\n    fn set_cursor_style(&mut self, style: crate::CursorStyle) {\n        if self.cursor_style != style {\n            self.cursor_style = style;\n            if let Some(callback) = &mut self.on_cursor_style {\n                callback(style);\n            }\n        }\n    }\n\n    fn size(&self) -> Size<Points> {\n        Size::new(\n            self.options.cells.width() * f32::from(self.area.width),\n            self.options.cells.height() * f32::from(self.area.height),\n        )\n    }\n\n    fn draw(&mut self, area: Rect, buffer: &mut Buffer) {\n        let started = self.perf.as_ref().map(|_| Instant::now());\n"
+    },
+    {
+      "group": "N03",
+      "project": "nsh",
+      "path": "crates/nsh-platform-tui/src/run.rs",
+      "anchor": "pub fn run_app<B: Backend>",
+      "anchor_line": 27,
+      "start_line": 19,
+      "end_line": 57,
+      "excerpt_canonical_lf_sha256": "befad47d03079ac760123a667fcfb26d7d84532db0cf59d6dd1169c22dce3de9",
+      "excerpt": "}\n\n/// Runs a surface using the embedder's terminal and input transport.\n///\n/// `poll` waits at most its argument. Polling is bounded because crossterm\n/// cannot be woken from the engine thread; idle polls never draw a frame.\n/// Terminal setup and restoration belong to the host. This function uses\n/// only the public surface API and stops the app on exit or transport error.\npub fn run_app<B: Backend>(\n    terminal: &mut Terminal<B>,\n    view: &mut AppView,\n    mut poll: impl FnMut(Duration) -> Result<RunEvent, B::Error>,\n) -> Result<(), B::Error> {\n    const POLL_INTERVAL: Duration = Duration::from_millis(16);\n    let result = (|| {\n        let mut redraw = true;\n        loop {\n            if redraw\n                || view\n                    .next_frame_deadline()\n                    .is_some_and(|due| due <= Instant::now())\n            {\n                view.draw_terminal(terminal)?;\n                redraw = false;\n            }\n            if view.exit_requested() {\n                return Ok(());\n            }\n            let wait = view.next_frame_deadline().map_or(POLL_INTERVAL, |due| {\n                due.saturating_duration_since(Instant::now())\n                    .min(POLL_INTERVAL)\n            });\n            let waiting = Instant::now();\n            match poll(wait)? {\n                RunEvent::Input(input) => {\n                    view.handle(input);\n                }\n                RunEvent::Redraw => redraw = true,\n                RunEvent::Idle => {\n"
+    },
+    {
+      "group": "N03",
+      "project": "apex",
+      "path": "crates/apex-terminal/src/lib.rs",
+      "anchor": "//! High-density terminal emulator kernel",
+      "anchor_line": 1,
+      "start_line": 1,
+      "end_line": 31,
+      "excerpt_canonical_lf_sha256": "3d66bc4ada0eefb130c44a2145d9b0ac6dbf8c768f6b5f565d100db99bd04b76",
+      "excerpt": "//! High-density terminal emulator kernel: 12-byte [`Cell`] + sparse extended side table,\n//! stable [`BufferLineId`] tracking, bounded [`CircularList`] scrollback, alt-screen buffer,\n//! table-driven VT/ANSI [`TerminalModel`] (OSC 0/8/52 + image anchors + search), bounded\n//! [`TerminalPump`] / [`PipeSession`], dirty-row coalescing, input encoders, and IME overlay.\n\nmod cell;\nmod circular;\nmod grid;\nmod input;\nmod parser;\nmod pump;\nmod terminal_v3;\nmod workspace;\n\npub use cell::{Cell, CellFlags, ExtendedCell};\npub use circular::CircularList;\npub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, TerminalImeOverlay};\npub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};\npub use parser::{ShellPromptMarker, TerminalModel};\npub use pump::{PipeSession, PumpStats, TerminalPump};\npub use terminal_v3::{\n    BroadcastInputGroup, LigatureDetector, LigatureRun, MockPtySession, PtySize, PtyTransport,\n    SixelImageHeader, SshSessionModel, SshState, TerminalLiveFeed, TerminalSearchUi,\n    decode_sixel_header, ensure_minimum_contrast,\n};\npub use workspace::{\n    AgentDetection, AgentState, AgentStateDetector, ControlGate, ControlRequest,\n    KittyGraphicsStore, KittyImageLayer, MAX_TERMINAL_PANES, OverviewRulerMarker, PaneSplitDir,\n    PaneTree, RecordingTerminalRenderer, SmoothScrollViewport, TerminalAccessibilityBridge,\n    TerminalRenderer, TerminalSession, reflow_lines,\n};\n"
+    },
+    {
+      "group": "N03",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub enum HostSurfaceKind {",
+      "anchor_line": 10,
+      "start_line": 8,
+      "end_line": 32,
+      "excerpt_canonical_lf_sha256": "35abceb68f8d705ca600fad0116fc52bcc94353ff84bb021d09806ff2a2aa914",
+      "excerpt": "/// Target embedding surface category driven externally by a host event loop (`rAF` / `CADisplayLink` / `Choreographer`).\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum HostSurfaceKind {\n    /// Browser WebAssembly `requestAnimationFrame` + WebGPU/Canvas2D host.\n    WebCanvas,\n    /// iOS `CADisplayLink` + `CAMetalLayer` host.\n    IosMetal,\n    /// Android `Choreographer` + `ANativeWindow` host.\n    AndroidSurface,\n    /// Headless embedded software host.\n    EmbeddedSoftware,\n}\n\n/// Normalized host-injected lifecycle or input event decoupled from desktop `winit`.\n#[derive(Debug, Clone, Copy, PartialEq)]\npub enum HostEvent {\n    /// Host resized the backing surface or updated scale factor.\n    Resize {\n        /// Backing physical extent.\n        size: PhysicalSize,\n        /// Logical-to-physical scale factor.\n        scale: f64,\n    },\n    /// Host injected a pointer or touch primary tap.\n    Tap(Point),\n"
+    },
+    {
+      "group": "N04",
+      "project": "nsh",
+      "path": "crates/nsh-package/src/trust.rs",
+      "anchor": "pub fn update_revocations",
+      "anchor_line": 236,
+      "start_line": 233,
+      "end_line": 259,
+      "excerpt_canonical_lf_sha256": "78d9ab06e9ce32f29f76d3570c17c52c73498ca42a445b7c7b9cabc0d8bc0369",
+      "excerpt": "\n    /// Accepts a revocation list signed by a trusted root, if it is newer\n    /// than the one the store has. Returns its sequence number.\n    pub fn update_revocations(&mut self, list: Revocations) -> Result<u64, Error> {\n        let (body, _): (RevocationsBody, _) = list.0.open(REVOCATIONS, &self.roots)?;\n        let have = self.revocations().map_or(0, |r| r.sequence);\n        if body.sequence <= have && self.state.revocations.is_some() {\n            return Err(Error::StaleRevocations {\n                got: body.sequence,\n                have,\n            });\n        }\n        self.state.revocations = Some(list);\n        self.save()?;\n        Ok(body.sequence)\n    }\n\n    /// The revocations in force: the stored list, if a trusted root signed\n    /// it (roots may be added after opening).\n    fn revocations(&self) -> Option<RevocationsBody> {\n        let list = self.state.revocations.as_ref()?;\n        list.0\n            .open::<RevocationsBody>(REVOCATIONS, &self.roots)\n            .ok()\n            .map(|(body, _)| body)\n    }\n\n"
+    },
+    {
+      "group": "N04",
+      "project": "nsh",
+      "path": "crates/nsh-package/src/trust.rs",
+      "anchor": "pub fn verify(&self, bytes:",
+      "anchor_line": 265,
+      "start_line": 259,
+      "end_line": 287,
+      "excerpt_canonical_lf_sha256": "dfcdc1a0bd44147c180a55d2e711804ef26667b8bd83e9102bf489c1b597bc91",
+      "excerpt": "\n    /// Verifies a package: its release key's certificate (signed by a\n    /// trusted root, covering the app id and the signing time, not revoked),\n    /// its signature, every file's hash, its build against the builds\n    /// accepted before, and the runtime it needs. Bytecode is kept only when\n    /// it was compiled for `bytecode_version` (the runtime's).\n    pub fn verify(&self, bytes: &[u8], bytecode_version: &str) -> Result<VerifiedPackage, Error> {\n        let revoked = self.revocations().unwrap_or_default();\n        let package = crate::package::open(bytes, &self.roots, &revoked.keys, bytecode_version)?;\n        if revoked.packages.contains(&package.sha256) {\n            return Err(Error::Revoked(format!(\"package {}\", package.sha256)));\n        }\n        if let Some(&accepted) = self.state.builds.get(&package.app.id)\n            && package.app.build < accepted\n        {\n            return Err(Error::Rollback {\n                app: package.app.id.clone(),\n                build: package.app.build,\n                accepted,\n            });\n        }\n        Ok(package)\n    }\n\n    /// Records that `package` was installed: older builds of its app are\n    /// refused from now on. [`TrustStore::accept_receipt`] with its\n    /// receipt.\n    pub fn accept(&mut self, package: &VerifiedPackage) -> Result<(), Error> {\n        self.accept_receipt(&package.receipt())\n"
+    },
+    {
+      "group": "N04",
+      "project": "nsh",
+      "path": "crates/nsh-package/src/trust.rs",
+      "anchor": "pub fn accept_receipt",
+      "anchor_line": 298,
+      "start_line": 289,
+      "end_line": 326,
+      "excerpt_canonical_lf_sha256": "64d72861edee7aedd5c59c4062df28fc57c535ac7255e38f9e8402ecfdf411d1",
+      "excerpt": "\n    /// Records that the verified package `receipt` stands for was installed\n    /// ([`VerifiedPackage::receipt`]): older builds of its app are refused\n    /// from now on. Until then, the builds accepted before still verify, so\n    /// an embedding app can run a new package and accept it once it proved\n    /// healthy, or go back to the one it had. Refused if the package or its\n    /// release key was revoked since it was verified (accepting it would\n    /// refuse the builds the app can still go back to); a build at or below\n    /// the one accepted changes nothing.\n    pub fn accept_receipt(&mut self, receipt: &PackageReceipt) -> Result<(), Error> {\n        let revoked = self.revocations().unwrap_or_default();\n        if revoked.keys.contains(&receipt.key_id) {\n            return Err(Error::Revoked(format!(\"release key {}\", receipt.key_id)));\n        }\n        if revoked.packages.contains(&receipt.sha256) {\n            return Err(Error::Revoked(format!(\"package {}\", receipt.sha256)));\n        }\n        let build = self.state.builds.entry(receipt.app.id.clone()).or_insert(0);\n        if receipt.app.build > *build {\n            *build = receipt.app.build;\n            self.save()?;\n        }\n        Ok(())\n    }\n\n    /// The highest build of app `id` accepted so far: older ones are\n    /// refused.\n    pub fn accepted_build(&self, id: &str) -> Option<u64> {\n        self.state.builds.get(id).copied()\n    }\n\n    fn save(&self) -> Result<(), Error> {\n        let Some(dir) = &self.dir else { return Ok(()) };\n        std::fs::create_dir_all(dir).map_err(|e| Error::State(e.to_string()))?;\n        let json = serde_json::to_vec_pretty(&self.state).expect(\"serializable\");\n        // Written whole, then renamed: a crash never leaves half a file.\n        let tmp = dir.join(format!(\"{STATE_FILE}.tmp\"));\n        std::fs::write(&tmp, json).map_err(|e| Error::State(e.to_string()))?;\n"
+    },
+    {
+      "group": "N04",
+      "project": "nsh",
+      "path": "crates/nsh-package/src/package.rs",
+      "anchor": "pub struct VerifiedPackage {",
+      "anchor_line": 317,
+      "start_line": 314,
+      "end_line": 357,
+      "excerpt_canonical_lf_sha256": "0775625a1e7be84204eafac3cc82ca3e086a47942c33747c0cf3cbc587e2c9c6",
+      "excerpt": "/// one is proof of verification — the only way to bytecode from a file.\n#[derive(Debug, Clone)]\n#[non_exhaustive]\npub struct VerifiedPackage {\n    /// The app.\n    pub app: App,\n    /// Its declared capabilities (JSON form), if any.\n    pub capabilities: Option<serde_json::Value>,\n    /// The bundle's JS source.\n    pub source: String,\n    /// Bytecode for this runtime (`None` when it was compiled for another).\n    bytecode: Option<Vec<u8>>,\n    /// The source map.\n    pub source_map: Option<String>,\n    /// Assets: path and bytes.\n    pub assets: Vec<(String, Vec<u8>)>,\n    /// SHA-256 of the whole package (hex): its identity for revocation.\n    pub sha256: String,\n    /// The release key's id.\n    pub key_id: String,\n    /// When it was signed (Unix seconds).\n    pub created_at: u64,\n    /// What this runtime left unused, as a newer signer wrote it: top-level\n    /// header fields it does not know, files of kinds (or with fields) it\n    /// does not know. Unknown `app` fields are ignored without a mention.\n    /// Worth logging; the package is valid without them.\n    pub ignored: Vec<String>,\n}\n\nimpl VerifiedPackage {\n    /// The bundle's bytecode, compiled for this runtime: safe to load, as\n    /// its signature and hash were verified.\n    pub fn bytecode(&self) -> Option<&[u8]> {\n        self.bytecode.as_deref()\n    }\n\n    /// What accepting it later records ([`crate::TrustStore::accept_receipt`]),\n    /// without keeping its files.\n    pub fn receipt(&self) -> PackageReceipt {\n        PackageReceipt {\n            app: self.app.clone(),\n            sha256: self.sha256.clone(),\n            key_id: self.key_id.clone(),\n        }\n"
+    },
+    {
+      "group": "N04",
+      "project": "apex",
+      "path": "crates/apex-cli/src/signer.rs",
+      "anchor": "pub fn sign_manifest(",
+      "anchor_line": 281,
+      "start_line": 276,
+      "end_line": 316,
+      "excerpt_canonical_lf_sha256": "33e9a18aeff31839c5bbf392da939f31bed7b56d3d2be8057130b77342dcf8bc",
+      "excerpt": "    }\n}\n\n/// Signs `artifact_bytes` for `version` using `key`.\n#[must_use]\npub fn sign_manifest(version: &str, artifact_bytes: &[u8], key: &KeyPair) -> SignedManifest {\n    let digest = sha256_hex(artifact_bytes);\n    let payload = format!(\"{version}|{digest}|{}\", key.key_id);\n    let mac = hmac_sha256(&key.secret, payload.as_bytes());\n    let mut sig_hex = String::with_capacity(64);\n    for b in mac {\n        sig_hex.push_str(&format!(\"{b:02x}\"));\n    }\n    SignedManifest {\n        version: version.to_owned(),\n        artifact_sha256: digest,\n        key_id: key.key_id.clone(),\n        signature_hex: sig_hex,\n    }\n}\n\n/// Verifies both the cryptographic signature and payload digest in constant-time byte comparison.\n///\n/// # Errors\n/// Returns [`CliError::VerificationFailed`] on key mismatch, signature forgery, or corrupted payload.\npub fn verify_manifest(\n    manifest: &SignedManifest,\n    artifact_bytes: &[u8],\n    key: &KeyPair,\n) -> Result<(), CliError> {\n    if manifest.key_id != key.key_id {\n        return Err(CliError::VerificationFailed(String::from(\n            \"key_id mismatch\",\n        )));\n    }\n    let expected = sign_manifest(&manifest.version, artifact_bytes, key);\n    if !constant_time_eq(\n        manifest.signature_hex.as_bytes(),\n        expected.signature_hex.as_bytes(),\n    ) {\n        return Err(CliError::VerificationFailed(String::from(\n"
+    },
+    {
+      "group": "N04",
+      "project": "apex",
+      "path": "crates/apex-cli/src/updater.rs",
+      "anchor": "pub fn apply_verified_update(",
+      "anchor_line": 116,
+      "start_line": 110,
+      "end_line": 148,
+      "excerpt_canonical_lf_sha256": "03ca2b343817e6664218ac779ecf3144be3ba2d897d4592acd73946002276a80",
+      "excerpt": "\n/// Applies `patch` to `installed`, checks anti-downgrade version order (`manifest.version > current_version`),\n/// and verifies the signed manifest before returning the upgraded artifact.\n///\n/// # Errors\n/// Returns [`CliError`] if version ordering, patch integrity, or signature verification fails.\npub fn apply_verified_update(\n    current_version: &str,\n    installed: &[u8],\n    patch: &DeltaPatch,\n    manifest: &SignedManifest,\n    key: &KeyPair,\n) -> Result<UpdateResult, CliError> {\n    if !is_newer_semver(current_version, manifest.version()) {\n        return Err(CliError::UpdateRejected(format!(\n            \"target version '{}' is not newer than installed '{}'\",\n            manifest.version(),\n            current_version\n        )));\n    }\n    let upgraded = patch.apply(installed)?;\n    verify_manifest(manifest, &upgraded, key)?;\n    apex_log::info!(\n        target: \"apex.cli\",\n        from = current_version,\n        to = manifest.version(),\n        delta_bytes = patch.delta_bytes(),\n        \"verified incremental update ready\"\n    );\n    Ok(UpdateResult {\n        new_version: manifest.version().to_owned(),\n        bytes: upgraded,\n    })\n}\n\nfn is_newer_semver(current: &str, candidate: &str) -> bool {\n    let parse = |v: &str| -> Option<(u64, u64, u64)> {\n        let mut parts = v.trim().trim_start_matches('v').split('.');\n        let major = parts.next()?.parse().ok()?;\n"
+    },
+    {
+      "group": "N05",
+      "project": "nsh",
+      "path": "crates/nsh-cli/src/run.rs",
+      "anchor": "pub(crate) enum Target {",
+      "anchor_line": 18,
+      "start_line": 15,
+      "end_line": 58,
+      "excerpt_canonical_lf_sha256": "40064bf8a5871ffe2c8ebd4258c14489cf454a505a9e317553d7a8790b538a35",
+      "excerpt": "\n/// Where `nsh dev` and `nsh run` run the app.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]\npub(crate) enum Target {\n    /// The Mac Catalyst development host (an iPhone-sized window).\n    Catalyst,\n    /// The development host in an iOS simulator.\n    Ios,\n    /// The development host on an Android device or emulator.\n    Android,\n    /// The Linux (GTK) development host, in a window on this machine.\n    Linux,\n    /// The macOS (AppKit) development host, in a window on this machine.\n    Macos,\n    /// The Windows development host, in a window on this machine.\n    Windows,\n    /// The web development host, in the browser (the dev server serves its\n    /// page).\n    Web,\n    /// The GPUI development host, in a window on this machine (macOS,\n    /// Windows or Linux): the app as GPUI apps that embed it show it.\n    Gpui,\n    /// The development host in this terminal.\n    Tui,\n}\n\nimpl Target {\n    /// Whether the dev server listens on every interface for this target,\n    /// or on loopback only. Phones open the web page at the LAN address\n    /// and a device's host may be on the network; a desktop window, the\n    /// terminal and Catalyst connect on this machine.\n    pub(crate) fn uses_network(self) -> bool {\n        matches!(self, Target::Ios | Target::Android | Target::Web)\n    }\n\n    /// The default: this system’s native desktop host (AppKit on macOS,\n    /// GTK on Linux, Win32 on Windows; the browser elsewhere).\n    pub(crate) fn native() -> Target {\n        if cfg!(target_os = \"macos\") {\n            Target::Macos\n        } else if cfg!(target_os = \"linux\") {\n            Target::Linux\n        } else if cfg!(windows) {\n            Target::Windows\n"
+    },
+    {
+      "group": "N05",
+      "project": "nsh",
+      "path": "crates/gpui/nsh-platform-gpui/src/app.rs",
+      "anchor": "impl Render for AppView {",
+      "anchor_line": 934,
+      "start_line": 932,
+      "end_line": 966,
+      "excerpt_canonical_lf_sha256": "5e0044ae0e38cdd48bd11bd9d989e2c972db037668204c43f30f0e69658e4b8b",
+      "excerpt": "}\n\nimpl Render for AppView {\n    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {\n        // The frame this render draws is presented by the next frame's\n        // callback: the process's first is logged there.\n        static FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);\n        if FIRST.swap(false, std::sync::atomic::Ordering::Relaxed) {\n            window.on_next_frame(|_, _| nsh_engine::perf::first_frame());\n        }\n        let surface = SurfaceElement {\n            surface: self.surface.clone(),\n            focus: self.focus.clone(),\n            view: cx.entity().downgrade(),\n        };\n        // A dev session draws its status line and error overlay above.\n        #[cfg(feature = \"dev\")]\n        let surface = crate::dev::wrap(self, surface.into_any_element(), cx);\n        // The window's chrome (title bar, menu bar) goes around the surface.\n        let content = crate::chrome::render(&self.surface, surface, window, cx);\n        let dragging = cx.has_active_drag();\n        if !dragging {\n            crate::file_drop::forget_paths(&self.surface);\n        }\n        // A file drag that left the window, or ended without a drop, leaves\n        // its destination (GPUI redraws the window as it ends).\n        if !dragging && crate::file_drop::take_needs_clear(&self.surface) {\n            let surface = self.surface.clone();\n            cx.defer(move |cx| {\n                crate::file_drop::clear(&surface);\n                crate::rt::flush(cx);\n            });\n        }\n        // The div registers the view's tab stop, which only GPUI's own\n        // elements can.\n"
+    },
+    {
+      "group": "N05",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub fn tick(&mut self)",
+      "anchor_line": 148,
+      "start_line": 145,
+      "end_line": 175,
+      "excerpt_canonical_lf_sha256": "a4faec2f71cec12906fc96b586f4d493f0c7106ba8779dae655fb57f10247f68",
+      "excerpt": "    ///\n    /// # Errors\n    /// Returns [`UiError`] if reactive sync fails.\n    pub fn tick(&mut self) -> Result<HostTickResult, UiError> {\n        if self.suspended {\n            return Ok(HostTickResult {\n                rendered: false,\n                suspended: true,\n                frame_count: self.window.stats().frames(),\n            });\n        }\n        let size = self.size;\n        let scale = self.scale;\n        let host = &mut self.host;\n        self.window\n            .update_scene(|scene| host.sync(scene, size, scale))?;\n        let rendered = self.window.render().unwrap_or(false);\n        Ok(HostTickResult {\n            rendered,\n            suspended: false,\n            frame_count: self.window.stats().frames(),\n        })\n    }\n\n    /// Exposes the current software-rasterized `0x00RRGGBB` pixel buffer for host presentation\n    /// (e.g., uploading to Canvas2D `ImageData`, Metal texture, or Android `Surface`).\n    #[must_use]\n    pub fn pixels(&self) -> &[u32] {\n        self.window.pixels()\n    }\n}\n"
+    },
+    {
+      "group": "N05",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "anchor": "pub struct FrameRequester(",
+      "anchor_line": 39,
+      "start_line": 36,
+      "end_line": 60,
+      "excerpt_canonical_lf_sha256": "5e3e0514e1a11bee6322607c85dcd745ba1739ebe4a0c32064d0bcc523adfc0c",
+      "excerpt": "\n/// Requests UI-thread frame synchronization from any thread without keeping a window alive.\n#[derive(Clone)]\npub struct FrameRequester(Weak<FrameRequestState>);\n\nimpl FrameRequester {\n    /// Coalesces pending requests and wakes the native event loop.\n    /// Returns `false` after the application owning this window has been dropped.\n    #[must_use]\n    pub fn request_frame(&self) -> bool {\n        let Some(state) = self.0.upgrade() else {\n            return false;\n        };\n        if !state.pending.swap(true, Ordering::AcqRel) {\n            state.window.request_redraw();\n        }\n        true\n    }\n}\n\n/// Application access to the current desktop window and its state.\npub struct WindowContext<'a> {\n    window: &'a Window,\n    dispatcher: &'a Dispatcher,\n    background: &'a mut Color,\n"
+    },
+    {
+      "group": "N05",
+      "project": "apex",
+      "path": "crates/apex-platform/src/lib.rs",
+      "anchor": "//! Desktop window lifecycle",
+      "anchor_line": 1,
+      "start_line": 1,
+      "end_line": 37,
+      "excerpt_canonical_lf_sha256": "5379ff5ed7cfaec9a7ef40eebd114d2ef63e8016f57483951509da68460a8589",
+      "excerpt": "//! Desktop window lifecycle, dynamic multi-window control, native system services,\n//! logical input, and cross-thread dispatch.\n\nmod chrome;\nmod clipboard;\nmod desktop;\nmod dispatcher;\nmod event;\nmod multi_window;\nmod services;\nmod surface_ext;\nmod window;\n\npub use accesskit;\npub use accesskit_winit::WindowEvent as AccessibilityEvent;\npub use arboard::{Error as ClipboardError, ImageData as ClipboardImage};\npub use chrome::{\n    AutoLaunchPolicy, ChromeHitResult, CutoutWindowMask, DockBadgeSpec, FileAssociationSpec,\n    HiddenWindowHeartbeat, ImeReplaceRequest, MAX_SURROUNDING_RUNES, MenuReservedRole,\n    NotificationCategory, OsColorScheme, SurfaceBackend, SurfaceContract, SurfaceFidelity,\n    SurfaceMode, SurroundingTextReply, SystemAppearance, TitleBarHitRegion, UrlSchemeSpec,\n    resolve_surface_contract,\n};\npub use clipboard::{Clipboard, SystemClipboard};\npub use desktop::{DesktopApp, DesktopError, run_window};\npub use dispatcher::{DispatchError, Dispatcher};\npub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput, caps_lock_observation};\npub use multi_window::{MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic};\npub use services::{\n    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,\n    MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,\n    ServiceError, ShortcutSpec, SystemServices, TraySpec, escape_notification_text,\n};\npub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};\npub use window::{Window, WindowOptions};\npub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};\npub use winit::keyboard::{Key, ModifiersState, NamedKey};\n"
+    },
+    {
+      "group": "N05",
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "anchor": "pub enum TargetPlatform {",
+      "anchor_line": 10,
+      "start_line": 8,
+      "end_line": 43,
+      "excerpt_canonical_lf_sha256": "817ded57752ff660d4401309da10f3ec2e6373efdbeea09f3a2e8bebe105bdc9",
+      "excerpt": "/// Target desktop packaging format.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TargetPlatform {\n    /// macOS `.app` bundle with `Info.plist`.\n    MacOs,\n    /// Windows distribution directory + NSIS installer script & DPI manifest.\n    Windows,\n    /// Linux AppDir + `.desktop` entry + Debian `DEBIAN/control` metadata.\n    Linux,\n}\n\nimpl TargetPlatform {\n    /// Parses `macos`, `windows`, or `linux`.\n    ///\n    /// # Errors\n    /// Returns [`CliError::InvalidName`] for unknown platforms.\n    pub fn parse(raw: &str) -> Result<Self, CliError> {\n        match raw.trim().to_ascii_lowercase().as_str() {\n            \"macos\" | \"darwin\" => Ok(Self::MacOs),\n            \"windows\" | \"win\" => Ok(Self::Windows),\n            \"linux\" => Ok(Self::Linux),\n            other => Err(CliError::InvalidName(format!(\n                \"unsupported target '{other}'; expected macos, windows, or linux\"\n            ))),\n        }\n    }\n}\n\n/// Packaging input descriptor.\n#[derive(Debug, Clone, apex_macros::Builder, apex_macros::Validate)]\npub struct PackageConfig {\n    #[validate(not_empty)]\n    app_name: String,\n    #[validate(not_empty)]\n    bundle_id: String,\n    #[validate(not_empty)]\n"
+    },
+    {
+      "group": "N06",
+      "project": "nsh",
+      "path": "crates/nsh-bundler/src/bundle.rs",
+      "anchor": "fn theme_json(",
+      "anchor_line": 487,
+      "start_line": 484,
+      "end_line": 524,
+      "excerpt_canonical_lf_sha256": "06ac779ad78c42cff68dfe58d29f9b6eda942483187c8cd1c54c6be3d577fa9d",
+      "excerpt": "\n/// `nsh.json`'s `\"theme\"`: shadcn's `cssVars` in a file (a path relative\n/// to `nsh.json`) or in place.\nfn theme_json(\n    dir: &std::path::Path,\n    config: &serde_json::Value,\n) -> Result<Option<String>, BundleError> {\n    Ok(match config.get(\"theme\") {\n        None => None,\n        Some(serde_json::Value::String(file)) => Some(\n            crate::app_dir::read(&dir.join(file))\n                .map_err(|e| BundleError::other(format!(\"nsh.json: theme: {file}: {e}\")))?,\n        ),\n        Some(v) => Some(v.to_string()),\n    })\n}\n\n/// The `\"tailwind\"`, `\"theme\"`, `\"appearance\"` and `\"statusBar\"` of the\n/// `nsh.json` in the app directory ([`app_dir`]), checked, and the app's information\n/// (`development`: a development build; [`app_json`]). `\"theme\"` is\n/// shadcn's `cssVars` ([`theme_json`]).\nfn tailwind_setup(\n    dir: &std::path::Path,\n    development: bool,\n    info: &AppInfo,\n) -> Result<Arc<plugin::ThemeSetup>, BundleError> {\n    let mut setup = plugin::ThemeSetup::default();\n    // The theme's tokens are classes (`bg-primary`): the default's unless\n    // the app sets its own.\n    let mut tokens = nsh_base::Theme::default().into_tokens();\n    let path = dir.join(\"nsh.json\");\n    let Ok(text) = crate::app_dir::read(&path) else {\n        setup.theme.set_tokens(&tokens);\n        setup.i18n = i18n_json(dir, None)?;\n        setup.app = app_json(&serde_json::Value::Null, development, info);\n        return Ok(Arc::new(setup));\n    };\n    let config: serde_json::Value =\n        serde_json::from_str(&text).map_err(|e| BundleError::other(format!(\"nsh.json: {e}\")))?;\n    setup.app = app_json(&config, development, info);\n    if let Some(tailwind) = config.get(\"tailwind\") {\n"
+    },
+    {
+      "group": "N06",
+      "project": "nsh",
+      "path": "crates/nsh-base/src/theme.rs",
+      "anchor": "pub fn from_json(json:",
+      "anchor_line": 239,
+      "start_line": 235,
+      "end_line": 262,
+      "excerpt_canonical_lf_sha256": "6115f95539b5eea958ac67f74eb3b59daa7bfb3d456fc54ac9d981b23f846b94",
+      "excerpt": "    /// read (a section or value of a form it does not know, a color naming\n    /// itself) is left out and the rest applies: a bundle made by a newer\n    /// NSH keeps its theme on an older runtime. Only text that is not JSON\n    /// is an error.\n    pub fn from_json(json: &str) -> Result<Self, ThemeError> {\n        Self::from_json_lenient(json).map(|(theme, _)| theme)\n    }\n\n    /// [`Theme::from_json`], with what it left out, which the toolchain\n    /// warns of (a newer NSH's, or a typo) and the runtime logs.\n    pub fn from_json_lenient(json: &str) -> Result<(Self, Vec<String>), ThemeError> {\n        let mut tokens = DEFAULT_TOKENS.clone();\n        let ignored = apply(&mut tokens, json)?;\n        Ok((Self::of(Arc::new(tokens)), ignored))\n    }\n\n    /// The color named `name` (any the theme sets: shadcn's, the app's).\n    pub fn color(&self, name: &str) -> Option<AdaptiveColor> {\n        self.tokens.color(name)\n    }\n\n    /// The highlight of a selection, the one every component draws: the\n    /// app's `selection` color if the theme sets one, else `primary` at\n    /// 22 %.\n    pub fn selection(&self) -> AdaptiveColor {\n        self.color(\"selection\")\n            .unwrap_or_else(|| self.primary.opacity(0.22))\n    }\n"
+    },
+    {
+      "group": "N06",
+      "project": "apex",
+      "path": "crates/apex-components/src/theme.rs",
+      "anchor": "pub struct Theme {",
+      "anchor_line": 485,
+      "start_line": 482,
+      "end_line": 510,
+      "excerpt_canonical_lf_sha256": "48963919588a07d726e1504c7223ce694f1bc03d63e80e6591cedd9b3410ea12",
+      "excerpt": "/// Changing it invalidates paint, not layout or component state.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n#[must_use]\npub struct Theme {\n    colors: [Color; ColorToken::ALL.len()],\n    metrics: ThemeMetrics,\n}\n\nimpl Theme {\n    /// Default light palette.\n    pub const LIGHT: Self = Self {\n        colors: [\n            Color::rgb(235, 241, 248),\n            Color::rgb(255, 255, 255),\n            Color::rgb(28, 35, 47),\n            Color::rgb(35, 88, 178),\n            Color::rgb(28, 73, 155),\n            Color::rgb(19, 52, 120),\n            Color::rgb(255, 255, 255),\n            Color::rgb(218, 225, 234),\n            Color::rgb(75, 85, 100),\n            Color::rgb(38, 104, 207),\n            Color::rgb(176, 210, 247),\n            Color::rgb(247, 248, 251),\n            Color::rgb(255, 255, 255),\n            Color::rgb(240, 243, 248),\n            Color::rgb(226, 233, 243),\n            Color::rgb(208, 218, 233),\n            Color::rgb(214, 230, 254),\n"
+    },
+    {
+      "group": "N06",
+      "project": "apex",
+      "path": "crates/apex-components/src/css/runtime.rs",
+      "anchor": "pub fn parse(css:",
+      "anchor_line": 89,
+      "start_line": 85,
+      "end_line": 131,
+      "excerpt_canonical_lf_sha256": "7ec18b80a4e4492c4f07c5a06b1cf3d5d353ddcb44af576536bdf331b6b5b203",
+      "excerpt": "    /// Parses flattened CSS into an inverted-index runtime style engine.\n    ///\n    /// # Errors\n    /// Returns [`CssError`] if braces are unbalanced.\n    pub fn parse(css: &str) -> Result<Self, CssError> {\n        let mut engine = Self::default();\n        let mut rest = css.trim();\n        while let Some((sel_raw, after_open)) = rest.split_once('{') {\n            let Some((body, tail)) = after_open.split_once('}') else {\n                return Err(CssError::Syntax(String::from(\n                    \"unclosed CSS block in StyleEngine::parse\",\n                )));\n            };\n            let mut color = None;\n            let mut background = None;\n            let mut padding = None;\n            let mut radius = None;\n            for decl in body.split(';') {\n                let Some((prop, val)) = decl.split_once(':') else {\n                    continue;\n                };\n                let p = prop.trim();\n                let v = val.trim();\n                match p {\n                    \"color\" => color = parse_hex(v),\n                    \"background\" | \"background-color\" => background = parse_hex(v),\n                    \"padding\" => padding = parse_px(v),\n                    \"border-radius\" => radius = parse_px(v),\n                    _ => {}\n                }\n            }\n            for part in sel_raw.split(',') {\n                let sel = part.trim();\n                if sel.is_empty() {\n                    continue;\n                }\n                let need_hover = sel.contains(\":hover\");\n                let need_focus = sel.contains(\":focus\");\n                let need_disabled = sel.contains(\":disabled\");\n                let base = sel.split(':').next().unwrap_or_default().trim();\n                let (tag, class) = if let Some(cls) = base.strip_prefix('.') {\n                    (None, Some(cls.to_string()))\n                } else if let Some((t, cls)) = base.split_once('.') {\n                    (Some(t.to_string()), Some(cls.to_string()))\n                } else {\n                    (Some(base.to_string()), None)\n                };\n"
+    }
+  ],
+  "status": "source_identity_and_locations_reviewed_not_behavior_tested",
+  "full_parity": "not_verified",
+  "source_identity_policy": "raw SHA256 recorded; a Git checkout-only CRLF difference is accepted only if canonical LF bytes are identical; semantic changes make this immutable review stale",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false
+}

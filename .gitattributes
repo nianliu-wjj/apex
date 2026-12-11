@@ -20,3 +20,6 @@
 /crates/apex-runtime/src/view.rs text eol=lf
 /crates/apex-runtime/src/lib.rs text eol=lf
 /crates/apex-runtime/examples/frame_request.rs text eol=lf
+/scripts/audit-nsh.py text eol=lf
+/scripts/audit-nsh-review.py text eol=lf
+/scripts/audit-nsh-artifacts.py text eol=lf

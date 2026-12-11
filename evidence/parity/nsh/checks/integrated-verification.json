@@ -1,0 +1,56 @@
+{
+  "checked_at_utc": "2026-12-11T13:04:55.488683+00:00",
+  "commands": [
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "scripts/audit-nsh.py"
+      ],
+      "script": "scripts/audit-nsh.py",
+      "script_sha256": "7ec0357af51c8aa2ba2f2ed2976dc283741a65090612e480263367c2d9d4e495",
+      "exit_code": 0,
+      "stdout_file": "checks/audit-fixed-stdout.txt",
+      "stdout_sha256": "972b892b2a408b927c24b2382f7649d1e0c0f1cf3e52e9c7440dbad6c2655e2d",
+      "stderr_file": "checks/audit-fixed-stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "scripts/audit-nsh-review.py"
+      ],
+      "script": "scripts/audit-nsh-review.py",
+      "script_sha256": "13b5e2966163371d503202d268c29f72113581e436bcec90f1f21dbb93402b8c",
+      "exit_code": 0,
+      "stdout_file": "checks/audit-review-stdout.txt",
+      "stdout_sha256": "0382e202c775c16a1c978e877df43e8b7c086d296c8d558d2e2637b7eef1f150",
+      "stderr_file": "checks/audit-review-stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "formal_scripts": {
+    "scripts/audit-nsh.py": "7ec0357af51c8aa2ba2f2ed2976dc283741a65090612e480263367c2d9d4e495",
+    "scripts/audit-nsh-review.py": "13b5e2966163371d503202d268c29f72113581e436bcec90f1f21dbb93402b8c",
+    "scripts/audit-nsh-artifacts.py": "5c16324c6480170e1e23b405ac79659291c099f92a954df59f26f3b4858d97c0"
+  },
+  "original_candidate_locked_artifacts": 42,
+  "original_candidate_lock_sha256": "bf52f36400c879d5949a64a2af2f03e5d543c60fd3a6114433cf473a166edfc1",
+  "original_source_review_sha256": "978b35d0603054a34ab46785e13373b99e1580eb14fb62b5c1c4671342e087b3",
+  "candidate_membership_incident": {
+    "root_independent_initial_exit_code": 1,
+    "root_reported_error": "candidate artifact bytes or membership changed",
+    "cause": "integration agent temporarily added integrate-formal.py under candidate root, expanding automatic membership",
+    "original_42_individual_sha256_and_original_logs_changed": false,
+    "original_lock_or_success_logs_rewritten": false,
+    "helper_moved_to": "target/reference/nsh-formal-integration/integrate-formal.py",
+    "candidate_artifact_retry_exit_code": 0,
+    "candidate_retry_lock_sha256": "bf52f36400c879d5949a64a2af2f03e5d543c60fd3a6114433cf473a166edfc1",
+    "initial_failure_record_source": "root agent message; no invented raw failure log copied here"
+  },
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "full_parity": "not_verified"
+}

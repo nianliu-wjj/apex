@@ -1,0 +1,19 @@
+{
+  "status": "original_and_formal_artifact_bytes_and_actual_logs_verified_not_parity",
+  "original_locked_artifact_count": 42,
+  "original_extra_record_count": 4,
+  "original_lock_sha256": "bf52f36400c879d5949a64a2af2f03e5d543c60fd3a6114433cf473a166edfc1",
+  "formal_artifact_count": 93,
+  "formal_lock_sha256": "b4f5bfe7010ad343fa5b0cebc074abcb6cb0983c5231fffb71272167fbb8029f",
+  "source_review_sha256": "978b35d0603054a34ab46785e13373b99e1580eb14fb62b5c1c4671342e087b3",
+  "original_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "formal_whole_review_exit_codes": [
+    0,
+    0
+  ],
+  "full_parity": "not_verified"
+}
