@@ -180,6 +180,8 @@ struct DesktopBenchmark {
     scrolled_frames: usize,
     warmup_started: Option<Instant>,
     last_frame: Option<Instant>,
+    consecutive_late_intervals: usize,
+    max_consecutive_late_intervals: usize,
     frame_cadence: FrameProfiler,
     sync: FrameProfiler,
     render: FrameProfiler,
@@ -203,6 +205,8 @@ impl DesktopBenchmark {
             scrolled_frames: 0,
             warmup_started: None,
             last_frame: None,
+            consecutive_late_intervals: 0,
+            max_consecutive_late_intervals: 0,
             frame_cadence: FrameProfiler::new(CAPACITY, 1000.0 / 180.0),
             sync: FrameProfiler::new(CAPACITY, 1.5),
             render: FrameProfiler::new(CAPACITY, 4.0),
@@ -247,8 +251,17 @@ impl DesktopBenchmark {
         }
         let ms = |time: Duration| time.as_secs_f64() * 1000.0;
         if let Some(last) = self.last_frame.replace(now) {
-            self.frame_cadence
-                .record(ms(now.saturating_duration_since(last)));
+            let interval = ms(now.saturating_duration_since(last));
+            self.frame_cadence.record(interval);
+            self.consecutive_late_intervals =
+                if interval > 1000.0 / f64::from(diagnostics.effective_target_hz()) {
+                    self.consecutive_late_intervals + 1
+                } else {
+                    0
+                };
+            self.max_consecutive_late_intervals = self
+                .max_consecutive_late_intervals
+                .max(self.consecutive_late_intervals);
         }
         self.frames += 1;
         self.scrolled_frames += usize::from(scrolled);
@@ -291,6 +304,7 @@ impl DesktopBenchmark {
                 scrolled_frames = self.scrolled_frames,
                 passed = passed,
                 cadence_p95_ms = self.frame_cadence.p95_ms(),
+                max_consecutive_late_intervals = self.max_consecutive_late_intervals,
                 sync_p95_ms = self.sync.p95_ms(),
                 render_avg_ms = self.render.mean_ms(),
                 render_p95_ms = self.render.p95_ms(),
@@ -328,6 +342,7 @@ impl DesktopBenchmark {
             && self.sync.sample_count() > 0
             && self.render.sample_count() > 0
             && self.frame_cadence.p95_ms() <= 1000.0 / f64::from(rate)
+            && self.max_consecutive_late_intervals < 2
             && match backend {
                 Backend::Gpu => self.gpu_frames == self.frames && self.max_draws < 20,
                 Backend::Software => self.gpu_frames == 0,

@@ -112,6 +112,29 @@ fn native_budget_checks_each_refresh_tier_cadence_and_actual_backend() {
 }
 
 #[test]
+fn native_budget_rejects_consecutive_late_intervals_even_with_passing_p95() {
+    for consecutive in [false, true] {
+        let mut sample = DesktopBenchmark::new(BenchmarkScenario::Stress, Rc::default());
+        let diagnostics =
+            FpsTracker::new(SamplingMode::Continuous, TargetRefreshRate::Hz120, false);
+        let start = Instant::now();
+        sample.warmup_started = Some(start);
+        let mut now = start + Duration::from_secs(2);
+        sample.record(Backend::Software, FrameStats::default(), now, &diagnostics);
+        for index in 0..100 {
+            let late = index == 30 || index == if consecutive { 31 } else { 40 };
+            now += Duration::from_millis(if late { 9 } else { 8 });
+            sample.record(Backend::Software, FrameStats::default(), now, &diagnostics);
+        }
+        assert_eq!(sample.frame_cadence.p95_ms(), 8.0);
+        assert_eq!(
+            sample.budget_met(120.0, 120, Backend::Software),
+            !consecutive
+        );
+    }
+}
+
+#[test]
 fn animation_pauses_outside_stress_tab_and_clamps_a_delayed_frame() {
     let graph = Reactive::default();
     let state = WorkbenchState::new(

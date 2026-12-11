@@ -1,0 +1,31 @@
+   Compiling image v0.25.10
+   Compiling arboard v3.7.0
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+   Compiling apex-test v0.1.0 (D:\apex\crates\apex-test)
+   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+   Compiling apex-workbench v0.1.0 (D:\apex)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 31s
+     Running unittests src\lib.rs (target\debug\deps\apex_workbench-230719c5430dc103.exe)
+
+running 1 test
+test app::coverage_tests::native_budget_rejects_consecutive_late_intervals_even_with_passing_p95 ... FAILED
+
+failures:
+
+---- app::coverage_tests::native_budget_rejects_consecutive_late_intervals_even_with_passing_p95 stdout ----
+
+thread 'app::coverage_tests::native_budget_rejects_consecutive_late_intervals_even_with_passing_p95' (18124) panicked at src\app_tests.rs:129:9:
+assertion `left == right` failed
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    app::coverage_tests::native_budget_rejects_consecutive_late_intervals_even_with_passing_p95
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p apex-workbench --lib`

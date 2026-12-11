@@ -1,0 +1,44 @@
+   Compiling apex-workbench v0.1.0 (D:\apex)
+    Finished `test` profile [optimized + debuginfo] target(s) in 44.19s
+     Running unittests src\lib.rs (target\debug\deps\apex_workbench-230719c5430dc103.exe)
+
+running 23 tests
+test app::coverage_tests::animation_pauses_outside_stress_tab_and_clamps_a_delayed_frame ... ok
+test state::tests::workbench_state_clamps_stress_nodes_and_tracks_revisions ... ok
+test app::coverage_tests::table_benchmark_budget_requires_ninety_five_percent_scrolling ... ok
+test app::tests::parse_args_handles_defaults_and_all_supported_flags ... ok
+test app::coverage_tests::benchmark_waits_for_warmup_finishes_once_and_rejects_slow_cadence ... ok
+test app::tests::monitor_changes_update_the_vsync_cap_and_ignore_duplicate_notifications ... ok
+test state::tests::submit_email_updates_feedback_status_and_message ... ok
+test state::tests::validate_contact_email_rejects_empty_and_malformed_addresses ... ok
+test app::coverage_tests::native_budget_checks_each_refresh_tier_cadence_and_actual_backend ... ok
+test telemetry::tests::continuous_deadline_is_consumed_by_a_due_frame_not_by_a_query_or_present ... ok
+test app::coverage_tests::benchmark_disables_user_input_and_closes_only_after_sampling_finishes ... ok
+test app::tests::parse_args_rejects_unknown_flags_and_invalid_fps ... ok
+test app::tests::native_budget_rejects_unbatched_frames_and_slow_rendering ... ok
+test state::tests::table_query_only_changes_when_sort_or_filter_changes ... ok
+test telemetry::tests::fps_tracker_steady_120hz_computes_accurate_fps_and_percentiles ... ok
+test telemetry::tests::fps_tracker_ignores_invalid_durations_and_supports_reset ... ok
+test telemetry::tests::fps_tracker_vsync_caps_effective_target_to_monitor_hz ... ok
+test telemetry::tests::fps_tracker_classifies_budget_health_and_over_budget_counts ... ok
+test telemetry::tests::schedule_state_continuous_mode_paces_frames_and_throttles_hud_at_100ms ... ok
+test telemetry::tests::schedule_state_on_demand_debounces_hud_and_decays_to_true_zero_idle ... ok
+test app::coverage_tests::native_budget_rejects_consecutive_late_intervals_even_with_passing_p95 ... ok
+test app::tests::table_benchmark_actually_scrolls_the_mounted_table ... ok
+test ui::tests::workbench_ui_renders_collapsed_and_expanded_fps_bar_headlessly ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\workbench.rs (target\debug\deps\workbench-f94daa4e6751b83d.exe)
+
+running 7 tests
+test cli_argument_parsing_supports_all_modes_and_rejects_invalid_flags ... ok
+test observer_hot_switches_modes_and_settles_to_zero_idle_without_self_loop ... ok
+test root_src_has_zero_external_pub_struct_fields ... ok
+test inspector_publishes_only_on_the_scheduled_hud_turn ... ok
+test animating_256_cards_reuses_the_mounted_view_and_layout ... ok
+test headless_smoke_entrypoint_completes_with_populated_telemetry ... ok
+test headless_workbench_renders_all_tabs_themes_and_collapsible_fps_bar ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

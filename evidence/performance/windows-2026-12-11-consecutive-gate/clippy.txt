@@ -1,0 +1,9 @@
+    Checking image v0.25.10
+    Checking arboard v3.7.0
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+    Checking apex-test v0.1.0 (D:\apex\crates\apex-test)
+    Checking apex-workbench v0.1.0 (D:\apex)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 8.68s

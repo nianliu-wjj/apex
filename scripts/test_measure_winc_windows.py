@@ -48,5 +48,19 @@ class InputObservations(unittest.TestCase):
         post.assert_not_called()
 
 
+class CadenceObservations(unittest.TestCase):
+    def test_two_late_intervals_fail_even_when_percentile_and_fps_pass(self):
+        for hz in (120, 144, 165, 180):
+            row = {"effective_hz": hz, "fps": hz, "cadence_p95_ms": 999 / hz,
+                   "max_consecutive_late_intervals": 1}
+            self.assertTrue(measure.cadence_budget_met(row, hz))
+            for count in (2, 100, -1, 0.5, float("nan"), float("inf")):
+                self.assertFalse(measure.cadence_budget_met({**row, "max_consecutive_late_intervals": count}, hz))
+
+    def test_legacy_sample_cannot_silently_pass_without_streak_observation(self):
+        with self.assertRaises(KeyError):
+            measure.cadence_budget_met({"effective_hz": 165, "fps": 165, "cadence_p95_ms": 6}, 165)
+
+
 if __name__ == "__main__":
     unittest.main()

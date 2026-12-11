@@ -255,16 +255,19 @@ def startup(folder, backend, run, reference=None):
 def cadence_budget_met(row, target_hz):
     fps, interval = row["fps"], row["cadence_p95_ms"]
     return (row["effective_hz"] == target_hz and math.isfinite(fps) and math.isfinite(interval)
-            and fps >= 0.9 * target_hz and 0 < interval <= 1000 / target_hz)
+            and fps >= 0.9 * target_hz and 0 < interval <= 1000 / target_hz
+            and row["max_consecutive_late_intervals"] in (0, 1))
 
 
-def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True):
+def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True, scenario="Table"):
+    require(scenario in ("Table", "Stress"), "unknown native benchmark scenario")
     name = f"{backend}-{attempt}"
-    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--benchmark-table",
+    args = [RELEASE / "apex-workbench.exe", f"--{backend}",
+            "--benchmark-table" if scenario == "Table" else "--benchmark",
             "--target-fps", str(target_hz)]
     if not vsync:
         args.append("--no-vsync")
-    row = {"attempt": attempt, "requested_hz": target_hz, "vsync": vsync,
+    row = {"attempt": attempt, "requested_hz": target_hz, "vsync": vsync, "scenario": scenario,
            "expose_checks": 0, "occluded_checks": 0, "extents_px": []}
     try:
         with child(args, folder, name) as (proc, start):
@@ -289,10 +292,10 @@ def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True):
             row["exit_code"] = proc.wait(timeout=5)
         log = (folder / f"{name}.log").read_text(encoding="utf-8")
         line = next((line for line in log.splitlines() if "Completed 60s native benchmark" in line), "")
-        require("debug=false" in line and "scenario=Table" in line, "no native release table sample")
+        require("debug=false" in line and f"scenario={scenario}" in line, "no matching native release scenario")
         fields = dict(re.findall(r"(\w+)=([\w.]+)", line))
         keys = ("effective_hz", "seconds", "fps", "gpu_frames", "scrolled_frames", "cadence_p95_ms",
-                "render_p95_ms", "prepare_p95_ms", "present_p95_ms")
+                "render_p95_ms", "prepare_p95_ms", "present_p95_ms", "max_consecutive_late_intervals")
         row.update({key: float(fields[key]) for key in keys})
         require(all(math.isfinite(row[key]) and row[key] >= 0 for key in keys),
                 "nonfinite or negative native observation")
@@ -303,7 +306,8 @@ def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True):
         row["monitor_hz"] = int(monitors[0])
         require(row["effective_hz"] == target_hz, "monitor capped the requested refresh rate")
         row["cadence_budget_met"] = cadence_budget_met(row, target_hz)
-        require(row["seconds"] >= 60 and row["scrolled_frames"] > 0, "short or stationary sample")
+        require(row["seconds"] >= 60 and (scenario != "Table" or row["scrolled_frames"] > 0),
+                "short or stationary table sample")
         require(row["extents_px"] == [extent], "client resized or did not match calibration")
         require(row["expose_checks"] >= 100 and not row["occluded_checks"], "window exposure not verified")
         budget_failure = (not row["workbench_internal_pass"]
@@ -319,22 +323,26 @@ def cadence_sample(folder, backend, attempt, extent, target_hz=165, vsync=True):
     return row
 
 
-def cadence(folder, extent, target_hz=165, vsync=True):
+def cadence(folder, extent, target_hz=165, vsync=True, scenario="Table"):
     results = {}
     for backend in ("gpu", "software"):
         samples, rejected = [], []
         for attempt in range(1, N + 3):
-            row = cadence_sample(folder, backend, attempt, extent, target_hz, vsync)
+            row = cadence_sample(folder, backend, attempt, extent, target_hz, vsync, scenario)
             (rejected if "rejected" in row else samples).append(row)
             if len(samples) == N:
                 break
         results[backend] = {"samples": samples, "rejected": rejected, "complete": len(samples) == N,
                             "cadence_all_samples_passed": len(samples) == N
-                            and all(row["cadence_budget_met"] for row in samples)}
+                            and all(row["cadence_budget_met"] for row in samples),
+                            "workbench_all_samples_passed": len(samples) == N
+                            and all(row["workbench_internal_pass"] for row in samples)}
         if len(samples) == N:
             results[backend].update(stats(samples, ("fps", "cadence_p95_ms", "render_p95_ms")))
-    return {"scope": "native present callbacks during table scroll, not scanout, no input/photodiode",
-            "target_hz": target_hz, "vsync": vsync, "client_px": extent, "results": results}
+    return {"scope": "native present callbacks during table scroll or animated 256-card stress; "
+                     "not scanout, no input/photodiode",
+            "scenario": scenario, "target_hz": target_hz, "vsync": vsync,
+            "client_px": extent, "results": results}
 
 
 def theme_change(window, previous, expected=None):
@@ -529,6 +537,8 @@ def main():
                         help="requested cadence/input tier (default: 165 Hz)")
     parser.add_argument("--no-vsync", action="store_true",
                         help="measure uncapped native submissions; record physical monitor separately")
+    parser.add_argument("--scenario", choices=("table", "stress"),
+                        help="cadence scene: scrolling table (default) or animated 256 cards")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--progressive", dest="file_mode", action="store_const", const="progressive",
                       help="measure 32 rows before indexing")
@@ -539,6 +549,8 @@ def main():
         parser.error("--progressive/--edit apply to files only")
     if (args.target_hz or args.no_vsync) and args.phase not in ("cadence", "input"):
         parser.error("--target-hz/--no-vsync apply to cadence/input only")
+    if args.scenario and args.phase != "cadence":
+        parser.error("--scenario applies to cadence only")
     if args.phase == "cadence" and (not args.client_px or min(args.client_px) <= 0):
         parser.error("cadence requires positive --client-px WIDTH HEIGHT")
     executable = RELEASE / ("examples/large_text_probe.exe" if args.phase == "files" else "apex-workbench.exe")
@@ -549,10 +561,13 @@ def main():
     folder.mkdir(parents=True, exist_ok=False)
     assert stats([{"n": n} for n in (9, 1, 3, 5, 7)], ("n",)) == {"n": {"p50": 5, "p95": 9}}
     for hz in (120, 144, 165, 180):
-        row = {"effective_hz": hz, "fps": 0.9 * hz, "cadence_p95_ms": 1000 / hz}
+        row = {"effective_hz": hz, "fps": 0.9 * hz, "cadence_p95_ms": 1000 / hz,
+               "max_consecutive_late_intervals": 0}
         assert cadence_budget_met(row, hz)
         assert not cadence_budget_met({**row, "fps": math.nextafter(row["fps"], 0)}, hz)
         assert not cadence_budget_met({**row, "cadence_p95_ms": math.nextafter(1000 / hz, math.inf)}, hz)
+        assert cadence_budget_met({**row, "max_consecutive_late_intervals": 1}, hz)
+        assert not cadence_budget_met({**row, "max_consecutive_late_intervals": 2}, hz)
     if args.phase != "files":
         set_dpi = api("user32", "SetProcessDpiAwarenessContext", w.BOOL, w.HANDLE)
         checked(set_dpi(ct.c_void_p(-4)))  # Per Monitor v2, includes DWM screen coordinates.
@@ -569,7 +584,8 @@ def main():
                   "clock": "QPC to first matching composited screen sample, upper bound",
                   "exposure": "owned window placed topmost with no focus change", "results": results}
     elif args.phase == "cadence":
-        report = cadence(folder, args.client_px, args.target_hz or 165, not args.no_vsync)
+        report = cadence(folder, args.client_px, args.target_hz or 165, not args.no_vsync,
+                         (args.scenario or "table").title())
     elif args.phase == "input":
         report = input_latency(folder, args.target_hz or 165, not args.no_vsync)
     else:
