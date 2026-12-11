@@ -1,0 +1,658 @@
+{
+  "created_at_utc": "2026-12-11T14:16:42.524436+00:00",
+  "egui_commit": "41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+  "egui_source_manifest_sha256": "0873a18cba96fdc927feeb08c899c5e008bb448bdc0e5315ce72060a7ba2f260",
+  "apex_git_head": "671ed71c2650f8223dcc9b2e5d951965c8e21ad7",
+  "apex_source_is_dirty_snapshot": true,
+  "apex_git_status_at_capture": " M .gitignore\n M crates/apex-platform/src/lib.rs\n M crates/apex-platform/src/multi_window.rs\n M crates/apex-platform/src/multi_window_tests.rs\n M crates/apex-runtime/src/desktop.rs\n M crates/apex-runtime/src/desktop_tests.rs\n M crates/apex-runtime/src/lib.rs\n M crates/apex-runtime/src/presenter.rs\n M crates/apex-runtime/src/view.rs\n",
+  "source_files": [
+    {
+      "project": "egui",
+      "path": "crates/egui/src/embedded_view.rs",
+      "bytes": 25635,
+      "sha256": "51f08f4d5e05bbad48e162b89725913ff654f12f6ac48b359f686f1ebbebd61a",
+      "canonical_lf_sha256": "51f08f4d5e05bbad48e162b89725913ff654f12f6ac48b359f686f1ebbebd61a"
+    },
+    {
+      "project": "egui",
+      "path": "crates/eframe/src/embedded_view.rs",
+      "bytes": 5673,
+      "sha256": "a15c739cc7793dccbd37f63f378be498aec25ab9e5d141b289fab5dffe8ed2a7",
+      "canonical_lf_sha256": "a15c739cc7793dccbd37f63f378be498aec25ab9e5d141b289fab5dffe8ed2a7"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "bytes": 12579,
+      "sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51",
+      "canonical_lf_sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51"
+    },
+    {
+      "project": "egui",
+      "path": "crates/egui-wgpu/src/renderer.rs",
+      "bytes": 54057,
+      "sha256": "3d2fd2d7fc5fa538de4e9b87c466157fbe7d3c9663478cb0d65712ffa2819962",
+      "canonical_lf_sha256": "3d2fd2d7fc5fa538de4e9b87c466157fbe7d3c9663478cb0d65712ffa2819962"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-scene/src/callback.rs",
+      "bytes": 7628,
+      "sha256": "e6e4338e3f86c1da2fbe91c8ff1cc3f1bfac86bc2f0270ba553250086aea2593",
+      "canonical_lf_sha256": "e6e4338e3f86c1da2fbe91c8ff1cc3f1bfac86bc2f0270ba553250086aea2593"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-software/src/raster.rs",
+      "bytes": 37775,
+      "sha256": "2d74a9b6baedca8bb14d83bae20d1c40c5a49451316bcba5e7e8dd9b8efc5c82",
+      "canonical_lf_sha256": "2d74a9b6baedca8bb14d83bae20d1c40c5a49451316bcba5e7e8dd9b8efc5c82"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-render/src/quads.rs",
+      "bytes": 20992,
+      "sha256": "0d99b6de30faae293005e2c896b41560ddd99f821a7cddf24ac7574b08bc1a23",
+      "canonical_lf_sha256": "0d99b6de30faae293005e2c896b41560ddd99f821a7cddf24ac7574b08bc1a23"
+    },
+    {
+      "project": "egui",
+      "path": "crates/egui_kittest/src/lib.rs",
+      "bytes": 37793,
+      "sha256": "8be73a592be20d1fc572aad251bd95f8a8d4987ae1c19ccd3a9ac07a9fdc9e15",
+      "canonical_lf_sha256": "8be73a592be20d1fc572aad251bd95f8a8d4987ae1c19ccd3a9ac07a9fdc9e15"
+    },
+    {
+      "project": "egui",
+      "path": "crates/egui_kittest/src/accessibility.rs",
+      "bytes": 2722,
+      "sha256": "053b5bb132819b7df95810ac10356b38b7178a61c59645ba371435713aa5dde3",
+      "canonical_lf_sha256": "053b5bb132819b7df95810ac10356b38b7178a61c59645ba371435713aa5dde3"
+    },
+    {
+      "project": "egui",
+      "path": "crates/egui_kittest/src/node.rs",
+      "bytes": 8311,
+      "sha256": "c6bfbb2c96e1df9271ce9b0fca55e28f204f8661612afda623b0ba1e20d0fbcb",
+      "canonical_lf_sha256": "c6bfbb2c96e1df9271ce9b0fca55e28f204f8661612afda623b0ba1e20d0fbcb"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-test/src/query.rs",
+      "bytes": 2325,
+      "sha256": "da7fd9e3890c5ff3747adcba97e1eb10957c3a90fd536e5c408911422597fd3c",
+      "canonical_lf_sha256": "da7fd9e3890c5ff3747adcba97e1eb10957c3a90fd536e5c408911422597fd3c"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-test/src/harness.rs",
+      "bytes": 5003,
+      "sha256": "2ac9ca2a370c34838b82c24bef9790caa6dc4382ee2e22aa972e2a3a6e4c5252",
+      "canonical_lf_sha256": "2ac9ca2a370c34838b82c24bef9790caa6dc4382ee2e22aa972e2a3a6e4c5252"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "bytes": 20025,
+      "sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148",
+      "canonical_lf_sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148"
+    },
+    {
+      "project": "egui",
+      "path": "crates/eframe/src/web/web_runner.rs",
+      "bytes": 13839,
+      "sha256": "7229d280189cdda659863d390b878748aab25fafcf55bd88afa3582783dfd4fc",
+      "canonical_lf_sha256": "7229d280189cdda659863d390b878748aab25fafcf55bd88afa3582783dfd4fc"
+    },
+    {
+      "project": "egui",
+      "path": "crates/eframe/src/web/embedded_views.rs",
+      "bytes": 18710,
+      "sha256": "d92bd21daee5427afd8628c3fa12c10c8fac059eabeb26983a6d1f2693fd5373",
+      "canonical_lf_sha256": "d92bd21daee5427afd8628c3fa12c10c8fac059eabeb26983a6d1f2693fd5373"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "bytes": 5642,
+      "sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58",
+      "canonical_lf_sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "bytes": 8272,
+      "sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd",
+      "canonical_lf_sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd"
+    },
+    {
+      "project": "egui",
+      "path": "crates/eframe/src/epi.rs",
+      "bytes": 48853,
+      "sha256": "dde196281f393ea34c8bb425ad3d3b043f493e4c899ff9a57df50cc405864cf8",
+      "canonical_lf_sha256": "dde196281f393ea34c8bb425ad3d3b043f493e4c899ff9a57df50cc405864cf8"
+    },
+    {
+      "project": "egui",
+      "path": "crates/egui/src/context.rs",
+      "bytes": 210252,
+      "sha256": "90e126c6b0042e08ab9f2332a78890f7541418fee0dd14dcf88a96ac97d2d041",
+      "canonical_lf_sha256": "90e126c6b0042e08ab9f2332a78890f7541418fee0dd14dcf88a96ac97d2d041"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "bytes": 13362,
+      "sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "canonical_lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    },
+    {
+      "project": "egui",
+      "path": "crates/epaint/src/texture_atlas.rs",
+      "bytes": 8397,
+      "sha256": "7f7b623952d82d46697c8fbc25f106e0343c44f12c30415f45d139e527902ba8",
+      "canonical_lf_sha256": "7f7b623952d82d46697c8fbc25f106e0343c44f12c30415f45d139e527902ba8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-text/src/shape.rs",
+      "bytes": 26385,
+      "sha256": "be6b37b8c2886d9447b1d27aace763f3b4944b894734b4cb64fcf8aaaa995ff8",
+      "canonical_lf_sha256": "be6b37b8c2886d9447b1d27aace763f3b4944b894734b4cb64fcf8aaaa995ff8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-render/src/surface.rs",
+      "bytes": 30768,
+      "sha256": "c9ecbde1270809ea1db54e003cb9c692ee0d5c75a622a16baff009f29cac53db",
+      "canonical_lf_sha256": "c9ecbde1270809ea1db54e003cb9c692ee0d5c75a622a16baff009f29cac53db"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-render/src/textures.rs",
+      "bytes": 10818,
+      "sha256": "1d78730427c613ee783630d3ab9c140d8d6ebfe49fd6230cef42ee397e0076ed",
+      "canonical_lf_sha256": "f77f075432029cec2be1b6d2dbdf788d1a7e5cae0fd19c8c2f6d16507f692db4"
+    },
+    {
+      "project": "egui",
+      "path": "crates/epaint/src/text/fonts.rs",
+      "bytes": 35480,
+      "sha256": "6d439f00a994aa68c8ec7190c05f4fa426552a44b5f112194accede56aa2d59a",
+      "canonical_lf_sha256": "6d439f00a994aa68c8ec7190c05f4fa426552a44b5f112194accede56aa2d59a"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 23661,
+      "sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "canonical_lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+    },
+    {
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "bytes": 665557,
+      "sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af",
+      "canonical_lf_sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af"
+    }
+  ],
+  "sites": [
+    {
+      "group": "E01",
+      "project": "egui",
+      "path": "crates/egui/src/embedded_view.rs",
+      "anchor": "pub enum EmbeddedViewPlacement {",
+      "anchor_line": 30,
+      "start_line": 26,
+      "end_line": 60,
+      "excerpt_canonical_lf_sha256": "518fc71f6ab1df162672c96831c310cfe8bc810af9631a76938fb426ae83ce19",
+      "excerpt": "/// - Above, to correctly show egui tooltips and popups, the embedded view has to mask\n///   [`EmbeddedViewOutput::egui_paint_areas`].\n#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]\n#[cfg_attr(feature = \"serde\", derive(serde::Deserialize, serde::Serialize))]\npub enum EmbeddedViewPlacement {\n    /// The view is under egui's surface and shows through where egui clears the surface to\n    /// transparent.\n    ///\n    /// egui paints over the view, shadows included. The integration has to pass the pointer\n    /// input through the surface to the view.\n    #[default]\n    Below,\n\n    /// The view is over egui's surface, like a platform text field on a phone.\n    ///\n    /// The view gets its input directly from the platform, but has to mask out what egui paints\n    /// over it.\n    Above,\n}\n\n/// A widget that reserves a rect of the UI for an embedded view, which the platform draws, such as\n/// a web view.\n///\n/// At the end of the pass, egui reports where the view goes in\n/// [`crate::PlatformOutput::embedded_views`]. A view that is not on screen is missing from that\n/// list, and the integration should hide it. That is the case when the widget wasn't added this\n/// pass, is in an invisible [`Ui`], or is clipped out, for example by scrolling.\n///\n/// Added with [`Ui::add`], the widget allocates its rect, and its [`Response`] senses clicks and\n/// drags and can take the keyboard focus, so the view takes part in egui's focus handling like\n/// any other widget. egui does not see the input that the platform delivers to the view itself.\n/// [`Self::show_in`] instead puts the view in a rect that is already allocated, such as the rect\n/// of another widget's [`Response`].\n///\n/// ```\n"
+    },
+    {
+      "group": "E01",
+      "project": "egui",
+      "path": "crates/egui/src/embedded_view.rs",
+      "anchor": "pub struct EmbeddedViewOutput {",
+      "anchor_line": 199,
+      "start_line": 194,
+      "end_line": 247,
+      "excerpt_canonical_lf_sha256": "d68f462f14295457426500c929fc3c6d6ed66e2867582d2880e55a61284837ba",
+      "excerpt": "/// All rects are in ui points, in the coordinates of the viewport: a view in a layer that is\n/// transformed, such as the contents of a [`crate::Scene`], is reported where it ends up on\n/// screen.\n#[derive(Clone, Debug, PartialEq, Eq)]\n#[cfg_attr(feature = \"serde\", derive(serde::Deserialize, serde::Serialize))]\npub struct EmbeddedViewOutput {\n    /// The id passed to [`EmbeddedView::new`].\n    pub id: Id,\n\n    /// Whether the view is below or above egui's surface.\n    pub side: EmbeddedViewPlacement,\n\n    /// How the views stack among each other: a view with a higher `z_index` is in front of one\n    /// with a lower `z_index`.\n    ///\n    /// It is the position of the view's egui layer ([`LayerId`]) in egui's paint order, counted\n    /// over all of egui's layers, the ones of [`crate::Area`]s included. So it is not a count of\n    /// the embedded views, the numbers have gaps, and views in the same layer share one.\n    ///\n    /// Only compare views with the same [`Self::side`]: every view above egui's surface is in\n    /// front of every view below it, whatever their `z_index`.\n    pub z_index: usize,\n\n    /// The view's full rect, including any part that is clipped out.\n    pub rect: Rect,\n\n    /// The part of [`Self::rect`] inside the clip rect of the view's [`Ui`], rounded to physical\n    /// pixels.\n    pub visible: Rect,\n\n    /// The parts of [`Self::visible`] that egui paints over: the rects of the visible areas\n    /// (windows, popups, tooltips, …) in the egui layers ([`LayerId`]) in front of the view's\n    /// layer, and the bounds of what is painted to a layer in front that isn't an area, such as\n    /// a drag-and-drop preview or [`crate::Context::debug_painter`].\n    ///\n    /// A view above egui's surface has to mask these out.\n    ///\n    /// Only other layers count. What is painted over the view in the view's own layer, such as\n    /// a button put over it, is not in the list, nor in [`Self::egui_input_areas`]: show such a\n    /// widget in a layer in front, for example in an [`crate::Area`].\n    pub egui_paint_areas: Vec<Rect>,\n\n    /// The parts of [`Self::visible`] where egui takes the pointer input from the view: the\n    /// interact rects of the interactive widgets in the layers in front of the view's layer,\n    /// such as the backdrop of a [`crate::Modal`].\n    ///\n    /// Unlike [`Self::egui_paint_areas`], this leaves out what egui only paints, such as\n    /// tooltips. A rect that lies inside another one of the list is left out. Like that list,\n    /// it leaves out the widgets in the view's own layer.\n    pub egui_input_areas: Vec<Rect>,\n}\n\nimpl EmbeddedViewOutput {\n    /// The parts of [`Self::visible`] where the view gets the pointer input: everything outside\n"
+    },
+    {
+      "group": "E01",
+      "project": "egui",
+      "path": "crates/egui/src/embedded_view.rs",
+      "anchor": "self.visible.subtract(&self.egui_input_areas)",
+      "anchor_line": 261,
+      "start_line": 249,
+      "end_line": 266,
+      "excerpt_canonical_lf_sha256": "f0fa662bd0b879fbc6d0002947c114b08f8d7d531ee5232d9f80aa1b357e2a4d",
+      "excerpt": "    ///\n    /// Use it to decide who gets the pointer. It applies to both placements:\n    ///\n    /// * **Below:** egui's surface is in front of the view and would take every click. Let the\n    ///   input through to the view in these rects.\n    /// * **Above:** the view is in front and gets every click by default. Take the input away\n    ///   from the view outside these rects, for example under a window or a modal backdrop.\n    ///\n    /// If it is empty, egui takes all the input, as it does under a modal.\n    ///\n    /// The returned rects don't overlap.\n    pub fn view_input_areas(&self) -> Vec<Rect> {\n        self.visible.subtract(&self.egui_input_areas)\n    }\n\n    /// The parts of [`Self::visible`] where the view shows: everything outside\n    /// [`Self::egui_paint_areas`].\n    ///\n"
+    },
+    {
+      "group": "E01",
+      "project": "egui",
+      "path": "crates/eframe/src/embedded_view.rs",
+      "anchor": "pub struct EmbeddedViews {",
+      "anchor_line": 35,
+      "start_line": 23,
+      "end_line": 67,
+      "excerpt_canonical_lf_sha256": "3a886aacbd2320f1a386c2933b34b705fb4b6e375df39efad9fa2d3656a926c5",
+      "excerpt": "//! natively it can't change that later, so create the window with\n//! [`egui::ViewportBuilder::with_transparent`].\n\n/// Access to the app's root window, for the code that creates embedded views in it.\n///\n/// Get it from [`crate::CreationContext::embedded_views`] or [`crate::Frame::embedded_views`].\n///\n/// - Natively, it implements [`raw_window_handle::HasWindowHandle`] with the root window's\n///   handle, so a view can be added to that window.\n/// - On the web, it has the canvas, and the element that views below the canvas go in\n///   (`EmbeddedViews::container`).\n#[derive(Clone)]\npub struct EmbeddedViews {\n    #[cfg(not(target_arch = \"wasm32\"))]\n    raw_window_handle: Result<raw_window_handle::RawWindowHandle, raw_window_handle::HandleError>,\n\n    /// `None` when not attached to a canvas, as in tests.\n    #[cfg(target_arch = \"wasm32\")]\n    canvas: Option<web_sys::HtmlCanvasElement>,\n}\n\nimpl core::fmt::Debug for EmbeddedViews {\n    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {\n        f.debug_struct(\"EmbeddedViews\").finish_non_exhaustive()\n    }\n}\n\nimpl EmbeddedViews {\n    #[cfg(not(target_arch = \"wasm32\"))]\n    pub(crate) fn new(\n        raw_window_handle: Result<\n            raw_window_handle::RawWindowHandle,\n            raw_window_handle::HandleError,\n        >,\n    ) -> Self {\n        Self { raw_window_handle }\n    }\n\n    #[cfg(target_arch = \"wasm32\")]\n    pub(crate) fn new(canvas: web_sys::HtmlCanvasElement) -> Self {\n        Self {\n            canvas: Some(canvas),\n        }\n    }\n\n"
+    },
+    {
+      "group": "E01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "pub struct NativeView {",
+      "anchor_line": 55,
+      "start_line": 50,
+      "end_line": 95,
+      "excerpt_canonical_lf_sha256": "9ac143e6a4e9da7b8577a4162fbeb09bccf2d4dfc54628bbc4d40e2a41360cd5",
+      "excerpt": "}\n\n/// A named, keyed slot for a native child, with a live Apex view when no native child is visible.\n/// Use a single host per slot, with the same graph as the containing [`crate::ViewHost`].\n#[derive(Clone)]\npub struct NativeView {\n    key: Rc<str>,\n    name: Rc<str>,\n    size: [f32; 2],\n    status: Signal<NativeViewStatus>,\n}\n\nimpl NativeView {\n    /// Creates a stable slot at the given logical size. The key must be unique within the window.\n    /// Invalid extents result in an empty slot rather than a native mount.\n    pub fn new(\n        graph: &Reactive,\n        key: impl Into<Rc<str>>,\n        name: impl Into<Rc<str>>,\n        size: [f32; 2],\n    ) -> Self {\n        Self {\n            key: key.into(),\n            name: name.into(),\n            size: Rect::from_xywh(0.0, 0.0, size[0], size[1]).map_or([0.0; 2], Rect::size),\n            status: graph.signal(NativeViewStatus::Fallback),\n        }\n    }\n\n    /// Reads the adapter state, tracking it in reactive views.\n    #[must_use]\n    pub fn status(&self) -> NativeViewStatus {\n        self.status.get()\n    }\n\n    /// Builds the semantic group. The fallback remains interactive until the native child is shown.\n    /// It is not mounted alongside the native child.\n    pub fn view(&self, fallback: impl FnOnce() -> Element) -> Element {\n        let [width, height] = self.size;\n        Element::column((self.status() != NativeViewStatus::Native).then(fallback))\n            .key(Rc::clone(&self.key))\n            .width(width)\n            .height(height)\n            .clip(true)\n            .flex_shrink(0.0)\n            .accessibility_label(Rc::clone(&self.name))\n"
+    },
+    {
+      "group": "E01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "fn visible_placement(ui: &Ui",
+      "anchor_line": 190,
+      "start_line": 187,
+      "end_line": 207,
+      "excerpt_canonical_lf_sha256": "7c4108896d6d0d42a5c6a2d52cc2e9428e2dfd437f7c2e89a719aaa91cf161d8",
+      "excerpt": "    }\n}\n\nfn visible_placement(ui: &Ui, node: NodeId, scale_factor: f64) -> Option<NativePlacement> {\n    let bounds = ui.bounds(node)?;\n    // shortcut: hide rectangular OS children under any modal/clip until the compositor can occlude them.\n    (!ui.modal_active()\n        && scale_factor.is_finite()\n        && scale_factor > 0.0\n        && ui.visible_bounds(node) == Some(bounds))\n    .then_some(NativePlacement {\n        bounds,\n        scale_factor,\n    })\n}\n\n/// A WebView2 child for Windows. Requires the `native-webview` feature and an installed runtime.\n#[cfg(all(windows, feature = \"native-webview\"))]\npub struct WindowsWebView {\n    view: wry::WebView,\n    visible: bool,\n"
+    },
+    {
+      "group": "E01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "pub fn new(window: &Window, html:",
+      "anchor_line": 217,
+      "start_line": 208,
+      "end_line": 241,
+      "excerpt_canonical_lf_sha256": "7c437d3c778adff8be9f4f106d7759d56efdd735bcff8f94ad38658a824621dd",
+      "excerpt": "}\n\n#[cfg(all(windows, feature = \"native-webview\"))]\nimpl WindowsWebView {\n    /// Creates a hidden child from application-owned HTML. Use only trusted markup and resources;\n    /// this adapter does not provide an isolated environment for untrusted documents.\n    ///\n    /// # Errors\n    /// Returns a WebView2 availability, window handle or creation error.\n    pub fn new(window: &Window, html: impl Into<String>) -> wry::Result<Self> {\n        wry::webview_version()?;\n        wry::WebViewBuilder::new()\n            .with_html(html)\n            .with_visible(false)\n            .with_focused(false)\n            .with_incognito(true)\n            .with_navigation_handler(|url| url == \"about:blank\")\n            .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)\n            .build_as_child(window)\n            .map(|view| Self {\n                view,\n                visible: false,\n            })\n    }\n}\n\n#[cfg(all(windows, feature = \"native-webview\"))]\nimpl NativeChild for WindowsWebView {\n    type Error = wry::Error;\n\n    fn place(&mut self, placement: Option<NativePlacement>) -> wry::Result<()> {\n        if let Some(placement) = placement {\n            let [left, top, right, bottom] = placement\n                .bounds()\n"
+    },
+    {
+      "group": "E02",
+      "project": "egui",
+      "path": "crates/egui-wgpu/src/renderer.rs",
+      "anchor": "pub trait CallbackTrait: Send + Sync {",
+      "anchor_line": 88,
+      "start_line": 84,
+      "end_line": 126,
+      "excerpt_canonical_lf_sha256": "00571ce47ec82f33204a13cfcc6ed69e0ccb2c5733581b4f0bae0d394dbf9b47",
+      "excerpt": "///\n/// # Example\n///\n/// See the [`custom3d_wgpu`](https://github.com/emilk/egui/blob/main/crates/egui_demo_app/src/apps/custom3d_wgpu.rs) demo source for a detailed usage example.\npub trait CallbackTrait: Send + Sync {\n    fn prepare(\n        &self,\n        _device: &wgpu::Device,\n        _queue: &wgpu::Queue,\n        _screen_descriptor: &ScreenDescriptor,\n        _egui_encoder: &mut wgpu::CommandEncoder,\n        _callback_resources: &mut CallbackResources,\n    ) -> Vec<wgpu::CommandBuffer> {\n        Vec::new()\n    }\n\n    /// Called after all [`CallbackTrait::prepare`] calls are done.\n    fn finish_prepare(\n        &self,\n        _device: &wgpu::Device,\n        _queue: &wgpu::Queue,\n        _egui_encoder: &mut wgpu::CommandEncoder,\n        _callback_resources: &mut CallbackResources,\n    ) -> Vec<wgpu::CommandBuffer> {\n        Vec::new()\n    }\n\n    /// Called after all [`CallbackTrait::finish_prepare`] calls are done.\n    ///\n    /// It is given access to the [`wgpu::RenderPass`] so that it can issue draw commands\n    /// into the same [`wgpu::RenderPass`] that is used for all other egui elements.\n    fn paint(\n        &self,\n        info: PaintCallbackInfo,\n        render_pass: &mut wgpu::RenderPass<'static>,\n        callback_resources: &CallbackResources,\n    );\n}\n\n/// Information about the screen used for rendering.\n#[derive(Clone, Copy)]\npub struct ScreenDescriptor {\n    /// Size of the window in physical pixels.\n"
+    },
+    {
+      "group": "E02",
+      "project": "egui",
+      "path": "crates/egui-wgpu/src/renderer.rs",
+      "anchor": "user_cmd_bufs.extend(callback.finish_prepare(",
+      "anchor_line": 1181,
+      "start_line": 1175,
+      "end_line": 1199,
+      "excerpt_canonical_lf_sha256": "ad3c34e3e366f48d27fac6758a12c43acea0730bed0612f6e20a271f5166bb33",
+      "excerpt": "                ));\n            }\n        }\n        {\n            profiling::scope!(\"finish prepare callbacks\");\n            for callback in &callbacks {\n                user_cmd_bufs.extend(callback.finish_prepare(\n                    device,\n                    queue,\n                    encoder,\n                    &mut self.callback_resources,\n                ));\n            }\n        }\n\n        user_cmd_bufs\n    }\n}\n\n/// Set in bit 0 of the texture flags if the sampler uses nearest filtering.\n///\n/// Must match `TEX_FLAG_NEAREST` in `egui.wgsl`.\nconst TEX_FLAG_NEAREST: u32 = 1;\n\n/// Wrap modes, stored in bits 1+ of the texture flags.\n"
+    },
+    {
+      "group": "E02",
+      "project": "apex",
+      "path": "crates/apex-scene/src/callback.rs",
+      "anchor": "pub struct CallbackPrimitive {",
+      "anchor_line": 17,
+      "start_line": 10,
+      "end_line": 60,
+      "excerpt_canonical_lf_sha256": "82a105e8e087ce1d5b4a5a85ebca0687195b8e55ff42cf08676bfc60583ccb6b",
+      "excerpt": "\n/// Software rasterization hook invoked when a [`CallbackPrimitive`] is rendered on CPU backends.\npub type SoftwareCallbackFn = Arc<dyn Fn(&mut [u32], PhysicalSize, f32, Rect) + Send + Sync>;\n\n/// Custom render primitive preserving exact painter's order, layer z-index, and clip inheritance\n/// across GPU callback hooks and deterministic software fallbacks.\n#[derive(Clone)]\npub struct CallbackPrimitive {\n    id: u64,\n    bounds: Rect,\n    user_tag: u64,\n    software_draw: Option<SoftwareCallbackFn>,\n}\n\nimpl CallbackPrimitive {\n    /// Creates a custom render callback occupying `bounds` with stable identifier `id`.\n    #[must_use]\n    pub const fn new(id: u64, bounds: Rect) -> Self {\n        Self {\n            id,\n            bounds,\n            user_tag: 0,\n            software_draw: None,\n        }\n    }\n\n    /// Attaches an arbitrary application tag for distinguishing callback payloads or passes.\n    #[must_use]\n    pub const fn with_user_tag(mut self, user_tag: u64) -> Self {\n        self.user_tag = user_tag;\n        self\n    }\n\n    /// Attaches a deterministic CPU fallback callback invoked by software rasterizers.\n    #[must_use]\n    pub fn with_software_draw(mut self, draw: SoftwareCallbackFn) -> Self {\n        self.software_draw = Some(draw);\n        self\n    }\n\n    /// Stable callback identifier used to look up registered GPU pipelines/hooks.\n    #[must_use]\n    pub const fn id(&self) -> u64 {\n        self.id\n    }\n\n    /// Logical bounding rectangle within which the custom render occurs.\n    #[must_use]\n    pub const fn bounds(&self) -> Rect {\n        self.bounds\n    }\n"
+    },
+    {
+      "group": "E02",
+      "project": "apex",
+      "path": "crates/apex-software/src/raster.rs",
+      "anchor": "callback.run_software(pixels.pixels, size, scale, clip_rect);",
+      "anchor_line": 133,
+      "start_line": 125,
+      "end_line": 139,
+      "excerpt_canonical_lf_sha256": "6de3886b486180915bc9948fba845bb32133bcae66346e0443529eaa727bd528",
+      "excerpt": "                continue;\n            }\n            Primitive::Callback(callback) => {\n                let effective = item\n                    .clip()\n                    .map_or(Some(callback.bounds()), |c| c.intersect(callback.bounds()));\n                if let Some(clip_rect) = effective {\n                    debug_assert_eq!(pixels.pixels.len(), stride * *size.height() as usize);\n                    callback.run_software(pixels.pixels, size, scale, clip_rect);\n                }\n                continue;\n            }\n            Primitive::Shadow(shadow) => {\n                draw_shadow(\n                    &mut pixels,\n"
+    },
+    {
+      "group": "E02",
+      "project": "apex",
+      "path": "crates/apex-render/src/quads.rs",
+      "anchor": "Primitive::Callback(cb) => (cb.bounds(),",
+      "anchor_line": 101,
+      "start_line": 97,
+      "end_line": 107,
+      "excerpt_canonical_lf_sha256": "91ff048f29bc5d722a4d7a24d6e72e80986f4221db24e7f29e261386dc627189",
+      "excerpt": "                    [0.0, 0.0, mode, 0.0],\n                )\n            }\n            Primitive::Path(path) => (path.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),\n            Primitive::Callback(cb) => (cb.bounds(), [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, 0.0]),\n        };\n        let opacity = item\n            .layer_spec()\n            .filter(|s| s.blend() == BlendMode::Normal && s.backdrop_blur() <= 0.0)\n            .map_or(1.0, |s| s.opacity().clamp(0.0, 1.0));\n        let top = if opacity < 1.0 && shape[2] != 6.0 {\n"
+    },
+    {
+      "group": "E03",
+      "project": "egui",
+      "path": "crates/egui_kittest/src/lib.rs",
+      "anchor": "pub struct Harness<'a, State = ()> {",
+      "anchor_line": 136,
+      "start_line": 127,
+      "end_line": 175,
+      "excerpt_canonical_lf_sha256": "90a60777ec430bb137e0a875a5ddb63a73660287a65a2cf70cc4453c23fb0ab1",
+      "excerpt": "/// Create a new Harness using [`Harness::new_ui`] or [`Harness::builder`].\n///\n/// The [Harness] has a optional generic state that can be used to pass data to the app / ui closure.\n/// In _most cases_ it should be fine to just store the state in the closure itself.\n/// The state functions are useful if you need to access the state after the harness has been created.\n///\n/// Some egui style options are changed from the defaults:\n/// - The cursor blinking is disabled\n/// - The scroll animation is disabled\npub struct Harness<'a, State = ()> {\n    /// Notifies plugins before the rest of the harness is dropped.\n    _on_exit: ContextOnExit,\n    pub ctx: egui::Context,\n    input: egui::RawInput,\n    kittest: kittest::State,\n    output: egui::FullOutput,\n    app: AppKind<'a, State>,\n    ui_output: Option<UiRunOutput>,\n    state: State,\n    renderer: Box<dyn TestRenderer>,\n\n    /// The image of a pass we already rendered, keyed by [`egui::Context::cumulative_pass_nr`].\n    ///\n    /// A pass should be rendered at most once. A paint callback can do GPU work of its own —\n    /// schedule a readback, say — and running it a second time for the same pass corrupts that\n    /// work.\n    #[cfg(any(feature = \"wgpu\", feature = \"snapshot\"))]\n    last_render: Option<(u64, image::RgbaImage)>,\n\n    /// Render every pass. See [`HarnessBuilder::with_render_every_step`].\n    #[cfg(any(feature = \"wgpu\", feature = \"snapshot\"))]\n    render_every_step: bool,\n\n    /// Paint the synthetic mouse cursor. See [`HarnessBuilder::with_render_cursor`].\n    #[cfg(any(feature = \"wgpu\", feature = \"snapshot\"))]\n    render_cursor: bool,\n\n    max_steps: u64,\n    step_dt: f32,\n    wait_for_pending_images: bool,\n    check_accessibility: bool,\n    queued_events: EventQueue,\n\n    #[cfg(feature = \"snapshot\")]\n    default_snapshot_options: SnapshotOptions,\n    #[cfg(feature = \"snapshot\")]\n    snapshot_results: SnapshotResults,\n}\n\n"
+    },
+    {
+      "group": "E03",
+      "project": "egui",
+      "path": "crates/egui_kittest/src/lib.rs",
+      "anchor": "impl<'tree, 'node, State> Queryable<'tree, 'node, Node<'tree>>",
+      "anchor_line": 1137,
+      "start_line": 1134,
+      "end_line": 1144,
+      "excerpt_canonical_lf_sha256": "354a96abbd0396bb2deeb4ecc535045725317c0c85fa64f351fc4da6afa9de56",
+      "excerpt": "    egui::ColorImage::new(size, pixels)\n}\n\nimpl<'tree, 'node, State> Queryable<'tree, 'node, Node<'tree>> for Harness<'_, State>\nwhere\n    'node: 'tree,\n{\n    fn queryable_node(&'node self) -> Node<'tree> {\n        self.root()\n    }\n}\n"
+    },
+    {
+      "group": "E03",
+      "project": "egui",
+      "path": "crates/egui_kittest/src/accessibility.rs",
+      "anchor": "pub fn unnamed_widgets(&self) -> Vec<String> {",
+      "anchor_line": 14,
+      "start_line": 7,
+      "end_line": 48,
+      "excerpt_canonical_lf_sha256": "cc22999c57670f1da863bf41a91225a89dff699345fdf5ea79c13032eb0d5ccc",
+      "excerpt": "\nimpl<State> Harness<'_, State> {\n    /// Every visible input widget that has no accessible name.\n    ///\n    /// A read-only text field (e.g. selectable text) is not an input, so it needs none.\n    /// Each entry names the role, the rect, and the closest named ancestor,\n    /// so you can tell which widget is missing its name.\n    pub fn unnamed_widgets(&self) -> Vec<String> {\n        self.root()\n            .children_recursive()\n            .map(|node| node.accesskit_node())\n            .filter(|node| is_input(node.role()) && !node.is_hidden())\n            // The raw flag: the consumer reports every role that cannot be edited as read-only.\n            .filter(|node| !node.data().is_read_only())\n            .filter(|node| !has_name(node))\n            .map(|node| describe(&node))\n            .collect()\n    }\n\n    /// Panic if any visible input widget has no accessible name.\n    ///\n    /// A widget without a name cannot be reached: not by a screen reader, and not by\n    /// [`kittest::Queryable::get_by_label`]. Give icon-only buttons an alt text, tie text inputs to\n    /// their label with [`egui::Response::labelled_by`], or add an [`egui::Response::on_hover_text`].\n    ///\n    /// This runs whenever the ui has settled (after [`Harness::run`] and friends) and before\n    /// every snapshot; turn it off with [`crate::HarnessBuilder::with_accessibility_check`].\n    #[track_caller]\n    pub fn check_accessibility(&self) {\n        let unnamed = self.unnamed_widgets();\n        assert!(\n            unnamed.is_empty(),\n            \"{} widget(s) lack accessible name. You can disable this check with HarnessBuilder::with_accessibility_check(false). The widgets:\\n{}\",\n            unnamed.len(),\n            unnamed.join(\"\\n\")\n        );\n    }\n}\n\nfn has_name(node: &AccessKitNode<'_>) -> bool {\n    let has_label = node.label().is_some_and(|label| !label.trim().is_empty());\n    // A hint is what a screen reader falls back to for an unlabelled text field.\n"
+    },
+    {
+      "group": "E03",
+      "project": "egui",
+      "path": "crates/egui_kittest/src/node.rs",
+      "anchor": "pub fn click_accesskit(&self) {",
+      "anchor_line": 103,
+      "start_line": 97,
+      "end_line": 145,
+      "excerpt_canonical_lf_sha256": "ebc023d649e6b24b5b4e331563f2fe1a3015de068aa4d9bec7f89bef576267dd",
+      "excerpt": "    }\n\n    /// Click the node via accesskit.\n    ///\n    /// This will trigger a [`accesskit::Action::Click`] action.\n    /// In contrast to `click()`, this can also click widgets that are not currently visible.\n    pub fn click_accesskit(&self) {\n        self.do_accesskit_action(accesskit::Action::Click, None);\n    }\n\n    /// Send an [`accesskit::Action::Increment`] action to the node.\n    ///\n    /// This is how assistive technologies increment widgets\n    /// like sliders or panel resize handles.\n    pub fn increment_accesskit(&self) {\n        self.do_accesskit_action(accesskit::Action::Increment, None);\n    }\n\n    /// Send an [`accesskit::Action::Decrement`] action to the node.\n    ///\n    /// This is how assistive technologies decrement widgets\n    /// like sliders or panel resize handles.\n    pub fn decrement_accesskit(&self) {\n        self.do_accesskit_action(accesskit::Action::Decrement, None);\n    }\n\n    /// Send an [`accesskit::Action::SetValue`] action with a numeric value to the node.\n    ///\n    /// This is how assistive technologies set the value of widgets\n    /// like sliders or panel resize handles.\n    pub fn set_value_accesskit(&self, value: f64) {\n        self.do_accesskit_action(\n            accesskit::Action::SetValue,\n            Some(accesskit::ActionData::NumericValue(value)),\n        );\n    }\n\n    /// Send an [`accesskit::Action::SetValue`] action with a text value to the node.\n    ///\n    /// This is how assistive technologies set the content of text inputs,\n    /// e.g. UI Automation's `ValuePattern.SetValue` on Windows.\n    pub fn set_text_value_accesskit(&self, value: &str) {\n        self.do_accesskit_action(\n            accesskit::Action::SetValue,\n            Some(accesskit::ActionData::Value(value.into())),\n        );\n    }\n\n    /// Send an [`accesskit::Action::ReplaceSelectedText`] action to the node.\n"
+    },
+    {
+      "group": "E03",
+      "project": "apex",
+      "path": "crates/apex-test/src/query.rs",
+      "anchor": "pub struct SceneQuery<'a> {",
+      "anchor_line": 8,
+      "start_line": 5,
+      "end_line": 38,
+      "excerpt_canonical_lf_sha256": "723d6551cb44be01329c7bd71c9e83b9b13fa572674c88c59b31ea56e283609f",
+      "excerpt": "use apex_scene::Scene;\n\n/// Read-only query facade inspecting mounted UI nodes, layout boxes, hit targets, and draw counts.\npub struct SceneQuery<'a> {\n    ui: &'a Ui,\n    scene: &'a Scene,\n}\n\nimpl<'a> SceneQuery<'a> {\n    /// Creates a query wrapper over a synced [`Ui`] and [`Scene`].\n    #[must_use]\n    pub const fn new(ui: &'a Ui, scene: &'a Scene) -> Self {\n        Self { ui, scene }\n    }\n\n    /// Returns the total number of emitted scene paint items.\n    #[must_use]\n    pub fn paint_item_count(&self) -> usize {\n        self.scene.paint_items().len()\n    }\n\n    /// Returns the resolved logical bounding box for `id`.\n    #[must_use]\n    pub fn bounds(&self, id: NodeId) -> Option<Rect> {\n        self.ui.bounds(id)\n    }\n\n    /// Returns the semantic [`Role`] of `id`.\n    #[must_use]\n    pub fn role(&self, id: NodeId) -> Option<Role> {\n        self.ui.role(id)\n    }\n\n    /// Returns the hit-tested node at logical point `p`.\n"
+    },
+    {
+      "group": "E03",
+      "project": "apex",
+      "path": "crates/apex-test/src/query.rs",
+      "anchor": "pub fn find_by_role(&self, role: Role)",
+      "anchor_line": 65,
+      "start_line": 61,
+      "end_line": 78,
+      "excerpt_canonical_lf_sha256": "e361fc01907be40a83d4dc300495f795eeb16a736d33d71f6deae291be01be1a",
+      "excerpt": "    }\n\n    /// Finds the first mounted node matching `role`.\n    #[must_use]\n    pub fn find_by_role(&self, role: Role) -> Option<NodeId> {\n        self.all_nodes()\n            .into_iter()\n            .find(|&id| self.ui.role(id) == Some(role))\n    }\n\n    /// Finds the first mounted node whose accessible name or static text equals `expected`.\n    #[must_use]\n    pub fn find_by_label(&self, expected: &str) -> Option<NodeId> {\n        self.all_nodes()\n            .into_iter()\n            .find(|&id| self.ui.label(id) == Some(expected))\n    }\n}\n"
+    },
+    {
+      "group": "E03",
+      "project": "apex",
+      "path": "crates/apex-test/src/harness.rs",
+      "anchor": "pub struct Harness {",
+      "anchor_line": 29,
+      "start_line": 26,
+      "end_line": 72,
+      "excerpt_canonical_lf_sha256": "b0a78fb150d2318f8ddd82e84f0753c180dee73a31414a3433ab94f3c56fec59",
+      "excerpt": "}\n\n/// Deterministic headless test runner requiring no GPU or display server.\npub struct Harness {\n    size: PhysicalSize,\n    scale: f64,\n    host: ViewHost,\n    window: HeadlessWindow,\n    clock: ManualClock,\n}\n\nimpl Harness {\n    /// Creates a headless harness, runs the initial sync, and renders the first software frame.\n    ///\n    /// # Errors\n    /// Returns [`HarnessError`] if the initial layout or software render fails.\n    pub fn new(\n        size: PhysicalSize,\n        scale: f64,\n        background: Color,\n        graph: Reactive,\n        build: impl Fn() -> Element + 'static,\n    ) -> Result<Self, HarnessError> {\n        let mut window = HeadlessWindow::new(size, background);\n        window\n            .set_scale_factor(scale as f32)\n            .map_err(|e| HarnessError::Render(e.to_string()))?;\n        let mut harness = Self {\n            size,\n            scale,\n            host: ViewHost::new(graph, build),\n            window,\n            clock: ManualClock::new(Instant::now()),\n        };\n        harness.run_frame()?;\n        Ok(harness)\n    }\n\n    /// Synchronizes reactive updates and renders one software frame if dirty.\n    /// Returns `true` when a frame was actually rasterized.\n    ///\n    /// # Errors\n    /// Returns [`HarnessError`] on UI or framebuffer failure.\n    pub fn run_frame(&mut self) -> Result<bool, HarnessError> {\n        let size = self.size;\n        let scale = self.scale;\n        let now = self.clock.now();\n"
+    },
+    {
+      "group": "E03",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "anchor": "pub fn perform(&self, ui: &mut Ui",
+      "anchor_line": 81,
+      "start_line": 77,
+      "end_line": 117,
+      "excerpt_canonical_lf_sha256": "463270fd644d0566f8e5b84d74a51b36717311d30aa044afc6ac082a850cc6bc",
+      "excerpt": "    }\n\n    /// Routes a supported action to the same retained control used by keyboard and pointer input.\n    /// Stale, disabled, clipped, or modal-blocked targets cannot be acted on.\n    pub fn perform(&self, ui: &mut Ui, request: ActionRequest) -> bool {\n        let Some((node, Some(id))) = self.previous.get(&request.target_node) else {\n            return false;\n        };\n        let id = *id;\n        if request.target_tree != TreeId::ROOT\n            || !node.supports_action(request.action)\n            || ui.visible_bounds(id).is_none()\n        {\n            return false;\n        }\n        match (request.action, request.data) {\n            (Action::Focus, _) => ui.focus(Some(id)),\n            (Action::Click, _) => ui.can_activate(id) && ui.activate(id),\n            (action @ (Action::Expand | Action::Collapse), _) => {\n                ui.set_tree_item_expanded(id, action == Action::Expand)\n            }\n            (action @ (Action::Increment | Action::Decrement), _) => {\n                ui.step_spin_input(id, action == Action::Decrement)\n            }\n            (Action::SetValue, Some(ActionData::Value(value))) => ui.set_input_value(id, &value),\n            (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {\n                if ui.role(id) == Some(Role::CodeEditor) {\n                    let offset = |position: TextPosition| {\n                        let (run, Some(line)) = self.previous.get(&position.node)? else {\n                            return None;\n                        };\n                        if !ui.children(id)?.contains(line) {\n                            return None;\n                        }\n                        let (start, value) = ui.code_editor_line(*line)?;\n                        if run.value()? != value {\n                            return None;\n                        }\n                        let bytes = run.character_lengths().get(..position.character_index)?;\n                        Some(start + bytes.iter().map(|&len| usize::from(len)).sum::<usize>())\n                    };\n"
+    },
+    {
+      "group": "E04",
+      "project": "egui",
+      "path": "crates/eframe/src/web/web_runner.rs",
+      "anchor": "pub struct WebRunner {",
+      "anchor_line": 20,
+      "start_line": 11,
+      "end_line": 87,
+      "excerpt_canonical_lf_sha256": "e54671f9dfe9631a1ce00f116cad72bb7a562e0a5eeb8464e2a35a8603c208fa",
+      "excerpt": "    text_agent::TextAgent,\n};\n\n/// This is how `eframe` runs your web application\n///\n/// This is cheap to clone.\n///\n/// See [the crate level docs](crate) for an example.\n#[derive(Clone)]\npub struct WebRunner {\n    /// Have we ever panicked?\n    panic_handler: PanicHandler,\n\n    /// If we ever panic during running, this `RefCell` is poisoned.\n    /// So before we use it, we need to check [`Self::panic_handler`].\n    app_runner: Rc<RefCell<Option<AppRunner>>>,\n\n    /// In case of a panic, unsubscribe these.\n    /// They have to be in a separate `Rc` so that we don't need to pass them to\n    /// the panic handler, since they aren't `Send`.\n    events_to_unsubscribe: Rc<RefCell<Vec<EventToUnsubscribe>>>,\n\n    /// Current animation frame in flight.\n    frame: Rc<RefCell<Option<AnimationFrameRequest>>>,\n\n    resize_observer: Rc<RefCell<Option<ResizeObserverContext>>>,\n}\n\nimpl WebRunner {\n    /// Will install a panic handler that will catch and log any panics\n    #[expect(clippy::new_without_default)]\n    pub fn new() -> Self {\n        let panic_handler = PanicHandler::install();\n\n        Self {\n            panic_handler,\n            app_runner: Rc::new(RefCell::new(None)),\n            events_to_unsubscribe: Rc::new(RefCell::new(Default::default())),\n            frame: Default::default(),\n            resize_observer: Default::default(),\n        }\n    }\n\n    /// Create the application, install callbacks, and start running the app.\n    ///\n    /// # Errors\n    /// Failing to initialize graphics, or failure to create app.\n    pub async fn start(\n        &self,\n        canvas: web_sys::HtmlCanvasElement,\n        web_options: crate::WebOptions,\n        app_creator: epi::AppCreator<'static>,\n    ) -> Result<(), JsValue> {\n        self.destroy();\n\n        {\n            // Make sure the canvas can be given focus.\n            // https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex\n            canvas.set_tab_index(0);\n\n            // Don't outline the canvas when it has focus:\n            canvas.style().set_property(\"outline\", \"none\")?;\n\n            // The canvas is the whole app, not selectable page content.\n            // If Ctrl+A selects it, the next mouse-move starts a native\n            // browser drag of the selection, which swallows the pointer\n            // events egui needs for its own drag handling.\n            // https://github.com/emilk/egui/issues/8876\n            canvas.style().set_property(\"user-select\", \"none\")?;\n        }\n\n        {\n            // First set up the app runner:\n            let text_agent = TextAgent::attach(self, &canvas)?;\n            let app_runner =\n                AppRunner::new(canvas.clone(), web_options, app_creator, text_agent).await?;\n            self.app_runner.replace(Some(app_runner));\n"
+    },
+    {
+      "group": "E04",
+      "project": "egui",
+      "path": "crates/eframe/src/web/embedded_views.rs",
+      "anchor": "fn route_input(",
+      "anchor_line": 188,
+      "start_line": 182,
+      "end_line": 233,
+      "excerpt_canonical_lf_sha256": "848234f951565bb22dfd3dfd34c435a443278f5fd5195ecf3bf733f06713ddb8",
+      "excerpt": "    /// element is hidden and the canvas takes the pointer input as usual.\n    ///\n    /// When such a view is first shown, a canvas with `position: static` also gets\n    /// `position: relative`, and keeps it. The container is positioned, and a positioned element\n    /// paints in front of a static one, so the canvas needs a non-static `position` too, to stay\n    /// in front of the views.\n    pub fn route_input(&mut self, ctx: &Context, outputs: &[EmbeddedViewOutput]) {\n        let Self {\n            canvas,\n            elements: Some(elements),\n            current_input_style,\n            views_below,\n            focused: _,\n        } = self\n        else {\n            return;\n        };\n        // The browser delivers the pointer input to views above the canvas without help.\n        let mut below = outputs\n            .iter()\n            .filter(|output| output.side == EmbeddedViewPlacement::Below)\n            .peekable();\n        views_below.clear();\n        views_below.extend(\n            outputs\n                .iter()\n                .filter(|output| output.side == EmbeddedViewPlacement::Below)\n                .map(|output| output.id),\n        );\n        let input_style = below.peek().is_some().then(|| {\n            // While egui has a pointer button down, the input element covers the views too, so that\n            // egui keeps getting the drag. eframe tracks a drag with `mousemove` events on the\n            // document, and the document gets none while the pointer is over an `<iframe>`.\n            let egui_press = ctx.input(|input| input.pointer.any_down());\n            let view_areas: Vec<Rect> = if egui_press {\n                Vec::new()\n            } else {\n                let to_css = to_css_pixels(ctx, canvas);\n                below\n                    .flat_map(EmbeddedViewOutput::view_input_areas)\n                    .map(to_css)\n                    .collect()\n            };\n            input_style(canvas, &view_areas)\n        });\n        if input_style.is_some() {\n            if current_input_style.is_none() {\n                elements.position_like(canvas);\n            }\n            // Scrolling moves the canvas and the container together. Only a change of the\n            // layout around the canvas moves one without the other.\n            elements.anchor_to(canvas);\n"
+    },
+    {
+      "group": "E04",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub struct HostDriver {",
+      "anchor_line": 76,
+      "start_line": 67,
+      "end_line": 126,
+      "excerpt_canonical_lf_sha256": "c4b2b9ada7b693001ccf522a6d331bac260fd908e9238efd082cfd2ea5201784",
+      "excerpt": "    /// Total frames rendered since creation.\n    #[must_use]\n    pub const fn frame_count(self) -> u64 {\n        self.frame_count\n    }\n}\n\n/// Externally driven embedder host proving Apex can run without owning the OS event loop\n/// (mobile `CADisplayLink`/`Choreographer` and Web `requestAnimationFrame` model).\npub struct HostDriver {\n    kind: HostSurfaceKind,\n    size: PhysicalSize,\n    scale: f64,\n    suspended: bool,\n    host: ViewHost,\n    window: HeadlessWindow,\n}\n\nimpl HostDriver {\n    /// Creates an externally driven Apex surface for `kind`.\n    #[must_use]\n    pub fn new(\n        kind: HostSurfaceKind,\n        size: PhysicalSize,\n        scale: f64,\n        background: Color,\n        graph: Reactive,\n        build: impl Fn() -> Element + 'static,\n    ) -> Self {\n        let mut window = HeadlessWindow::new(size, background);\n        let _ = window.set_scale_factor(scale as f32);\n        Self {\n            kind,\n            size,\n            scale,\n            suspended: false,\n            host: ViewHost::new(graph, build),\n            window,\n        }\n    }\n\n    /// Target host surface kind.\n    #[must_use]\n    pub const fn surface_kind(&self) -> HostSurfaceKind {\n        self.kind\n    }\n\n    /// Delivers a host-originated event without requiring a desktop event loop.\n    ///\n    /// # Errors\n    /// Returns [`UiError`] if input routing fails.\n    pub fn push_event(&mut self, event: HostEvent) -> Result<(), UiError> {\n        match event {\n            HostEvent::Resize { size, scale } => {\n                self.size = size;\n                self.scale = scale;\n                self.window.resize(size);\n                let _ = self.window.set_scale_factor(scale as f32);\n            }\n            HostEvent::Tap(p) => {\n"
+    },
+    {
+      "group": "E04",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub fn pixels(&self)",
+      "anchor_line": 172,
+      "start_line": 167,
+      "end_line": 175,
+      "excerpt_canonical_lf_sha256": "0f3f957cd9f29867a77cb5a786eba3cfd708ab240a9c948ef4416da4f1d15993",
+      "excerpt": "    }\n\n    /// Exposes the current software-rasterized `0x00RRGGBB` pixel buffer for host presentation\n    /// (e.g., uploading to Canvas2D `ImageData`, Metal texture, or Android `Surface`).\n    #[must_use]\n    pub fn pixels(&self) -> &[u32] {\n        self.window.pixels()\n    }\n}\n"
+    },
+    {
+      "group": "E04",
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "anchor": "pub enum TargetPlatform {",
+      "anchor_line": 10,
+      "start_line": 7,
+      "end_line": 35,
+      "excerpt_canonical_lf_sha256": "f9910af01221d80dde3c790b343775a9dd1bc0d62356e955e709a1873fe2f264",
+      "excerpt": "\n/// Target desktop packaging format.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TargetPlatform {\n    /// macOS `.app` bundle with `Info.plist`.\n    MacOs,\n    /// Windows distribution directory + NSIS installer script & DPI manifest.\n    Windows,\n    /// Linux AppDir + `.desktop` entry + Debian `DEBIAN/control` metadata.\n    Linux,\n}\n\nimpl TargetPlatform {\n    /// Parses `macos`, `windows`, or `linux`.\n    ///\n    /// # Errors\n    /// Returns [`CliError::InvalidName`] for unknown platforms.\n    pub fn parse(raw: &str) -> Result<Self, CliError> {\n        match raw.trim().to_ascii_lowercase().as_str() {\n            \"macos\" | \"darwin\" => Ok(Self::MacOs),\n            \"windows\" | \"win\" => Ok(Self::Windows),\n            \"linux\" => Ok(Self::Linux),\n            other => Err(CliError::InvalidName(format!(\n                \"unsupported target '{other}'; expected macos, windows, or linux\"\n            ))),\n        }\n    }\n}\n\n"
+    },
+    {
+      "group": "E05",
+      "project": "egui",
+      "path": "crates/eframe/src/epi.rs",
+      "anchor": "fn logic(&mut self, ctx: &egui::Context, frame: &mut Frame)",
+      "anchor_line": 182,
+      "start_line": 162,
+      "end_line": 188,
+      "excerpt_canonical_lf_sha256": "2eb4654320e787317f866fa0a7308d6284a5c0d42a199a718f96ed857b0daeed",
+      "excerpt": "\n/// Implement this trait to write apps that can be compiled for both web/wasm and desktop/native using [`eframe`](https://github.com/emilk/egui/tree/main/crates/eframe).\npub trait App {\n    /// Called once before each call to [`Self::ui`],\n    /// and additionally also called when the UI is hidden, but [`egui::Context::request_repaint`] was called.\n    ///\n    /// You may NOT show any ui or do any painting during the call to [`Self::logic`].\n    ///\n    /// While the window is hidden, `eframe` runs no egui pass at all (so that no ui state is\n    /// disturbed), and calls this via [`egui::Context::run_logic`] instead.\n    /// You can then still tell that the window is hidden with\n    /// [`egui::InputState::viewport`], but the rest of [`egui::Context::input`]\n    /// (events, time, …) is that of the last shown frame.\n    ///\n    /// Send [`egui::ViewportCommand::RequestPaintWhileHidden`] if you want `App::ui` to be called\n    /// even if the application is hidden.\n    ///\n    /// The [`egui::Context`] can be cloned and saved if you like.\n    ///\n    /// To force another call to [`Self::logic`], call [`egui::Context::request_repaint`] at any time (e.g. from another thread).\n    fn logic(&mut self, ctx: &egui::Context, frame: &mut Frame) {\n        _ = (ctx, frame);\n    }\n\n    /// Called each time the UI needs repainting, which may be many times per second.\n    ///\n    /// The given [`egui::Ui`] has no margin or background color.\n"
+    },
+    {
+      "group": "E05",
+      "project": "egui",
+      "path": "crates/egui/src/context.rs",
+      "anchor": "pub fn run_logic(&self, new_input: &RawInput",
+      "anchor_line": 1202,
+      "start_line": 1177,
+      "end_line": 1240,
+      "excerpt_canonical_lf_sha256": "4b9b6d6073b3ad86cc8d4ad839fdf49f62e270c9310d087e9452519cb36f6e85",
+      "excerpt": "    ///\n    /// Use this instead of [`Self::run_ui`] when nothing will be shown,\n    /// e.g. because the window is minimized or occluded,\n    /// but you still want to let the app tick its logic\n    /// (so that it can e.g. ask to be shown again with [`ViewportCommand::Focus`]).\n    ///\n    /// An integration should run [`Self::run_ui`] anyway, hidden or not, once something has\n    /// sent [`ViewportCommand::RequestPaintWhileHidden`]: that command asks for the ui of a\n    /// hidden window to run and be painted, which is how an app that sits in the background\n    /// is screenshotted or driven.\n    ///\n    /// No pass is run, so `f` must not show any ui.\n    /// This means everything egui knows about the ui is left untouched:\n    /// no widget state is garbage-collected, no animation advances,\n    /// and nothing loses focus.\n    ///\n    /// Of `new_input`, only the window state ([`RawInput::viewports`] and\n    /// [`RawInput::focused`]) is used, so that `f` can tell that the window is hidden.\n    /// The ui input (events, time, …) is _not_ interpreted, and is left for the next\n    /// call to [`Self::run_ui`]: [`Self::input`] is otherwise still that of the last pass.\n    ///\n    /// The returned [`LogicOutput`] is what [`FullOutput`] would have carried:\n    /// anything `f` asked the integration to do.\n    /// There is nothing to paint.\n    #[must_use]\n    pub fn run_logic(&self, new_input: &RawInput, logic: impl FnOnce(&Self)) -> LogicOutput {\n        profiling::function_scope!();\n\n        let viewport_id = new_input.viewport_id;\n\n        self.write(|ctx| {\n            // Consume any outstanding repaint request, so that a new request from `logic`\n            // reaches the integration instead of being considered already served:\n            ctx.begin_pass_repaint_logic(viewport_id);\n\n            // Tell `logic` about the windows, but leave the ui input alone:\n            let raw = &mut ctx.viewport_for(viewport_id).input.raw;\n            raw.viewport_id = viewport_id;\n            raw.viewports = new_input.viewports.clone();\n            raw.focused = new_input.focused;\n        });\n\n        logic(self);\n\n        self.write(|ctx| LogicOutput {\n            platform_output: core::mem::take(&mut ctx.viewport_for(viewport_id).output),\n            viewport_commands: ctx\n                .viewports\n                .iter_mut()\n                .filter(|(_, viewport)| !viewport.commands.is_empty())\n                .map(|(&id, viewport)| (id, core::mem::take(&mut viewport.commands)))\n                .collect(),\n        })\n    }\n\n    /// An alternative to calling [`Self::run_ui`].\n    ///\n    /// It is usually better to use [`Self::run_ui`], because\n    /// `run_ui` supports multi-pass layout using [`Self::request_discard`].\n    ///\n    /// ```\n    /// // One egui context that you keep reusing:\n    /// let mut ctx = egui::Context::default();\n    ///\n"
+    },
+    {
+      "group": "E05",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "anchor": "if !self.drawable || self.occluded ||",
+      "anchor_line": 323,
+      "start_line": 316,
+      "end_line": 346,
+      "excerpt_canonical_lf_sha256": "305427ec9d6d255b069f5a2aeff7e692a0a1af892df728f98faf9cef9ba7b536",
+      "excerpt": "                .as_ref()\n                .map(|(id, control)| (*id, control)),\n        };\n        self.drawable = window.physical_size().is_drawable();\n        match event {\n            Event::Redraw => {\n                let now = RealClock.now();\n                if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {\n                    return Ok(());\n                }\n                self.retry_at = None;\n                let scheduled = context.animation_at.is_some_and(|at| now >= at);\n                let requested = requests.pending.swap(false, Ordering::AcqRel);\n                if scheduled {\n                    *context.animation_at = None;\n                }\n                if scheduled || requested {\n                    context.inside_frame = true;\n                    (self.callback)(&mut context, AppEvent::Frame(now))?;\n                    context.inside_frame = false;\n                }\n                let started = Instant::now();\n                let started_paint_list = *context.scene_dirty;\n                if started_paint_list {\n                    context.scene.take_changes();\n                    *context.scene_dirty = false;\n                    // 复用遍历栈与绘制项缓冲，消除稳态帧每次重扫场景树的堆分配。\n                    context\n                        .scene\n                        .collect_paint_items_with_scratch(&mut self.items, &mut self.paint_scratch);\n                }\n"
+    },
+    {
+      "group": "E06",
+      "project": "egui",
+      "path": "crates/epaint/src/texture_atlas.rs",
+      "anchor": "pub fn take_delta(&mut self)",
+      "anchor_line": 202,
+      "start_line": 197,
+      "end_line": 221,
+      "excerpt_canonical_lf_sha256": "42127f19a430cab2a97501b4b4c11c609fe9a8fc6085bd76aced9734c9ec28c1",
+      "excerpt": "    pub fn image(&self) -> &ColorImage {\n        &self.image\n    }\n\n    /// Call to get the change to the image since last call.\n    pub fn take_delta(&mut self) -> Option<ImageDelta> {\n        let texture_options = Self::texture_options();\n\n        let dirty = core::mem::replace(&mut self.dirty, Rectu::NOTHING);\n        if dirty == Rectu::NOTHING {\n            None\n        } else if dirty == Rectu::EVERYTHING {\n            Some(ImageDelta::full(self.image.clone(), texture_options))\n        } else {\n            let pos = [dirty.min_x, dirty.min_y];\n            let size = [dirty.max_x - dirty.min_x, dirty.max_y - dirty.min_y];\n            let region = self.image.region_by_pixels(pos, size);\n            Some(ImageDelta::partial(pos, region, texture_options))\n        }\n    }\n\n    /// Returns the coordinates of where the rect ended up,\n    /// and invalidates the region.\n    pub fn allocate(&mut self, (w, h): (usize, usize)) -> ((usize, usize), &mut ColorImage) {\n        /// On some low-precision GPUs (my old iPad) characters get muddled up\n"
+    },
+    {
+      "group": "E06",
+      "project": "egui",
+      "path": "crates/egui-wgpu/src/renderer.rs",
+      "anchor": "pub fn update_texture(",
+      "anchor_line": 706,
+      "start_line": 699,
+      "end_line": 752,
+      "excerpt_canonical_lf_sha256": "ec886b7f991e90860b379f931399f057e0d8c9a74698f1b9637ee9bc15d87bb0",
+      "excerpt": "            }\n        }\n\n        render_pass.set_scissor_rect(0, 0, size_in_pixels[0], size_in_pixels[1]);\n    }\n\n    /// Should be called before [`Self::render`].\n    pub fn update_texture(\n        &mut self,\n        device: &wgpu::Device,\n        queue: &wgpu::Queue,\n        id: epaint::TextureId,\n        image_delta: &epaint::ImageDelta,\n    ) {\n        profiling::function_scope!();\n\n        let width = image_delta.image.width() as u32;\n        let height = image_delta.image.height() as u32;\n\n        let size = wgpu::Extent3d {\n            width,\n            height,\n            depth_or_array_layers: 1,\n        };\n\n        let data_bytes: &[u8] = match &image_delta.image {\n            epaint::ImageData::Color(image) => bytemuck::cast_slice(image.pixels()),\n        };\n\n        let queue_write_data_to_texture = |texture, origin| {\n            profiling::scope!(\"write_texture\");\n            queue.write_texture(\n                wgpu::TexelCopyTextureInfo {\n                    texture,\n                    mip_level: 0,\n                    origin,\n                    aspect: wgpu::TextureAspect::All,\n                },\n                data_bytes,\n                wgpu::TexelCopyBufferLayout {\n                    offset: 0,\n                    bytes_per_row: Some(4 * width),\n                    rows_per_image: Some(height),\n                },\n                size,\n            );\n        };\n\n        // Use same label for all resources associated with this texture id (no point in retyping the type)\n        let label_str = format!(\"egui_texid_{id:?}\");\n        let label = Some(label_str.as_str());\n\n        let (texture, origin, bind_group) = if let Some(pos) = image_delta.pos {\n            // update the existing texture\n"
+    },
+    {
+      "group": "E06",
+      "project": "apex",
+      "path": "crates/apex-text/src/shape.rs",
+      "anchor": "pub fn take_atlas_dirty_rects(&mut self)",
+      "anchor_line": 478,
+      "start_line": 473,
+      "end_line": 492,
+      "excerpt_canonical_lf_sha256": "cc5453a861ee096a061f04e26eaf13efa37101190cf83df261609515af1df0ab",
+      "excerpt": "        self.font_aliases.get(alias).map(String::as_str)\n    }\n\n    /// Drains incremental glyph atlas dirty rectangles generated since the last call.\n    #[must_use]\n    pub fn take_atlas_dirty_rects(&mut self) -> Vec<AtlasDirtyRect> {\n        self.atlas.take_dirty_rects()\n    }\n\n    /// Shapes `text` using a viewport-partitioned LRU cache so alternating multi-window viewports\n    /// never evict each other's cached paragraphs.\n    /// # Errors\n    /// Returns an error if text, style, or wrap width is outside the supported range.\n    pub fn shape_for_viewport(\n        &mut self,\n        viewport_id: u64,\n        text: &str,\n        style: TextStyle<'_>,\n        wrap: Option<f32>,\n    ) -> Result<Arc<ShapedText>, TextError> {\n"
+    },
+    {
+      "group": "E06",
+      "project": "apex",
+      "path": "crates/apex-render/src/surface.rs",
+      "anchor": "pub fn upload_atlas_dirty_rects(",
+      "anchor_line": 366,
+      "start_line": 363,
+      "end_line": 384,
+      "excerpt_canonical_lf_sha256": "482038f7f8672cd137d16ba4867547504ab7931d25d51305043ff85a66fe0173",
+      "excerpt": "\n    /// Incrementally uploads dirty glyph atlas sub-rectangles to the GPU mask texture array,\n    /// returning uploaded byte count (`0` when clean or not yet resident).\n    pub fn upload_atlas_dirty_rects(\n        &mut self,\n        bitmap: &apex_scene::Bitmap,\n        dirty: &[AtlasDirtyRegion],\n    ) -> u64 {\n        let Some(quads) = &mut self.quads else {\n            return 0;\n        };\n        quads.upload_atlas_dirty_rects(&self.queue, bitmap, dirty)\n    }\n\n    /// Clears and presents once. Non-drawable extents and surface timeouts submit nothing.\n    /// `before_present` runs only when there is a rendered frame to present.\n    /// # Errors\n    /// Returns an error for an invalid extent, device loss or an unrecoverable swapchain failure.\n    pub fn clear(\n        &mut self,\n        size: PhysicalSize,\n        color: Color,\n"
+    },
+    {
+      "group": "E06",
+      "project": "apex",
+      "path": "crates/apex-render/src/textures.rs",
+      "anchor": "pub(super) fn upload_dirty_rects(",
+      "anchor_line": 226,
+      "start_line": 219,
+      "end_line": 273,
+      "excerpt_canonical_lf_sha256": "f388c4b8e00717d1701652df7283123aca90d4c7bfa3fbc14df841b2023c6672",
+      "excerpt": "            Some(ResidentTexture::Shared { layer, .. }) => Some(*layer),\n            _ => None,\n        }\n    }\n\n    /// Incrementally uploads only the coalesced dirty sub-rectangles of a resident shared mask\n    /// atlas page via [`AtlasUploadPlanner`] + [`TextureDelta::write_to_queue`].\n    pub(super) fn upload_dirty_rects(\n        &mut self,\n        queue: &wgpu::Queue,\n        bitmap: &Bitmap,\n        dirty: &[AtlasDirtyRegion],\n    ) -> u64 {\n        if dirty.is_empty() {\n            return 0;\n        }\n        let Some(layer) = self.layer(bitmap) else {\n            return 0;\n        };\n        let mut planner = AtlasUploadPlanner::new();\n        let uploads = planner.plan_uploads(&[bitmap], dirty);\n        let mut bytes = 0_u64;\n        for plan in &uploads {\n            plan.delta().write_to_queue(queue, &self.mask_array, layer);\n            bytes = bytes.saturating_add(plan.delta().data().len() as u64);\n        }\n        bytes\n    }\n\n    pub(super) fn binding(&self, bitmap: Option<&Bitmap>) -> &wgpu::BindGroup {\n        match bitmap.and_then(|asset| self.cache.get(asset)) {\n            Some(ResidentTexture::Dedicated(group)) => group,\n            _ => &self.shared,\n        }\n    }\n}\n\nfn upload(queue: &wgpu::Queue, texture: &wgpu::Texture, layer: u32, bitmap: &Bitmap) {\n    let size = bitmap.size();\n    let mut target = texture.as_image_copy();\n    target.origin.z = layer;\n    queue.write_texture(\n        target,\n        bitmap.bytes(),\n        wgpu::TexelCopyBufferLayout {\n            offset: 0,\n            bytes_per_row: Some(*size.width() * bitmap.format().bytes_per_pixel()),\n            rows_per_image: None,\n        },\n        wgpu::Extent3d {\n            width: *size.width(),\n            height: *size.height(),\n            depth_or_array_layers: 1,\n        },\n    );\n"
+    },
+    {
+      "group": "C01",
+      "project": "egui",
+      "path": "crates/epaint/src/text/fonts.rs",
+      "anchor": "pub struct ViewportKey(u64);",
+      "anchor_line": 35,
+      "start_line": 27,
+      "end_line": 62,
+      "excerpt_canonical_lf_sha256": "de670f25c76ae2dd79551b3da5b4f9a665f350836550c72dfae189168355320b",
+      "excerpt": "/// Identifies an independently rendered viewport's text-layout cache.\n///\n/// [`Fonts`] shares font faces and its glyph atlas between all viewports, but each\n/// viewport needs a separate layout cache. A galley cache evicts layouts that\n/// were not used in its immediately preceding pass. If independently scheduled\n/// viewports shared that eviction generation, each viewport pass would make the\n/// other viewports' layouts look unused and evict them.\n#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub struct ViewportKey(u64);\n\nimpl ViewportKey {\n    /// Create a stable cache key for an independently rendered viewport.\n    #[inline]\n    pub const fn new(value: u64) -> Self {\n        Self(value)\n    }\n}\n\n#[derive(Default)]\nstruct ViewportGalleyCache {\n    cache: GalleyCache,\n    used_since_begin_pass: bool,\n}\n\n// ----------------------------------------------------------------------------\n\n/// What to do with a character that nothing can draw: no installed font has it,\n/// no [`FontProvider`] finds a font for it, and no [`GlyphRasterizer`] handles it.\n#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]\n#[cfg_attr(feature = \"serde\", derive(serde::Deserialize, serde::Serialize))]\npub enum MissingGlyphPolicy {\n    /// Draw a box (\"tofu\"): the `.notdef` glyph of the family's primary font,\n    /// or a synthetic box if the family has no font at all.\n    #[default]\n    Tofu,\n\n"
+    },
+    {
+      "group": "C01",
+      "project": "egui",
+      "path": "crates/epaint/src/text/fonts.rs",
+      "anchor": "pub fn begin_pass(&mut self, options: TextOptions",
+      "anchor_line": 177,
+      "start_line": 172,
+      "end_line": 199,
+      "excerpt_canonical_lf_sha256": "69ec7b51b6e0a8712346e0162b67ee635aca756077d815ab67d45f2ed7e743c4",
+      "excerpt": "    ///\n    /// Call after painting the previous frame, but before using [`Fonts`] for the new frame.\n    ///\n    /// This function will react to changes in [`TextOptions`],\n    /// as well as notice when the font atlas is getting full, and handle that.\n    pub fn begin_pass(&mut self, options: TextOptions, viewport_key: ViewportKey) {\n        if self.fonts.options() != &options {\n            self.fonts.set_options(options);\n            self.galley_caches.clear(); // Galleys point into the old atlas.\n        } else if 0.8 < self.fonts.glyphs.fill_ratio() {\n            // The parsed faces are still fine; only the bitmaps need to go.\n            self.fonts.glyphs.clear();\n            self.galley_caches.clear(); // Galleys point into the old atlas.\n        }\n\n        let viewport_cache = self.galley_caches.entry(viewport_key).or_default();\n        viewport_cache.cache.flush_cache();\n        viewport_cache.used_since_begin_pass = false;\n    }\n\n    /// Has any text been laid out in this viewport since its last [`Self::begin_pass`]?\n    ///\n    /// While this is `false`, fonts can still be swapped out for this pass without\n    /// leaving anything laid out with the old ones.\n    #[inline]\n    pub fn used_since_begin_pass(&self, viewport_key: ViewportKey) -> bool {\n        self.galley_caches\n            .get(&viewport_key)\n"
+    },
+    {
+      "group": "C01",
+      "project": "apex",
+      "path": "crates/apex-text/src/shape.rs",
+      "anchor": "pub fn shape_for_viewport(",
+      "anchor_line": 486,
+      "start_line": 481,
+      "end_line": 521,
+      "excerpt_canonical_lf_sha256": "d8631cfa2ab83a255ef5ebcd344393337a03ed7589d04707e8ff862369aff264",
+      "excerpt": "\n    /// Shapes `text` using a viewport-partitioned LRU cache so alternating multi-window viewports\n    /// never evict each other's cached paragraphs.\n    /// # Errors\n    /// Returns an error if text, style, or wrap width is outside the supported range.\n    pub fn shape_for_viewport(\n        &mut self,\n        viewport_id: u64,\n        text: &str,\n        style: TextStyle<'_>,\n        wrap: Option<f32>,\n    ) -> Result<Arc<ShapedText>, TextError> {\n        let requested_family = style.family.unwrap_or(\"sans-serif\");\n        let family = self\n            .font_aliases\n            .get(requested_family)\n            .map_or(requested_family, String::as_str);\n        if text.len() > MAX_TEXT_BYTES {\n            return Err(TextError::TextLength(text.len()));\n        }\n        if family.len() > MAX_FAMILY_BYTES {\n            return Err(TextError::FamilyLength(family.len()));\n        }\n        if !(0.5..=128.0).contains(&style.size) {\n            return Err(TextError::FontSize(style.size));\n        }\n        if !(1..=1000).contains(&style.weight) {\n            return Err(TextError::FontWeight(style.weight));\n        }\n        if let Some(width) = wrap\n            && (!width.is_finite() || width < 0.0)\n        {\n            return Err(TextError::WrapWidth(width));\n        }\n        let line_height = style.line_height.to_parley(style.size)?;\n        self.lookup.text.clear();\n        self.lookup.text.push_str(text);\n        self.lookup.foregrounds.clear();\n        self.lookup.family.clear();\n        self.lookup.family.push_str(family);\n        self.lookup.size = style.size.to_bits();\n"
+    },
+    {
+      "group": "C01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "anchor": "TextSystem::new(),",
+      "anchor_line": 163,
+      "start_line": 156,
+      "end_line": 176,
+      "excerpt_canonical_lf_sha256": "6cab689a9deb700c939c87939d48c74bc18d90741e2a4a2f82fb8e53659d4ffb",
+      "excerpt": "                );\n            }\n            let reconcile = Instant::now();\n            let view = self.pending.take();\n            if view.is_some() && self.mounted.is_none() {\n                self.mounted = Some(Ui::with_reactive(\n                    scene,\n                    TextSystem::new(),\n                    self.graph.clone(),\n                )?);\n            }\n            let Some(ui) = &mut self.mounted else { break };\n            let changed = view.is_some();\n            if let Some(view) = view {\n                #[cfg(feature = \"logging\")]\n                let _reconcile = apex_log::span!(apex_log::Level::Debug, \"apex.reconcile\").enter();\n                ui.set_view(scene, view)?;\n            }\n            let components_applied = ui.apply_component_updates(scene)?;\n            self.last_sync.reconcile += reconcile.elapsed();\n            if deferred || (!components_applied && !changed) {\n"
+    },
+    {
+      "group": "C02",
+      "project": "egui",
+      "path": "crates/egui/src/context.rs",
+      "anchor": "let max_passes = self.write(|ctx|",
+      "anchor_line": 1111,
+      "start_line": 1103,
+      "end_line": 1174,
+      "excerpt_canonical_lf_sha256": "29ec96757948cc5bb7f5d72a32a96f50d161e46779544449cf8314c48420b44b",
+      "excerpt": "            }\n        }\n    }\n\n    #[must_use]\n    fn run_dyn(&self, mut new_input: RawInput, run_ui: &mut dyn FnMut(&Self)) -> FullOutput {\n        profiling::function_scope!();\n        let viewport_id = new_input.viewport_id;\n        let max_passes = self.write(|ctx| ctx.memory.options.max_passes.get());\n\n        let mut output = FullOutput::default();\n        debug_assert_eq!(\n            output.platform_output.num_completed_passes, 0,\n            \"output must be fresh, but had {} passes\",\n            output.platform_output.num_completed_passes\n        );\n\n        loop {\n            profiling::scope!(\n                \"pass\",\n                output\n                    .platform_output\n                    .num_completed_passes\n                    .to_string()\n                    .as_str()\n            );\n\n            // We must move the `num_passes` (back) to the viewport output so that [`Self::will_discard`]\n            // has access to the latest pass count.\n            self.write(|ctx| {\n                let viewport = ctx.viewport_for(viewport_id);\n                viewport.output.num_completed_passes =\n                    core::mem::take(&mut output.platform_output.num_completed_passes);\n                output.platform_output.request_discard_reasons.clear();\n            });\n\n            self.begin_pass(new_input.take());\n            run_ui(self);\n            output.append(self.end_pass());\n            debug_assert!(\n                0 < output.platform_output.num_completed_passes,\n                \"Completed passes was lower than 0, was {}\",\n                output.platform_output.num_completed_passes\n            );\n\n            if !output.platform_output.requested_discard() {\n                break; // no need for another pass\n            }\n\n            if max_passes <= output.platform_output.num_completed_passes {\n                log::debug!(\n                    \"Ignoring call request_discard, because max_passes={max_passes}. Requested from {:?}\",\n                    output.platform_output.request_discard_reasons\n                );\n\n                break;\n            }\n        }\n\n        self.write(|ctx| {\n            let did_multipass = 1 < output.platform_output.num_completed_passes;\n            let viewport = ctx.viewport_for(viewport_id);\n            if did_multipass {\n                viewport.num_multipass_in_row += 1;\n            } else {\n                viewport.num_multipass_in_row = 0;\n            }\n            viewport.repaint.cumulative_frame_nr += 1;\n        });\n\n        output\n    }\n"
+    },
+    {
+      "group": "C02",
+      "project": "egui",
+      "path": "crates/egui/src/context.rs",
+      "anchor": "pub fn request_discard(&self, reason:",
+      "anchor_line": 2340,
+      "start_line": 2315,
+      "end_line": 2362,
+      "excerpt_canonical_lf_sha256": "af2bf10b435531604a64b1c54c24bbea7012867c9271a3ae02b1386997a84caa",
+      "excerpt": "    }\n\n    /// Request to discard the visual output of this pass,\n    /// and to immediately do another one.\n    ///\n    /// This can be called to cover up visual glitches during a \"sizing pass\".\n    /// For instance, when a [`crate::Grid`] is first shown we don't yet know the\n    /// width and heights of its columns and rows. egui will do a best guess,\n    /// but it will likely be wrong. Next pass it can read the sizes from the previous\n    /// pass, and from there on the widths will be stable.\n    /// This means the first pass will look glitchy, and ideally should not be shown to the user.\n    /// So [`crate::Grid`] calls [`Self::request_discard`] to cover up this glitches.\n    ///\n    /// There is a limit to how many passes egui will perform, set by [`Options::max_passes`] (default=2).\n    /// Therefore, the request might be declined.\n    ///\n    /// You can check if the current pass will be discarded with [`Self::will_discard`].\n    ///\n    /// You should be very conservative with when you call [`Self::request_discard`],\n    /// as it will cause an extra ui pass, potentially leading to extra CPU use and frame judder.\n    ///\n    /// The given reason should be a human-readable string that explains why `request_discard`\n    /// was called. This will be shown in certain debug situations, to help you figure out\n    /// why a pass was discarded.\n    #[track_caller]\n    pub fn request_discard(&self, reason: impl Into<Cow<'static, str>>) {\n        let cause = RepaintCause::new_reason(reason);\n        self.output_mut(|o| o.request_discard_reasons.push(cause));\n\n        log::trace!(\n            \"request_discard: {}\",\n            if self.will_discard() {\n                \"allowed\"\n            } else {\n                \"denied\"\n            }\n        );\n    }\n\n    /// Will the visual output of this pass be discarded?\n    ///\n    /// If true, you can early-out from expensive graphics operations.\n    ///\n    /// See [`Self::request_discard`] for more.\n    pub fn will_discard(&self) -> bool {\n        self.write(|ctx| {\n            let vp = ctx.viewport();\n            // NOTE: `num_passes` is incremented\n"
+    },
+    {
+      "group": "C02",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "anchor": "fn sync_budgeted_at(",
+      "anchor_line": 119,
+      "start_line": 116,
+      "end_line": 213,
+      "excerpt_canonical_lf_sha256": "13b26308cda0f0e7f846892c628e44c41a3a2eca26edef356669da5886d8ccd3",
+      "excerpt": "        )\n    }\n\n    fn sync_budgeted_at(\n        &mut self,\n        scene: &mut Scene,\n        size: PhysicalSize,\n        scale: f64,\n        max_callbacks: usize,\n        time_budget: Duration,\n        now: Instant,\n    ) -> Result<bool, UiError> {\n        #[cfg(feature = \"logging\")]\n        let _frame_span = apex_log::span!(\n            apex_log::Level::Debug,\n            \"apex.frame\",\n            width = *size.width(),\n            height = *size.height(),\n        )\n        .enter();\n        let started = Instant::now();\n        self.last_sync = ViewSyncTiming::default();\n        let mut remaining_callbacks = max_callbacks;\n        let mut deferred = false;\n        loop {\n            let build = Instant::now();\n            let remaining_time = time_budget.saturating_sub(build - started);\n            let flush = self\n                .graph\n                .flush_with_budget(remaining_callbacks, remaining_time);\n            self.last_sync.build += build.elapsed();\n            remaining_callbacks = remaining_callbacks.saturating_sub(*flush.ran());\n            if flush.is_pending() {\n                // 达到回调或时间片预算：先提交本帧已生成的视图变化，再将剩余回调留到下一帧续跑。\n                deferred = true;\n                #[cfg(feature = \"logging\")]\n                apex_log::debug!(\n                    target: \"apex.frame\",\n                    ran = *flush.ran(),\n                    \"reactive frame budget reached; deferring remaining effects to next frame\"\n                );\n            }\n            let reconcile = Instant::now();\n            let view = self.pending.take();\n            if view.is_some() && self.mounted.is_none() {\n                self.mounted = Some(Ui::with_reactive(\n                    scene,\n                    TextSystem::new(),\n                    self.graph.clone(),\n                )?);\n            }\n            let Some(ui) = &mut self.mounted else { break };\n            let changed = view.is_some();\n            if let Some(view) = view {\n                #[cfg(feature = \"logging\")]\n                let _reconcile = apex_log::span!(apex_log::Level::Debug, \"apex.reconcile\").enter();\n                ui.set_view(scene, view)?;\n            }\n            let components_applied = ui.apply_component_updates(scene)?;\n            self.last_sync.reconcile += reconcile.elapsed();\n            if deferred || (!components_applied && !changed) {\n                {\n                    #[cfg(feature = \"logging\")]\n                    let _layout = apex_log::span!(apex_log::Level::Debug, \"apex.layout\").enter();\n                    ui.sync_at(scene, size, scale, now)?;\n                    self.last_sync.layout += *ui.stats().last_layout_time();\n                    self.last_sync.paint += *ui.stats().last_paint_time();\n                }\n                // 虚拟视口在布局后可能挂载新行并排入新 Effect；若还有预算则继续在本帧收敛。\n                if deferred || !self.graph.has_pending() {\n                    break;\n                }\n            }\n        }\n        self.pending_sync.build += self.last_sync.build;\n        self.pending_sync.reconcile += self.last_sync.reconcile;\n        self.pending_sync.layout += self.last_sync.layout;\n        self.pending_sync.paint += self.last_sync.paint;\n        Ok(self.has_pending_work())\n    }\n\n    /// CPU stage timings of the latest synchronization.\n    #[must_use]\n    pub const fn last_sync_timing(&self) -> ViewSyncTiming {\n        self.last_sync\n    }\n\n    /// Returns whether deferred reactive effects or unmounted view updates await the next frame.\n    #[must_use]\n    pub fn has_pending_work(&self) -> bool {\n        self.graph.has_pending() || self.pending.borrow().is_some()\n    }\n\n    /// Retained UI after the first successful mount.\n    #[must_use]\n    pub const fn ui(&self) -> Option<&Ui> {\n        self.mounted.as_ref()\n    }\n"
+    },
+    {
+      "group": "REA",
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "anchor": "# 08. egui",
+      "anchor_line": 819,
+      "start_line": 819,
+      "end_line": 849,
+      "excerpt_canonical_lf_sha256": "14fcf200f017334482f28694a97316e8a9efc547cde574150d5212716e3b2624",
+      "excerpt": "# 08. egui\n\n## 0. 快照\n- 版本 0.38.0（Cargo.toml:29），edition 2024 / rust-version 1.95（Cargo.toml:26,28）；workspace 级 `unsafe_code = \"deny\"`（Cargo.toml:176）。\n- 纯 Rust 立即模式 GUI，目标 Web / 原生 / 游戏引擎（README.md:22,28）；官方框架 eframe（README.md:28）。\n- 分层：架构文档称 egui 只依赖 emath+epaint（ARCHITECTURE.md:12-20），实际 Cargo 另有 accesskit/ahash/bitflags；后端 egui-wgpu/egui_glow、输入 egui-winit、测试 egui_kittest（ARCHITECTURE.md:40-60）。\n- 规模：context.rs 5492 行、ui.rs 3264 行、response.rs 1317 行；epaint/tessellator.rs 2964 行、text_layout.rs 3008 行；本轮分段读 33 个 egui 文件，其余模块级抽查。\n\n## 1. 定位与架构\n- 定位：作者层最简单的 Rust GUI；纯立即模式、无回调，README 自述“更易用但弱于保留式”（README.md:24,194-200）。\n- 组件契约：`Widget::ui(self, &mut Ui) -> Response`；控件是可消耗 builder，可直接 `if ui.button(..).clicked()`（widgets/mod.rs:72-80）。\n- 单帧：`Context::run_ui`→`run_pass`→begin_pass/UI/end_pass；产出 `FullOutput{platform_output,textures_delta,shapes,pixels_per_point,viewport_output}`（context.rs:978,1011,2945；data/output.rs:13-40）。\n- 集成：eframe 每帧入口收敛为 `logic`+`ui`（另有 save/on_exit 生命周期），原生 `run_native` 与 Web `WebRunner` 共用（eframe/src/epi.rs:164-197；eframe/src/lib.rs:293）。\n- 测试：egui_kittest 基于 AccessKit 做查询/操作/wgpu 快照（ARCHITECTURE.md:58-60）。\n\n## 2. 核心数据结构\n- `Context(Arc<RwLock<ContextImpl>>)` 全局共享；每 viewport 持有 input/prev_pass/this_pass/graphics/output/repaint（context.rs:808,216-288）。\n- `Ui`：scope_id、Painter、Arc<Style>、Placer、UiStack、Sense、enabled/sizing_pass（ui.rs:42-86）；构造时立即注册 WidgetRect（ui.rs:176-190）。\n- `WidgetRect` 8 字段（id/parent_id/layer/rect/interact_rect/sense/enabled/visible），是上一帧命中与 a11y 的唯一事实（widget_rect.rs:9-57）。\n- `Response` 压到 88 字节，14 个布尔状态装进 u16 Flags（clicked/hovered/drag/changed/visible…）（response.rs:24-85,92-155）。\n- 绘制 IR：`Shape` 限 64B、14 变体（Rect/Path/Text/Mesh/Callback/Clear…）；`Mesh`=u32 indices+Vertex(pos,uv,srgba)（shape.rs:27-97；mesh.rs:12-72）。\n- 文本结果：`Galley{Arc<LayoutJob>,Vec<PlacedRow>,rect,pixels_per_point}`，Row 自带已三角化 RowVisuals（text_layout_types.rs:801-935）。\n\n## 3. 帧循环与失效模型\n- 每帧入口 `run_ui`/`run_pass`；根 Ui 按需创建，`root_ui` 重入直接 panic（context.rs:978-1083）。\n- 单帧多趟：`run_dyn` 循环 begin→UI→end，直到无 `request_discard`，受 `max_passes` 限制（context.rs:1108-1160）。\n- begin_pass 先用上一帧 WidgetRects 命中，再算 click/drag/hover 快照（context.rs:528-558；hit_test.rs:42-129；interaction.rs:109-180）。\n- 重绘请求：零延迟记两次（outstanding=1）补帧延迟；回调只在新 delay 更小时触发（context.rs:128-173）。\n- eframe 事件循环用 `WaitUntil(next_repaint_time)`/`Wait`，逐窗口维护下次重绘，避免忙轮询（eframe/src/native/run.rs:298-305）。\n- 隐藏窗口可只跑 `run_logic`：不推进 UI/动画/焦点，不产出绘制（context.rs:1176-1230；epi.rs:182）。\n\n"
+    }
+  ],
+  "status": "source_identity_and_locations_reviewed_not_behavior_tested",
+  "full_parity": "not_verified",
+  "source_identity_policy": "raw SHA256 recorded; a Git checkout-only CRLF difference is accepted only if canonical LF bytes are identical; semantic changes make this immutable review stale",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false
+}

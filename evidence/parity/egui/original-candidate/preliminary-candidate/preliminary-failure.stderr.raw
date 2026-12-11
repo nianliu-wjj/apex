@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\apex\target\reference\egui-inventory-proposed\audit-egui-artifacts.py", line 63, in <module>
+    assert "661c50d83de6d5aa5a6fb87225d4f9a52c5a37a1\trefs/tags/0.38.0\n" in refs
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

@@ -1,0 +1,20 @@
+{
+  "name": "egui",
+  "version": "0.38.0",
+  "archive_path": "target/reference/latest-2026-12-11/router_finish/egui/egui-0.38.0.crate",
+  "archive_bytes": 531173,
+  "archive_sha256": "e31ec8afef9124ff0d878187fc02023e61af8823e328bbefd4a4c2b112ca438b",
+  "file_count": 152,
+  "source_bytes": 2234649,
+  "source_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+  "path_in_vcs": "crates/egui",
+  "repository_tag_commit": "41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+  "vcs_info_sha256": "c9b3dce3574115925dcf9328bd98de92c0c14e610dc8d79fd045eb4e55966fc2",
+  "source_manifest_sha256": "f1f36a9bafd367735f7ceedff2f13f9a0d55a0b813dec68429d8b3220b9b06b3",
+  "status": "separate_published_crate_registry_checksum_and_vcs_identity_verified",
+  "repository_and_published_crate_equivalence": "not_inferred",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "function_denominator": "not_established",
+  "full_parity": "not_verified"
+}

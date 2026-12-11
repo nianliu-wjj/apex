@@ -1,0 +1,57 @@
+{
+  "created_at_utc": "2026-12-11T14:16:49.920344+00:00",
+  "checks": [
+    {
+      "script": "audit-egui.py",
+      "script_bytes": 19780,
+      "script_sha256": "d2949a592b6282cb8afcb75152e4ddae56d90831d69fd4a3f81017c6b2c59c49",
+      "arguments": [
+        "-B",
+        "audit-egui.py"
+      ],
+      "exit_code": 0,
+      "stdout_path": "checks/whole-repository-readonly.stdout.raw",
+      "stdout_bytes": 1133,
+      "stdout_sha256": "db39337f826212244ecc90bfd1fc2bbf097e285e6108c29dff29269be2a92b9f",
+      "stderr_path": "checks/whole-repository-readonly.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "script": "audit-egui-library.py",
+      "script_bytes": 3025,
+      "script_sha256": "e3a38097c213c5fb0328692e8919cf23bb6a7414970ff942916fd2336debbc9e",
+      "arguments": [
+        "-B",
+        "audit-egui-library.py"
+      ],
+      "exit_code": 0,
+      "stdout_path": "checks/published-crate-readonly.stdout.raw",
+      "stdout_bytes": 954,
+      "stdout_sha256": "68ab35cc6aca14e9e4d56065291cc51f1026b86e11eefa1ab8403ba9a28cc24c",
+      "stderr_path": "checks/published-crate-readonly.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "script": "audit-egui-review.py",
+      "script_bytes": 10101,
+      "script_sha256": "e88191b914656e9e65f846c6dcd87232fdd7ea3e6fdf6ef35ffa2ebc926d06ca",
+      "arguments": [
+        "-B",
+        "audit-egui-review.py"
+      ],
+      "exit_code": 0,
+      "stdout_path": "checks/source-review-readonly.stdout.raw",
+      "stdout_bytes": 428,
+      "stdout_sha256": "8549ad84dac911bf3ee22f9da1738af0b1227dc29a37fa59ea185db6bb57c454",
+      "stderr_path": "checks/source-review-readonly.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "full_parity": "not_verified"
+}

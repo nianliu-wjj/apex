@@ -43,3 +43,7 @@
 /crates/apex-runtime/src/presenter.rs text eol=lf
 /crates/apex-runtime/examples/multi_view.rs text eol=lf
 /crates/apex-runtime/examples/multi_view_failure.rs text eol=lf
+/scripts/audit-egui.py text eol=lf
+/scripts/audit-egui-library.py text eol=lf
+/scripts/audit-egui-review.py text eol=lf
+/scripts/audit-egui-artifacts.py text eol=lf

@@ -1,0 +1,76 @@
+{
+  "url": "https://codeload.github.com/emilk/egui/zip/41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+  "commit": "41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+  "downloaded_at_utc": "2026-12-11T14:03:48.906198+00:00",
+  "file": "egui-41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e.zip",
+  "archive_bytes": 4318895,
+  "archive_sha256": "927d4c1c3a0df3f73b6120d4414e5e46c6c52aab912305797cc92697ece5193e",
+  "headers": [
+    [
+      "Access-Control-Allow-Origin",
+      "https://render.githubusercontent.com"
+    ],
+    [
+      "content-disposition",
+      "attachment; filename=egui-41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e.zip"
+    ],
+    [
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    ],
+    [
+      "Content-Type",
+      "application/zip"
+    ],
+    [
+      "cross-origin-resource-policy",
+      "cross-origin"
+    ],
+    [
+      "ETag",
+      "\"bc4ed55f5581a0576f8fed679dee28981f8ef944bbb7b183837b8baa7891109e\""
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000"
+    ],
+    [
+      "Vary",
+      "Authorization,Accept-Encoding"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "X-Frame-Options",
+      "deny"
+    ],
+    [
+      "X-XSS-Protection",
+      "1; mode=block"
+    ],
+    [
+      "Date",
+      "Fri, 11 Dec 2026 14:03:25 GMT"
+    ],
+    [
+      "Transfer-Encoding",
+      "chunked"
+    ],
+    [
+      "X-GitHub-Request-Id",
+      "C884:101169:525E3:AE73D:6B1C02AC"
+    ],
+    [
+      "x-github-edge-region",
+      "westus3"
+    ],
+    [
+      "connection",
+      "close"
+    ]
+  ],
+  "status": "complete_archive_download_blob_verification_pending",
+  "upstream_executed": false
+}

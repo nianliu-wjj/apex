@@ -1,0 +1,17 @@
+{
+  "script": "audit-egui-review.py",
+  "script_bytes": 10101,
+  "script_sha256": "e88191b914656e9e65f846c6dcd87232fdd7ea3e6fdf6ef35ffa2ebc926d06ca",
+  "arguments": [
+    "-B",
+    "audit-egui-review.py",
+    "--write"
+  ],
+  "exit_code": 0,
+  "stdout_path": "checks/source-review-initial-capture.stdout.raw",
+  "stdout_bytes": 428,
+  "stdout_sha256": "8549ad84dac911bf3ee22f9da1738af0b1227dc29a37fa59ea185db6bb57c454",
+  "stderr_path": "checks/source-review-initial-capture.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

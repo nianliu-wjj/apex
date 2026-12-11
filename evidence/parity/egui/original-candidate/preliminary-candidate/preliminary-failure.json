@@ -1,0 +1,12 @@
+{
+  "operation": "readonly_reproduction_of_original_artifact_failure",
+  "exit_code": 1,
+  "cause": "original frozen Git tags use CRLF; checker required literal LF after tag",
+  "original_write_failure_streams_persisted": false,
+  "readonly_failure_streams_persisted": true,
+  "original_locked_members_verified_byte_identical_before_archive": 67,
+  "original_lock_sha256": "e94f684996ed78ef9ab3d9d688c75fb5d0ab0d39528ac1b964025624f73d7c7f",
+  "original_script_sha256": "0b78640de87797f46c24717dc03e2f9ea6286c5e0e010544518a88647740aefb",
+  "corrective_policy": "preserve original members/lock/raw failure, compare splitlines; do not alter raw tags or source review",
+  "archive_preparation_incident": "first attempted reproduction after archive creation hit expanded membership; no archived bytes changed; archive moved temporarily outside original root to reproduce original CRLF failure"
+}

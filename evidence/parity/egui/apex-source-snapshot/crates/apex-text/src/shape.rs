@@ -1,0 +1,745 @@
+use std::collections::HashMap;
+use std::num::NonZeroUsize;
+use std::ops::Range;
+use std::sync::Arc;
+
+use apex_core::{Point, Rect, Rgba};
+use apex_scene::{BitmapError, ImageQuad};
+use lru::LruCache;
+use parley::fontique::{Blob, Collection, CollectionOptions};
+use parley::{
+    Affinity, Alignment, AlignmentOptions, Cursor, FontContext, FontFamily, FontFeatures,
+    FontStyle, FontWeight, Layout, LayoutContext, LineHeight, Selection, StyleProperty,
+};
+use thiserror::Error;
+
+use crate::atlas::Atlas;
+use crate::kinsoku::AtlasDirtyRect;
+
+/// Maximum UTF-8 length accepted in one shaped paragraph.
+pub const MAX_TEXT_BYTES: usize = 16 * 1024;
+const MAX_FAMILY_BYTES: usize = 512;
+const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
+const MAX_LINE_HEIGHT: f32 = 1_048_576.0;
+const SHORT_TEXT_BYTES: usize = 128;
+const SHORT_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(2047);
+const LONG_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
+
+/// Line-box height for a shaped paragraph.
+#[derive(Debug, Default, Clone, Copy, Hash, PartialEq, Eq)]
+pub enum TextLineHeight {
+    /// Use the font metrics.
+    #[default]
+    Normal,
+    /// Multiple of the font size, encoded as `f32` bits.
+    Relative(u32),
+    /// Logical pixels, encoded as `f32` bits.
+    Absolute(u32),
+}
+
+impl TextLineHeight {
+    /// Sets a font-size multiplier. The resolved height is checked during shaping.
+    #[must_use]
+    pub fn relative(multiplier: f32) -> Self {
+        Self::Relative((multiplier + 0.0).to_bits())
+    }
+
+    /// Sets a height in logical pixels. The value is checked during shaping.
+    #[must_use]
+    pub fn absolute(pixels: f32) -> Self {
+        Self::Absolute((pixels + 0.0).to_bits())
+    }
+
+    fn to_parley(self, font_size: f32) -> Result<Option<LineHeight>, TextError> {
+        let (height, value) = match self {
+            Self::Normal => return Ok(None),
+            Self::Relative(bits) => {
+                let ratio = f32::from_bits(bits);
+                (ratio * font_size, LineHeight::FontSizeRelative(ratio))
+            }
+            Self::Absolute(bits) => {
+                let px = f32::from_bits(bits);
+                (px, LineHeight::Absolute(px))
+            }
+        };
+        if !(0.0..=MAX_LINE_HEIGHT).contains(&height) {
+            return Err(TextError::LineHeight(height));
+        }
+        Ok(Some(value))
+    }
+}
+
+/// Uniform paragraph styling. Paint color does not affect logical shaping.
+#[derive(Debug, Clone, Copy, PartialEq, apex_macros::Getter, apex_macros::Setter)]
+pub struct TextStyle<'a> {
+    family: Option<&'a str>,
+    size: f32,
+    weight: u16,
+    tabular_numbers: bool,
+    italic: bool,
+    line_height: TextLineHeight,
+    centered_lines: bool,
+    quantized_layout: bool,
+}
+
+impl<'a> TextStyle<'a> {
+    /// Creates a paragraph style using the font's default numeral spacing.
+    #[must_use]
+    pub const fn with_all(family: Option<&'a str>, size: f32, weight: u16) -> Self {
+        Self {
+            family,
+            size,
+            weight,
+            tabular_numbers: false,
+            italic: false,
+            line_height: TextLineHeight::Normal,
+            centered_lines: false,
+            quantized_layout: false,
+        }
+    }
+
+    /// Requests equal-width numerals in fonts exposing the OpenType `tnum` feature.
+    #[must_use]
+    pub const fn with_tabular_numbers(mut self, enabled: bool) -> Self {
+        self.tabular_numbers = enabled;
+        self
+    }
+
+    /// Requests an italic face, or a synthesized slant if the font supports it.
+    #[must_use]
+    pub const fn with_italic(mut self, enabled: bool) -> Self {
+        self.italic = enabled;
+        self
+    }
+
+    /// Sets the line-box height without changing the glyph size.
+    #[must_use]
+    pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
+        self.line_height = line_height;
+        self
+    }
+
+    /// Centers each line within the wrap width, or the longest line if unconstrained.
+    #[must_use]
+    pub const fn with_centered_lines(mut self, enabled: bool) -> Self {
+        self.centered_lines = enabled;
+        self
+    }
+
+    /// Rounds font metrics and line positions in logical pixels, independently of paint DPI.
+    #[must_use]
+    pub const fn with_quantized_layout(mut self, enabled: bool) -> Self {
+        self.quantized_layout = enabled;
+        self
+    }
+
+    /// Sets the CSS font family list.
+    #[must_use]
+    pub const fn with_family(mut self, family: Option<&'a str>) -> Self {
+        self.family = family;
+        self
+    }
+
+    /// Sets the logical font size in pixels (`0.5..=128.0`).
+    #[must_use]
+    pub const fn with_size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Sets the CSS font weight (`1..=1000`).
+    #[must_use]
+    pub const fn with_weight(mut self, weight: u16) -> Self {
+        self.weight = weight;
+        self
+    }
+}
+
+impl Default for TextStyle<'_> {
+    fn default() -> Self {
+        Self::with_all(None, 16.0, 400)
+    }
+}
+
+/// Why a paragraph could not be prepared.
+#[derive(Debug, Error)]
+#[non_exhaustive]
+pub enum TextError {
+    /// Paragraph UTF-8 length exceeds the per-layout limit.
+    #[error("Paragraph exceeds the limit of {MAX_TEXT_BYTES} bytes: {0}.")]
+    TextLength(usize),
+    /// The font family list exceeds the tolerated UTF-8 length.
+    #[error("Font family list exceeds the limit of {MAX_FAMILY_BYTES} bytes: {0}.")]
+    FamilyLength(usize),
+    /// Font bytes exceed the registration limit or do not describe a usable face.
+    #[error("No usable font faces in the supplied {0} bytes.")]
+    FontData(usize),
+    /// Logical font size is outside the supported range.
+    #[error("Invalid logical font size: {0}.")]
+    FontSize(f32),
+    /// Font weight is outside the CSS-defined range.
+    #[error("Invalid font weight: {0}.")]
+    FontWeight(u16),
+    /// Resolved line height must be within `0..=1_048_576` logical pixels.
+    #[error("Invalid paragraph line height: {0}.")]
+    LineHeight(f32),
+    /// The optional wrap width must be finite and non-negative.
+    #[error("Invalid paragraph wrap width: {0}.")]
+    WrapWidth(f32),
+    /// A colored span is empty, overlaps its predecessor, or is not a valid UTF-8 byte range.
+    #[error("Invalid foreground span: {0:?}.")]
+    ForegroundSpan(Range<usize>),
+    /// Paint position or DPI is invalid, or the physical font size exceeds 256 pixels.
+    #[error("Invalid glyph paint position or raster scale: {0}.")]
+    RasterScale(f64),
+    /// Unusually large glyphs or paragraphs exceed the atlas raster budget.
+    #[error("Paragraph glyphs exceed the raster atlas budget.")]
+    RasterBudget,
+    /// The renderer could not create the bitmap or subregion.
+    #[error(transparent)]
+    Bitmap(#[from] BitmapError),
+}
+
+/// Cumulative paragraph cache counters for one text system.
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
+pub struct TextCacheStats {
+    shape_hits: u64,
+    shape_misses: u64,
+    glyph_hits: u64,
+    glyph_misses: u64,
+    atlas_evictions: u64,
+}
+
+/// A decoration painted relative to the shaped paragraph's baseline.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum TextDecoration {
+    /// No line decoration.
+    #[default]
+    None,
+    /// A line below the baseline.
+    Underline,
+    /// A line through the glyphs.
+    LineThrough,
+}
+
+/// An immutable logical paragraph, independent of paint origin and monitor DPI.
+pub struct ShapedText {
+    pub(super) layout: Layout<Option<Rgba>>,
+}
+
+impl ShapedText {
+    /// Occupied width and height, in logical pixels, excluding trailing inline whitespace.
+    #[must_use]
+    pub fn size(&self) -> [f32; 2] {
+        [self.layout.width(), self.layout.height()]
+    }
+
+    /// First baseline, in logical pixels relative to the paragraph origin.
+    #[must_use]
+    pub fn first_baseline(&self) -> Option<f32> {
+        self.layout
+            .lines()
+            .next()
+            .map(|line| line.metrics().baseline)
+    }
+
+    /// Returns one logical decoration rectangle per non-empty line, using its leading font's
+    /// metrics and excluding trailing whitespace. Coordinates are relative to the paragraph.
+    pub fn decoration_rects(&self, decoration: TextDecoration) -> impl Iterator<Item = Rect> + '_ {
+        self.layout.lines().filter_map(move |line| {
+            let metrics = line.metrics();
+            let run = line.runs().next()?;
+            let font = run.font_metrics();
+            let (offset, thickness) = match decoration {
+                TextDecoration::None => return None,
+                TextDecoration::Underline => (font.underline_offset, font.underline_size),
+                TextDecoration::LineThrough => (font.strikethrough_offset, font.strikethrough_size),
+            };
+            let hanging_left = if self.is_rtl() {
+                metrics.hanging_advance
+            } else {
+                0.0
+            };
+            Rect::from_xywh(
+                metrics.inline_min_coord + metrics.offset + hanging_left,
+                metrics.baseline - offset,
+                metrics.advance - metrics.hanging_advance,
+                thickness.max(1.0),
+            )
+        })
+    }
+
+    /// Returns the original UTF-8 byte range for each displayed line, in vertical order.
+    pub fn line_ranges(&self) -> impl Iterator<Item = Range<usize>> + '_ {
+        self.layout.lines().map(|line| line.text_range())
+    }
+
+    /// Returns true if automatic paragraph direction resolved to right-to-left.
+    #[must_use]
+    pub fn is_rtl(&self) -> bool {
+        self.layout.is_rtl()
+    }
+
+    /// Logical caret rectangle relative to the text origin, with a 1-pixel width.
+    #[must_use]
+    pub fn caret(&self, byte: usize) -> Option<Rect> {
+        let cursor = Cursor::from_byte_index(&self.layout, byte, Affinity::Downstream);
+        let rect = cursor.geometry(&self.layout, 1.0);
+        Rect::from_edges(
+            rect.x0 as f32,
+            rect.y0 as f32,
+            rect.x1 as f32,
+            rect.y1 as f32,
+        )
+    }
+
+    /// Visual rectangles for selecting the given UTF-8 byte range, in local coordinates.
+    #[must_use]
+    pub fn selection(&self, range: Range<usize>) -> Vec<Rect> {
+        let anchor = Cursor::from_byte_index(&self.layout, range.start, Affinity::Downstream);
+        let focus = Cursor::from_byte_index(&self.layout, range.end, Affinity::Upstream);
+        let mut result = Vec::new();
+        Selection::new(anchor, focus).geometry_with(&self.layout, |rect, _| {
+            result.extend(Rect::from_edges(
+                rect.x0 as f32,
+                rect.y0 as f32,
+                rect.x1 as f32,
+                rect.y1 as f32,
+            ));
+        });
+        result
+    }
+
+    /// Finds the nearest insertion boundary as a UTF-8 byte offset.
+    /// Coordinates are relative to the paragraph origin; non-finite input has no hit.
+    #[must_use]
+    pub fn byte_at(&self, point: Point) -> Option<usize> {
+        let (x, y) = (*point.x() as f32, *point.y() as f32);
+        (x.is_finite() && y.is_finite()).then(|| Cursor::from_point(&self.layout, x, y).index())
+    }
+}
+
+#[derive(Clone, Default, Hash, PartialEq, Eq)]
+struct ShapeKey {
+    text: String,
+    foregrounds: Vec<(Range<usize>, Rgba)>,
+    family: String,
+    size: u32,
+    weight: u16,
+    tabular_numbers: bool,
+    italic: bool,
+    line_height: TextLineHeight,
+    centered_lines: bool,
+    quantized_layout: bool,
+    wrap: Option<u32>,
+}
+
+/// Application-local font database, shaping context and bounded paragraph cache.
+pub struct TextSystem {
+    fonts: FontContext,
+    context: LayoutContext<Option<Rgba>>,
+    short_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    long_shapes: LruCache<ShapeKey, Arc<ShapedText>>,
+    viewport_shapes: HashMap<u64, LruCache<ShapeKey, Arc<ShapedText>>>,
+    font_aliases: HashMap<String, String>,
+    lookup: ShapeKey,
+    stats: TextCacheStats,
+    atlas: Atlas,
+    subpixel_x: bool,
+}
+
+impl Default for TextSystem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TextSystem {
+    /// Discovers system font families and fallback faces.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::from_fonts(FontContext::new())
+    }
+
+    /// Starts without system faces, for packaged fonts and reproducible rendering.
+    #[must_use]
+    pub fn without_system_fonts() -> Self {
+        Self::from_fonts(FontContext {
+            collection: Collection::new(CollectionOptions {
+                system_fonts: false,
+                ..Default::default()
+            }),
+            source_cache: Default::default(),
+        })
+    }
+
+    fn from_fonts(fonts: FontContext) -> Self {
+        Self {
+            fonts,
+            context: LayoutContext::new(),
+            short_shapes: LruCache::new(SHORT_SHAPE_CAPACITY),
+            long_shapes: LruCache::new(LONG_SHAPE_CAPACITY),
+            viewport_shapes: HashMap::new(),
+            font_aliases: HashMap::new(),
+            lookup: ShapeKey::default(),
+            stats: TextCacheStats::default(),
+            atlas: Atlas::new(),
+            subpixel_x: false,
+        }
+    }
+
+    /// Enables or disables 4-phase horizontal quarter-pixel glyph positioning (`0 / 0.25 / 0.5 / 0.75 px`).
+    pub fn set_subpixel_x(&mut self, enabled: bool) {
+        self.subpixel_x = enabled;
+    }
+
+    /// Returns whether 4-phase horizontal subpixel glyph positioning is enabled.
+    #[must_use]
+    pub const fn subpixel_x(&self) -> bool {
+        self.subpixel_x
+    }
+
+    /// Registers trusted, application-supplied OpenType or TrueType bytes and invalidates cached font selection.
+    /// # Errors
+    /// Returns an error if the data is oversized or has no recognized font faces.
+    pub fn register_font(&mut self, bytes: Vec<u8>) -> Result<(), TextError> {
+        let len = bytes.len();
+        if len > MAX_FONT_BYTES
+            || self
+                .fonts
+                .collection
+                .register_fonts(Blob::from(bytes), None)
+                .is_empty()
+        {
+            return Err(TextError::FontData(len));
+        }
+        self.short_shapes.clear();
+        self.long_shapes.clear();
+        self.viewport_shapes.clear();
+        Ok(())
+    }
+
+    /// Registers in-memory OpenType/TrueType font bytes and binds a lookup `alias` to the
+    /// registered family name so callers can reference fonts by portable logical aliases.
+    /// # Errors
+    /// Returns an error if the font payload is invalid or `alias` is empty.
+    pub fn register_font_with_alias(
+        &mut self,
+        bytes: Vec<u8>,
+        alias: impl Into<String>,
+    ) -> Result<String, TextError> {
+        let alias = alias.into();
+        if alias.trim().is_empty() || alias.len() > MAX_FAMILY_BYTES {
+            return Err(TextError::FamilyLength(alias.len()));
+        }
+        let len = bytes.len();
+        if len > MAX_FONT_BYTES {
+            return Err(TextError::FontData(len));
+        }
+        let registered = self
+            .fonts
+            .collection
+            .register_fonts(Blob::from(bytes), None);
+        if registered.is_empty() {
+            return Err(TextError::FontData(len));
+        }
+        let family_id = registered[0].0;
+        let canonical = self
+            .fonts
+            .collection
+            .family_name(family_id)
+            .map(str::to_owned)
+            .unwrap_or_else(|| alias.clone());
+        self.font_aliases.insert(alias, canonical.clone());
+        self.short_shapes.clear();
+        self.long_shapes.clear();
+        self.viewport_shapes.clear();
+        Ok(canonical)
+    }
+
+    /// Resolves a logical font alias registered via [`Self::register_font_with_alias`].
+    #[must_use]
+    pub fn resolve_font_alias(&self, alias: &str) -> Option<&str> {
+        self.font_aliases.get(alias).map(String::as_str)
+    }
+
+    /// Drains incremental glyph atlas dirty rectangles generated since the last call.
+    #[must_use]
+    pub fn take_atlas_dirty_rects(&mut self) -> Vec<AtlasDirtyRect> {
+        self.atlas.take_dirty_rects()
+    }
+
+    /// Shapes `text` using a viewport-partitioned LRU cache so alternating multi-window viewports
+    /// never evict each other's cached paragraphs.
+    /// # Errors
+    /// Returns an error if text, style, or wrap width is outside the supported range.
+    pub fn shape_for_viewport(
+        &mut self,
+        viewport_id: u64,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        let requested_family = style.family.unwrap_or("sans-serif");
+        let family = self
+            .font_aliases
+            .get(requested_family)
+            .map_or(requested_family, String::as_str);
+        if text.len() > MAX_TEXT_BYTES {
+            return Err(TextError::TextLength(text.len()));
+        }
+        if family.len() > MAX_FAMILY_BYTES {
+            return Err(TextError::FamilyLength(family.len()));
+        }
+        if !(0.5..=128.0).contains(&style.size) {
+            return Err(TextError::FontSize(style.size));
+        }
+        if !(1..=1000).contains(&style.weight) {
+            return Err(TextError::FontWeight(style.weight));
+        }
+        if let Some(width) = wrap
+            && (!width.is_finite() || width < 0.0)
+        {
+            return Err(TextError::WrapWidth(width));
+        }
+        let line_height = style.line_height.to_parley(style.size)?;
+        self.lookup.text.clear();
+        self.lookup.text.push_str(text);
+        self.lookup.foregrounds.clear();
+        self.lookup.family.clear();
+        self.lookup.family.push_str(family);
+        self.lookup.size = style.size.to_bits();
+        self.lookup.weight = style.weight;
+        self.lookup.tabular_numbers = style.tabular_numbers;
+        self.lookup.italic = style.italic;
+        self.lookup.line_height = style.line_height;
+        self.lookup.centered_lines = style.centered_lines;
+        self.lookup.quantized_layout = style.quantized_layout;
+        self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
+
+        let partition = self
+            .viewport_shapes
+            .entry(viewport_id)
+            .or_insert_with(|| LruCache::new(LONG_SHAPE_CAPACITY));
+        if let Some(shaped) = partition.get(&self.lookup) {
+            self.stats.shape_hits += 1;
+            return Ok(Arc::clone(shaped));
+        }
+        let mut builder =
+            self.context
+                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
+        builder.push_default(FontFamily::from(family));
+        builder.push_default(StyleProperty::FontSize(style.size));
+        builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
+            style.weight,
+        ))));
+        if style.italic {
+            builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
+        }
+        if style.tabular_numbers {
+            builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
+        }
+        if let Some(height) = line_height {
+            builder.push_default(StyleProperty::LineHeight(height));
+        }
+        let mut layout = builder.build(text);
+        if style.centered_lines {
+            layout.set_alignment(
+                Alignment::Center,
+                AlignmentOptions {
+                    align_when_overflowing: true,
+                    ..AlignmentOptions::default()
+                },
+            );
+        }
+        layout.break_all_lines(wrap);
+        let shaped = Arc::new(ShapedText { layout });
+        partition.put(self.lookup.clone(), Arc::clone(&shaped));
+        self.stats.shape_misses += 1;
+        Ok(shaped)
+    }
+
+    /// Returns the list of font family names currently registered in this text system.
+    #[must_use]
+    pub fn family_names(&mut self) -> Vec<String> {
+        self.fonts
+            .collection
+            .family_names()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// Returns the cumulative cache counters.
+    #[must_use]
+    pub const fn stats(&self) -> TextCacheStats {
+        self.stats
+    }
+
+    /// Converts a shaped paragraph to painter-ordered glyph quads at the display DPI.
+    /// `origin` is the paragraph's top-left in logical pixels. Color and origin do not
+    /// affect glyph identity; preserve the resulting quads until one of those inputs changes.
+    /// # Errors
+    /// Returns an error if the origin, scale, or required atlas resources exceed supported limits.
+    pub fn paint(
+        &mut self,
+        text: &ShapedText,
+        origin: Point,
+        scale: f64,
+        color: Rgba,
+    ) -> Result<Vec<ImageQuad>, TextError> {
+        self.atlas
+            .paint(text, origin, scale, color, self.subpixel_x, &mut self.stats)
+    }
+
+    /// Shapes and wraps a UTF-8 paragraph in logical pixels. `None` disables soft wrapping.
+    /// # Errors
+    /// Returns an error if text, style, or wrap width is outside the supported range.
+    pub fn shape(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        self.shape_impl(text, style, wrap, &[], true)
+    }
+
+    /// Shapes an entire paragraph with foreground overrides in sorted, non-overlapping UTF-8
+    /// byte ranges. Unspecified text uses the color supplied to [`Self::paint`].
+    ///
+    /// # Errors
+    /// Returns the same errors as [`Self::shape`] or an invalid foreground span error.
+    pub fn shape_with_foregrounds(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+        foregrounds: &[(Range<usize>, Rgba)],
+    ) -> Result<Arc<ShapedText>, TextError> {
+        // Dense annotations may still be shaped, but don't enlarge the retained layout cache.
+        self.shape_impl(text, style, wrap, foregrounds, foregrounds.len() <= 128)
+    }
+
+    /// Shapes without keeping the supplied text in the layout cache.
+    /// # Errors
+    /// Returns the same errors as [`Self::shape`].
+    pub fn shape_uncached(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        self.shape_impl(text, style, wrap, &[], false)
+    }
+
+    fn shape_impl(
+        &mut self,
+        text: &str,
+        style: TextStyle<'_>,
+        wrap: Option<f32>,
+        foregrounds: &[(Range<usize>, Rgba)],
+        cache: bool,
+    ) -> Result<Arc<ShapedText>, TextError> {
+        let requested_family = style.family.unwrap_or("sans-serif");
+        let family = self
+            .font_aliases
+            .get(requested_family)
+            .map_or(requested_family, String::as_str);
+        if text.len() > MAX_TEXT_BYTES {
+            return Err(TextError::TextLength(text.len()));
+        }
+        if family.len() > MAX_FAMILY_BYTES {
+            return Err(TextError::FamilyLength(family.len()));
+        }
+        if !(0.5..=128.0).contains(&style.size) {
+            return Err(TextError::FontSize(style.size));
+        }
+        if !(1..=1000).contains(&style.weight) {
+            return Err(TextError::FontWeight(style.weight));
+        }
+        if let Some(width) = wrap
+            && (!width.is_finite() || width < 0.0)
+        {
+            return Err(TextError::WrapWidth(width));
+        }
+        let line_height = style.line_height.to_parley(style.size)?;
+        let mut previous_end = 0;
+        for (range, _) in foregrounds {
+            if range.start < previous_end || range.is_empty() || text.get(range.clone()).is_none() {
+                return Err(TextError::ForegroundSpan(range.clone()));
+            }
+            previous_end = range.end;
+        }
+        let shapes = if text.len() <= SHORT_TEXT_BYTES {
+            &mut self.short_shapes
+        } else {
+            &mut self.long_shapes
+        };
+        if cache {
+            self.lookup.text.clear();
+            self.lookup.text.push_str(text);
+            self.lookup.foregrounds.clear();
+            self.lookup.foregrounds.extend_from_slice(foregrounds);
+            self.lookup.family.clear();
+            self.lookup.family.push_str(family);
+            self.lookup.size = style.size.to_bits();
+            self.lookup.weight = style.weight;
+            self.lookup.tabular_numbers = style.tabular_numbers;
+            self.lookup.italic = style.italic;
+            self.lookup.line_height = style.line_height;
+            self.lookup.centered_lines = style.centered_lines;
+            self.lookup.quantized_layout = style.quantized_layout;
+            self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
+            if let Some(shaped) = shapes.get(&self.lookup) {
+                self.stats.shape_hits += 1;
+                return Ok(Arc::clone(shaped));
+            }
+        }
+        let mut builder =
+            self.context
+                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
+        builder.push_default(FontFamily::from(family));
+        builder.push_default(StyleProperty::FontSize(style.size));
+        builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
+            style.weight,
+        ))));
+        if style.italic {
+            builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
+        }
+        if style.tabular_numbers {
+            builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
+        }
+        if let Some(height) = line_height {
+            builder.push_default(StyleProperty::LineHeight(height));
+        }
+        for (range, color) in foregrounds {
+            builder.push(StyleProperty::Brush(Some(*color)), range.clone());
+        }
+        let mut layout = builder.build(text);
+        if style.centered_lines {
+            layout.set_alignment(
+                Alignment::Center,
+                AlignmentOptions {
+                    align_when_overflowing: true,
+                    ..AlignmentOptions::default()
+                },
+            );
+        }
+        layout.break_all_lines(wrap);
+        let shaped = Arc::new(ShapedText { layout });
+        if cache {
+            shapes.put(self.lookup.clone(), Arc::clone(&shaped));
+        }
+        self.stats.shape_misses += 1;
+        Ok(shaped)
+    }
+}

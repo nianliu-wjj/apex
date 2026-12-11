@@ -1,0 +1,16 @@
+{
+  "script": "audit-egui-artifacts.py",
+  "script_bytes": 8862,
+  "script_sha256": "dd1ae0255974b334ca557fdcb55fc08630c5f9978b896891c2ffbd342124bef8",
+  "arguments": [
+    "-B",
+    "audit-egui-artifacts.py"
+  ],
+  "exit_code": 0,
+  "stdout_path": "checks/artifact-verification.stdout.raw",
+  "stdout_bytes": 801,
+  "stdout_sha256": "17ccb64e9c760325eedd831c521034acb1798f6521adee96287e2414f20ab263",
+  "stderr_path": "checks/artifact-verification.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

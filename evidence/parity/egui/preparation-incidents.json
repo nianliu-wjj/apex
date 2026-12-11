@@ -1,0 +1,27 @@
+{
+  "incidents": [
+    {
+      "operation": "initial acquire-egui freeze preparation",
+      "exit_code": 1,
+      "cause": "copied template repo assertion expected eguiui/egui; aborted before network/raw metadata writes",
+      "original_stdout_stderr_persisted": false,
+      "correction": "official URLs fixed before actual acquisition; original descriptor retained and explicit correction saved"
+    },
+    {
+      "operation": "post-acquisition descriptor static review",
+      "original_descriptor_sha256": "2494b3d857fb21f32564659da702fcafbce3c4afa09485cc1318e1045bf90cc2",
+      "cause": "repository/tag descriptive strings still eguiui/egui and v0.38.0; actual fetch/codeload identities correct",
+      "original_descriptor_preserved": true,
+      "correction_record": "repository-tree-identity-corrected.json"
+    },
+    {
+      "operation": "initial prepare-review source-anchor preparation",
+      "exit_code": 1,
+      "cause": "UnicodeDecodeError from Windows GBK default read_text, no review/snapshot created",
+      "original_stdout_stderr_persisted": false,
+      "correction": "explicit UTF-8 file reading; 41 unique anchors validated before first immutable capture"
+    }
+  ],
+  "raw_failure_streams_not_reconstructed": true,
+  "full_parity": "not_verified"
+}

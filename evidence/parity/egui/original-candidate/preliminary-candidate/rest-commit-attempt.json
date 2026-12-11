@@ -1,0 +1,117 @@
+{
+  "url": "https://api.github.com/repos/emilk/egui/git/commits/41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+  "status": 200,
+  "headers": [
+    [
+      "Date",
+      "Fri, 11 Dec 2026 14:03:25 GMT"
+    ],
+    [
+      "Content-Type",
+      "application/json; charset=utf-8"
+    ],
+    [
+      "Cache-Control",
+      "public, max-age=60, s-maxage=60"
+    ],
+    [
+      "Vary",
+      "Accept,Accept-Encoding, Accept, X-Requested-With"
+    ],
+    [
+      "ETag",
+      "W/\"88a63f11a95ee280620ba2d1c11ac874732bc92360f25bfab6617692f0b08766\""
+    ],
+    [
+      "Last-Modified",
+      "Tue, 01 Dec 2026 16:48:56 GMT"
+    ],
+    [
+      "X-GitHub-Media-Type",
+      "github.v3; format=json"
+    ],
+    [
+      "x-github-api-version-selected",
+      "2022-11-28"
+    ],
+    [
+      "Access-Control-Expose-Headers",
+      "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+    ],
+    [
+      "Access-Control-Allow-Origin",
+      "*"
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubdomains; preload"
+    ],
+    [
+      "X-Frame-Options",
+      "deny"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "X-XSS-Protection",
+      "0"
+    ],
+    [
+      "Referrer-Policy",
+      "origin-when-cross-origin, strict-origin-when-cross-origin"
+    ],
+    [
+      "Content-Security-Policy",
+      "default-src 'none'"
+    ],
+    [
+      "Server",
+      "github.com"
+    ],
+    [
+      "Accept-Ranges",
+      "bytes"
+    ],
+    [
+      "X-RateLimit-Limit",
+      "60"
+    ],
+    [
+      "X-RateLimit-Remaining",
+      "58"
+    ],
+    [
+      "X-RateLimit-Used",
+      "2"
+    ],
+    [
+      "X-RateLimit-Resource",
+      "core"
+    ],
+    [
+      "X-RateLimit-Reset",
+      "1797001286"
+    ],
+    [
+      "Content-Length",
+      "1076"
+    ],
+    [
+      "X-GitHub-Request-Id",
+      "D42C:3221D3:8E494B:9841C8:6B1C02AD"
+    ],
+    [
+      "x-github-edge-region",
+      "westus3"
+    ],
+    [
+      "connection",
+      "close"
+    ]
+  ],
+  "bytes": 1076,
+  "sha256": "d8dc9e0af0a95c524147c77debefb801aaeb0d687e2554b899fd61d1b4589c1e",
+  "source_identity": "official Git objects below are authoritative"
+}
