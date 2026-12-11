@@ -132,41 +132,93 @@ fn diagonal_tiles(
     size: PhysicalSize,
     scale: f64,
 ) -> Result<(), SceneError> {
-    const TILE: f64 = 50.0;
-    let period = TILE * scale;
-    // shortcut: nearest mask sampling at fractional periods, until CSS layer filtering matches.
+    let period = 50.0 * scale;
     let texels = period.ceil().clamp(1.0, 4096.0) as i32;
-    let pixels = (0..texels)
-        .flat_map(|y| {
-            (0..texels).map(move |x| {
-                // The ordered hard stops include equality at only one of the edges.
-                let diagonal = 2 * (x - y);
-                if diagonal <= -texels || diagonal > texels {
-                    255
-                } else {
-                    0
-                }
-            })
-        })
-        .collect();
-    #[expect(clippy::expect_used, reason = "bounded size and exact byte count")]
-    let tile = Bitmap::new(
-        PhysicalSize::new(texels as u32, texels as u32),
-        BitmapFormat::Mask8,
-        pixels,
-    )
-    .expect("complete mask with bounded tile extent");
-    let count = |pixels| (f64::from(pixels) / period).ceil() as u32;
-    let edge = |index| (f64::from(index) * TILE) as f32;
-    for y in 0..count(*size.height()) {
-        for x in 0..count(*size.width()) {
-            if let Some(bounds) = Rect::from_edges(edge(x), edge(y), edge(x + 1), edge(y + 1)) {
-                let image = ImageQuad::new(tile.clone(), bounds).tinted(Color::rgb(0, 0, 0).into());
+    // A physical repeat can span multiple CSS tiles (e.g. 2 × 62.5 pixels at 125%).
+    let repeat = (1..=48)
+        .map(|tiles| period * f64::from(tiles))
+        .find(|extent| (1.0..=4096.0).contains(extent) && extent.fract() == 0.0);
+    let chunk = repeat.map_or(512, |extent| extent as u32);
+    let width = (*size.width()).min(chunk);
+    let height = (*size.height()).min(chunk);
+    let logical = |pixels: f64| (pixels / scale) as f32;
+    let cached = repeat.map(|_| diagonal_tile(0, 0, width, height, period, texels));
+    for y in (0..*size.height()).step_by(height as usize) {
+        for x in (0..*size.width()).step_by(width as usize) {
+            let (cols, rows) = if repeat.is_some() {
+                (width, height)
+            } else {
+                (width.min(*size.width() - x), height.min(*size.height() - y))
+            };
+            let tile = cached
+                .clone()
+                .unwrap_or_else(|| diagonal_tile(x, y, cols, rows, period, texels));
+            let left = f64::from(x);
+            let top = f64::from(y);
+            if let Some(bounds) = Rect::from_edges(
+                logical(left),
+                logical(top),
+                logical(left + f64::from(cols)),
+                logical(top + f64::from(rows)),
+            ) {
+                let image = ImageQuad::new(tile, bounds);
                 scene.insert(Some(parent), Node::default().with_draw(Some(image.into())))?;
             }
         }
     }
     Ok(())
+}
+
+fn diagonal_tile(x: u32, y: u32, cols: u32, rows: u32, period: f64, texels: i32) -> Bitmap {
+    const WEIGHT: u32 = 256;
+    const AREA: u32 = WEIGHT * WEIGHT;
+    let axis = |pixel: f64| {
+        let position = (pixel + 0.5).rem_euclid(period) * f64::from(texels) / period - 0.5;
+        let slot = position.floor();
+        let weight = ((position - slot) * f64::from(WEIGHT)).round() as u32;
+        [
+            ((slot as i32).rem_euclid(texels), WEIGHT - weight),
+            (((slot as i32) + 1).rem_euclid(texels), weight),
+        ]
+    };
+    let x_weights: Vec<_> = (0..cols)
+        .map(|i| axis(f64::from(x) + f64::from(i)))
+        .collect();
+    let mut pixels = Vec::with_capacity((cols * rows * 4) as usize);
+    for row in 0..rows {
+        let y_weights = axis(f64::from(y) + f64::from(row));
+        for &x_weights in &x_weights {
+            let mut upper = 0;
+            let mut lower = 0;
+            for (y, wy) in y_weights {
+                for (x, wx) in x_weights {
+                    let diagonal = 2 * (x - y);
+                    if diagonal <= -texels {
+                        lower += wx * wy;
+                    } else if diagonal > texels {
+                        upper += wx * wy;
+                    }
+                }
+            }
+            // The lower triangle is black in both layers. Filter each alpha before source-over.
+            // shortcut: 8-bit filter weights, until browser rounding is matched exactly.
+            let front = u64::from(AREA - lower);
+            let back = u64::from(AREA - lower - upper);
+            let gray = ((255 * front * back + (1 << 31)) >> 32) as u8;
+            // This is already composited in encoded sRGB over white, not linear mask coverage.
+            pixels.extend_from_slice(&[gray, gray, gray, 255]);
+        }
+    }
+    #[expect(
+        clippy::expect_used,
+        reason = "bounded dimensions and exact byte count"
+    )]
+    Bitmap::new(
+        PhysicalSize::new(cols, rows),
+        BitmapFormat::Rgba8Srgb,
+        pixels,
+    )
+    .expect("complete tile with bounded extent")
 }
 
 fn semantics(sample: Sample) -> TreeUpdate {
@@ -387,6 +439,56 @@ fn diagonal_tiles_repeat_and_clip_at_integer_physical_periods() -> anyhow::Resul
             }
         }
         assert!(!window.render()?);
+    }
+    Ok(())
+}
+
+#[test]
+fn diagonal_tiles_filter_and_repeat_across_fractional_seams() -> anyhow::Result<()> {
+    let mut window = HeadlessWindow::new(PhysicalSize::default(), WHITE);
+    let mut root = None;
+    window.set_scale_factor(1.25)?;
+    for (width, height) in [(265, 155), (79, 74)] {
+        let size = PhysicalSize::new(width, height);
+        window.resize(size);
+        window.update_scene(|scene| pattern(Sample::Swan, scene, &mut root, size, 1.25))?;
+        assert!(window.render()?);
+        let pixel = |x, y| window.pixels()[(y * width + x) as usize];
+        // A wrapped edge has half coverage; where both gradients are black, it compounds.
+        for (x, y, gray) in [(62, 0, 128), (62, 62, 96), (63, 62, 64), (63, 63, 255)] {
+            assert_eq!(pixel(x, y), Color::rgb(gray, gray, gray).rgb32());
+        }
+        for y in 0..height {
+            for x in 0..width {
+                assert_eq!(pixel(x, y), pixel(x % 125, y % 125), "pixel ({x}, {y})");
+            }
+        }
+        assert!(!window.render()?);
+    }
+    Ok(())
+}
+
+#[test]
+fn diagonal_tiles_keep_phase_across_uncached_chunks() -> anyhow::Result<()> {
+    // This period needs 128 CSS tiles to reach an integer physical repeat.
+    let scale = 321.0 / 256.0;
+    let size = PhysicalSize::new(523, 516);
+    let mut window = HeadlessWindow::new(size, WHITE);
+    window.set_scale_factor(scale as f32)?;
+    window.update_scene(|scene| pattern(Sample::Swan, scene, &mut None, size, scale))?;
+    assert!(window.render()?);
+    let whole = diagonal_tile(0, 0, *size.width(), *size.height(), 50.0 * scale, 63);
+    for (i, (&pixel, rgba)) in window
+        .pixels()
+        .iter()
+        .zip(whole.bytes().chunks_exact(4))
+        .enumerate()
+    {
+        assert_eq!(
+            pixel,
+            Color::rgb(rgba[0], rgba[1], rgba[2]).rgb32(),
+            "pixel {i}"
+        );
     }
     Ok(())
 }

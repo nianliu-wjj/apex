@@ -1,0 +1,153 @@
+{
+  "sample": "Patterns/Juanes200122_foolish-swan-57.html",
+  "browser": "Chrome/158.0.8127.108",
+  "diagnostic_max_channel_code_delta": 0,
+  "browser_changed_pngs": {},
+  "offscreen_software": {
+    "196x86-1": {
+      "physical_px": [
+        196,
+        86
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "a742ac5f4b8fa747c695d9c5bbc1becf2a9e3023ee561ca801bc4256e6c80a7a"
+    },
+    "212x124-1.25": {
+      "physical_px": [
+        265,
+        155
+      ],
+      "different_pixels": 195,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "a596575693f49f8fa4c98ec6711ea506483cf870e2b851028f914a8dfad6db6e"
+    },
+    "212x124-1.5": {
+      "physical_px": [
+        318,
+        186
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041"
+    },
+    "188x48-1.5": {
+      "physical_px": [
+        282,
+        72
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646"
+    },
+    "113x91-2": {
+      "physical_px": [
+        226,
+        182
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "5333397af585013bdc281c5ae1532d358fe145f47c6cce8154db470754378615"
+    },
+    "87x18-2": {
+      "physical_px": [
+        174,
+        36
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "bc985a7a203d50028460951785589271ef149c00b6f6d0dc8f7391a8a4c707e7"
+    }
+  },
+  "offscreen_diagnostic_overrides": {
+    "212x124-1.25": 1
+  },
+  "executable_sha256": "86b4442ad66efd90e7f5bf6a48a39e34bc2cde6b33aedbadcc4e916a12560ee9",
+  "native_windows": {
+    "software": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "input_probe": "skipped",
+      "cursor": null,
+      "inputs_without_visual_change": []
+    },
+    "dx12": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "input_probe": "skipped",
+      "cursor": null,
+      "inputs_without_visual_change": []
+    },
+    "vulkan": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "input_probe": "skipped",
+      "cursor": null,
+      "inputs_without_visual_change": []
+    }
+  },
+  "all_compared_rgb_exact": false
+}

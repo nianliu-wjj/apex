@@ -15,7 +15,7 @@ PATTERNS = {
     "Patterns/Juanes200122_foolish-swan-57.html": ("foolish-swan-57", 0),
 }
 # Keep the fractional-period discrepancy in the exact-pass result, not an exception to it.
-DIAGNOSTIC_CASES = {"foolish-swan-57": {"212x124-1.25": 255}}
+DIAGNOSTIC_CASES = {"foolish-swan-57": {"212x124-1.25": 1}}
 CASE_WINDOWS = ("212x124-1.5", "188x48-1.5")
 
 
@@ -36,7 +36,7 @@ def compare(expected, actual, label, diagnostic_limit=0):
     }
 
 
-def check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit):
+def check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit, *, pixels_only):
     import ctypes as c
     from ctypes import wintypes as w
     import os
@@ -56,8 +56,10 @@ def check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit):
     set_dwm.argtypes = [w.HWND, w.DWORD, c.POINTER(w.DWORD), w.DWORD]
     set_dwm.restype = w.LONG
     scan_code = api("MapVirtualKeyW", w.UINT, w.UINT, w.UINT)
-    saved = w.POINT()
-    require(probe["get_pos"](c.byref(saved)), "could not read desktop cursor")
+    saved = None
+    if not pixels_only:
+        saved = w.POINT()
+        require(probe["get_pos"](c.byref(saved)), "could not read desktop cursor")
     args = [str(exe), "--sample", sample_id] + (["--gpu"] if backend != "software" else [])
     env = {**os.environ, "WGPU_BACKEND": backend}
     try:
@@ -121,34 +123,36 @@ def check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit):
                         actual.save(image, format="PNG")
                     cases[case] = compare(expected, actual, f"{backend} {case}", diagnostic_limit)
                     cases[case]["png_sha256"] = sha256(path.read_bytes()).hexdigest()
-                wait(lambda: foreground() == hwnd, "owned foreground window")
-                baseline = actual  # Input must leave the last native client image exactly unchanged.
-                x, y = (part // 2 for part in baseline.size)
-                at = w.POINT(x, y)
-                require(owned(hwnd) and win["origin"](hwnd, c.byref(at)) and probe["from_point"](at) == hwnd
-                        and probe["set_pos"](at.x, at.y), "move pointer inside owned window")
-                arrow = probe["load"](None, 32512)
+                inputs = []
+                if not pixels_only:
+                    wait(lambda: foreground() == hwnd, "owned foreground window")
+                    baseline = actual  # Input must leave the last native client image exactly unchanged.
+                    x, y = (part // 2 for part in baseline.size)
+                    at = w.POINT(x, y)
+                    require(owned(hwnd) and win["origin"](hwnd, c.byref(at)) and probe["from_point"](at) == hwnd
+                            and probe["set_pos"](at.x, at.y), "move pointer inside owned window")
+                    arrow = probe["load"](None, 32512)
 
-                def default_cursor():
-                    info = probe["CursorInfo"](c.sizeof(probe["CursorInfo"]))
-                    return (probe["cursor_info"](c.byref(info)) and info.flags & 1 and info.handle == arrow
-                            and (info.screen.x, info.screen.y) == (at.x, at.y))
+                    def default_cursor():
+                        info = probe["CursorInfo"](c.sizeof(probe["CursorInfo"]))
+                        return (probe["cursor_info"](c.byref(info)) and info.flags & 1 and info.handle == arrow
+                                and (info.screen.x, info.screen.y) == (at.x, at.y))
 
-                wait(default_cursor, "default arrow on pattern")
-                inputs = ["hover"]
-                compare(baseline, wait(lambda: capture(baseline.size), "hover capture"), "hover")
-                coord = (y << 16) | x
-                for label, msg, param, flags in [("pointer-down", 0x0201, 1, coord), ("click", 0x0202, 0, coord)]:
-                    send(msg, param, flags)
-                    compare(baseline, wait(lambda: capture(baseline.size), label), label)
-                    inputs.append(label)
-                for key, vk in [("Tab", 9), ("Space", 32), ("Enter", 13)]:
-                    flags = 1 | (scan_code(vk, 0) << 16)
-                    send(0x0100, vk, flags)
-                    compare(baseline, wait(lambda: capture(baseline.size), f"{key} down"), f"{key} down")
-                    send(0x0101, vk, flags | (3 << 30))
-                    compare(baseline, wait(lambda: capture(baseline.size), f"{key} up"), f"{key} up")
-                    inputs.append(key)
+                    wait(default_cursor, "default arrow on pattern")
+                    inputs.append("hover")
+                    compare(baseline, wait(lambda: capture(baseline.size), "hover capture"), "hover")
+                    coord = (y << 16) | x
+                    for label, msg, param, flags in [("pointer-down", 0x0201, 1, coord), ("click", 0x0202, 0, coord)]:
+                        send(msg, param, flags)
+                        compare(baseline, wait(lambda: capture(baseline.size), label), label)
+                        inputs.append(label)
+                    for key, vk in [("Tab", 9), ("Space", 32), ("Enter", 13)]:
+                        flags = 1 | (scan_code(vk, 0) << 16)
+                        send(0x0100, vk, flags)
+                        compare(baseline, wait(lambda: capture(baseline.size), f"{key} down"), f"{key} down")
+                        send(0x0101, vk, flags | (3 << 30))
+                        compare(baseline, wait(lambda: capture(baseline.size), f"{key} up"), f"{key} up")
+                        inputs.append(key)
             finally:
                 if proc.poll() is None and owned(hwnd):
                     win["post"](hwnd, 0x0010, 0, 0)
@@ -159,16 +163,21 @@ def check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit):
                     proc.wait(timeout=5)
             require(proc.returncode == 0, f"close pattern window: {proc.returncode}")
     finally:
-        probe["set_pos"](saved.x, saved.y)
+        if saved is not None:
+            probe["set_pos"](saved.x, saved.y)
         dpi_aware(mode)
-    return {"dpi": 144, "cases": cases, "cursor": "arrow", "inputs_without_visual_change": inputs}
+    return {"dpi": 144, "cases": cases, "input_probe": "skipped" if pixels_only else "observed",
+            "cursor": None if pixels_only else "arrow", "inputs_without_visual_change": inputs}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--windows", type=Path, help="also capture native software, DX12 and Vulkan using this example EXE")
+    parser.add_argument("--pixels-only", action="store_true", help="skip native cursor/keyboard checks, recording only client pixels")
     args = parser.parse_args()
+    if args.pixels_only and not args.windows:
+        parser.error("--pixels-only requires --windows")
     directory = args.directory
     audit = runpy.run_path(str(Path(__file__).with_name("audit-galaxy.py")))
     manifest = json.loads((directory / "reference.json").read_bytes())
@@ -217,7 +226,8 @@ def main():
     if args.windows:
         exe = args.windows.resolve(strict=True)
         results["executable_sha256"] = sha256(exe.read_bytes()).hexdigest()
-        native = {backend: check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit)
+        native = {backend: check_windows(exe, directory, chrome, backend, sample_id, diagnostic_limit,
+                                         pixels_only=args.pixels_only)
                   for backend in ("software", "dx12", "vulkan")}
         compared.extend(case for backend in native.values() for case in backend["cases"].values())
         results["native_windows"] = native

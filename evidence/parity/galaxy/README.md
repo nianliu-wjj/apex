@@ -55,6 +55,6 @@ python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 - [`Patterns/ArnavK-09_selfish-moose-79.html`](ArnavK-09-selfish-moose-79/README.md)：六组离屏视口及 Windows 软件/DX12/Vulkan 两组原生尺寸 RGB 零差，已验证窗口缩放和不响应键鼠的装饰行为；Linux/macOS 仍待补测。
 - [`Patterns/16alves02_tender-cougar-31.html`](16alves02-tender-cougar-31/README.md)：三色硬边横向平铺及缩放、尺寸、输入已有原生证据；Windows 三后端均稳定，但仍与 Chrome 有单通道 1/255 的差异，不计通过。
 
-- [`Patterns/Juanes200122_foolish-swan-57.html`](Juanes200122-foolish-swan-57/README.md)：黑白对角平铺在五组整数物理周期离屏与 Windows 三后端两尺寸全图 RGB 零差；1.25× 的分数周期仍有像素差异，不计通过。
+- [`Patterns/Juanes200122_foolish-swan-57.html`](Juanes200122-foolish-swan-57/README.md)：黑白对角平铺在五组整数物理周期离屏与 Windows 三后端两尺寸截图仍为全图 RGB 零差；1.25× 离屏还剩 195 像素相差 1/255，不计通过。
 
 公共能力：[按钮内在尺寸、默认行盒基线、多行标签居中与相对字重夹具](typography/README.md)、[六例双层键盘焦点描边复测](focus-outline/README.md)，不计入样例通过数。
