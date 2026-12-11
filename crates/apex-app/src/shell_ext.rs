@@ -266,10 +266,18 @@ impl RouteLinkState {
                     .as_bytes()
                     .get(target_path.len())
                     .is_some_and(|&b| b == b'/'));
+        Self::from_activity(active, exact_active, !meta_key && !ctrl_key)
+    }
+
+    pub(crate) const fn from_activity(
+        active: bool,
+        exact_active: bool,
+        intercept_click: bool,
+    ) -> Self {
         Self {
             active,
             exact_active,
-            intercept_click: !meta_key && !ctrl_key,
+            intercept_click,
         }
     }
 
@@ -279,10 +287,16 @@ impl RouteLinkState {
         self.active
     }
 
-    /// Returns `Some("page")` when active for ARIA accessibility compliance.
+    /// Whether the link represents the current route itself, not just an ancestor.
+    #[must_use]
+    pub const fn is_exact_active(self) -> bool {
+        self.exact_active
+    }
+
+    /// Returns `Some("page")` only for the current route itself.
     #[must_use]
     pub const fn aria_current(self) -> Option<&'static str> {
-        if self.active || self.exact_active {
+        if self.exact_active {
             Some("page")
         } else {
             None

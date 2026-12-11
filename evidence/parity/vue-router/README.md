@@ -18,7 +18,11 @@ Apex 的 `Query::get` / `get_all` 保持原有字符串接口（裸键仍读作�
 
 [路径匹配选项探针](probe-matching.mjs)对照 [82 步输入](matching-steps.tsv)与[参考输出](vue-router-matching.tsv)。`RouterV2::with_match_options` 接受 `RouteMatchOptions`：默认不严格且不区分大小写，既用于初始路由也用于后续导航。对照覆盖单个尾斜杠、根路径和连续斜杠、别名、嵌套、静态与动态优先级、支持的参数约束、部分 Unicode 以及不重写 URL 和解码后的参数。`RouterV2::new` 仍选择严格且区分大小写；连续前导斜杠不再被折叠。大小写不敏感只作用于匹配，不把不同大小写的参数判为重复。
 
-记录级 `with_strict`、`with_sensitive` 接受 `true` 与 `false`，覆盖各自的路由器默认值，别名随记录生效；子记录使用路由器默认值，除非子记录自己覆盖。新增 36 步冻结对照：保留原模式的尾斜杠、显式 `false`、子记录与别名、参数约束的大小写及同形静态记录的优先级。Windows 上使用 Node 24.18.0 重新运行三组探针，63 / 59 / 82 行与收录结果一致；`apex-app` 全功能 `--lib --tests` 共 61 项通过，路由身份集成目标 Clippy 无警告。
+记录级 `with_strict`、`with_sensitive` 接受 `true` 与 `false`，覆盖各自的路由器默认值，别名随记录生效；子记录使用路由器默认值，除非子记录自己覆盖。新增 36 步冻结对照：保留原模式的尾斜杠、显式 `false`、子记录与别名、参数约束的大小写及同形静态记录的优先级。
+
+[链接探针](probe-links.mjs)用冻结包的实际 `RouterLink` 服务端渲染 `<a>`，从 class 和 `aria-current` 取数，对照 [44 个输入](link-steps.tsv)及[输出](vue-router-links.tsv)。`RouterV2::link_state` 以规范记录身份和已解码参数判断祖先激活/精确激活，而非 URL 前缀；仅精确激活返回 `aria-current="page"`。覆盖主路径与别名等价、默认子路由回退、绝对嵌套、仅 URL 前缀相同的独立记录、编码参数、大小写、相对链接、未知记录、查询/片段不影响活动状态、以及不跟随重定向。修改前首个主路径对别名用例不激活，修改后 44 个用例均一致。Apex 另测前进/后退、无守卫或加载器副作用，以及 Meta/Ctrl 点击绕行。独立 `RouteLinkState::resolve` 仍按路径求活动状态，但祖先不再被标为当前页。
+
+Windows 上使用 Node 24.18.0 重新运行四组探针，63 / 59 / 82 / 44 行与收录结果一致；`apex-app` 全功能 `--lib --tests` 共 63 项通过，链接与 Shell 扩展目标 Clippy 无警告。
 
 ```powershell
 $p = (New-Item -ItemType Directory -Force target/reference/vue-router-5.6.1-rerun).FullName
@@ -35,7 +39,9 @@ node evidence/parity/vue-router/probe-record-identity.mjs "$p/node_modules/vue-r
 git diff --no-index --ignore-cr-at-eol evidence/parity/vue-router/vue-router-record-identity.tsv "$p/vue-router-record-identity.tsv"
 node evidence/parity/vue-router/probe-matching.mjs "$p/node_modules/vue-router" > "$p/vue-router-matching.tsv"
 git diff --no-index --ignore-cr-at-eol evidence/parity/vue-router/vue-router-matching.tsv "$p/vue-router-matching.tsv"
-cargo test --locked -p apex-app --all-features --test vue_router_fragments --test vue_router_record_identity --test vue_router_matching
+node evidence/parity/vue-router/probe-links.mjs "$p/node_modules/vue-router" > "$p/vue-router-links.tsv"
+git diff --no-index --ignore-cr-at-eol evidence/parity/vue-router/vue-router-links.tsv "$p/vue-router-links.tsv"
+cargo test --locked -p apex-app --all-features --test vue_router_fragments --test vue_router_record_identity --test vue_router_matching --test vue_router_links
 ```
 
-**仅本组内存路由行为通过。** 尚未覆盖完整路径语法与优先级、动态注册/删除和别名链接激活、自定义查询编解码、对象/函数记录重定向、锚点滚动、命名与可选/重复参数的完整行为、Web/Hash history、Vue 组件和工具链；未引入 JS 运行时依赖。
+**仅本组内存路由行为通过。** 尚未覆盖完整路径语法与优先级、动态注册/删除、完整 RouterLink API 与原生点击/浏览器验证、自定义查询编解码、对象/函数记录重定向、锚点滚动、命名与可选/重复参数的完整行为、Web/Hash history、Vue 组件和工具链；未引入 JS 运行时依赖。

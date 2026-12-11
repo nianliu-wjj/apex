@@ -832,16 +832,36 @@ pub enum RouterV2GuardOutcome {
 type RouterV2Guard = Rc<dyn Fn(&RouterState, &str, &Query) -> RouterV2GuardOutcome>;
 
 struct CandidateMatch<'a> {
-    record_index: usize,
+    leaf_pattern: String,
     score: Vec<u8>,
     params: BTreeMap<String, String>,
-    chain: Vec<&'a RouteRecord>,
+    // Preorder identity in the immutable tree, shared by all aliases of the original record.
+    chain: Vec<(usize, &'a RouteRecord)>,
 }
 
 struct HistoryEntry {
     state: RouterState,
-    // Preorder index in the immutable route tree; an alias uses its original record's index.
-    record_index: Option<usize>,
+    record_indices: Vec<usize>,
+    leaf_pattern: String,
+}
+
+impl HistoryEntry {
+    fn active_record_index(&self, target: &CandidateMatch<'_>) -> Option<usize> {
+        let (id, record) = target.chain.last()?;
+        if let Some(index) = self.record_indices.iter().position(|current| current == id) {
+            return Some(index);
+        }
+        // Links to a default child also describe siblings under its parent. Use the
+        // current leaf's actual pattern here, not its canonical (unaliased) pattern.
+        let [.., (parent_id, _), _] = target.chain.as_slice() else {
+            return None;
+        };
+        let index = self.record_indices.iter().position(|id| id == parent_id)?;
+        let parent = self.state.matched()[index].pattern();
+        let repeats_parent =
+            record.path.is_empty() || (record.path.starts_with('/') && record.path == parent);
+        (repeats_parent && self.leaf_pattern != parent).then_some(index)
+    }
 }
 
 /// Application router with in-memory navigation history.
@@ -891,7 +911,8 @@ impl RouterV2 {
                     matched: Vec::new(),
                     scroll: (0.0, 0.0),
                 },
-                record_index: None,
+                record_indices: Vec::new(),
+                leaf_pattern: String::new(),
             });
         router.history.push(initial);
         router
@@ -966,14 +987,14 @@ impl RouterV2 {
             if let Some(redirect_to) = candidate
                 .as_ref()
                 .and_then(|matched| matched.chain.last())
-                .and_then(|record| record.redirect.as_deref())
+                .and_then(|(_, record)| record.redirect.as_deref())
             {
                 location.redirect(redirect_to, current.path());
                 active_url = Cow::Owned(location.full_path.clone());
                 continue;
             }
             if candidate.as_ref().is_some_and(|matched| {
-                Some(matched.record_index) == current_entry.record_index
+                matched.chain.last().map(|(id, _)| id) == current_entry.record_indices.last()
                     && matched.params == current.params
             }) && location.hash == current.hash()
                 && location.query.encode() == current.query().encode()
@@ -1056,12 +1077,27 @@ impl RouterV2 {
         &self.history[self.cursor].state
     }
 
-    /// Evaluates active state, `aria-current`, and modifier-key click bypass for a router link.
+    /// Resolves a link without navigating or following redirects. Activity compares the
+    /// matched records and decoded params; query and fragment changes do not affect it.
     #[must_use]
     pub fn link_state(&self, target_path: &str, meta_key: bool, ctrl_key: bool) -> RouteLinkState {
-        let current_path = self.current().path();
-        let (target, _) = path_and_suffix(target_path, current_path);
-        RouteLinkState::resolve(target.as_ref(), current_path, meta_key, ctrl_key)
+        let current = &self.history[self.cursor];
+        let (path, _) = path_and_suffix(target_path, current.state.path());
+        let intercept_click = !meta_key && !ctrl_key;
+        let Some(target) = find_best_match(&self.records, &path, self.match_options) else {
+            return RouteLinkState::from_activity(false, false, intercept_click);
+        };
+        let index = current.active_record_index(&target);
+        let params = current.state.params();
+        let active = index.is_some()
+            && target
+                .params
+                .iter()
+                .all(|(key, value)| params.get(key) == Some(value));
+        let exact_active = active
+            && target.params.len() == params.len()
+            && index.is_some_and(|index| index + 1 == current.record_indices.len());
+        RouteLinkState::from_activity(active, exact_active, intercept_click)
     }
 
     fn build_entry(
@@ -1075,7 +1111,9 @@ impl RouterV2 {
         };
         let mut merged_meta = BTreeMap::new();
         let mut matched = Vec::with_capacity(candidate.chain.len());
-        for rec in candidate.chain {
+        let mut record_indices = Vec::with_capacity(candidate.chain.len());
+        for (id, rec) in candidate.chain {
+            record_indices.push(id);
             let pattern =
                 nested_pattern(matched.last().map(RouteMatch::pattern), &rec.path).into_owned();
             // 祖先到子级顺序合并 meta，子路由同名字段覆盖父级。
@@ -1120,7 +1158,8 @@ impl RouterV2 {
         }
         let scroll = self.scroll.resolve_target(path, None);
         Ok(HistoryEntry {
-            record_index: Some(candidate.record_index),
+            record_indices,
+            leaf_pattern: candidate.leaf_pattern,
             state: RouterState {
                 location: location.clone(),
                 params: candidate.params,
@@ -1229,7 +1268,7 @@ fn walk_records<'a>(
     target_path: &str,
     options: RouteMatchOptions,
     parent_path: Option<&str>,
-    chain: &mut Vec<&'a RouteRecord>,
+    chain: &mut Vec<(usize, &'a RouteRecord)>,
     best: &mut Option<CandidateMatch<'a>>,
     next_index: &mut usize,
 ) {
@@ -1237,7 +1276,7 @@ fn walk_records<'a>(
         let record_index = *next_index;
         *next_index += 1;
         let first_child = *next_index;
-        chain.push(rec);
+        chain.push((record_index, rec));
         let effective = RouteMatchOptions {
             strict: rec.strict.unwrap_or(options.strict),
             sensitive: rec.sensitive.unwrap_or(options.sensitive),
@@ -1275,7 +1314,7 @@ fn walk_records<'a>(
             }
             if best.as_ref().is_none_or(|prev| score > prev.score) {
                 *best = Some(CandidateMatch {
-                    record_index,
+                    leaf_pattern: pattern.into_owned(),
                     score,
                     params,
                     chain: chain.clone(),

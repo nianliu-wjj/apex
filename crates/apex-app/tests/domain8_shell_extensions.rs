@@ -113,7 +113,8 @@ fn pinia_store_bus_registry_owner_and_navigator_extensions_work()
 
     let link = RouteLinkState::resolve("/settings", "/settings/profile", false, false);
     assert!(link.is_active());
-    assert_eq!(link.aria_current(), Some("page"));
+    assert!(!link.is_exact_active());
+    assert_eq!(link.aria_current(), None);
     assert!(link.should_intercept_click());
     let meta_link = RouteLinkState::resolve("/settings", "/settings", true, false);
     assert!(!meta_link.should_intercept_click());
