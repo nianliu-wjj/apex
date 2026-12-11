@@ -1,0 +1,48 @@
+{
+  "commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "git_tree": "6a4941e8893d5ebdfdb3f5595cd4b8c48ded0452",
+  "tree_not_truncated": true,
+  "repository_blob_count": 243,
+  "repository_rust_blob_count": 183,
+  "repository_uncompressed_blob_bytes": 4739326,
+  "submodules": [],
+  "commit_source": {
+    "url": "https://api.github.com/repos/lapce/floem/git/commits/574638db95a4cf898f6156fa1db375de7a1d49c3",
+    "observed_file": "official-commit.json",
+    "bytes": 1667,
+    "sha256": "f7e04b3dcfd6f0f7912b75a22d5ca54908748ae5eda44329d37172514386430b"
+  },
+  "tree_source": {
+    "url": "https://api.github.com/repos/lapce/floem/git/trees/6a4941e8893d5ebdfdb3f5595cd4b8c48ded0452?recursive=1",
+    "observed_file": "official-full-tree.json",
+    "bytes": 71511,
+    "sha256": "ace2646f8ba59c0dc9dffceae6e5369816471489f400d040a4d2870e272583e7"
+  },
+  "archive_head": {
+    "url": "https://codeload.github.com/lapce/floem/zip/574638db95a4cf898f6156fa1db375de7a1d49c3",
+    "method": "HEAD",
+    "status": 200,
+    "content_length_bytes": null,
+    "headers": {
+      "Access-Control-Allow-Origin": "https://render.githubusercontent.com",
+      "content-disposition": "attachment; filename=floem-574638db95a4cf898f6156fa1db375de7a1d49c3.zip",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "Content-Type": "application/zip",
+      "cross-origin-resource-policy": "cross-origin",
+      "ETag": "\"9a707e74b316f02a8efa2a9cf4e011b52993b0d9bd0450ea6f238cd7df56c2f6\"",
+      "Strict-Transport-Security": "max-age=31536000",
+      "Vary": "Authorization,Accept-Encoding",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "deny",
+      "X-XSS-Protection": "1; mode=block",
+      "Date": "Fri, 11 Dec 2026 11:06:20 GMT",
+      "X-GitHub-Request-Id": "4FB4:113680:399EE:7E399:6B1BD92C",
+      "x-github-edge-region": "westus3",
+      "connection": "close"
+    },
+    "archive_downloaded": false
+  },
+  "archive_downloaded": false,
+  "full_sha256_manifest": "pending_archive",
+  "full_parity": "not_verified"
+}

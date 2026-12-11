@@ -1,0 +1,337 @@
+{
+  "url": "https://codeload.github.com/lapce/floem/zip/574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "archive_bytes": 2667454,
+  "archive_sha256": "a384130a7fe82e0dcbaf24087dadecdeedc38fede94b79de1e30ccc64185d91c",
+  "file": "target\\reference\\floem-inventory-proposed\\floem-574638db95a4cf898f6156fa1db375de7a1d49c3.zip",
+  "repository_tree_sha": "6a4941e8893d5ebdfdb3f5595cd4b8c48ded0452",
+  "tree_bytes": 71511,
+  "tree_sha256": "ace2646f8ba59c0dc9dffceae6e5369816471489f400d040a4d2870e272583e7",
+  "status": "all_files_verified_against_official_git_tree_not_parity",
+  "scope": "complete_fixed_commit_repository",
+  "file_count": 243,
+  "rust_file_count": 183,
+  "source_bytes": 4739326,
+  "symlink_paths_materialized_as_inert_text": [],
+  "manifest_sha256": "b0c41b0bff140391bcac5568a1f9da5f06509d8898d84c45bd1458656fed7392",
+  "git_blobs_tsv_sha256": "028914bd92bdeb992ab156a923dccf95376d61df4f80907b88b52754983595bb",
+  "candidate_sha256": "e9f804bffddc6c1e88a6c634365dad4166fa53bccc148b8361b58fdc1c5d2364",
+  "candidate_counts": {
+    "attribute-source": 157,
+    "cargo-feature": 26,
+    "const": 62,
+    "enum": 81,
+    "field": 547,
+    "fn": 1285,
+    "generation-source": 7,
+    "macro-call-source": 1221,
+    "macro-definition": 19,
+    "mod": 90,
+    "static": 17,
+    "struct": 205,
+    "trait": 38,
+    "trait-fn": 247,
+    "trait-type": 6,
+    "type": 10,
+    "use": 75
+  },
+  "workspace_members": [
+    "renderer",
+    "vello",
+    "vger",
+    "tiny_skia",
+    "reactive",
+    "editor-core",
+    "examples/*"
+  ],
+  "cargo_packages": [
+    {
+      "manifest": "Cargo.toml",
+      "name": "floem",
+      "features": {
+        "default": [
+          "editor",
+          "default-image-formats",
+          "vger"
+        ],
+        "vello": [
+          "dep:floem_vello_renderer"
+        ],
+        "vger": [
+          "dep:floem_vger_renderer"
+        ],
+        "serde": [
+          "floem-winit/serde",
+          "dep:serde"
+        ],
+        "editor": [
+          "floem-editor-core",
+          "dep:lapce-xi-rope",
+          "dep:strum",
+          "dep:strum_macros",
+          "dep:downcast-rs"
+        ],
+        "default-image-formats": [
+          "image-jpeg",
+          "image-ico",
+          "image-png",
+          "image-webp"
+        ],
+        "image-avif": [
+          "image/avif"
+        ],
+        "image-bmp": [
+          "image/bmp"
+        ],
+        "image-dds": [
+          "image/dds"
+        ],
+        "image-exr": [
+          "image/exr"
+        ],
+        "image-ff": [
+          "image/ff"
+        ],
+        "image-gif": [
+          "image/gif"
+        ],
+        "image-hdr": [
+          "image/hdr"
+        ],
+        "image-ico": [
+          "image/ico"
+        ],
+        "image-jpeg": [
+          "image/jpeg"
+        ],
+        "image-png": [
+          "image/png"
+        ],
+        "image-pnm": [
+          "image/pnm"
+        ],
+        "image-qoi": [
+          "image/qoi"
+        ],
+        "image-tga": [
+          "image/tga"
+        ],
+        "image-tiff": [
+          "image/tiff"
+        ],
+        "image-webp": [
+          "image/webp"
+        ],
+        "tokio": [
+          "dep:tokio"
+        ],
+        "rfd-async-std": [
+          "dep:rfd",
+          "rfd/async-std"
+        ],
+        "rfd-tokio": [
+          "dep:rfd",
+          "rfd/tokio"
+        ],
+        "futures": [
+          "dep:futures"
+        ]
+      },
+      "target_tables": [
+        "cfg(target_arch = \"wasm32\")",
+        "cfg(target_os = \"windows\")"
+      ]
+    },
+    {
+      "manifest": "editor-core/Cargo.toml",
+      "name": "floem-editor-core",
+      "features": {
+        "serde": [
+          "dep:serde"
+        ]
+      },
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/context/Cargo.toml",
+      "name": "context",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/counter-simple/Cargo.toml",
+      "name": "counter-simple",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/counter/Cargo.toml",
+      "name": "counter",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/dyn-container/Cargo.toml",
+      "name": "dyn-container",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/editor/Cargo.toml",
+      "name": "editor",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/files/Cargo.toml",
+      "name": "files",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/flight_booker/Cargo.toml",
+      "name": "flight_booker",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/keyboard_handler/Cargo.toml",
+      "name": "keyboard_handler",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/layout/Cargo.toml",
+      "name": "layout",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/responsive/Cargo.toml",
+      "name": "responsive",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/stacks/Cargo.toml",
+      "name": "stacks",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/syntax-editor/Cargo.toml",
+      "name": "syntax-editor",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/themes/Cargo.toml",
+      "name": "themes",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/timer/Cargo.toml",
+      "name": "timer",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/todo-complex/Cargo.toml",
+      "name": "todo-complex",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/tokio-timer/Cargo.toml",
+      "name": "tokio-timer",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/view-transition/Cargo.toml",
+      "name": "view-transition",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/virtual_list/Cargo.toml",
+      "name": "virtual_list",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/webgpu/Cargo.toml",
+      "name": "webgpu",
+      "features": {},
+      "target_tables": [
+        "cfg(target_arch = \"wasm32\")"
+      ]
+    },
+    {
+      "manifest": "examples/widget-gallery/Cargo.toml",
+      "name": "widget-gallery",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/window-icon/Cargo.toml",
+      "name": "window-icon",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/window-scale/Cargo.toml",
+      "name": "window-scale",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "examples/window-size/Cargo.toml",
+      "name": "window-size",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "reactive/Cargo.toml",
+      "name": "floem_reactive",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "renderer/Cargo.toml",
+      "name": "floem_renderer",
+      "features": {},
+      "target_tables": [
+        "cfg(target_arch = \"wasm32\")"
+      ]
+    },
+    {
+      "manifest": "tiny_skia/Cargo.toml",
+      "name": "floem_tiny_skia_renderer",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "vello/Cargo.toml",
+      "name": "floem_vello_renderer",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "vger/Cargo.toml",
+      "name": "floem_vger_renderer",
+      "features": {},
+      "target_tables": []
+    }
+  ],
+  "scanner": {
+    "path": "scripts\\audit-gpui.py",
+    "sha256": "e749fcb0516b00465324940a380843c8539cb5355125ea64636e7aff28d0319d"
+  },
+  "candidate_reachability": "not_compiler_resolved",
+  "function_denominator": "not_established",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "full_parity": "not_verified"
+}

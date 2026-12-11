@@ -3,3 +3,5 @@
 /crates/apex-software/tests/image_nearest_fractional.rs text eol=lf
 /crates/apex-runtime/examples/qr_code.rs text eol=lf
 /scripts/check-qr-code-windows.py text eol=lf
+/scripts/audit-floem.py text eol=lf
+/scripts/audit-floem-review.py text eol=lf

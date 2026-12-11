@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/lapce/floem/zip/574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "archive_bytes": 2667454,
+  "archive_sha256": "a384130a7fe82e0dcbaf24087dadecdeedc38fede94b79de1e30ccc64185d91c",
+  "file": "target\\reference\\floem-inventory-proposed\\floem-574638db95a4cf898f6156fa1db375de7a1d49c3.zip",
+  "repository_tree_sha": "6a4941e8893d5ebdfdb3f5595cd4b8c48ded0452",
+  "tree_bytes": 71511,
+  "tree_sha256": "ace2646f8ba59c0dc9dffceae6e5369816471489f400d040a4d2870e272583e7",
+  "status": "all_files_verified_against_official_git_tree_not_parity"
+}

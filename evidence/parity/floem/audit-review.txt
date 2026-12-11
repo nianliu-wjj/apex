@@ -1,0 +1,7 @@
+{
+  "status": "selected_source_snapshot_and_locators_verified_not_parity",
+  "source_files": 50,
+  "locator_rows": 19,
+  "reviewed_source_manifest_sha256": "9a3a0376815626bddb070ff4a546604db62b8a3d945c076ec50fea5e79f09c15",
+  "full_parity": "not_verified"
+}

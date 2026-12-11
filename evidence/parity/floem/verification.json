@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-11",
+  "system": "Windows",
+  "scope": "frozen complete repository identity plus selected source locators; not whole-function or performance acceptance",
+  "upstream_commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "archive_path": "target/reference/floem-inventory-proposed/floem-574638db95a4cf898f6156fa1db375de7a1d49c3.zip",
+  "archive_bytes": 2667454,
+  "archive_sha256": "a384130a7fe82e0dcbaf24087dadecdeedc38fede94b79de1e30ccc64185d91c",
+  "file_count": 243,
+  "rust_file_count": 183,
+  "source_bytes": 4739326,
+  "reviewed_source_manifest_sha256": "6b63a0ec1c4cfc14336dff8d83e0cda686a8e7a0e4c4177e7b466c841b7288fe",
+  "reviewed_source_identity": "source_dirty_worktree_snapshot_parent_parallel_edits_not_committed_head_identity",
+  "logs": [
+    {
+      "file": "audit-existing.txt",
+      "command": "target previous read-only audit",
+      "exit_code": 0,
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "status": "all_files_verified_against_official_git_tree_not_parity"
+    },
+    {
+      "file": "audit-final.txt",
+      "command": "target hardened archive/source-copy read-only audit",
+      "exit_code": 0,
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "status": "all_files_verified_against_official_git_tree_not_parity"
+    },
+    {
+      "file": "audit-fixed.txt",
+      "command": "target pinned scanner/commit/archive read-only audit",
+      "exit_code": 0,
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "status": "all_files_verified_against_official_git_tree_not_parity"
+    },
+    {
+      "file": "audit-review.txt",
+      "command": "target selected-source snapshot read-only audit",
+      "exit_code": 0,
+      "bytes": 265,
+      "sha256": "a2236350983c36f248bf424a86c252f1aebc4d3a5135c3ba9654113025b0b4b0",
+      "status": "selected_source_snapshot_and_locators_verified_not_parity"
+    },
+    {
+      "file": "audit-integrated.txt",
+      "command": "python -B scripts/audit-floem.py",
+      "exit_code": 0,
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "status": "all_files_verified_against_official_git_tree_not_parity"
+    },
+    {
+      "file": "audit-review-integrated.txt",
+      "command": "python -B scripts/audit-floem-review.py",
+      "exit_code": 0,
+      "bytes": 265,
+      "sha256": "2e951d947a2dbb4285f9520a56f35961cf760100fbcba676cde51e4c2df8e7af",
+      "status": "selected_source_snapshot_and_locators_verified_not_parity"
+    }
+  ],
+  "git_attributes": "scripts/audit-floem.py: text: set\nscripts/audit-floem.py: eol: lf\nscripts/audit-floem-review.py: text: set\nscripts/audit-floem-review.py: eol: lf\nevidence/parity/floem/README.md: text: set\nevidence/parity/floem/README.md: eol: lf\nevidence/parity/floem/apex-map.tsv: text: set\nevidence/parity/floem/apex-map.tsv: eol: lf\nevidence/parity/floem/official-full-tree.json: text: unset\nevidence/parity/floem/official-full-tree.json: eol: unspecified\nevidence/parity/floem/audit-fixed.txt: text: unset\nevidence/parity/floem/audit-fixed.txt: eol: unspecified\n",
+  "git_clean_identity_checks": [
+    {
+      "path": "evidence/parity/floem/.gitattributes",
+      "bytes": 110,
+      "sha256": "ec6ea3bc9d9ceab000396c8e7a8ff8eb86471d47ad8530a94c997bc3626ed09d",
+      "raw_git_blob_sha1": "068ac8ab8927ae7f071a2335afe5ca14886eeed6",
+      "git_clean_blob_sha1": "068ac8ab8927ae7f071a2335afe5ca14886eeed6",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/README.md",
+      "bytes": 6893,
+      "sha256": "12a37dfdb5f8144861830333f977ad6f9b6b9531a5116e64535b6267c5212f19",
+      "raw_git_blob_sha1": "4da1ab3f9c2f2db30de152cd10b9f5182957195b",
+      "git_clean_blob_sha1": "4da1ab3f9c2f2db30de152cd10b9f5182957195b",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/apex-map.tsv",
+      "bytes": 4365,
+      "sha256": "0fcc329bd18068118b992b142e1382462c60b95d0a92ba004e8e3385ca29cc25",
+      "raw_git_blob_sha1": "e2bcbf83a499b283adbf93b3d0658c3f2643f4c0",
+      "git_clean_blob_sha1": "e2bcbf83a499b283adbf93b3d0658c3f2643f4c0",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/archive-receipt.json",
+      "bytes": 629,
+      "sha256": "d74b0e9d20ae199f14d074d2afec3cffbc8abc78dcbeab9e1da2801d4ad99334",
+      "raw_git_blob_sha1": "6dcc1f8269ba0ed6e3f3e449759b668729753205",
+      "git_clean_blob_sha1": "6dcc1f8269ba0ed6e3f3e449759b668729753205",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-existing.txt",
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "raw_git_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_clean_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-final.txt",
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "raw_git_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_clean_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-fixed.txt",
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "raw_git_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_clean_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-integrated.txt",
+      "bytes": 850,
+      "sha256": "9be04ec5297d820e7773c0fe6636a5214d6c91c9f62d8e6f890850acbdb2dd0c",
+      "raw_git_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_clean_blob_sha1": "eda317e22be3544660aeeb198e136c340639c157",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-review-integrated.txt",
+      "bytes": 265,
+      "sha256": "2e951d947a2dbb4285f9520a56f35961cf760100fbcba676cde51e4c2df8e7af",
+      "raw_git_blob_sha1": "68f653cf5ce17e79d2c7c3ed35ebaa34f8675e1e",
+      "git_clean_blob_sha1": "68f653cf5ce17e79d2c7c3ed35ebaa34f8675e1e",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/audit-review.txt",
+      "bytes": 265,
+      "sha256": "a2236350983c36f248bf424a86c252f1aebc4d3a5135c3ba9654113025b0b4b0",
+      "raw_git_blob_sha1": "94dc519cd6760725f12c218e379dd210ecb9c6a5",
+      "git_clean_blob_sha1": "94dc519cd6760725f12c218e379dd210ecb9c6a5",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/gaps.md",
+      "bytes": 5682,
+      "sha256": "55430a4347e2b36058950e3b74c0a6e6f8622799d7cdd728fb48c6c330ed9437",
+      "raw_git_blob_sha1": "82ab254fd8ee86cfb968e60067ad84d8933fe8ae",
+      "git_clean_blob_sha1": "82ab254fd8ee86cfb968e60067ad84d8933fe8ae",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/inventory.json",
+      "bytes": 8123,
+      "sha256": "8c37b5e0e68c30c124f14b8ce8893fb512386b9efa45fc818909a0d25c3e708a",
+      "raw_git_blob_sha1": "23f79b8621fb46c0c26262e3cbca672e399d7f38",
+      "git_clean_blob_sha1": "23f79b8621fb46c0c26262e3cbca672e399d7f38",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/official-commit.json",
+      "bytes": 1667,
+      "sha256": "f7e04b3dcfd6f0f7912b75a22d5ca54908748ae5eda44329d37172514386430b",
+      "raw_git_blob_sha1": "ec0efefbcf11e034677a71c9a77aded14e07a70f",
+      "git_clean_blob_sha1": "ec0efefbcf11e034677a71c9a77aded14e07a70f",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/official-full-tree.json",
+      "bytes": 71511,
+      "sha256": "ace2646f8ba59c0dc9dffceae6e5369816471489f400d040a4d2870e272583e7",
+      "raw_git_blob_sha1": "9b549bb3de6cd751c48f259bfc0347e4c4620dce",
+      "git_clean_blob_sha1": "9b549bb3de6cd751c48f259bfc0347e4c4620dce",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/public-api-candidates.tsv",
+      "bytes": 661053,
+      "sha256": "e9f804bffddc6c1e88a6c634365dad4166fa53bccc148b8361b58fdc1c5d2364",
+      "raw_git_blob_sha1": "7da9cabc2b5038d9aa0f66760a810460e7019963",
+      "git_clean_blob_sha1": "7da9cabc2b5038d9aa0f66760a810460e7019963",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/repository-git-blobs.tsv",
+      "bytes": 35270,
+      "sha256": "028914bd92bdeb992ab156a923dccf95376d61df4f80907b88b52754983595bb",
+      "raw_git_blob_sha1": "9deb8aeeb4351b383ed49399685e016071c227d8",
+      "git_clean_blob_sha1": "9deb8aeeb4351b383ed49399685e016071c227d8",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/repository-tree-identity.json",
+      "bytes": 2074,
+      "sha256": "9e608ba4fb2d034f45a83a73d22514a4e14ec892dd2a9da52cdae0b3c12e76ac",
+      "raw_git_blob_sha1": "669cafbb60b1b4c0af8daf329f3e61c283be8953",
+      "git_clean_blob_sha1": "669cafbb60b1b4c0af8daf329f3e61c283be8953",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/reviewed-source.sha256",
+      "bytes": 5036,
+      "sha256": "6b63a0ec1c4cfc14336dff8d83e0cda686a8e7a0e4c4177e7b466c841b7288fe",
+      "raw_git_blob_sha1": "8b92799ab7bdfad30a01ba72da2d06d709ee7f78",
+      "git_clean_blob_sha1": "8b92799ab7bdfad30a01ba72da2d06d709ee7f78",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/source-manifest.sha256",
+      "bytes": 22592,
+      "sha256": "b0c41b0bff140391bcac5568a1f9da5f06509d8898d84c45bd1458656fed7392",
+      "raw_git_blob_sha1": "9ea45c2fbab14dc1b5cccadc7c78c5db2195a1a8",
+      "git_clean_blob_sha1": "9ea45c2fbab14dc1b5cccadc7c78c5db2195a1a8",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "evidence/parity/floem/source-review.json",
+      "bytes": 69402,
+      "sha256": "19d8df01031e0a0e885969b985fc156de846ba1dc8884b8076f5ef0e29a961c8",
+      "raw_git_blob_sha1": "83810bbaf69ebe7cc415e18f2e4dee18c3e24533",
+      "git_clean_blob_sha1": "83810bbaf69ebe7cc415e18f2e4dee18c3e24533",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "scripts/audit-floem-review.py",
+      "bytes": 3235,
+      "sha256": "b246bf30e63d411477b1c17fbf473839ee5557f5518e70fd468bbe1019d889d6",
+      "raw_git_blob_sha1": "04a7c02411df179ac284c7139bc3baca399f0988",
+      "git_clean_blob_sha1": "04a7c02411df179ac284c7139bc3baca399f0988",
+      "git_storage_preserves_bytes": true
+    },
+    {
+      "path": "scripts/audit-floem.py",
+      "bytes": 10485,
+      "sha256": "eea224fb365150f306d7daca3a1857604b88b3be4d664fe04f26163653076304",
+      "raw_git_blob_sha1": "5138e5ac846105d8f4b74f3d082a1b60dff03439",
+      "git_clean_blob_sha1": "5138e5ac846105d8f4b74f3d082a1b60dff03439",
+      "git_storage_preserves_bytes": true
+    }
+  ],
+  "git_clean_identity_policy": "each recorded original byte stream equals Git clean-filter blob; raw metadata/logs use -text; docs/locators/scripts use LF",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_ui_executed": false,
+  "performance_verified": false,
+  "function_denominator": "not_established",
+  "full_parity": "not_verified",
+  "complete_rechecks_passed": 0,
+  "preserved_prior_logs": "target fixed/review logs remain exact bytes, not substituted by later source snapshot results",
+  "integration_notes": [
+    "Parent FrameRequester changes are a dirty source snapshot only and have no Floem native acceptance in this audit.",
+    "Reopen is declared but upstream native branch is a no-op; WillTerminate is dispatched on LoopExiting.",
+    "ZIP and complete inert source copy remain untracked target inputs and are absent from this evidence directory."
+  ]
+}

@@ -1,0 +1,593 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "upstream_commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "apex_head": "812e905b39e4b14825ff7980ec9be3edc9d330b1",
+  "apex_identity": "source_dirty_worktree_snapshot_parent_parallel_edits_not_committed_head_identity",
+  "selection": "selected_counterparts_and_review_regions_not_whole_function_denominator",
+  "locator_rows": 19,
+  "locator_directories": "existence_only_not_recursively_reviewed",
+  "function_denominator": "not_established",
+  "full_parity": "not_verified",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_ui_executed": false,
+  "complete_rechecks_passed": 0,
+  "reviewed_source_manifest_sha256": "6b63a0ec1c4cfc14336dff8d83e0cda686a8e7a0e4c4177e7b466c841b7288fe",
+  "files": [
+    {
+      "scope": "apex",
+      "path": "Cargo.toml",
+      "bytes": 3733,
+      "sha256": "71c788e60ca0a16b1d69ac19ce2ccef96037d9e6b62800e15f466ef6558334ac",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 72,
+          "last_line": 72,
+          "excerpt": "image = { version = \"0.25.10\", default-features = false, features = [\"gif\", \"jpeg\", \"png\", \"webp\"] }\n",
+          "excerpt_sha256": "0196aded6e62e7ddbe94b17ca96c81ce76bb08988c13f8e2bcf4d7109dd9d4d3"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-assets/src/decode.rs",
+      "bytes": 3133,
+      "sha256": "d28f9ba086e8b9b46538b923f30dc24d282a5ff519f4a0963a5b36d108e43443",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 14,
+          "last_line": 74,
+          "excerpt": "#[non_exhaustive]\npub enum DecodeError {\n    /// The compressed input exceeds the encoded byte limit.\n    #[error(\"Encoded image has {0} bytes; the limit is {MAX_ENCODED_BYTES}.\")]\n    EncodedLength(usize),\n    /// The input is not a recognized PNG, JPEG, WebP or GIF image.\n    #[error(\"Only PNG, JPEG, WebP and GIF images are accepted.\")]\n    Format,\n    /// The decoded animation exceeds the frame count or total decoded byte budget.\n    #[error(\"Decoded animation exceeds the frame or memory budget.\")]\n    AnimationBudget,\n    /// The background decoder queue is full or the worker is unavailable.\n    #[error(\"Background image decoder queue is full or unavailable.\")]\n    DecoderBusy,\n    /// The codec rejected the data, size limits or color space.\n    #[error(\"Could not decode the image.\")]\n    Decode(#[from] image::ImageError),\n    /// The decoded pixels do not fit the scene's bitmap contract.\n    #[error(\"Could not store the decoded image as a bitmap.\")]\n    Bitmap(#[from] BitmapError),\n}\n\n/// Decodes bytes as an sRGB bitmap with straight alpha, inferring the codec from the data.\n///\n/// Accepts PNG, JPEG, WebP and GIF. Animated inputs yield only a static poster image.\n/// Recognized CICP color spaces are mapped to sRGB. EXIF orientation and ICC profiles\n/// are not applied. Decode off the UI thread for images that are not preloaded.\n///\n/// # Errors\n/// Returns an error for unsupported, malformed or oversized inputs (over 32 MiB encoded\n/// or over 4096 pixels on either axis), or a color space the codec cannot convert.\npub fn decode_bitmap(bytes: &[u8]) -> Result<Bitmap, DecodeError> {\n    if bytes.len() > MAX_ENCODED_BYTES {\n        return Err(DecodeError::EncodedLength(bytes.len()));\n    }\n    let format = image::guess_format(bytes).map_err(|_| DecodeError::Format)?;\n    if !matches!(\n        format,\n        ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif\n    ) {\n        return Err(DecodeError::Format);\n    }\n    let mut reader = ImageReader::with_format(Cursor::new(bytes), format);\n    let mut limits = Limits::default();\n    limits.max_image_width = Some(MAX_AXIS);\n    limits.max_image_height = Some(MAX_AXIS);\n    limits.max_alloc = Some(256 * 1024 * 1024);\n    reader.limits(limits);\n    // shortcut: decode a static poster and use codec color metadata until animated assets and ICC land.\n    let mut image = reader.decode()?;\n    if image.color_space() != Cicp::SRGB {\n        image.apply_color_space(Cicp::SRGB, Default::default())?;\n    }\n    let pixels = image.into_rgba8();\n    let (width, height) = pixels.dimensions();\n    Ok(Bitmap::new(\n        PhysicalSize::new(width, height),\n        BitmapFormat::Rgba8Srgb,\n        pixels.into_raw(),\n    )?)\n}\n",
+          "excerpt_sha256": "215e81089cc4e14e967fc775f779a178a1104e2f84f13c1ab4bed80303563ba9"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/css/animation.rs",
+      "bytes": 7723,
+      "sha256": "b5ccc0fb423c4212bfe2d83f8254c18adfbd567bedd98cdbb49df2cf5728366c",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/element.rs",
+      "bytes": 28866,
+      "sha256": "58f9509733f178418729d7ce3e61e35d141f55673a2d8d5bed73c551a9ef5ba2",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/paint.rs",
+      "bytes": 46322,
+      "sha256": "e44a71efaed36ea6b359898bfc115730b35cc4f9d3b3c85888c8b6f0d080952b",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/tree.rs",
+      "bytes": 49652,
+      "sha256": "af2dc1fc17b58f2b81add8ee40479c753a5365d19d53ddc17f2b4aabdd5ca4d1",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/widgets/code_editor.rs",
+      "bytes": 24152,
+      "sha256": "fc8bebda20570ae13c21dc06689709a60da874bb272cfcd693e9526da63641ae",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/widgets/inputs.rs",
+      "bytes": 44023,
+      "sha256": "218002f54e37765616f089b16c71e969156c25db209b6e53b875fa16ace3435f",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-components/src/widgets/surface.rs",
+      "bytes": 1207,
+      "sha256": "10669548541170609dcbc8575eed464e75b494083b0d8bed7ff277ea0958938c",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/clipboard.rs",
+      "bytes": 3521,
+      "sha256": "ab48d3a75cbb6d4d863aff44648d216417071fe8099284031f7d63f055161e57",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/desktop.rs",
+      "bytes": 7926,
+      "sha256": "cb10e82ef59ef0d8dfa25d836b8d2bffbe2ba11e988c319f75ce67450e96a988",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 19,
+          "last_line": 42,
+          "excerpt": "pub trait DesktopApp {\n    /// Application callback error returned to the caller of [`run_window`].\n    type Error: StdError + 'static;\n\n    /// Initializes state for the native window before its first draw.\n    /// # Errors\n    /// Return an error to close the event loop and report failure to the caller.\n    fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error>;\n\n    /// Handles a normalized input or window event.\n    /// # Errors\n    /// Return an error to close the event loop and report failure to the caller.\n    fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error>;\n\n    /// Supplies a pending semantic update after a native event, if any.\n    fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {\n        None\n    }\n\n    /// Earliest pending frame deadline, including a retry of an unavailable draw.\n    fn retry_redraw_at(&self) -> Option<Instant> {\n        None\n    }\n}\n",
+          "excerpt_sha256": "303815b22a3551c6a65a206950f6e56084a38e2ec96562d4362568dfc3c347e1"
+        },
+        {
+          "first_line": 61,
+          "last_line": 81,
+          "excerpt": "pub fn run_window<A: DesktopApp>(\n    options: WindowOptions,\n    app: &mut A,\n) -> Result<(), DesktopError<A::Error>> {\n    let event_loop = EventLoop::with_user_event().build()?;\n    event_loop.set_control_flow(ControlFlow::Wait);\n    let mut handler = Handler {\n        app,\n        options,\n        dispatcher: Dispatcher::new(event_loop.create_proxy()),\n        accessibility: None,\n        window: None,\n        retry_requested: false,\n        error: None,\n    };\n    let result = event_loop.run_app(&mut handler);\n    if let Some(error) = handler.error {\n        return Err(error);\n    }\n    result.map_err(DesktopError::EventLoop)\n}\n",
+          "excerpt_sha256": "2eb895e1671133516d3893432294759ca69277144dc24845a59ab8af117a3d4e"
+        },
+        {
+          "first_line": 96,
+          "last_line": 120,
+          "excerpt": "            return;\n        }\n        let Some(window) = &self.window else { return };\n        let closing = matches!(event, Event::CloseRequested);\n        #[cfg(feature = \"logging\")]\n        let _input_span = apex_log::span!(apex_log::Level::Debug, \"apex.input\").enter();\n        if let Err(error) = self.app.event(window, event) {\n            #[cfg(feature = \"logging\")]\n            apex_log::error!(target: \"apex.platform\", error = ?error, \"desktop callback failed\");\n            self.error = Some(DesktopError::Callback(error));\n            event_loop.exit();\n        } else if closing {\n            #[cfg(feature = \"logging\")]\n            apex_log::info!(target: \"apex.platform\", \"window close requested\");\n            event_loop.exit();\n        } else if let Some(adapter) = &mut self.accessibility\n            && let Some(update) = self.app.take_accessibility_update()\n        {\n            adapter.update_if_active(|| update);\n        }\n    }\n\n    fn request_due_redraw(&mut self, now: Instant) -> ControlFlow {\n        let mut control = ControlFlow::Wait;\n        if !self.retry_requested\n",
+          "excerpt_sha256": "902985bb05c0e83f176a8ef2f41b6e6547ac18b045c91975fbd204e040030ee7"
+        },
+        {
+          "first_line": 150,
+          "last_line": 222,
+          "excerpt": "                    self.accessibility = Some(Adapter::with_event_loop_proxy(\n                        event_loop,\n                        &native,\n                        self.dispatcher.proxy(),\n                    ));\n                    native.set_visible(true);\n                }\n                let window = Window(Arc::new(native));\n                match self.app.ready(&window, &self.dispatcher) {\n                    Ok(()) => {\n                        window.request_redraw();\n                        self.window = Some(window);\n                    }\n                    Err(error) => {\n                        self.error = Some(DesktopError::Callback(error));\n                        event_loop.exit();\n                    }\n                }\n            }\n            Err(error) => {\n                self.error = Some(DesktopError::Window(error));\n                event_loop.exit();\n            }\n        }\n    }\n\n    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Message) {\n        if event_loop.exiting() {\n            return;\n        }\n        match event {\n            Message::Task(task, _permit) => task(),\n            Message::Close(_permit) => self.dispatch(event_loop, Event::CloseRequested),\n            Message::Window(_, _permit) => {}\n            Message::Accessibility(event) => {\n                if self\n                    .window\n                    .as_ref()\n                    .is_some_and(|window| window.0.id() == event.window_id)\n                {\n                    self.dispatch(event_loop, Event::Accessibility(event.window_event));\n                }\n            }\n        }\n    }\n\n    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {\n        let Some(window) = self.window.as_ref().filter(|window| window.0.id() == id) else {\n            return;\n        };\n        if let Some(adapter) = &mut self.accessibility {\n            adapter.process_event(&window.0, &event);\n        }\n        if let Some(event) = normalize(event, window.scale_factor()) {\n            if matches!(event, Event::Redraw) {\n                self.retry_requested = false;\n            }\n            self.dispatch(event_loop, event);\n        }\n    }\n\n    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {\n        if event_loop.exiting() {\n            return;\n        }\n        let control = self.request_due_redraw(Instant::now());\n        event_loop.set_control_flow(control);\n    }\n}\n\n#[cfg(all(test, target_os = \"windows\"))]\n#[path = \"desktop_tests.rs\"]\nmod tests;\n",
+          "excerpt_sha256": "8f1d40236964e558b4526e1982a5b0d8955c26e8208f71537c71a734c726dff7"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/dispatcher.rs",
+      "bytes": 3950,
+      "sha256": "e36bdd72434f33f220a43a6ae17f75daab6bdaa9a0a20d66c8ef528467edf1c2",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 47,
+          "last_line": 68,
+          "excerpt": "\n    /// Queues a task and wakes the UI loop.\n    /// # Errors\n    /// Returns an error when the queue is full or the event loop has closed.\n    pub fn post(&self, task: impl FnOnce() + Send + 'static) -> Result<(), DispatchError> {\n        let permit = Permit::acquire(&self.pending)?;\n        self.proxy\n            .send_event(Message::Task(Box::new(task), permit))\n            .map_err(|_| DispatchError::Closed)\n    }\n\n    /// Executes `task` immediately when already on the UI thread, or posts it to the UI event\n    /// loop otherwise.\n    /// # Errors\n    /// Returns [`DispatchError`] if invoked off-thread while the queue is full or closed.\n    pub fn on_main(&self, task: impl FnOnce() + Send + 'static) -> Result<(), DispatchError> {\n        if self.is_main_thread() {\n            task();\n            Ok(())\n        } else {\n            self.post(task)\n        }\n",
+          "excerpt_sha256": "70ae3e949b964bf25bb8ce561e61556bde8563e67630f47cfc691e4d2dbf7abf"
+        },
+        {
+          "first_line": 95,
+          "last_line": 101,
+          "excerpt": "pub(crate) enum Message {\n    Task(Box<dyn FnOnce() + Send>, Permit),\n    Close(Permit),\n    Window(crate::multi_window::WindowCommand, Permit),\n    Accessibility(accesskit_winit::Event),\n}\n\n",
+          "excerpt_sha256": "27fbed8978e806f5de1ef875b4ff8fcce0be59b49dfc13945fdb64b14229a92f"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/event.rs",
+      "bytes": 6876,
+      "sha256": "aff9c6ae91e21af3cd65496f01f023d55b115526112f2cec60abd01ea42796ee",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/multi_window.rs",
+      "bytes": 13505,
+      "sha256": "7e9893beae7f0906624e1aa60d91c7933cc9a6397d9a27959b021fd2624f0794",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 145,
+          "last_line": 158,
+          "excerpt": "struct MultiHandler<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> {\n    initial: Vec<(u64, WindowOptions)>,\n    factory: F,\n    dispatcher: Dispatcher,\n    control: MultiWindowControl,\n    slots: HashMap<WindowId, WindowSlot<A>>,\n    logical_map: HashMap<u64, WindowId>,\n    error: Option<DesktopError<A::Error>>,\n}\n\nimpl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {\n    fn open_slot(&mut self, event_loop: &ActiveEventLoop, logical_id: u64, options: WindowOptions) {\n        if self.logical_map.contains_key(&logical_id) || event_loop.exiting() {\n            return;\n",
+          "excerpt_sha256": "cf58459215e6effdb52a0689b57786aef212ff46cef8230716aeee392e373850"
+        },
+        {
+          "first_line": 218,
+          "last_line": 254,
+          "excerpt": "    }\n\n    fn dispatch(&mut self, event_loop: &ActiveEventLoop, native_id: WindowId, event: Event) {\n        if event_loop.exiting() {\n            return;\n        }\n        let closing = matches!(event, Event::CloseRequested);\n        let Some(slot) = self.slots.get_mut(&native_id) else {\n            return;\n        };\n        if let Err(err) = slot.app.event(&slot.window, event) {\n            self.error = Some(DesktopError::Callback(err));\n            event_loop.exit();\n            return;\n        }\n        if closing {\n            self.close_slot(event_loop, native_id);\n            return;\n        }\n        if let Some(adapter) = &mut slot.accessibility\n            && let Some(update) = slot.app.take_accessibility_update()\n        {\n            adapter.update_if_active(|| update);\n        }\n    }\n\n    fn request_due_redraw(&mut self, now: Instant) -> ControlFlow {\n        let mut earliest: Option<Instant> = None;\n        for slot in self.slots.values_mut() {\n            if !slot.retry_requested\n                && let Some(at) = slot.app.retry_redraw_at()\n            {\n                if at <= now {\n                    slot.retry_requested = true;\n                    slot.window.request_redraw();\n                } else {\n                    earliest = Some(earliest.map_or(at, |cur| cur.min(at)));\n",
+          "excerpt_sha256": "bfc4de07e62b411a78481a70189b59fcf153105bf67e652e817c5abcba061ccb"
+        },
+        {
+          "first_line": 275,
+          "last_line": 357,
+          "excerpt": "        }\n    }\n\n    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Message) {\n        if event_loop.exiting() {\n            return;\n        }\n        match event {\n            Message::Task(task, _permit) => task(),\n            Message::Close(_permit) => {\n                let all_ids: Vec<WindowId> = self.slots.keys().copied().collect();\n                for id in all_ids {\n                    self.dispatch(event_loop, id, Event::CloseRequested);\n                }\n            }\n            Message::Window(cmd, _permit) => match cmd {\n                WindowCommand::Open { id, options } => self.open_slot(event_loop, id, options),\n                WindowCommand::Close(logical_id) => {\n                    if let Some(&native_id) = self.logical_map.get(&logical_id) {\n                        self.dispatch(event_loop, native_id, Event::CloseRequested);\n                    }\n                }\n            },\n            Message::Accessibility(ev) => {\n                if self.slots.contains_key(&ev.window_id) {\n                    self.dispatch(\n                        event_loop,\n                        ev.window_id,\n                        Event::Accessibility(ev.window_event),\n                    );\n                }\n            }\n        }\n    }\n\n    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {\n        let Some(slot) = self.slots.get_mut(&id) else {\n            return;\n        };\n        if let Some(adapter) = &mut slot.accessibility {\n            adapter.process_event(&slot.window.0, &event);\n        }\n        let scale = slot.window.scale_factor();\n        if let Some(normalized) = normalize(event, scale) {\n            if matches!(normalized, Event::Redraw) {\n                slot.retry_requested = false;\n            }\n            self.dispatch(event_loop, id, normalized);\n        }\n    }\n\n    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {\n        if event_loop.exiting() {\n            return;\n        }\n        let control = self.request_due_redraw(Instant::now());\n        event_loop.set_control_flow(control);\n    }\n}\n\n/// Runs a dynamic multi-window desktop event loop supporting runtime window creation and closure\n/// via [`MultiWindowControl`], exiting automatically when the last window closes.\n///\n/// # Errors\n/// Returns platform errors or the first application callback error.\npub fn run_multi_dynamic<A: DesktopApp>(\n    initial: Vec<(u64, WindowOptions)>,\n    factory: impl FnMut(u64, MultiWindowControl) -> A,\n) -> Result<(), DesktopError<A::Error>> {\n    let event_loop = EventLoop::with_user_event().build()?;\n    event_loop.set_control_flow(ControlFlow::Wait);\n    let dispatcher = Dispatcher::new(event_loop.create_proxy());\n    let max_initial = initial.iter().map(|(id, _)| *id).max().unwrap_or(0);\n    let control = MultiWindowControl::new(dispatcher.clone(), max_initial + 1);\n    let mut handler = MultiHandler {\n        initial,\n        factory,\n        dispatcher,\n        control,\n        slots: HashMap::new(),\n        logical_map: HashMap::new(),\n        error: None,\n    };\n",
+          "excerpt_sha256": "fa049a7e908cb573e76064500e7dd0e3f316b5822e4f1ea7e1269a2d450711bb"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-platform/src/services.rs",
+      "bytes": 28659,
+      "sha256": "18596bd3f34177263677398b580ba7f4c68ae079f2cb3675511747bf36fad5dd",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-reactive/src/owner.rs",
+      "bytes": 2214,
+      "sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 1,
+          "last_line": 55,
+          "excerpt": "use std::cell::{Cell, RefCell};\nuse std::collections::BTreeMap;\nuse std::rc::{Rc, Weak};\n\n/// A scope that disposes its effects, child scopes and cleanup callbacks on drop.\n#[derive(Default)]\npub struct Owner {\n    scope: Rc<Scope>,\n    parent: Option<(Weak<Scope>, u64)>,\n}\n\n#[derive(Default)]\nstruct Scope {\n    disposed: Cell<bool>,\n    children: RefCell<BTreeMap<u64, Weak<Scope>>>,\n    next_child: Cell<u64>,\n    cleanups: RefCell<Vec<Box<dyn FnOnce()>>>,\n}\n\nimpl Owner {\n    /// Creates a child scope that may be disposed independently.\n    #[must_use]\n    pub fn child(&self) -> Self {\n        let mut child = Self::default();\n        if self.scope.disposed.get() {\n            child.dispose();\n            return child;\n        }\n        let id = self.scope.next_child.get();\n        self.scope.next_child.set(id.wrapping_add(1));\n        self.scope\n            .children\n            .borrow_mut()\n            .insert(id, Rc::downgrade(&child.scope));\n        child.parent = Some((Rc::downgrade(&self.scope), id));\n        child\n    }\n\n    /// Registers a callback for disposal, or runs it now if the scope is already disposed.\n    pub fn on_cleanup(&self, callback: impl FnOnce() + 'static) {\n        if self.scope.disposed.get() {\n            callback();\n        } else {\n            self.scope.cleanups.borrow_mut().push(Box::new(callback));\n        }\n    }\n\n    /// Disposes descendants first, then runs this scope's cleanups in reverse registration order.\n    pub fn dispose(&self) {\n        if let Some((parent, id)) = &self.parent\n            && let Some(parent) = parent.upgrade()\n        {\n            parent.children.borrow_mut().remove(id);\n        }\n        self.scope.dispose();\n",
+          "excerpt_sha256": "76d86924e6bf67585b4e88aec61a415becbb9ebcb7908906fe9884da8fe2720b"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-reactive/src/reactive.rs",
+      "bytes": 10330,
+      "sha256": "25883a39a047f03e36f91c515578d4c0ce0ac867cf9dabcb8106980cb3188b06",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 1,
+          "last_line": 39,
+          "excerpt": "use std::cell::{Cell, RefCell};\nuse std::rc::{Rc, Weak};\nuse std::time::{Duration, Instant};\n\nuse thiserror::Error;\n\nuse crate::Owner;\nuse crate::graph::{Id, Shared};\n\n/// A single-threaded reactive graph. Reads track dependencies only within this graph.\n///\n/// ```\n/// use std::cell::Cell;\n/// use std::rc::Rc;\n///\n/// use apex_reactive::{Owner, Reactive};\n///\n/// let graph = Reactive::default();\n/// let owner = Owner::default();\n/// let count = graph.signal(0);\n/// let shown = Rc::new(Cell::new(0));\n/// graph.effect(&owner, {\n///     let (count, shown) = (count.clone(), Rc::clone(&shown));\n///     move || shown.set(count.get())\n/// });\n/// graph.batch(|| { count.set(1); count.set(2); });\n/// assert_eq!(*graph.flush(16).ran(), 1);\n/// assert_eq!(shown.get(), 2);\n/// ```\n#[derive(Clone, Default)]\npub struct Reactive(Rc<Shared>);\n\n/// Result of flushing a bounded number of scheduled effects.\n#[derive(\n    Debug,\n    Clone,\n    Copy,\n    PartialEq,\n    Eq,\n",
+          "excerpt_sha256": "0236b1b53a525f8675f6749388da57b7ea6f6470a7310b0feb174604f81f22a9"
+        },
+        {
+          "first_line": 74,
+          "last_line": 85,
+          "excerpt": "    /// Creates a tracked, writable value.\n    #[must_use]\n    pub fn signal<T>(&self, value: T) -> Signal<T> {\n        Signal(Rc::new(Value {\n            link: self.link(false),\n            value: RefCell::new(Rc::new(value)),\n        }))\n    }\n\n    /// Creates a cached value that runs on first read and after its dependencies change.\n    #[must_use]\n    pub fn computed<T>(&self, read: impl Fn() -> T + 'static) -> Computed<T> {\n",
+          "excerpt_sha256": "b5a42a5be450b5b459bab79607eb890cb28ba6fe296deddd4e3c0f47edebca02"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/animation.rs",
+      "bytes": 21088,
+      "sha256": "ac48dceb6c9f0958ecbc759ec10bbfd06633a25de01b82baea6ecfc433c3bf4d",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/animation_v2.rs",
+      "bytes": 54229,
+      "sha256": "5b18abe44044821e4c85acfadc07e43eed651503e641c9997678ed3c127ad70e",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/clipboard.rs",
+      "bytes": 1514,
+      "sha256": "99e75d04317ab76ca3c3455e4f3a33acd30ddca4fba6bd201ac34b1120d95ae6",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "bytes": 11379,
+      "sha256": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 1,
+          "last_line": 332,
+          "excerpt": "use std::sync::{\n    Arc, Weak,\n    atomic::{AtomicBool, Ordering},\n};\nuse std::time::{Duration, Instant};\n\nuse apex_platform::{DesktopApp, DesktopError, run_window};\nuse apex_scene::{PaintItem, PaintScratch, Scene};\n\nuse apex_platform::accesskit::TreeUpdate;\n\nuse crate::presenter::{Draw, Presenter};\nuse crate::{\n    Backend, Clock, Color, Dispatcher, Event, FrameStats, RealClock, RenderError, Window,\n    WindowOptions,\n};\n\n/// Window notifications delivered to the application's UI-thread callback.\n#[derive(Debug)]\n#[non_exhaustive]\npub enum AppEvent {\n    /// The window and presenter are ready, before the first draw.\n    Ready,\n    /// A native input or window event.\n    Window(Event),\n    /// A requested or scheduled frame is about to draw. A due deadline was consumed.\n    Frame(Instant),\n    /// A frame has been presented with the indicated backend and cumulative counters.\n    Presented(Backend, FrameStats),\n}\n\nstruct FrameRequestState {\n    window: Window,\n    pending: AtomicBool,\n}\n\n/// Requests UI-thread frame synchronization from any thread without keeping a window alive.\n#[derive(Clone)]\npub struct FrameRequester(Weak<FrameRequestState>);\n\nimpl FrameRequester {\n    /// Coalesces pending requests and wakes the native event loop.\n    /// Returns `false` after the application owning this window has been dropped.\n    #[must_use]\n    pub fn request_frame(&self) -> bool {\n        let Some(state) = self.0.upgrade() else {\n            return false;\n        };\n        if !state.pending.swap(true, Ordering::AcqRel) {\n            state.window.request_redraw();\n        }\n        true\n    }\n}\n\n/// Application access to the current desktop window and its state.\npub struct WindowContext<'a> {\n    window: &'a Window,\n    dispatcher: &'a Dispatcher,\n    background: &'a mut Color,\n    scene: &'a mut Scene,\n    scene_dirty: &'a mut bool,\n    animation_at: &'a mut Option<Instant>,\n    accessibility: &'a mut Option<TreeUpdate>,\n    frame_requests: &'a Arc<FrameRequestState>,\n    inside_frame: bool,\n}\n\nimpl WindowContext<'_> {\n    /// Native window hosting this application.\n    #[must_use]\n    pub const fn window(&self) -> &Window {\n        self.window\n    }\n\n    /// Clone this handle to post work from other threads.\n    #[must_use]\n    pub const fn dispatcher(&self) -> &Dispatcher {\n        self.dispatcher\n    }\n\n    /// A weak handle for synchronizing a view after external state changes.\n    #[must_use]\n    pub fn frame_requester(&self) -> FrameRequester {\n        FrameRequester(Arc::downgrade(self.frame_requests))\n    }\n\n    /// Edits the retained scene, scheduling a draw only if an edit changes it.\n    pub fn update_scene<T>(&mut self, apply: impl FnOnce(&mut Scene) -> T) -> T {\n        let revision = self.scene.revision();\n        let result = apply(self.scene);\n        if self.scene.revision() != revision {\n            *self.scene_dirty = true;\n            self.request_draw();\n        }\n        result\n    }\n\n    /// Reads the retained scene without invalidating the frame.\n    #[must_use]\n    pub const fn scene(&self) -> &Scene {\n        self.scene\n    }\n\n    /// Borrows the retained scene to edit it and requests a redraw.\n    pub fn scene_mut(&mut self) -> &mut Scene {\n        *self.scene_dirty = true;\n        self.request_draw();\n        self.scene\n    }\n\n    /// Changes the window background and invalidates the frame only when the color changes.\n    pub fn set_background(&mut self, color: Color) {\n        if *self.background != color {\n            *self.background = color;\n            self.request_draw();\n        }\n    }\n\n    /// Schedules one [`AppEvent::Frame`] at or after a monotonic deadline. Replaces any\n    /// pending deadline; `None` cancels it. Only schedule another tick while work remains.\n    pub fn schedule_frame_at(&mut self, at: Option<Instant>) {\n        *self.animation_at = at;\n    }\n\n    /// Publishes a semantic tree update without requesting a visual frame.\n    /// Custom hosts must enable the bridge in [`WindowOptions`] and send a full tree on\n    /// `InitialTreeRequested`. A second publish in the same callback replaces the first.\n    pub fn publish_accessibility(&mut self, update: TreeUpdate) {\n        *self.accessibility = Some(update);\n    }\n\n    fn request_draw(&self) {\n        if !self.inside_frame {\n            self.window.request_redraw();\n        }\n    }\n}\n\n/// Runs a single desktop window on the main thread and returns its presentation counters on exit.\n/// # Errors\n/// Returns an error if the event loop, native window or renderer fails.\npub fn run(\n    options: WindowOptions,\n    backend: Backend,\n    background: Color,\n    mut callback: impl FnMut(&mut WindowContext<'_>, AppEvent),\n) -> Result<FrameStats, DesktopError<RenderError>> {\n    run_with(options, backend, background, move |context, event| {\n        callback(context, event);\n        Ok(())\n    })\n}\n\n/// Runs a desktop window with fallible callbacks. The first error closes the window\n/// and is returned instead of presentation counters.\n/// # Errors\n/// Returns platform, rendering, or callback errors.\npub fn run_with(\n    options: WindowOptions,\n    backend: Backend,\n    background: Color,\n    callback: impl FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>,\n) -> Result<FrameStats, DesktopError<RenderError>> {\n    let mut app = App {\n        backend,\n        vsync: options.vsync(),\n        background,\n        callback,\n        graphics: None,\n        frame_requests: None,\n        scene: Scene::default(),\n        items: Vec::new(),\n        paint_scratch: PaintScratch::with_capacity(128),\n        scene_dirty: false,\n        occluded: false,\n        retry_at: None,\n        animation_at: None,\n        accessibility: None,\n        drawable: false,\n        stats: FrameStats::default(),\n    };\n    run_window(options, &mut app)?;\n    Ok(app.stats)\n}\n\nstruct App<F> {\n    backend: Backend,\n    vsync: bool,\n    background: Color,\n    callback: F,\n    graphics: Option<(Dispatcher, Presenter)>,\n    frame_requests: Option<Arc<FrameRequestState>>,\n    scene: Scene,\n    items: Vec<PaintItem>,\n    paint_scratch: PaintScratch,\n    scene_dirty: bool,\n    occluded: bool,\n    retry_at: Option<Instant>,\n    animation_at: Option<Instant>,\n    accessibility: Option<TreeUpdate>,\n    drawable: bool,\n    stats: FrameStats,\n}\n\nimpl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> DesktopApp for App<F> {\n    type Error = RenderError;\n\n    fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {\n        let presenter = Presenter::new(window, self.backend, self.vsync)?;\n        let requests = self.frame_requests.insert(Arc::new(FrameRequestState {\n            window: window.clone(),\n            pending: AtomicBool::new(false),\n        }));\n        let mut context = WindowContext {\n            window,\n            dispatcher,\n            background: &mut self.background,\n            scene: &mut self.scene,\n            scene_dirty: &mut self.scene_dirty,\n            animation_at: &mut self.animation_at,\n            accessibility: &mut self.accessibility,\n            frame_requests: requests,\n            inside_frame: false,\n        };\n        (self.callback)(&mut context, AppEvent::Ready)?;\n        self.drawable = window.physical_size().is_drawable();\n        self.graphics = Some((dispatcher.clone(), presenter));\n        Ok(())\n    }\n\n    fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {\n        self.accessibility.take()\n    }\n\n    fn retry_redraw_at(&self) -> Option<Instant> {\n        if self.drawable && !self.occluded {\n            self.retry_at.or(self.animation_at)\n        } else {\n            None\n        }\n    }\n\n    fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error> {\n        let Some((dispatcher, presenter)) = &mut self.graphics else {\n            return Ok(());\n        };\n        let Some(requests) = &self.frame_requests else {\n            return Ok(());\n        };\n        let mut context = WindowContext {\n            window,\n            dispatcher,\n            background: &mut self.background,\n            scene: &mut self.scene,\n            scene_dirty: &mut self.scene_dirty,\n            animation_at: &mut self.animation_at,\n            accessibility: &mut self.accessibility,\n            frame_requests: requests,\n            inside_frame: false,\n        };\n        self.drawable = window.physical_size().is_drawable();\n        match event {\n            Event::Redraw => {\n                let now = RealClock.now();\n                if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {\n                    return Ok(());\n                }\n                self.retry_at = None;\n                let scheduled = context.animation_at.is_some_and(|at| now >= at);\n                let requested = requests.pending.swap(false, Ordering::AcqRel);\n                if scheduled {\n                    *context.animation_at = None;\n                }\n                if scheduled || requested {\n                    context.inside_frame = true;\n                    (self.callback)(&mut context, AppEvent::Frame(now))?;\n                    context.inside_frame = false;\n                }\n                let started = Instant::now();\n                let started_paint_list = *context.scene_dirty;\n                if started_paint_list {\n                    context.scene.take_changes();\n                    *context.scene_dirty = false;\n                    // 复用遍历栈与绘制项缓冲，消除稳态帧每次重扫场景树的堆分配。\n                    context\n                        .scene\n                        .collect_paint_items_with_scratch(&mut self.items, &mut self.paint_scratch);\n                }\n                let paint_list = if started_paint_list {\n                    started.elapsed()\n                } else {\n                    Duration::ZERO\n                };\n                match presenter.draw(\n                    window,\n                    *context.background,\n                    &self.items,\n                    context.scene.damage(),\n                )? {\n                    Draw::Presented(backend, gpu, prepare, present) => {\n                        context.scene.clear_damage();\n                        let finished = Instant::now();\n                        self.stats.record(gpu, finished - now, finished - started);\n                        self.stats.set_render_stages(paint_list, prepare, present);\n                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;\n                    }\n                    Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),\n                    Draw::Idle => {}\n                }\n            }\n            event => {\n                if let Event::Occluded(occluded) = event {\n                    self.occluded = occluded;\n                    self.retry_at = None;\n                }\n                if matches!(\n                    event,\n                    Event::Resized(_) | Event::ScaleFactorChanged(_) | Event::Occluded(false)\n                ) {\n                    window.request_redraw();\n                }\n                (self.callback)(&mut context, AppEvent::Window(event))?;\n            }\n        }\n        Ok(())\n    }\n}\n\n#[cfg(test)]\n#[path = \"desktop_tests.rs\"]\nmod tests;\n",
+          "excerpt_sha256": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236"
+        }
+      ]
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/input.rs",
+      "bytes": 12912,
+      "sha256": "01f3ec6e9b053fbaa57eb554a63b78f1af9951b343d769f3bf6f0e9e9d268f04",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/orchestrator.rs",
+      "bytes": 15428,
+      "sha256": "39583e7e5a9a2fd3f5fc6524939de28424abc50d495761d799b982130b81a518",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/pacer.rs",
+      "bytes": 7590,
+      "sha256": "204843bac0acba650302f0a28547c9778cc8ea2da2d4a11aa9bd6e4da561e067",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 20719,
+      "sha256": "bde0b8d4573f1906fd99cfe1e3cb44b419ac3e7b73eda6a8c98250dec74fa3b2",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 20,
+          "last_line": 55,
+          "excerpt": "/// Drives a reactive view against a retained scene on the application's UI thread.\n/// The build function tracks its reads in `reactive`. Render the same scene each turn.\npub struct ViewHost {\n    graph: Reactive,\n    owner: apex_reactive::Owner,\n    pending: Rc<RefCell<Option<Element>>>,\n    mounted: Option<Ui>,\n    keymap: Keymap,\n    last_sync: ViewSyncTiming,\n    pending_sync: ViewSyncTiming,\n}\n\nimpl ViewHost {\n    /// Schedules a first view build. Subsequent builds run only when a tracked read changes.\n    pub fn new(graph: Reactive, build: impl Fn() -> Element + 'static) -> Self {\n        let owner = apex_reactive::Owner::default();\n        let pending = Rc::new(RefCell::new(None));\n        graph.effect(&owner, {\n            let pending = Rc::clone(&pending);\n            move || {\n                let element = build();\n                let previous = pending.replace(Some(element));\n                drop(previous);\n            }\n        });\n        Self {\n            graph,\n            owner,\n            pending,\n            mounted: None,\n            keymap: Keymap::default(),\n            last_sync: ViewSyncTiming::default(),\n            pending_sync: ViewSyncTiming::default(),\n        }\n    }\n\n",
+          "excerpt_sha256": "c45f04311f41ba45f5a01343b91e0de15ea1a5bc875e6559b4c2cdedeb43b117"
+        },
+        {
+          "first_line": 205,
+          "last_line": 230,
+          "excerpt": "    pub fn has_pending_work(&self) -> bool {\n        self.graph.has_pending() || self.pending.borrow().is_some()\n    }\n\n    /// Retained UI after the first successful mount.\n    #[must_use]\n    pub const fn ui(&self) -> Option<&Ui> {\n        self.mounted.as_ref()\n    }\n\n    /// Mutable input state for embedders and synthetic events.\n    pub fn ui_mut(&mut self) -> Option<&mut Ui> {\n        self.mounted.as_mut()\n    }\n\n    /// Cancels the tracked view build and removes its mounted scene nodes, if any.\n    /// # Errors\n    /// Returns an error if the managed scene nodes have already been removed externally.\n    pub fn unmount(self, scene: &mut Scene) -> Result<(), UiError> {\n        self.owner.dispose();\n        if let Some(ui) = self.mounted {\n            ui.unmount(scene)?;\n        }\n        Ok(())\n    }\n}\n",
+          "excerpt_sha256": "738df0dcbb7204165658c7e0ac78cdac746518bf20388bb522303c005dc203d9"
+        },
+        {
+          "first_line": 231,
+          "last_line": 415,
+          "excerpt": "\n/// Receives desktop lifecycle, scheduled frame, and presentation telemetry callbacks from\n/// [`run_view_with_observer`].\n///\n/// Implementations run on the UI thread alongside [`ViewHost`]. Avoid mutating reactive signals\n/// directly inside [`Self::on_presented`] to prevent self-sustaining redraw loops; prefer\n/// publishing throttled snapshots inside [`Self::on_frame`].\npub trait ViewObserver {\n    /// Receives a weak wake handle once, before [`Self::on_ready`].\n    fn on_frame_requester(&mut self, _requester: FrameRequester) {}\n\n    /// Called once when the native window is ready, before the first frame is synchronized.\n    fn on_ready(&mut self, _window: &Window) {}\n\n    /// Synchronizes external surfaces after the retained view is laid out, before presentation.\n    /// If this callback changes a reactive signal, the view rebuilds on the next turn.\n    fn on_view_layout(&mut self, _window: &Window, _ui: &Ui) {}\n\n    /// Called when the window moves, resizes, or changes scale.\n    /// Return `true` to synchronize the view even if its size did not change.\n    fn on_window_metrics_changed(&mut self, _window: &Window, _now: Instant) -> bool {\n        false\n    }\n\n    /// Called for a requested or scheduled frame, before reactive view synchronization.\n    /// Return `true` when the view should synchronize even if no native input occurred.\n    fn on_frame(&mut self, _now: Instant) -> bool {\n        false\n    }\n\n    /// Updates mounted properties after a scheduled [`Self::on_frame`] requests synchronization.\n    /// Use paint-only setters to avoid rebuilding layout for animation.\n    ///\n    /// # Errors\n    /// Can return a property update error and abort the window loop.\n    fn animate_view(&mut self, _ui: &mut Ui) -> Result<(), UiError> {\n        Ok(())\n    }\n\n    /// Called immediately after a frame is presented to the native surface.\n    fn on_presented(&mut self, _backend: Backend, _stats: FrameStats, _now: Instant) {}\n\n    /// Inspects the retained view after presentation. Like `on_presented`, this must not\n    /// write reactive signals or request a redraw.\n    fn inspect_presented_view(\n        &mut self,\n        _ui: &Ui,\n        _scene: &Scene,\n        _stats: FrameStats,\n        _now: Instant,\n    ) {\n    }\n\n    /// Whether interactive input may modify this view; window lifecycle events still run.\n    fn accepts_input(&self) -> bool {\n        true\n    }\n\n    /// Requests that the native window close after a successful presentation.\n    fn should_close(&self) -> bool {\n        false\n    }\n\n    /// Returns the observer's next desired frame deadline, if any. Called once after\n    /// each successful presentation, including the initial draw.\n    /// Combined with input/reactive deadlines via earliest-deadline selection; returning `None`\n    /// allows the event loop to return to zero-idle wait.\n    fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {\n        None\n    }\n}\n\nstruct NoopObserver;\n\nimpl ViewObserver for NoopObserver {}\n\n/// Merges two optional monotonic frame deadlines, selecting whichever fires earlier.\npub(crate) fn combine_deadlines(a: Option<Instant>, b: Option<Instant>) -> Option<Instant> {\n    match (a, b) {\n        (Some(lhs), Some(rhs)) => Some(lhs.min(rhs)),\n        (Some(lhs), None) => Some(lhs),\n        (None, Some(rhs)) => Some(rhs),\n        (None, None) => None,\n    }\n}\n\n/// Opens a native window for a reactive view. Pointer activation, resize and DPI changes\n/// drive updates; a quiet view does not request frames.\n/// # Errors\n/// Returns an error if the native window, renderer or view update fails.\npub fn run_view(\n    options: WindowOptions,\n    backend: Backend,\n    background: Color,\n    host: ViewHost,\n) -> Result<FrameStats, DesktopError<RenderError>> {\n    run_view_with_observer(options, backend, background, host, NoopObserver)\n}\n\n/// Opens a native window for a reactive view while forwarding lifecycle, scheduled frame,\n/// and post-presentation metrics to `observer`.\n/// # Errors\n/// Returns an error if the native window, renderer or view update fails.\npub fn run_view_with_observer<O: ViewObserver + 'static>(\n    options: WindowOptions,\n    backend: Backend,\n    background: Color,\n    mut host: ViewHost,\n    mut observer: O,\n) -> Result<FrameStats, DesktopError<RenderError>> {\n    let mut input = NativeInput::new(std::mem::take(&mut host.keymap));\n    let mut projection = Accessibility::default();\n    let mut accessible = false;\n    let title = options.title().to_owned();\n    let mut observer_deadline = None;\n    let mut last_sync = ViewSyncTiming::default();\n    let mut final_stats = run_with(\n        options.with_accessibility(),\n        backend,\n        background,\n        |window, event| {\n            let now = Instant::now();\n            let sync = match event {\n                AppEvent::Ready => {\n                    observer.on_frame_requester(window.frame_requester());\n                    // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。\n                    observer.on_ready(window.window());\n                    true\n                }\n                AppEvent::Window(Event::Resized(_) | Event::ScaleFactorChanged(_)) => {\n                    observer.on_window_metrics_changed(window.window(), now);\n                    true\n                }\n                AppEvent::Window(Event::Moved) => {\n                    observer.on_window_metrics_changed(window.window(), now)\n                }\n                AppEvent::Frame(frame_now) => {\n                    if observer_deadline.is_some_and(|at| at <= frame_now) {\n                        observer_deadline = None;\n                    }\n                    let pointer_flushed = if let Some(ui) = host.ui_mut() {\n                        input.flush_coalesced(ui)?\n                    } else {\n                        false\n                    };\n                    let timed_out = host.ui_mut().is_some_and(|ui| input.timeout(ui, frame_now));\n                    let observer_dirty = observer.on_frame(frame_now);\n                    if observer_dirty && let Some(ui) = host.ui_mut() {\n                        let started = Instant::now();\n                        observer.animate_view(ui)?;\n                        host.pending_sync.reconcile += started.elapsed();\n                    }\n                    let animation_due = host\n                        .ui()\n                        .and_then(Ui::animation_deadline)\n                        .is_some_and(|at| at <= frame_now);\n                    pointer_flushed\n                        || timed_out\n                        || observer_dirty\n                        || animation_due\n                        || host.has_pending_work()\n                }\n                AppEvent::Presented(presented_backend, mut stats) => {\n                    last_sync = std::mem::take(&mut host.pending_sync);\n                    stats.set_view_sync(last_sync);\n                    // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。\n                    observer.on_presented(presented_backend, stats, now);\n                    if let Some(ui) = host.ui() {\n                        observer.inspect_presented_view(ui, window.scene(), stats, now);\n                    }\n                    if observer.should_close() {\n                        let _ = window.dispatcher().request_close();\n                        return Ok(());\n                    }\n                    let reactive_deadline = if host.has_pending_work() {\n                        Some(now)\n                    } else {\n                        host.ui().and_then(|ui| {\n                            combine_deadlines(input.deadline(ui), ui.animation_deadline())\n                        })\n                    };\n                    observer_deadline = observer.next_frame_deadline(now);\n                    window\n                        .schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));\n                    return Ok(());\n",
+          "excerpt_sha256": "b3a22da6d40d3cf5c46e59a77960945df79534322ebd751314eff72908b74d8c"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "Cargo.toml",
+      "bytes": 3896,
+      "sha256": "a1b1d462ff5bee09f4082e578060c27e47d92945ec968ec8d0476443a70fcd0c",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 82,
+          "last_line": 113,
+          "excerpt": "default = [\"editor\", \"default-image-formats\", \"vger\"]\n\nvello = [\"dep:floem_vello_renderer\"]\nvger = [\"dep:floem_vger_renderer\"]\n\n# TODO: this is only winit and the editor serde, there are other dependencies that still depend on\n# serde\nserde = [\"floem-winit/serde\", \"dep:serde\"]\neditor = [\"floem-editor-core\", \"dep:lapce-xi-rope\", \"dep:strum\", \"dep:strum_macros\", \"dep:downcast-rs\"]\n\n# Image support\n# From: https://github.com/image-rs/image/blob/main/Cargo.toml\ndefault-image-formats = [\"image-jpeg\", \"image-ico\", \"image-png\", \"image-webp\"]\nimage-avif = [\"image/avif\"]\nimage-bmp = [\"image/bmp\"]\nimage-dds = [\"image/dds\"]\nimage-exr = [\"image/exr\"]\nimage-ff = [\"image/ff\"]\nimage-gif = [\"image/gif\"]\nimage-hdr = [\"image/hdr\"]\nimage-ico = [\"image/ico\"]\nimage-jpeg = [\"image/jpeg\"]\nimage-png = [\"image/png\"]\nimage-pnm = [\"image/pnm\"]\nimage-qoi = [\"image/qoi\"]\nimage-tga = [\"image/tga\"]\nimage-tiff = [\"image/tiff\"]\nimage-webp = [\"image/webp\"]\n\ntokio = [\"dep:tokio\"]\n\n# rfd (file dialog) async runtime\n",
+          "excerpt_sha256": "b3af94381e4ed532eb1a7620cc13ca7be74221a4f44d14b3507eb36d5a3678f3"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "src/animate.rs",
+      "bytes": 44541,
+      "sha256": "95271156196ca0100bd0a7cbafc0c81e63b4701356d4163e1b49196950cd0292",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/app.rs",
+      "bytes": 6434,
+      "sha256": "3939b5ac26168bbe9c098343731844918b1d37745c20fe5444068facf80ba4d9",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 47,
+          "last_line": 50,
+          "excerpt": "pub enum AppEvent {\n    WillTerminate,\n    Reopen { has_visible_windows: bool },\n}\n",
+          "excerpt_sha256": "1af93513a78d46efa54b209ee363fcc2135843f1c0a3d8120715637fd1fe613f"
+        },
+        {
+          "first_line": 131,
+          "last_line": 158,
+          "excerpt": "    pub fn on_event(mut self, action: impl Fn(AppEvent) + 'static) -> Self {\n        self.event_listener = Some(Box::new(action));\n        self\n    }\n\n    /// Create a new window for the application, if you want multiple windows,\n    /// just chain more window method to the builder.\n    ///\n    /// # Note\n    ///\n    /// Using `None` as a configuration argument is equivalent to using\n    /// `WindowConfig::default()`.\n    pub fn window<V: IntoView + 'static>(\n        mut self,\n        app_view: impl FnOnce(WindowId) -> V + 'static,\n        config: Option<WindowConfig>,\n    ) -> Self {\n        self.handle.as_mut().unwrap().new_window(\n            &self.event_loop,\n            self.event_loop.create_proxy(),\n            Box::new(|window_id| app_view(window_id).into_any()),\n            config.unwrap_or_default(),\n        );\n        self\n    }\n\n    pub fn run(mut self) {\n        let mut handle = self.handle.take().unwrap();\n",
+          "excerpt_sha256": "dccc170c18f7a5ce2ccff9f633e4f2c69d28aa7b8a8fa28b58f07f4137217dbb"
+        },
+        {
+          "first_line": 161,
+          "last_line": 184,
+          "excerpt": "        let _ = self.event_loop.run(|event, event_loop| {\n            event_loop.set_control_flow(ControlFlow::Wait);\n            handle.handle_timer(event_loop);\n\n            match event {\n                floem_winit::event::Event::NewEvents(_) => {}\n                floem_winit::event::Event::WindowEvent { window_id, event } => {\n                    handle.handle_window_event(window_id, event, event_loop);\n                }\n                floem_winit::event::Event::DeviceEvent { .. } => {}\n                floem_winit::event::Event::UserEvent(event) => {\n                    handle.handle_user_event(event_loop, event_loop_proxy.clone(), event);\n                }\n                floem_winit::event::Event::Suspended => {}\n                floem_winit::event::Event::Resumed => {}\n                floem_winit::event::Event::AboutToWait => {}\n                floem_winit::event::Event::LoopExiting => {\n                    if let Some(action) = self.event_listener.as_ref() {\n                        action(AppEvent::WillTerminate);\n                    }\n                }\n                floem_winit::event::Event::MemoryWarning => {}\n                floem_winit::event::Event::Reopen => {}\n            }\n",
+          "excerpt_sha256": "f5e8650c5b1fcd2736bf998fd4abf55d90a4d0557a4ff3dffad31d269ffa2d20"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "src/app_handle.rs",
+      "bytes": 19278,
+      "sha256": "b26138fbb4f6c8d4aebd0c443387ece3dff93caa5609f64c56d7e40f072f62e1",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 47,
+          "last_line": 65,
+          "excerpt": "    pub(crate) fn handle_user_event(\n        &mut self,\n        event_loop: &EventLoopWindowTarget<UserEvent>,\n        event_proxy: EventLoopProxy<UserEvent>,\n        event: UserEvent,\n    ) {\n        match event {\n            UserEvent::AppUpdate => {\n                self.handle_update_event(event_loop, event_proxy);\n            }\n            UserEvent::Idle => {\n                self.idle();\n            }\n            UserEvent::QuitApp => {\n                event_loop.exit();\n            }\n            UserEvent::GpuResourcesUpdate { window_id } => {\n                self.window_handles\n                    .get_mut(&window_id)\n",
+          "excerpt_sha256": "f25d2ffb156b8ed4d4c2b8d16ef6abef879cca59d553262ca76fb36fe237a870"
+        },
+        {
+          "first_line": 458,
+          "last_line": 473,
+          "excerpt": "    pub(crate) fn idle(&mut self) {\n        let ext_events = { mem::take(&mut *EXT_EVENT_HANDLER.queue.lock()) };\n\n        for trigger in ext_events {\n            trigger.notify();\n        }\n\n        self.handle_updates_for_all_windows();\n    }\n\n    fn handle_updates_for_all_windows(&mut self) {\n        for (window_id, handle) in self.window_handles.iter_mut() {\n            handle.process_update();\n            while process_window_updates(window_id) {}\n        }\n    }\n",
+          "excerpt_sha256": "2f19e9c7241a8f4269c4a5fd335fe93ddf9fc7be70c1dbdd356ec495482b46a4"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "src/clipboard.rs",
+      "bytes": 3024,
+      "sha256": "71182971cbfde6bedaa6f0f8f2f0f21dd3ffa70ab49c2fe4b3db95f54fc038fa",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/context.rs",
+      "bytes": 51460,
+      "sha256": "5b2eddaa5a2854ed25aa6631a6c6c319d7ff656a4f6deb1e439f588bb60f3ab0",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/dropped_file.rs",
+      "bytes": 150,
+      "sha256": "301e506a118155853fbdeca127acf10eee7115acfd38b94dc6490aa32a2a39fd",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/easing.rs",
+      "bytes": 8001,
+      "sha256": "ffad7ac3c8f46f85b5bbbb981118be6351220158dc5a4f13a6d395f2e18f64b1",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/event.rs",
+      "bytes": 10253,
+      "sha256": "52c05d71508eb074c9ba0199768bc771f91aacab2f1fde56d443405acbcefd8c",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/ext_event.rs",
+      "bytes": 7551,
+      "sha256": "245af80b9c90816bb2faf0107f246216060c2dd9d8444a9ebe2a40ed3d85c69c",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 35,
+          "last_line": 82,
+          "excerpt": "        {\n            // Run this in a short block to prevent any deadlock if running the trigger effects\n            // causes another trigger to be registered\n            EXT_EVENT_HANDLER.queue.lock().push_back(trigger);\n        }\n        Application::with_event_loop_proxy(|proxy| {\n            let _ = proxy.send_event(UserEvent::Idle);\n        });\n    }\n}\n\npub fn register_ext_trigger(trigger: Trigger) {\n    EXT_EVENT_HANDLER.add_trigger(trigger);\n}\n\npub fn create_ext_action<T: Send + 'static>(\n    cx: Scope,\n    action: impl FnOnce(T) + 'static,\n) -> impl FnOnce(T) {\n    let view = get_current_view();\n    let cx = cx.create_child();\n    let trigger = cx.create_trigger();\n    let data = Arc::new(Mutex::new(None));\n\n    {\n        let data = data.clone();\n        let action = Cell::new(Some(action));\n        with_scope(cx, move || {\n            create_effect(move |_| {\n                trigger.track();\n                if let Some(event) = data.lock().take() {\n                    untrack(|| {\n                        let current_view = get_current_view();\n                        set_current_view(view);\n                        let action = action.take().unwrap();\n                        action(event);\n                        set_current_view(current_view);\n                    });\n                    cx.dispose();\n                }\n            });\n        });\n    }\n\n    move |event| {\n        *data.lock() = Some(event);\n        EXT_EVENT_HANDLER.add_trigger(trigger);\n    }\n",
+          "excerpt_sha256": "a83ddde9acdd49bdebe957a761a53913d97d9d3d0fa44a92b36f67cb0f74fc2a"
+        },
+        {
+          "first_line": 85,
+          "last_line": 160,
+          "excerpt": "pub fn update_signal_from_channel<T: Send + 'static>(\n    writer: WriteSignal<Option<T>>,\n    rx: crossbeam_channel::Receiver<T>,\n) {\n    let cx = Scope::new();\n    let trigger = cx.create_trigger();\n\n    let channel_closed = cx.create_rw_signal(false);\n    let data = Arc::new(Mutex::new(VecDeque::new()));\n\n    {\n        let data = data.clone();\n        cx.create_effect(move |_| {\n            trigger.track();\n            while let Some(value) = data.lock().pop_front() {\n                writer.set(value);\n            }\n\n            if channel_closed.get() {\n                cx.dispose();\n            }\n        });\n    }\n\n    let send = create_ext_action(cx, move |_| {\n        channel_closed.set(true);\n    });\n\n    std::thread::spawn(move || {\n        while let Ok(event) = rx.recv() {\n            data.lock().push_back(Some(event));\n            EXT_EVENT_HANDLER.add_trigger(trigger);\n        }\n        send(());\n    });\n}\n\npub fn create_signal_from_channel<T: Send + 'static>(\n    rx: crossbeam_channel::Receiver<T>,\n) -> ReadSignal<Option<T>> {\n    let cx = Scope::new();\n    let trigger = cx.create_trigger();\n\n    let channel_closed = cx.create_rw_signal(false);\n    let (read, write) = cx.create_signal(None);\n    let data = Arc::new(Mutex::new(VecDeque::new()));\n\n    {\n        let data = data.clone();\n        cx.create_effect(move |_| {\n            trigger.track();\n            while let Some(value) = data.lock().pop_front() {\n                write.set(value);\n            }\n\n            if channel_closed.get() {\n                cx.dispose();\n            }\n        });\n    }\n\n    let send = create_ext_action(cx, move |_| {\n        channel_closed.set(true);\n    });\n\n    std::thread::spawn(move || {\n        while let Ok(event) = rx.recv() {\n            data.lock().push_back(Some(event));\n            EXT_EVENT_HANDLER.add_trigger(trigger);\n        }\n        send(());\n    });\n\n    read\n}\n\n",
+          "excerpt_sha256": "2724e4529efff9461cb8f234017048fa1bd48e51a0aec2def6f0f242ab755812"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "src/inspector.rs",
+      "bytes": 45524,
+      "sha256": "c7eea6801e0660cc464f1f795b61a00132710d6825c66ea11f047c44785b9350",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/profiler.rs",
+      "bytes": 10398,
+      "sha256": "569e5bffd185ef1c0fe540eebc2644b2df331f9d93d99b509d16f6df3fcd5da6",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/style.rs",
+      "bytes": 81933,
+      "sha256": "41aaf45833e53e8342e47fb552d5bfdce4a341f369f2020748b3cc92bd4c770d",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/decorator.rs",
+      "bytes": 18642,
+      "sha256": "e0110870f3891ec92fd80e30c771948827918423dd7aade5088118d525529e91",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/dyn_container.rs",
+      "bytes": 7663,
+      "sha256": "3c1616fd88fc622f5961434d740e974c58b78a979b18d03b58d69813c6ce0c1c",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/img.rs",
+      "bytes": 5335,
+      "sha256": "4de1eafb9ba31f933a95926afe702550511cf91fb5b34819f29f88ceb9c0c478",
+      "review_status": "selected_regions_reviewed_not_whole_api_contract",
+      "reviewed_regions": [
+        {
+          "first_line": 86,
+          "last_line": 116,
+          "excerpt": "    img_hash: Option<Vec<u8>>,\n    content_node: Option<NodeId>,\n}\n\npub fn img(image: impl Fn() -> Vec<u8> + 'static) -> Img {\n    let image = image::load_from_memory(&image()).ok();\n    let width = image.as_ref().map_or(0, |img| img.width());\n    let height = image.as_ref().map_or(0, |img| img.height());\n    let data = Arc::new(image.map_or(Default::default(), |img| img.into_rgba8().into_vec()));\n    let blob = Blob::new(data);\n    let image = peniko::Image::new(blob, peniko::Format::Rgba8, width, height);\n    img_dynamic(move || image.clone())\n}\n\npub(crate) fn img_dynamic(image: impl Fn() -> peniko::Image + 'static) -> Img {\n    let id = ViewId::new();\n    create_effect(move |_| {\n        id.update_state(image());\n    });\n    Img {\n        id,\n        img: None,\n        img_hash: None,\n        content_node: None,\n    }\n}\n\nimpl View for Img {\n    fn id(&self) -> ViewId {\n        self.id\n    }\n",
+          "excerpt_sha256": "01c1552bd0fffc0349e5a2ec02339e57fa343ede77ce7f9d7a5fa9b5c1cea179"
+        }
+      ]
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/list.rs",
+      "bytes": 7283,
+      "sha256": "20b4cedc99cdc4129f991fb8d8213a6ef8227db1c1ff0425aad61d7b3e5d817b",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/radio_button.rs",
+      "bytes": 7148,
+      "sha256": "32d08bc3842c0fe4f7f0ac5abf92872fcd8fae8f3f9faf6db692df249be3cde9",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/scroll.rs",
+      "bytes": 40210,
+      "sha256": "379e7bbd72479c322e25cf479a04d9ca0135fa4da2795527a076cb55ceb565fa",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/slider.rs",
+      "bytes": 18001,
+      "sha256": "a56974eaa32d5c3ca0c2a42293cb192c0ace6c194c09345e40965310a07dae8f",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/stack.rs",
+      "bytes": 4370,
+      "sha256": "1a96bd0d4b5e39093ec7d040641666510c6b2053c48ad12790eb1048900c00bc",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/text_input.rs",
+      "bytes": 48975,
+      "sha256": "229e3875e4275696d139e957dbc3b49f485e7382fe033a49f2828fd421fd218d",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/virtual_list.rs",
+      "bytes": 9526,
+      "sha256": "e2ea69553017a48fbc95d04a13f05797facd57cf545e93422a2275545654790c",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/views/virtual_stack.rs",
+      "bytes": 11057,
+      "sha256": "fbc09ffb43ec0f2c014a9c0b7ba2ac8cd43582dcf6f0c1c6cf907435a6c36dc3",
+      "review_status": "locator_file_identity_only"
+    },
+    {
+      "scope": "upstream",
+      "path": "src/window_handle.rs",
+      "bytes": 61490,
+      "sha256": "ca97ca0bff4633d0f98dacfd17e5c73064b0a3335d2ccc62da6d5c7396d44cb3",
+      "review_status": "locator_file_identity_only"
+    }
+  ],
+  "locator_artifacts": {
+    "apex-map.tsv": {
+      "bytes": 4365,
+      "sha256": "0fcc329bd18068118b992b142e1382462c60b95d0a92ba004e8e3385ca29cc25"
+    },
+    "gaps.md": {
+      "bytes": 5682,
+      "sha256": "55430a4347e2b36058950e3b74c0a6e6f8622799d7cdd728fb48c6c330ed9437"
+    },
+    "README.md": {
+      "bytes": 6893,
+      "sha256": "12a37dfdb5f8144861830333f977ad6f9b6b9531a5116e64535b6267c5212f19"
+    }
+  },
+  "notes": [
+    "ICO and optional raster codec input rejection is a confirmed current Apex boundary.",
+    "Floem Reopen is declared but native branch is a no-op; WillTerminate is dispatched on LoopExiting.",
+    "Scoped external action/channel and retained ViewHost multi-window composition need implementation and native evidence.",
+    "No lexical count, locator row or selected excerpt is a whole-function denominator or a passing group."
+  ],
+  "integration_identity_refresh": [
+    {
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "previous_sha256": "5532224bc7977a1b8c4d8d03fb9b1823fa833596121541f3ecb49c824e0263e1",
+      "sha256": "ee652935a9b57240f7168ad61f3d0ff1a74b8b8bf9e3f2030d21f99b7cdd2236",
+      "reason": "Parent FrameRequester implementation and rustfmt statically reviewed; no compile/native verification in this Floem audit"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "previous_sha256": "6f85bb7de4e56e5d929a22a5b7e3302e2b57253d1a3262bef322a901eb8cf47b",
+      "sha256": "bde0b8d4573f1906fd99cfe1e3cb44b419ac3e7b73eda6a8c98250dec74fa3b2",
+      "reason": "Parent ViewObserver FrameRequester entry and rustfmt statically reviewed; scope/channel/multiwindow contracts remain pending"
+    }
+  ]
+}
