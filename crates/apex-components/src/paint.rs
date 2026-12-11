@@ -7,7 +7,7 @@ use apex_layout::{AvailableSpace, Measurement, Size};
 use apex_scene::{Fill, ImageQuad, Node, Primitive, Quad, Scene, ShadowQuad};
 use apex_text::{
     AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ShapedText,
-    TextStyle, TextSystem,
+    TextLineHeight, TextStyle, TextSystem,
 };
 
 use crate::edit::Edit;
@@ -1207,4 +1207,7 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_italic(node.italic)
         .with_line_height(node.line_height)
         .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
+        .with_quantized_layout(
+            node.browser_button_keys && node.line_height == TextLineHeight::Normal,
+        )
 }

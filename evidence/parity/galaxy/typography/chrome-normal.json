@@ -1,0 +1,28 @@
+{
+  "chrome": "Chrome/158.0.8127.108",
+  "dpr": 1,
+  "text": "ill",
+  "fonts": [
+    {
+      "familyName": "Cantarell",
+      "postScriptName": "Cantarell-Regular",
+      "isCustomFont": true,
+      "glyphCount": 3
+    }
+  ],
+  "columns": [
+    "fontSize",
+    "width",
+    "height",
+    "baseline"
+  ],
+  "fontSha256": "4b3c5e4dbc6437f04fea1fd3c45f96746c8851b4ebb09881b47cc4e44c5ecfa4",
+  "result": [
+    [14, 11.234375, 17, 14],
+    [15, 12.03125, 18, 15],
+    [16, 12.84375, 19, 16],
+    [17, 13.640625, 21, 17],
+    [18, 14.4375, 22, 18],
+    [20, 16.046875, 24, 20]
+  ]
+}

@@ -79,6 +79,7 @@ pub struct TextStyle<'a> {
     italic: bool,
     line_height: TextLineHeight,
     centered_lines: bool,
+    quantized_layout: bool,
 }
 
 impl<'a> TextStyle<'a> {
@@ -93,6 +94,7 @@ impl<'a> TextStyle<'a> {
             italic: false,
             line_height: TextLineHeight::Normal,
             centered_lines: false,
+            quantized_layout: false,
         }
     }
 
@@ -121,6 +123,13 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_centered_lines(mut self, enabled: bool) -> Self {
         self.centered_lines = enabled;
+        self
+    }
+
+    /// Rounds font metrics and line positions in logical pixels, independently of paint DPI.
+    #[must_use]
+    pub const fn with_quantized_layout(mut self, enabled: bool) -> Self {
+        self.quantized_layout = enabled;
         self
     }
 
@@ -327,6 +336,7 @@ struct ShapeKey {
     italic: bool,
     line_height: TextLineHeight,
     centered_lines: bool,
+    quantized_layout: bool,
     wrap: Option<u32>,
 }
 
@@ -509,6 +519,7 @@ impl TextSystem {
         self.lookup.italic = style.italic;
         self.lookup.line_height = style.line_height;
         self.lookup.centered_lines = style.centered_lines;
+        self.lookup.quantized_layout = style.quantized_layout;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -519,9 +530,9 @@ impl TextSystem {
             self.stats.shape_hits += 1;
             return Ok(Arc::clone(shaped));
         }
-        let mut builder = self
-            .context
-            .ranged_builder(&mut self.fonts, text, 1.0, false);
+        let mut builder =
+            self.context
+                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
         builder.push_default(FontFamily::from(family));
         builder.push_default(StyleProperty::FontSize(style.size));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
@@ -655,15 +666,16 @@ impl TextSystem {
             self.lookup.italic = style.italic;
             self.lookup.line_height = style.line_height;
             self.lookup.centered_lines = style.centered_lines;
+            self.lookup.quantized_layout = style.quantized_layout;
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
                 return Ok(Arc::clone(shaped));
             }
         }
-        let mut builder = self
-            .context
-            .ranged_builder(&mut self.fonts, text, 1.0, false);
+        let mut builder =
+            self.context
+                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
         builder.push_default(FontFamily::from(family));
         builder.push_default(StyleProperty::FontSize(style.size));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(

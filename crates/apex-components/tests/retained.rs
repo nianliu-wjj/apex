@@ -225,6 +225,42 @@ fn browser_button_centers_its_label_within_asymmetric_padding() -> anyhow::Resul
 }
 
 #[test]
+fn browser_button_uses_rounded_intrinsic_normal_line_height() -> anyhow::Result<()> {
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    let mount = |ui: &mut Ui, scene: &mut Scene, button: Element| -> anyhow::Result<[f32; 2]> {
+        ui.set_view(
+            scene,
+            Element::row([button
+                .key("intrinsic")
+                .padding(0.0)
+                .font_family("Cantarell")
+                .font_size(17.0)])
+            .layout(Style {
+                display: apex_layout::style::Display::Flex,
+                align_items: apex_layout::style::AlignItems::START,
+                ..Style::default()
+            }),
+        )?;
+        ui.sync(scene, VIEWPORT, 1.0)?;
+        let id = ui.find_by_key("intrinsic").context("intrinsic button")?;
+        Ok(ui.visible_bounds(id).context("intrinsic bounds")?.size())
+    };
+    let browser = || Element::browser_button("ill", || {});
+    assert_eq!(mount(&mut ui, &mut scene, browser())?, [14.0, 21.0]);
+    assert_eq!(
+        mount(
+            &mut ui,
+            &mut scene,
+            browser().line_height(TextLineHeight::absolute(24.0))
+        )?,
+        [14.0, 24.0]
+    );
+    assert_eq!(mount(&mut ui, &mut scene, browser())?, [14.0, 21.0]);
+    Ok(())
+}
+
+#[test]
 fn browser_button_wraps_and_centers_each_line_at_its_explicit_line_height() -> anyhow::Result<()> {
     let mut fonts = test_fonts()?;
     let style = TextStyle::with_all(Some("Cantarell"), 16.0, 400);

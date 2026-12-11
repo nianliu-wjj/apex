@@ -1005,7 +1005,9 @@ impl Ui {
             self.layout_dirty = true;
         }
         let intrinsic_changed = node.paint.fixed_text != element.paint.fixed_text
-            || (!element.paint.fixed_text && node.paint.center_text != element.paint.center_text);
+            || (!element.paint.fixed_text && node.paint.center_text != element.paint.center_text)
+            || (element.line_height == TextLineHeight::Normal
+                && node.browser_button_keys != element.browser_button_keys);
         if intrinsic_changed
             || node.label != element.label
             || node.font_size != element.font_size

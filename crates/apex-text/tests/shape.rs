@@ -47,6 +47,43 @@ fn password_reveal_shapes_do_not_read_or_populate_the_text_layout_cache() -> Res
 }
 
 #[test]
+fn quantized_normal_line_metrics_match_chrome_and_keep_unrounded_advances() -> Result<(), TextError>
+{
+    let mut fonts = TextSystem::without_system_fonts();
+    fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    // Chrome 158; see evidence/parity/galaxy/typography/chrome-normal.json.
+    for (size, width, height, baseline) in [
+        (14.0, 11.234375, 17.0, 14.0),
+        (15.0, 12.03125, 18.0, 15.0),
+        (16.0, 12.84375, 19.0, 16.0),
+        (17.0, 13.640625, 21.0, 17.0),
+        (18.0, 14.4375, 22.0, 18.0),
+        (20.0, 16.046875, 24.0, 20.0),
+    ] {
+        let base = TextStyle::with_all(Some("Cantarell"), size, 400);
+        for viewport in [false, true] {
+            let mut shape = |style| {
+                if viewport {
+                    fonts.shape_for_viewport(0, "ill", style, None)
+                } else {
+                    fonts.shape("ill", style, None)
+                }
+            };
+            let fractional = shape(base)?;
+            let quantized = base.with_quantized_layout(true);
+            let rounded = shape(quantized)?;
+            assert_eq!(rounded.size()[1], height, "{size}");
+            assert_eq!(rounded.first_baseline(), Some(baseline), "{size}");
+            assert_eq!(rounded.size()[0], fractional.size()[0]);
+            assert!((rounded.size()[0] - width).abs() <= 1.0 / 64.0, "{size}");
+            assert!(Arc::ptr_eq(&rounded, &shape(quantized)?));
+            assert!(Arc::ptr_eq(&fractional, &shape(base)?));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn line_height_and_alignment_are_part_of_both_shape_caches() -> Result<(), TextError> {
     let mut fonts = TextSystem::without_system_fonts();
     fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
