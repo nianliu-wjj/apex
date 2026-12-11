@@ -1,0 +1,22 @@
+push	ok	"/docs"	"/docs?q=first#start"	"#start"	"first"	1
+push	ok	"/docs"	"/docs#intro"	"#intro"	""	1
+push	ok	"/docs"	"/docs#top?still-hash"	"#top?still-hash"	""	1
+push	ok	"/docs"	"/docs#a+b%20c%E9%9B%AA"	"#a+b c雪"	""	1
+push	ok	"/docs"	"/docs#bad%ZZ%20tail"	"#bad%ZZ%20tail"	""	1
+push	ok	"/docs"	"/docs#bad%FF%20tail"	"#bad%FF%20tail"	""	1
+push	ok	"/docs"	"/docs#short%"	"#short%"	""	1
+push	ok	"/docs"	"/docs#nested%23tag#literal"	"#nested#tag#literal"	""	1
+push	ok	"/docs"	"/docs?q=a%23b#top?after"	"#top?after"	"a#b"	1
+push	ok	"/docs"	"/docs?#"	"#"	""	1
+push	duplicated	"/docs"	"/docs?#"	"#"	""	1
+push	ok	"/docs"	"/docs"	""	""	1
+push	ok	"/docs"	"/docs#a%20b"	"#a b"	""	1
+push	duplicated	"/docs"	"/docs#a%20b"	"#a b"	""	1
+push	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
+push	ok	"/docs"	"/docs?q=next"	""	"next"	1
+back	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
+back	ok	"/docs"	"/docs#a%20b"	"#a b"	""	1
+forward	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
+push	ok	"/docs"	"/docs?q=explicit#here"	"#here"	"explicit"	1
+back	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
+forward	ok	"/docs"	"/docs?q=explicit#here"	"#here"	"explicit"	1

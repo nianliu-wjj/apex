@@ -572,11 +572,18 @@ impl OutletContext {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RouteLocation {
+    path: String,
+    full_path: String,
+    query: Query,
+    hash: String,
+}
+
 /// Full active router state snapshot exposed after every committed navigation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouterState {
-    path: String,
-    query: Query,
+    location: RouteLocation,
     params: BTreeMap<String, String>,
     meta: BTreeMap<String, String>,
     matched: Vec<RouteMatch>,
@@ -584,16 +591,29 @@ pub struct RouterState {
 }
 
 impl RouterState {
-    /// Active path without query string.
+    /// Active path without the query string or fragment.
     #[must_use]
     pub fn path(&self) -> &str {
-        &self.path
+        &self.location.path
+    }
+
+    /// Active path with the query and fragment spelling from the navigation URL.
+    #[must_use]
+    pub fn full_path(&self) -> &str {
+        &self.location.full_path
+    }
+
+    /// Decoded fragment, including the leading `#`; empty if absent.
+    /// Malformed escapes preserve the entire fragment as supplied.
+    #[must_use]
+    pub fn hash(&self) -> &str {
+        &self.location.hash
     }
 
     /// Parsed query parameters.
     #[must_use]
     pub const fn query(&self) -> &Query {
-        &self.query
+        &self.location.query
     }
 
     /// Captured path parameters.
@@ -671,28 +691,28 @@ pub struct RouterV2 {
 }
 
 impl RouterV2 {
-    /// Creates a router initialized at `initial_url` (e.g. `"/home?tab=overview"`).
+    /// Creates a router initialized at `initial_url` (e.g. `"/home?tab=overview#intro"`).
     #[must_use]
     pub fn new(records: Vec<RouteRecord>, initial_url: &str) -> Self {
-        let (path, query) = split_url(initial_url);
+        let location = split_url(initial_url, "/");
         let mut router = Self {
             records,
             guards: Vec::new(),
-            history: vec![RouterState {
-                path: path.to_owned(),
-                query: query.clone(),
-                params: BTreeMap::new(),
-                meta: BTreeMap::new(),
-                matched: Vec::new(),
-                scroll: (0.0, 0.0),
-            }],
+            history: Vec::with_capacity(1),
             cursor: 0,
             scroll: ScrollBehavior::new(),
             generation: 1,
         };
-        if let Ok(resolved) = router.build_state(path, &query) {
-            router.history[0] = resolved;
-        }
+        let initial = router
+            .build_state(&location)
+            .unwrap_or_else(|_| RouterState {
+                location,
+                params: BTreeMap::new(),
+                meta: BTreeMap::new(),
+                matched: Vec::new(),
+                scroll: (0.0, 0.0),
+            });
+        router.history.push(initial);
         router
     }
 
@@ -706,7 +726,7 @@ impl RouterV2 {
 
     /// Saves `(x, y)` scroll coordinates for the currently active route path.
     pub fn save_scroll(&mut self, x: f32, y: f32) {
-        let current_path = self.current().path.clone();
+        let current_path = self.current().path().to_owned();
         self.scroll.save_position(current_path, x, y);
     }
 
@@ -756,22 +776,25 @@ impl RouterV2 {
                 generation: token.generation(),
             });
         }
-        let origin_path = self.current().path.clone();
+        let origin_path = self.current().path().to_owned();
         let mut active_url = url.to_owned();
         for _hop in 0..8 {
-            let (raw_path, query) = split_url(&active_url);
-            if raw_path == self.current().path && query == self.current().query {
+            let current = self.current();
+            let location = split_url(&active_url, current.path());
+            if location.path == current.path()
+                && location.query == *current.query()
+                && location.hash == current.hash()
+            {
                 return Err(NavigationFailureKind::Duplicated(active_url));
             }
             // 先检查记录级重定向，再跑守卫。
-            if let Some(redirect_to) = self.check_record_redirect(raw_path) {
+            if let Some(redirect_to) = self.check_record_redirect(&location.path) {
                 active_url = redirect_to;
                 continue;
             }
-            let current_snap = self.current().clone();
             let mut guard_redirect = None;
             for guard in &self.guards {
-                match guard(&current_snap, raw_path, &query) {
+                match guard(current, &location.path, &location.query) {
                     RouterV2GuardOutcome::Allow => {}
                     RouterV2GuardOutcome::Abort(reason) => {
                         return Err(NavigationFailureKind::Aborted(reason));
@@ -786,7 +809,7 @@ impl RouterV2 {
                 active_url = next_url;
                 continue;
             }
-            let state = self.build_state(raw_path, &query)?;
+            let state = self.build_state(&location)?;
             self.history.truncate(self.cursor + 1);
             self.history.push(state.clone());
             self.cursor = self.history.len() - 1;
@@ -816,7 +839,7 @@ impl RouterV2 {
             )));
         }
         self.cursor -= 1;
-        let path = self.history[self.cursor].path.clone();
+        let path = self.history[self.cursor].path().to_owned();
         self.history[self.cursor].scroll = self.scroll.resolve_target(&path, None);
         Ok(self.history[self.cursor].clone())
     }
@@ -832,7 +855,7 @@ impl RouterV2 {
             )));
         }
         self.cursor += 1;
-        let path = self.history[self.cursor].path.clone();
+        let path = self.history[self.cursor].path().to_owned();
         self.history[self.cursor].scroll = self.scroll.resolve_target(&path, None);
         Ok(self.history[self.cursor].clone())
     }
@@ -846,7 +869,9 @@ impl RouterV2 {
     /// Evaluates active state, `aria-current`, and modifier-key click bypass for a router link.
     #[must_use]
     pub fn link_state(&self, target_path: &str, meta_key: bool, ctrl_key: bool) -> RouteLinkState {
-        RouteLinkState::resolve(target_path, &self.current().path, meta_key, ctrl_key)
+        let current_path = self.current().path();
+        let (target, _) = path_and_suffix(target_path, current_path);
+        RouteLinkState::resolve(target, current_path, meta_key, ctrl_key)
     }
 
     fn check_record_redirect(&self, path: &str) -> Option<String> {
@@ -854,9 +879,10 @@ impl RouterV2 {
         candidate.chain.last()?.1.redirect.clone()
     }
 
-    fn build_state(&self, path: &str, query: &Query) -> Result<RouterState, NavigationFailureKind> {
+    fn build_state(&self, location: &RouteLocation) -> Result<RouterState, NavigationFailureKind> {
+        let RouteLocation { path, query, .. } = location;
         let Some(candidate) = find_best_match(&self.records, path) else {
-            return Err(NavigationFailureKind::MatcherNotFound(path.to_owned()));
+            return Err(NavigationFailureKind::MatcherNotFound(path.clone()));
         };
         let mut merged_meta = BTreeMap::new();
         let mut matched = Vec::with_capacity(candidate.chain.len());
@@ -903,8 +929,7 @@ impl RouterV2 {
         }
         let scroll = self.scroll.resolve_target(path, None);
         Ok(RouterState {
-            path: path.to_owned(),
-            query: query.clone(),
+            location: location.clone(),
             params: candidate.params,
             meta: merged_meta,
             matched,
@@ -913,11 +938,37 @@ impl RouterV2 {
     }
 }
 
-fn split_url(url: &str) -> (&str, Query) {
-    match url.split_once('?') {
-        Some((path, q)) => (path, Query::parse(q)),
-        None => (url, Query::new()),
+fn path_and_suffix<'a>(url: &'a str, current_path: &'a str) -> (&'a str, &'a str) {
+    let (path, suffix) = url.split_at(url.find(['?', '#']).unwrap_or(url.len()));
+    // shortcut: only resolve empty paths against the current route, until relative path matching lands.
+    (if path.is_empty() { current_path } else { path }, suffix)
+}
+
+fn split_url(url: &str, current_path: &str) -> RouteLocation {
+    let (path, suffix) = path_and_suffix(url, current_path);
+    let (query, hash) = suffix.split_at(suffix.find('#').unwrap_or(suffix.len()));
+    RouteLocation {
+        path: path.to_owned(),
+        full_path: format!("{path}{suffix}"),
+        query: Query::parse(query),
+        hash: decode_fragment(hash).unwrap_or_else(|| hash.to_owned()),
     }
+}
+
+fn decode_fragment(input: &str) -> Option<String> {
+    if !input.contains('%') {
+        return Some(input.to_owned());
+    }
+    let mut bytes = input.bytes();
+    let mut decoded = Vec::with_capacity(input.len());
+    while let Some(byte) = bytes.next() {
+        decoded.push(if byte == b'%' {
+            (hex_val(bytes.next()?)? << 4) | hex_val(bytes.next()?)?
+        } else {
+            byte
+        });
+    }
+    String::from_utf8(decoded).ok()
 }
 
 fn find_best_match<'a>(records: &'a [RouteRecord], path: &str) -> Option<CandidateMatch<'a>> {

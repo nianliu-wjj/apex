@@ -1,0 +1,22 @@
+push	/docs?q=first#start
+push	#intro
+push	#top?still-hash
+push	#a+b%20c%E9%9B%AA
+push	#bad%ZZ%20tail
+push	#bad%FF%20tail
+push	#short%
+push	#nested%23tag#literal
+push	/docs?q=a%23b#top?after
+push	/docs?#
+push	#
+push	/docs
+push	/docs#a%20b
+push	/docs#a b
+push	?q=one+two#new
+push	?q=next
+back
+back
+forward
+push	/redirect?ignored=source#discard
+back
+forward
