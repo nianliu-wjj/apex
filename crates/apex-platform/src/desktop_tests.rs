@@ -1,6 +1,7 @@
 use super::*;
 use crate::{DispatchError, MultiWindowControl, WindowLevel};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use winit::platform::windows::EventLoopBuilderExtWindows;
@@ -11,6 +12,8 @@ struct App {
     events: usize,
     close: usize,
     retry: Option<Instant>,
+    occluded: bool,
+    retry_polls: Cell<usize>,
 }
 
 impl DesktopApp for App {
@@ -41,10 +44,14 @@ impl DesktopApp for App {
     fn event(&mut self, _window: &Window, event: Event) -> Result<(), Self::Error> {
         self.events += 1;
         self.close += usize::from(matches!(event, Event::CloseRequested));
+        if let Event::Occluded(occluded) = event {
+            self.occluded = occluded;
+        }
         Ok(())
     }
     fn retry_redraw_at(&self) -> Option<Instant> {
-        self.retry
+        self.retry_polls.set(self.retry_polls.get() + 1);
+        if self.occluded { None } else { self.retry }
     }
 }
 
@@ -53,10 +60,35 @@ struct Driver<'a> {
     deadline: Instant,
     timed_out: bool,
     tasks: Arc<AtomicUsize>,
+    timed_retry: Option<Instant>,
+    timer_wakes: usize,
 }
 
 impl ApplicationHandler<Message> for Driver<'_> {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+        self.handler.new_events(event_loop, cause);
+        if let StartCause::ResumeTimeReached {
+            requested_resume, ..
+        } = cause
+            && self.timed_retry == Some(requested_resume)
+        {
+            assert!(
+                self.handler.retry_requested,
+                "request must precede AboutToWait"
+            );
+            self.timed_retry = None;
+            self.timer_wakes += 1;
+            self.handler.app.retry = None;
+            assert!(self.handler.dispatcher.request_close().is_ok());
+        }
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        assert_eq!(
+            self.handler.app.retry_polls.get(),
+            0,
+            "no query before Ready"
+        );
         let attributes = self.handler.options.attributes().with_visible(false);
         let native = event_loop.create_window(attributes);
         let Ok(native) = native else {
@@ -80,12 +112,56 @@ impl ApplicationHandler<Message> for Driver<'_> {
         self.handler
             .window_event(event_loop, window.0.id(), WindowEvent::Focused(true));
         assert!(self.handler.app.take_accessibility_update().is_none());
-        self.handler.about_to_wait(event_loop);
-        self.handler.app.retry = Some(Instant::now() + Duration::from_millis(50));
-        self.handler.about_to_wait(event_loop);
-        self.handler.app.retry = Some(Instant::now());
-        self.handler.about_to_wait(event_loop);
+        let now = Instant::now();
+        let future = now + Duration::from_secs(60);
+        self.handler.app.retry = Some(future);
+        self.handler.new_events(event_loop, StartCause::Poll);
+        assert!(!self.handler.retry_requested);
+        assert_eq!(
+            self.handler.request_due_redraw(now),
+            ControlFlow::WaitUntil(future)
+        );
+        self.handler.app.retry = None;
+        self.handler.new_events(event_loop, StartCause::Poll);
+        assert!(!self.handler.retry_requested);
+        assert_eq!(self.handler.request_due_redraw(now), ControlFlow::Wait);
+
+        self.handler.app.retry = Some(now);
+        self.handler.new_events(event_loop, StartCause::Poll);
         assert!(self.handler.retry_requested);
+        let polls = self.handler.app.retry_polls.get();
+        self.handler.new_events(event_loop, StartCause::Poll);
+        self.handler.about_to_wait(event_loop);
+        assert_eq!(
+            self.handler.app.retry_polls.get(),
+            polls,
+            "pending request must coalesce"
+        );
+        self.handler.app.retry = None;
+        self.handler
+            .window_event(event_loop, window.0.id(), WindowEvent::RedrawRequested);
+        assert!(!self.handler.retry_requested);
+        self.handler.new_events(event_loop, StartCause::Poll);
+        assert!(!self.handler.retry_requested);
+
+        self.handler.app.retry = Some(now);
+        self.handler
+            .window_event(event_loop, window.0.id(), WindowEvent::Occluded(true));
+        self.handler.new_events(event_loop, StartCause::Poll);
+        assert!(!self.handler.retry_requested);
+        self.handler
+            .window_event(event_loop, window.0.id(), WindowEvent::Occluded(false));
+        self.handler.new_events(event_loop, StartCause::Poll);
+        assert!(self.handler.retry_requested);
+        self.handler.app.retry = None;
+        self.handler
+            .window_event(event_loop, window.0.id(), WindowEvent::RedrawRequested);
+        assert!(!self.handler.retry_requested);
+        let result = crate::multi_window::tests::exercise_deadline_requests(
+            event_loop,
+            &self.handler.dispatcher,
+        );
+        assert!(result.is_ok(), "{result:?}");
         let dispatcher = self.handler.dispatcher.clone();
         let tasks = Arc::clone(&self.tasks);
         let worker = std::thread::spawn(move || {
@@ -103,7 +179,9 @@ impl ApplicationHandler<Message> for Driver<'_> {
                 .is_ok()
         );
         assert!(control.close(9).is_ok());
-        assert!(self.handler.dispatcher.request_close().is_ok());
+        let at = Instant::now() + Duration::from_millis(25);
+        self.handler.app.retry = Some(at);
+        self.timed_retry = Some(at);
     }
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Message) {
         self.handler.user_event(event_loop, event);
@@ -115,14 +193,21 @@ impl ApplicationHandler<Message> for Driver<'_> {
         if Instant::now() >= self.deadline {
             self.timed_out = true;
             event_loop.exit();
+        } else if let Some(at) = self.timed_retry {
+            // Isolate the wake hook from the AboutToWait fallback checked above.
+            event_loop.set_control_flow(ControlFlow::WaitUntil(at));
         } else {
-            event_loop.set_control_flow(ControlFlow::WaitUntil(self.deadline));
+            self.handler.about_to_wait(event_loop);
+            if !matches!(event_loop.control_flow(), ControlFlow::WaitUntil(at) if at < self.deadline)
+            {
+                event_loop.set_control_flow(ControlFlow::WaitUntil(self.deadline));
+            }
         }
     }
 }
 
 #[test]
-#[ignore = "requires a Windows desktop session; creates only a hidden window"]
+#[ignore = "requires a Windows desktop session; creates only hidden windows"]
 fn hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut builder = EventLoop::<Message>::with_user_event();
@@ -145,10 +230,13 @@ fn hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadli
         deadline: Instant::now() + Duration::from_secs(10),
         timed_out: false,
         tasks: Arc::clone(&tasks),
+        timed_retry: None,
+        timer_wakes: 0,
     };
     event_loop.run_app(&mut driver)?;
     assert!(!driver.timed_out, "native loop exceeded its deadline");
     assert!(driver.handler.error.is_none());
+    assert_eq!(driver.timer_wakes, 1);
     drop(driver);
     assert_eq!(app.ready, 1);
     assert_eq!(app.close, 1);

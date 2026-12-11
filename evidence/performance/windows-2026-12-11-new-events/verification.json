@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-11",
+  "platform": "Windows",
+  "source_at_verification": "7bd9c96da6053169029d609e06dcb89bcda10d9e",
+  "source_scope": "four uncommitted owned apex-platform files on this HEAD; exact bytes listed below",
+  "checks": [
+    {
+      "command": "cargo test --locked -j 1 -p apex-platform --all-targets --all-features",
+      "exit_code": 0,
+      "result_groups": 6,
+      "passed": 27,
+      "failed": 0,
+      "ignored": 2,
+      "raw": "platform-tests.txt"
+    },
+    {
+      "command": "cargo clippy --locked -j 1 -p apex-platform --all-targets --all-features -- -D warnings",
+      "exit_code": 0,
+      "raw": "platform-clippy.txt"
+    },
+    {
+      "command": "cargo test --locked -j 1 -p apex-platform --all-features --lib desktop::tests::hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline -- --ignored --exact --test-threads=1",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "elapsed_test_seconds": 0.14,
+      "raw": "platform-native.txt"
+    },
+    {
+      "command": "rustfmt --check --edition 2024 --config skip_children=true crates/apex-platform/src/desktop.rs crates/apex-platform/src/multi_window.rs crates/apex-platform/src/desktop_tests.rs crates/apex-platform/src/multi_window_tests.rs",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check -- crates/apex-platform/src/desktop.rs crates/apex-platform/src/multi_window.rs crates/apex-platform/src/desktop_tests.rs crates/apex-platform/src/multi_window_tests.rs",
+      "exit_code": 0
+    }
+  ],
+  "source_sha256": {
+    "crates/apex-platform/src/desktop.rs": "cb10e82ef59ef0d8dfa25d836b8d2bffbe2ba11e988c319f75ce67450e96a988",
+    "crates/apex-platform/src/multi_window.rs": "7e9893beae7f0906624e1aa60d91c7933cc9a6397d9a27959b021fd2624f0794",
+    "crates/apex-platform/src/desktop_tests.rs": "5b3ea15ad7b125042a62a35dd682dc51e034c7dd88a6afd6b3d5e5abc7fae6b0",
+    "crates/apex-platform/src/multi_window_tests.rs": "a28d4dc94a4c2ee86f0885d8fd58148dbd9674c6cf9e9d0ba517f97b17d01ea9"
+  },
+  "logs_sha256": {
+    "platform-tests.txt": "6f98e4cebae666da4e09681957f0bab9d16f2a43fd5c20dd258fa6651979faa0",
+    "platform-clippy.txt": "21cbeb6cdcee75a4322bbcb41d4d534be1d89fc179743d53cba0ac972f019854",
+    "platform-native.txt": "9591f473d07fefe10650ac0aabb8cad2c619c28f06c86d95c3be62bb08b29304"
+  },
+  "native_scope": [
+    "single hidden Window ready guard: no deadline query before Ready",
+    "future deadline remains WaitUntil, cancellation returns Wait",
+    "repeat wake and AboutToWait coalesce until actual normalized Redraw handling",
+    "logical Occluded filters deadline, reveal permits next request",
+    "two hidden slots: earliest deadline, independent pending, cancel/reveal, removal",
+    "one real 25ms WaitUntil ResumeTimeReached: request visible in new_events before AboutToWait fallback"
+  ],
+  "remaining": [
+    "clipboard image ignored intentionally not run by this task",
+    "physical occlusion/scanout/input latency not measured",
+    "fresh release cadence benefit unknown; no FPS acceptance asserted",
+    "macOS/Linux native tests deferred per user instruction"
+  ],
+  "cargo_released": true
+}

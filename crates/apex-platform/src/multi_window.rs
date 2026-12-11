@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use accesskit_winit::Adapter;
 use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
+use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::WindowId;
 
@@ -240,11 +240,34 @@ impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> MultiHandler<A, F> {
             adapter.update_if_active(|| update);
         }
     }
+
+    fn request_due_redraw(&mut self, now: Instant) -> ControlFlow {
+        let mut earliest: Option<Instant> = None;
+        for slot in self.slots.values_mut() {
+            if !slot.retry_requested
+                && let Some(at) = slot.app.retry_redraw_at()
+            {
+                if at <= now {
+                    slot.retry_requested = true;
+                    slot.window.request_redraw();
+                } else {
+                    earliest = Some(earliest.map_or(at, |cur| cur.min(at)));
+                }
+            }
+        }
+        earliest.map_or(ControlFlow::Wait, ControlFlow::WaitUntil)
+    }
 }
 
 impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> ApplicationHandler<Message>
     for MultiHandler<A, F>
 {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, _cause: StartCause) {
+        if !event_loop.exiting() {
+            self.request_due_redraw(Instant::now());
+        }
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         let initial = std::mem::take(&mut self.initial);
         for (id, opts) in initial {
@@ -304,21 +327,7 @@ impl<A: DesktopApp, F: FnMut(u64, MultiWindowControl) -> A> ApplicationHandler<M
         if event_loop.exiting() {
             return;
         }
-        let now = Instant::now();
-        let mut earliest: Option<Instant> = None;
-        for slot in self.slots.values_mut() {
-            if !slot.retry_requested
-                && let Some(at) = slot.app.retry_redraw_at()
-            {
-                if at <= now {
-                    slot.retry_requested = true;
-                    slot.window.request_redraw();
-                } else {
-                    earliest = Some(earliest.map_or(at, |cur| cur.min(at)));
-                }
-            }
-        }
-        let control = earliest.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
+        let control = self.request_due_redraw(Instant::now());
         event_loop.set_control_flow(control);
     }
 }
@@ -352,3 +361,7 @@ pub fn run_multi_dynamic<A: DesktopApp>(
     }
     result.map_err(DesktopError::EventLoop)
 }
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "multi_window_tests.rs"]
+pub(crate) mod tests;

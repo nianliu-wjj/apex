@@ -7,7 +7,7 @@ use accesskit_winit::Adapter;
 use thiserror::Error;
 use winit::application::ApplicationHandler;
 use winit::error::{EventLoopError, OsError};
-use winit::event::WindowEvent;
+use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::WindowId;
 
@@ -114,9 +114,31 @@ impl<A: DesktopApp> Handler<'_, A> {
             adapter.update_if_active(|| update);
         }
     }
+
+    fn request_due_redraw(&mut self, now: Instant) -> ControlFlow {
+        let mut control = ControlFlow::Wait;
+        if !self.retry_requested
+            && let Some(window) = &self.window
+            && let Some(at) = self.app.retry_redraw_at()
+        {
+            if at <= now {
+                self.retry_requested = true;
+                window.request_redraw();
+            } else {
+                control = ControlFlow::WaitUntil(at);
+            }
+        }
+        control
+    }
 }
 
 impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, _cause: StartCause) {
+        if !event_loop.exiting() {
+            self.request_due_redraw(Instant::now());
+        }
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() || event_loop.exiting() {
             return;
@@ -190,17 +212,7 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         if event_loop.exiting() {
             return;
         }
-        let mut control = ControlFlow::Wait;
-        if !self.retry_requested
-            && let (Some(window), Some(at)) = (&self.window, self.app.retry_redraw_at())
-        {
-            if at <= Instant::now() {
-                self.retry_requested = true;
-                window.request_redraw();
-            } else {
-                control = ControlFlow::WaitUntil(at);
-            }
-        }
+        let control = self.request_due_redraw(Instant::now());
         event_loop.set_control_flow(control);
     }
 }

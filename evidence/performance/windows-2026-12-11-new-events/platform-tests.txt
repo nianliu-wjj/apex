@@ -1,0 +1,71 @@
+   Compiling muda v0.22.1
+   Compiling global-hotkey v0.11.0
+   Compiling tray-icon v0.28.0
+   Compiling arboard v3.7.0
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Finished `test` profile [optimized + debuginfo] target(s) in 39.61s
+     Running unittests src\lib.rs (target\debug\deps\apex_platform-f20377acd0ac5551.exe)
+
+running 16 tests
+test clipboard::tests::windows_native_image_roundtrip_preserves_rgba_and_rejects_bad_pixels ... ignored, Run through scripts/test-clipboard-windows.ps1 to preserve the user's clipboard
+test desktop::tests::hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadline ... ignored, requires a Windows desktop session; creates only hidden windows
+test clipboard::tests::existing_text_hosts_report_images_as_unsupported ... ok
+test services::tests::empty_native_shell_registry_and_invalid_hotkey_registration_are_observable ... ok
+test event::tests::dpi_conversion_preserves_scroll_units_and_pointer_coordinates ... ok
+test event::tests::lifecycle_buttons_ime_and_ignored_native_events_are_normalized ... ok
+test event::tests::native_window_move_is_forwarded ... ok
+test event::tests::password_caps_hint_observes_only_matching_ascii_letter_case ... ok
+test event::tests::every_native_touch_phase_preserves_id_and_converts_position_to_logical_units ... ok
+test services::tests::native_hotkey_parser_recognizes_all_supported_keys_and_rejects_unknown_keys ... ok
+test services::tests::capabilities_reflect_compiled_features_and_all_accessors ... ok
+test dispatcher::tests::capacity_is_bounded_and_released_with_message ... ok
+test clipboard::tests::image_dimensions_and_rgba_length_are_checked_before_native_write ... ok
+test window::tests::window_attributes_preserve_title_clamp_extent_and_map_all_levels ... ok
+test event::tests::native_file_drag_preserves_each_path_without_guessing_a_position ... ok
+test event::tests::native_modifier_updates_preserve_combinations_and_release ... ok
+
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\chrome_and_services.rs (target\debug\deps\chrome_and_services-bce4f4efa39f2b3e.exe)
+
+running 4 tests
+test titlebar_hit_region_supports_win11_snap_maximize_and_excludes_interactive_controls ... ok
+test ime_surrounding_text_system_appearance_and_extended_services_work ... ok
+test cutout_mask_passes_through_transparent_corners_and_retains_capture_while_dragging ... ok
+test surface_contract_separates_capability_probe_from_apply_success_and_guards_clear_pixels ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\service_specs.rs (target\debug\deps\service_specs-f722d31d184b864f.exe)
+
+running 3 tests
+test drag_data_replaces_custom_mime_and_requires_mutually_accepted_effect ... ok
+test headless_dialog_queues_keep_fifo_cancellation_and_service_isolation ... ok
+test service_specs_preserve_titles_paths_filters_and_shortcut_modifiers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\services.rs (target\debug\deps\services-9a2d375d7905002b.exe)
+
+running 1 test
+test platform_services_capabilities_escaping_and_cross_app_transfer_work ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\surface_ext.rs (target\debug\deps\surface_ext-7705daf243401ef0.exe)
+
+running 3 tests
+test every_window_style_option_can_be_overridden_independently ... ok
+test notch_gap_rejects_missing_misaligned_overlapping_and_outside_safe_regions ... ok
+test screen_scale_insets_and_backdrop_mask_dimensions_are_normalized ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\window_slots.rs (target\debug\deps\window_slots-9fb0a5465d27a8cc.exe)
+
+running 2 tests
+test rebinding_a_slot_removes_both_old_reverse_mappings ... ok
+test deadlines_ignore_inactive_windows_and_support_empty_loops ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

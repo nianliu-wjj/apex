@@ -1,0 +1,17 @@
+    Checking hashbrown v0.17.2
+    Checking num-traits v0.2.19
+    Checking moxcms v0.8.1
+    Checking windows v0.62.2
+    Checking accesskit_consumer v0.39.2
+    Checking bytemuck v1.25.2
+    Checking image v0.25.10
+    Checking accesskit_windows v0.35.2
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+    Checking muda v0.22.1
+    Checking global-hotkey v0.11.0
+    Checking tray-icon v0.28.0
+    Checking apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Checking accesskit_winit v0.34.2
+    Checking arboard v3.7.0
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 14.77s
