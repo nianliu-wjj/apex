@@ -109,6 +109,26 @@ impl LargeTextEdit {
         Ok(filled)
     }
 
+    /// Reads a bounded UTF-8 window starting at a scalar boundary. When the buffer cuts a
+    /// scalar before document end, returns the complete prefix without consuming that scalar.
+    /// Use a buffer of at least four bytes to ensure progress on valid UTF-8.
+    ///
+    /// # Errors
+    /// Propagates read errors and rejects malformed UTF-8, including an incomplete scalar
+    /// at document end. A nonempty read from the middle of a scalar is invalid data.
+    pub fn read_utf8_at<'a>(&mut self, offset: u64, buf: &'a mut [u8]) -> io::Result<&'a str> {
+        let count = self.read_at(offset, buf)?;
+        let bytes = &buf[..count];
+        match std::str::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(error) if error.error_len().is_none() && (count as u64) < self.len - offset => {
+                std::str::from_utf8(&bytes[..error.valid_up_to()])
+                    .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))
+            }
+            Err(error) => Err(io::Error::new(ErrorKind::InvalidData, error)),
+        }
+    }
+
     /// Replaces a current-document byte range with UTF-8 text without reading the replaced span.
     /// Edit boundaries must not fall on a UTF-8 continuation byte (except at document start/end).
     ///

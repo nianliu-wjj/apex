@@ -123,6 +123,10 @@ impl CodeEditor {
         }
     }
 
+    pub(crate) fn revision(&self) -> u64 {
+        self.0.borrow().state.revision()
+    }
+
     pub(crate) fn same(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
     }

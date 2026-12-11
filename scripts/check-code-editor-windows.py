@@ -1,6 +1,7 @@
 """Check visible Rust syntax pixels and native editing in the owned example."""
 
 from collections import Counter
+from contextlib import nullcontext
 import ctypes as c
 from ctypes import wintypes as w
 import hashlib
@@ -17,11 +18,13 @@ win = runpy.run_path(str(Path(__file__).with_name("check-native-view-windows.py"
 api, require = win["api"], win["require"]
 at = api("WindowFromPoint", w.HWND, w.POINT)
 map_key = api("MapVirtualKeyW", w.UINT, w.UINT, w.UINT)
+TEXT = (28, 35, 47)
 COLORS = {"keyword": (29, 80, 152), "number": (119, 84, 0),
           "string": (23, 97, 60), "comment": (71, 85, 105)}
 
 
-def run(exe, output, backend):
+def run(exe, output, backend, source=None, memory=None):
+    colors = {**COLORS, "text": TEXT} if source else COLORS
     def wait(probe, reason):
         until = time.monotonic() + 8
         while time.monotonic() < until and app.poll() is None:
@@ -38,11 +41,23 @@ def run(exe, output, backend):
         send(0x0100, vk, flags)
         send(0x0101, vk, flags | (3 << 30))
 
-    def shot(name, predicate):
-        previous = None
+    def click(x, y):
+        coords = px(x) | (px(y) << 16)
+        send(0x0200, 0, coords)
+        send(0x0201, 1, coords)
+        send(0x0202, 0, coords)
+
+    def caret(image):
+        # After Delete, the row begins with a space. At the start of the
+        # code column, a tall, solid foreground column is not a glyph.
+        return any(all(image.getpixel((x, y)) == TEXT for y in range(px(4), px(13)))
+                   for x in range(px(48), px(52)))
+
+    def shot(name, predicate, needs_caret=False):
+        previous = last_image = None
 
         def observe():
-            nonlocal previous
+            nonlocal previous, last_image
             bounds, origin = w.RECT(), w.POINT()
             require(win["client"](hwnd, c.byref(bounds)) and win["origin"](hwnd, c.byref(origin)),
                     "read client bounds")
@@ -56,26 +71,45 @@ def run(exe, output, backend):
             for row in range(5):
                 pixels = Counter(image.crop((px(48), px(22 * row), px(320), px(22 * (row + 1))))
                                  .get_flattened_data())
-                hits.append({role: pixels[rgb] for role, rgb in COLORS.items()})
+                hits.append({role: pixels[rgb] for role, rgb in colors.items()})
+            last_image = image
             same = hits == previous  # Avoid sampling a partial software blit.
             previous = hits
-            return (image, hits) if same and predicate(hits) else None
+            if same and predicate(hits) and (not needs_caret or caret(image)):
+                return image, hits
+            return None
 
-        image, hits = wait(observe, f"visible pixels for {name}")
+        try:
+            image, hits = wait(observe, f"visible pixels for {name}")
+        except RuntimeError as error:
+            if last_image is not None:
+                with (output / f"unmatched-{name}.png").open("xb") as out:
+                    last_image.save(out, format="PNG")
+            raise RuntimeError(f"{error}; last palette counts: {previous}") from error
+        timing = {"launch_to_match_ms": (time.perf_counter_ns() - started) / 1_000_000}
+        if memory:
+            timing.update(memory(app.pid))
         file = output / f"{name}.png"
         with file.open("xb") as out:
             image.save(out, format="PNG")
         return {"name": name, "client_px": list(image.size), "palette_pixel_counts_by_row": hits,
-                "screenshot_sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
+                "screenshot_sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+                **(timing if source else {}), **({"caret_at_start": True} if needs_caret else {})}
 
     hwnd = None
-    with subprocess.Popen([exe, backend], stdin=subprocess.DEVNULL,
+    args = [exe, backend, *(["--file", source] if source else [])]
+    started = time.perf_counter_ns()
+    with ((output / "process.log").open("xb") if source else nullcontext()) as log, \
+            subprocess.Popen(args, stdin=subprocess.DEVNULL, stderr=log,
                           creationflags=subprocess.CREATE_NO_WINDOW) as app:
         try:
             candidate = wait(lambda: win["find"](None, f"Apex Rust editor/{app.pid}"), "find example")
             pid = w.DWORD()
             require(win["owner"](candidate, c.byref(pid)) and pid.value == app.pid, "unexpected PID")
             hwnd = candidate
+            if source:
+                # Only the owned window; no repositioning, activation or OS-wide input.
+                require(win["resize"](hwnd, w.HWND(-1), 0, 0, 0, 0, 0x0213), "expose editor")
             dpi = win["get_dpi"](hwnd)
             require(dpi > 0, "read DPI")
             px = lambda logical: round(logical * dpi / 96)
@@ -83,26 +117,34 @@ def run(exe, output, backend):
                                  and h[2]["keyword"] > 0 and h[3]["string"] > 0
                                  and h[4]["number"] > 0)
             observations = [shot("opened", initial)]
-            coords = px(49) | (px(11) << 16)
-            send(0x0200, 0, coords)  # Update the toolkit pointer before pressing.
-            send(0x0201, 1, coords)
-            send(0x0202, 0, coords)
+            click(49, 11)
             key(0x24)  # Home, then two Delete presses remove /*.
             key(0x2E)
             key(0x2E)
             observations.append(shot("edited", lambda h: h[1]["keyword"] > 0 and h[1]["number"] > 0
-                                     and h[1]["comment"] == 0))
+                                     and h[1]["comment"] == 0, needs_caret=bool(source)))
+            if source:
+                point = w.POINT(px(96), px(55))
+                send(0x0200, 0, point.x | (point.y << 16))  # A real WM_MOUSELEAVE can arrive after the click.
+                require(win["origin"](hwnd, c.byref(point)), "convert wheel position")
+                send(0x020A, ((-720 & 0xffff) << 16), (point.x & 0xffff) | ((point.y & 0xffff) << 16))
+                observations.append(shot("scrolled", lambda h: all(
+                    row["keyword"] > 0 and row["number"] > 0 and row["comment"] == 0 for row in h)))
+                click(110, 260)
+                observations.append(shot("next-page", lambda h: all(
+                    row["text"] > 10 and not any(row[role] for role in COLORS) for row in h)))
         finally:
             if hwnd and app.poll() is None:
-                win["post"](hwnd, 0x0010, 0, 0)
+                send(0x0010)
             try:
                 app.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 app.kill()
                 app.wait(timeout=5)
-    require(app.returncode == 0, "close example")
-    return {"dpi": dpi, "backend_requested": backend, "palette_rgb": COLORS,
-            "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP and WM_KEYDOWN/UP to owned window",
+    require(app.returncode == 0, f"close example: exit {app.returncode}")
+    return {"dpi": dpi, "backend_requested": backend, "palette_rgb": colors,
+            "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP"
+                     + (", WM_MOUSEWHEEL" if source else "") + " to owned window",
             "requested_backend_verified_by_frame_counters": True,
             "observations": observations}
 

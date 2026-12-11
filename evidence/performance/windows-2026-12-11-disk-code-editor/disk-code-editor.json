@@ -1,0 +1,4862 @@
+{
+  "captured_at": "2026-12-11T12:46:25.430038+08:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "executable_sha256": "2a90c7e7bd31e78f5ae6cb4d6ffd8cc9f6a1285d32778d32f7f453302d5c99ee",
+  "scope": "bounded disk page, not a continuous full-file editor",
+  "cache": "fresh processes after fixture generation or verification; OS cache not flushed",
+  "clock": "process launch to second matching visible window sample (25 ms polling); not scanout or input delay",
+  "results": [
+    {
+      "fixture": {
+        "bytes": 100000000,
+        "lines": 1000000,
+        "sha256": "93a46eccc7b3b146604ff326f7204dac61bd84df7b0b76a9a08896c3ff8d9a19"
+      },
+      "backend": "software",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 520.5045,
+            "p95": 577.8565
+          },
+          "rss_bytes": {
+            "p50": 24866816,
+            "p95": 24940544
+          },
+          "peak_rss_bytes": {
+            "p50": 24940544,
+            "p95": 25014272
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 646.6886,
+            "p95": 790.2175
+          },
+          "rss_bytes": {
+            "p50": 27381760,
+            "p95": 27418624
+          },
+          "peak_rss_bytes": {
+            "p50": 27381760,
+            "p95": 27418624
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 776.3635,
+            "p95": 915.7822
+          },
+          "rss_bytes": {
+            "p50": 27668480,
+            "p95": 27705344
+          },
+          "peak_rss_bytes": {
+            "p50": 27668480,
+            "p95": 27705344
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 912.7684,
+            "p95": 1046.9506
+          },
+          "rss_bytes": {
+            "p50": 27774976,
+            "p95": 27848704
+          },
+          "peak_rss_bytes": {
+            "p50": 28028928,
+            "p95": 28073984
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "100000000-software-1",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "3bd95b71edc8c1801c72d974f793e5133dfc87771f63a6be478ed0e5ca028622",
+              "launch_to_match_ms": 577.8565,
+              "rss_bytes": 22994944,
+              "peak_rss_bytes": 22994944
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "4c9ee147e0350025b546bc1ed0d93502938a57f96ed8005e1736a583e5995f3e",
+              "launch_to_match_ms": 790.2175,
+              "rss_bytes": 25411584,
+              "peak_rss_bytes": 25411584,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "5d745d64ba497b1a629785500ddd4a16eb39d041c029b8416a6555bbf9be1dbc",
+              "launch_to_match_ms": 915.7822,
+              "rss_bytes": 25702400,
+              "peak_rss_bytes": 25702400
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "5f28420308e6d0117845333c2fa4dc284920686dd9b5c800e43bc85a694b35a4",
+              "launch_to_match_ms": 1040.3525,
+              "rss_bytes": 27672576,
+              "peak_rss_bytes": 27820032
+            }
+          ]
+        },
+        {
+          "id": "100000000-software-2",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "637af1400dfc234939f6755e90cd84b8b27de2f609c61a41584d5f5fe2e6826b",
+              "launch_to_match_ms": 520.5045,
+              "rss_bytes": 24866816,
+              "peak_rss_bytes": 25006080
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "1856dbdd2fd2a58d7f01d39ebea929c07b277bdd0e4beecd0c82b64499484d5f",
+              "launch_to_match_ms": 646.6886,
+              "rss_bytes": 27418624,
+              "peak_rss_bytes": 27418624,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "8b95a792d07abe7e032f862c4e66a0d316409aae3d49519dc2cae6d760bc0aca",
+              "launch_to_match_ms": 776.3635,
+              "rss_bytes": 27705344,
+              "peak_rss_bytes": 27705344
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "b74c2a305774b9e1102fa66f335e0bacbc15a6f456b455343af033740d3a46e0",
+              "launch_to_match_ms": 912.7684,
+              "rss_bytes": 27803648,
+              "peak_rss_bytes": 28073984
+            }
+          ]
+        },
+        {
+          "id": "100000000-software-3",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "069d67e93d6a72a7dab93028115673882f205199c7ec30713bf084105944c6db",
+              "launch_to_match_ms": 488.1522,
+              "rss_bytes": 24940544,
+              "peak_rss_bytes": 24940544
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "e5a4ab09d0ce4f9648cc139068d996b902003d756810dcc802491c4dc442ca72",
+              "launch_to_match_ms": 620.6855,
+              "rss_bytes": 27398144,
+              "peak_rss_bytes": 27398144,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "a6e2371c661483532181d29d757cfe2ff576b33fdd6dd0d53889362a470bd4d4",
+              "launch_to_match_ms": 761.2288,
+              "rss_bytes": 27701248,
+              "peak_rss_bytes": 27701248
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "f01d56c6b2ce3ce66548f70aa242694176f087eaa896f713bddd9a56439eb5d7",
+              "launch_to_match_ms": 908.9034,
+              "rss_bytes": 27848704,
+              "peak_rss_bytes": 28028928
+            }
+          ]
+        },
+        {
+          "id": "100000000-software-4",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "637af1400dfc234939f6755e90cd84b8b27de2f609c61a41584d5f5fe2e6826b",
+              "launch_to_match_ms": 547.512,
+              "rss_bytes": 22970368,
+              "peak_rss_bytes": 22970368
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "1856dbdd2fd2a58d7f01d39ebea929c07b277bdd0e4beecd0c82b64499484d5f",
+              "launch_to_match_ms": 766.9238,
+              "rss_bytes": 25415680,
+              "peak_rss_bytes": 25415680,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "8b95a792d07abe7e032f862c4e66a0d316409aae3d49519dc2cae6d760bc0aca",
+              "launch_to_match_ms": 902.9352,
+              "rss_bytes": 25714688,
+              "peak_rss_bytes": 25714688
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "b74c2a305774b9e1102fa66f335e0bacbc15a6f456b455343af033740d3a46e0",
+              "launch_to_match_ms": 1046.9506,
+              "rss_bytes": 27713536,
+              "peak_rss_bytes": 27856896
+            }
+          ]
+        },
+        {
+          "id": "100000000-software-5",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "854495afc42e7bd006a7ddc6eeee22d91dc4b0bf291ec558e0279189e72cfcd7",
+              "launch_to_match_ms": 483.2892,
+              "rss_bytes": 24887296,
+              "peak_rss_bytes": 25014272
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "186c0b3a3d658514c113fbfb57717dab3cb3d340f9ea5566a516792a0360c415",
+              "launch_to_match_ms": 609.3128,
+              "rss_bytes": 27381760,
+              "peak_rss_bytes": 27381760,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "760ba5d291adc4cacf5256f2811ce93eba2beb8e63f481b4ca4544a7992a939c",
+              "launch_to_match_ms": 738.2707,
+              "rss_bytes": 27668480,
+              "peak_rss_bytes": 27668480
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "547f432a88f01b91e9661a32eac2db0316731aeea71788f046778aef4e373ffb",
+              "launch_to_match_ms": 859.9506,
+              "rss_bytes": 27774976,
+              "peak_rss_bytes": 28028928
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "bytes": 100000000,
+        "lines": 1000000,
+        "sha256": "93a46eccc7b3b146604ff326f7204dac61bd84df7b0b76a9a08896c3ff8d9a19"
+      },
+      "backend": "dx12",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 523.4646,
+            "p95": 576.3341
+          },
+          "rss_bytes": {
+            "p50": 99561472,
+            "p95": 99614720
+          },
+          "peak_rss_bytes": {
+            "p50": 99561472,
+            "p95": 99614720
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 721.1008,
+            "p95": 775.2324
+          },
+          "rss_bytes": {
+            "p50": 103956480,
+            "p95": 104300544
+          },
+          "peak_rss_bytes": {
+            "p50": 103956480,
+            "p95": 104300544
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 904.2252,
+            "p95": 968.525
+          },
+          "rss_bytes": {
+            "p50": 104660992,
+            "p95": 104697856
+          },
+          "peak_rss_bytes": {
+            "p50": 104660992,
+            "p95": 104697856
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 1088.5779,
+            "p95": 1120.9945
+          },
+          "rss_bytes": {
+            "p50": 104955904,
+            "p95": 105095168
+          },
+          "peak_rss_bytes": {
+            "p50": 104955904,
+            "p95": 105095168
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "100000000-dx12-1",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 576.3341,
+              "rss_bytes": 99573760,
+              "peak_rss_bytes": 99573760
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 775.2324,
+              "rss_bytes": 104300544,
+              "peak_rss_bytes": 104300544,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "8b233f29689139937246791ffeea90eca414563a6691fe70c79858a6ba50a108",
+              "launch_to_match_ms": 968.525,
+              "rss_bytes": 104660992,
+              "peak_rss_bytes": 104660992
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "4bed02b2e000a451dbc2bc93ebd35d58e49bbc9114879952e021418acb466600",
+              "launch_to_match_ms": 1097.7491,
+              "rss_bytes": 105066496,
+              "peak_rss_bytes": 105066496
+            }
+          ]
+        },
+        {
+          "id": "100000000-dx12-2",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 523.4646,
+              "rss_bytes": 98115584,
+              "peak_rss_bytes": 98115584
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 716.3422,
+              "rss_bytes": 102789120,
+              "peak_rss_bytes": 102789120,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "8b233f29689139937246791ffeea90eca414563a6691fe70c79858a6ba50a108",
+              "launch_to_match_ms": 833.142,
+              "rss_bytes": 103133184,
+              "peak_rss_bytes": 103133184
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "4bed02b2e000a451dbc2bc93ebd35d58e49bbc9114879952e021418acb466600",
+              "launch_to_match_ms": 1022.6473,
+              "rss_bytes": 103559168,
+              "peak_rss_bytes": 103559168
+            }
+          ]
+        },
+        {
+          "id": "100000000-dx12-3",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "9dce908ca50a057991de0f8808c8254b791ab2ad592639e89c5eee8ddf331b48",
+              "launch_to_match_ms": 517.7873,
+              "rss_bytes": 99614720,
+              "peak_rss_bytes": 99614720
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "52bd6c7d389b2e20d53cd5eabae58e0a0517149a520704359073ef119c3d604d",
+              "launch_to_match_ms": 704.8514,
+              "rss_bytes": 103886848,
+              "peak_rss_bytes": 103886848,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "091a04fa90e65b7ca51e760d6c464bfcf8bb123e0d1ddb2bd61baae420418e97",
+              "launch_to_match_ms": 904.2252,
+              "rss_bytes": 104566784,
+              "peak_rss_bytes": 104566784
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "a373aaed80a82948e1a6d747e9148750236f4dedd7240064bdb04fa4f2d14ee5",
+              "launch_to_match_ms": 1088.5779,
+              "rss_bytes": 104955904,
+              "peak_rss_bytes": 104955904
+            }
+          ]
+        },
+        {
+          "id": "100000000-dx12-4",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 545.0699,
+              "rss_bytes": 99561472,
+              "peak_rss_bytes": 99561472
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 731.3103,
+              "rss_bytes": 103956480,
+              "peak_rss_bytes": 103956480,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "8b233f29689139937246791ffeea90eca414563a6691fe70c79858a6ba50a108",
+              "launch_to_match_ms": 926.3689,
+              "rss_bytes": 104697856,
+              "peak_rss_bytes": 104697856
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "4bed02b2e000a451dbc2bc93ebd35d58e49bbc9114879952e021418acb466600",
+              "launch_to_match_ms": 1120.9945,
+              "rss_bytes": 105095168,
+              "peak_rss_bytes": 105095168
+            }
+          ]
+        },
+        {
+          "id": "100000000-dx12-5",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "67e1b80f5e81552269bea4f9df1a32697a64a42e27e63826ee8e1f11e1307751",
+              "launch_to_match_ms": 520.5607,
+              "rss_bytes": 98213888,
+              "peak_rss_bytes": 98213888
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "7f48de4421b9875bb86b0d824bacbc8a046ac6b3d7e945bfee39ec50ee65b2ae",
+              "launch_to_match_ms": 721.1008,
+              "rss_bytes": 104181760,
+              "peak_rss_bytes": 104271872,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "7f444120841013650cdbed233e1c0640a394ffc46403712a62cdaa8e9a0c1c6c",
+              "launch_to_match_ms": 842.3993,
+              "rss_bytes": 104693760,
+              "peak_rss_bytes": 104693760
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "cdbad1d9f4aa5fe7931b032739b25e3522fd8d77ef91fae8b2f846f1a467c693",
+              "launch_to_match_ms": 962.8824,
+              "rss_bytes": 104943616,
+              "peak_rss_bytes": 104943616
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "bytes": 3900000000,
+        "lines": 41000000,
+        "sha256": "b8a94d894c09318e656c2a749b1fcd746904526239b99ba5ba664c7329accad1"
+      },
+      "backend": "software",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 470.6964,
+            "p95": 533.2721
+          },
+          "rss_bytes": {
+            "p50": 22999040,
+            "p95": 24973312
+          },
+          "peak_rss_bytes": {
+            "p50": 22999040,
+            "p95": 25010176
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 618.3052,
+            "p95": 714.587
+          },
+          "rss_bytes": {
+            "p50": 25505792,
+            "p95": 27455488
+          },
+          "peak_rss_bytes": {
+            "p50": 25505792,
+            "p95": 27455488
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 732.5877,
+            "p95": 843.0619
+          },
+          "rss_bytes": {
+            "p50": 27541504,
+            "p95": 27725824
+          },
+          "peak_rss_bytes": {
+            "p50": 27684864,
+            "p95": 27803648
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 875.2958,
+            "p95": 969.6481
+          },
+          "rss_bytes": {
+            "p50": 27729920,
+            "p95": 27836416
+          },
+          "peak_rss_bytes": {
+            "p50": 27844608,
+            "p95": 28082176
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "3900000000-software-1",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "637af1400dfc234939f6755e90cd84b8b27de2f609c61a41584d5f5fe2e6826b",
+              "launch_to_match_ms": 463.8802,
+              "rss_bytes": 22999040,
+              "peak_rss_bytes": 22999040
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "1856dbdd2fd2a58d7f01d39ebea929c07b277bdd0e4beecd0c82b64499484d5f",
+              "launch_to_match_ms": 689.1939,
+              "rss_bytes": 25489408,
+              "peak_rss_bytes": 25489408,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "40e463aae04b555a003b94e78d2ecce0c22171c37afecb01ba76985bbdbb9e29",
+              "launch_to_match_ms": 843.0619,
+              "rss_bytes": 27541504,
+              "peak_rss_bytes": 27803648
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "b81af8610318ab5da5fd199099b98d1eef5b19d6cf7285d657543027660d8768",
+              "launch_to_match_ms": 969.6481,
+              "rss_bytes": 27729920,
+              "peak_rss_bytes": 27844608
+            }
+          ]
+        },
+        {
+          "id": "3900000000-software-2",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "069d67e93d6a72a7dab93028115673882f205199c7ec30713bf084105944c6db",
+              "launch_to_match_ms": 502.5137,
+              "rss_bytes": 22986752,
+              "peak_rss_bytes": 22986752
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "e5a4ab09d0ce4f9648cc139068d996b902003d756810dcc802491c4dc442ca72",
+              "launch_to_match_ms": 618.3052,
+              "rss_bytes": 25505792,
+              "peak_rss_bytes": 25505792,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "d1bb99e45420956dc8db47bb09aaecada7dd3179a44279dffd3043d7b3f31bb6",
+              "launch_to_match_ms": 732.5877,
+              "rss_bytes": 25792512,
+              "peak_rss_bytes": 25792512
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "652b5a15c009aaf06ad315db362fc205be8edb218fbce9f0be196919999e50e4",
+              "launch_to_match_ms": 854.1799,
+              "rss_bytes": 25870336,
+              "peak_rss_bytes": 26095616
+            }
+          ]
+        },
+        {
+          "id": "3900000000-software-3",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "637af1400dfc234939f6755e90cd84b8b27de2f609c61a41584d5f5fe2e6826b",
+              "launch_to_match_ms": 533.2721,
+              "rss_bytes": 24973312,
+              "peak_rss_bytes": 24973312
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "1856dbdd2fd2a58d7f01d39ebea929c07b277bdd0e4beecd0c82b64499484d5f",
+              "launch_to_match_ms": 714.587,
+              "rss_bytes": 27455488,
+              "peak_rss_bytes": 27455488,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "40e463aae04b555a003b94e78d2ecce0c22171c37afecb01ba76985bbdbb9e29",
+              "launch_to_match_ms": 831.5254,
+              "rss_bytes": 27725824,
+              "peak_rss_bytes": 27725824
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "b81af8610318ab5da5fd199099b98d1eef5b19d6cf7285d657543027660d8768",
+              "launch_to_match_ms": 951.3286,
+              "rss_bytes": 27836416,
+              "peak_rss_bytes": 28082176
+            }
+          ]
+        },
+        {
+          "id": "3900000000-software-4",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "854495afc42e7bd006a7ddc6eeee22d91dc4b0bf291ec558e0279189e72cfcd7",
+              "launch_to_match_ms": 467.8545,
+              "rss_bytes": 22982656,
+              "peak_rss_bytes": 22982656
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "186c0b3a3d658514c113fbfb57717dab3cb3d340f9ea5566a516792a0360c415",
+              "launch_to_match_ms": 602.2363,
+              "rss_bytes": 25452544,
+              "peak_rss_bytes": 25452544,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "e4f1d7f91a3e6d744ae28cb1a3da7dfa1a185c65e1ead1af752878aca0399cfe",
+              "launch_to_match_ms": 727.688,
+              "rss_bytes": 25726976,
+              "peak_rss_bytes": 25726976
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "be9aba354cfea4f29a99748d6a2e959935637bc455a2b8d771b09b598ab02795",
+              "launch_to_match_ms": 875.2958,
+              "rss_bytes": 26411008,
+              "peak_rss_bytes": 26411008
+            }
+          ]
+        },
+        {
+          "id": "3900000000-software-5",
+          "dpi": 144,
+          "backend_requested": "--software",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "637af1400dfc234939f6755e90cd84b8b27de2f609c61a41584d5f5fe2e6826b",
+              "launch_to_match_ms": 470.6964,
+              "rss_bytes": 24866816,
+              "peak_rss_bytes": 25010176
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "1856dbdd2fd2a58d7f01d39ebea929c07b277bdd0e4beecd0c82b64499484d5f",
+              "launch_to_match_ms": 604.4957,
+              "rss_bytes": 27389952,
+              "peak_rss_bytes": 27389952,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "40e463aae04b555a003b94e78d2ecce0c22171c37afecb01ba76985bbdbb9e29",
+              "launch_to_match_ms": 724.9382,
+              "rss_bytes": 27684864,
+              "peak_rss_bytes": 27684864
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "b81af8610318ab5da5fd199099b98d1eef5b19d6cf7285d657543027660d8768",
+              "launch_to_match_ms": 852.6818,
+              "rss_bytes": 27766784,
+              "peak_rss_bytes": 28020736
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "bytes": 3900000000,
+        "lines": 41000000,
+        "sha256": "b8a94d894c09318e656c2a749b1fcd746904526239b99ba5ba664c7329accad1"
+      },
+      "backend": "dx12",
+      "stages": {
+        "opened": {
+          "launch_to_match_ms": {
+            "p50": 529.1072,
+            "p95": 564.6522
+          },
+          "rss_bytes": {
+            "p50": 98283520,
+            "p95": 99446784
+          },
+          "peak_rss_bytes": {
+            "p50": 98283520,
+            "p95": 99446784
+          }
+        },
+        "edited": {
+          "launch_to_match_ms": {
+            "p50": 727.7766,
+            "p95": 765.3058
+          },
+          "rss_bytes": {
+            "p50": 103018496,
+            "p95": 103960576
+          },
+          "peak_rss_bytes": {
+            "p50": 103018496,
+            "p95": 103960576
+          }
+        },
+        "scrolled": {
+          "launch_to_match_ms": {
+            "p50": 867.0227,
+            "p95": 898.3356
+          },
+          "rss_bytes": {
+            "p50": 104550400,
+            "p95": 104988672
+          },
+          "peak_rss_bytes": {
+            "p50": 104550400,
+            "p95": 105082880
+          }
+        },
+        "next-page": {
+          "launch_to_match_ms": {
+            "p50": 1061.4288,
+            "p95": 1088.2793
+          },
+          "rss_bytes": {
+            "p50": 105062400,
+            "p95": 105103360
+          },
+          "peak_rss_bytes": {
+            "p50": 105082880,
+            "p95": 105177088
+          }
+        }
+      },
+      "samples": [
+        {
+          "id": "3900000000-dx12-1",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 523.4234,
+              "rss_bytes": 98435072,
+              "peak_rss_bytes": 98455552
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 711.475,
+              "rss_bytes": 103960576,
+              "peak_rss_bytes": 103960576,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "4ccc5059bf4467be5d6e6a9540fbd3c7f2169a82ae2b79497a514357aec8ab2d",
+              "launch_to_match_ms": 898.3356,
+              "rss_bytes": 104673280,
+              "peak_rss_bytes": 104673280
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "6324e364741c283db244a920e63a3c0b781432ee78458e5d4ecfefcbe44b12b1",
+              "launch_to_match_ms": 1088.2793,
+              "rss_bytes": 105103360,
+              "peak_rss_bytes": 105103360
+            }
+          ]
+        },
+        {
+          "id": "3900000000-dx12-2",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "9dce908ca50a057991de0f8808c8254b791ab2ad592639e89c5eee8ddf331b48",
+              "launch_to_match_ms": 534.6567,
+              "rss_bytes": 98258944,
+              "peak_rss_bytes": 98258944
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "52bd6c7d389b2e20d53cd5eabae58e0a0517149a520704359073ef119c3d604d",
+              "launch_to_match_ms": 727.7766,
+              "rss_bytes": 103018496,
+              "peak_rss_bytes": 103018496,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "3f64edd0ff35c46fba5b7bae9f76877afddd30a5799332234ac0cb1fe573ed65",
+              "launch_to_match_ms": 867.0227,
+              "rss_bytes": 104988672,
+              "peak_rss_bytes": 105082880
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "101ee13dc534083a7d5a0b36262174c6dd42a2391e04086e7b740a50267d6705",
+              "launch_to_match_ms": 1061.4288,
+              "rss_bytes": 105062400,
+              "peak_rss_bytes": 105082880
+            }
+          ]
+        },
+        {
+          "id": "3900000000-dx12-3",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 564.6522,
+              "rss_bytes": 98222080,
+              "peak_rss_bytes": 98222080
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 765.3058,
+              "rss_bytes": 102932480,
+              "peak_rss_bytes": 102932480,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "4ccc5059bf4467be5d6e6a9540fbd3c7f2169a82ae2b79497a514357aec8ab2d",
+              "launch_to_match_ms": 885.543,
+              "rss_bytes": 103227392,
+              "peak_rss_bytes": 103227392
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "6324e364741c283db244a920e63a3c0b781432ee78458e5d4ecfefcbe44b12b1",
+              "launch_to_match_ms": 1079.2423,
+              "rss_bytes": 105082880,
+              "peak_rss_bytes": 105177088
+            }
+          ]
+        },
+        {
+          "id": "3900000000-dx12-4",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "67e1b80f5e81552269bea4f9df1a32697a64a42e27e63826ee8e1f11e1307751",
+              "launch_to_match_ms": 529.1072,
+              "rss_bytes": 98283520,
+              "peak_rss_bytes": 98283520
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "7f48de4421b9875bb86b0d824bacbc8a046ac6b3d7e945bfee39ec50ee65b2ae",
+              "launch_to_match_ms": 739.8099,
+              "rss_bytes": 102666240,
+              "peak_rss_bytes": 102666240,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "9244dc2b9dfb943ed0337ce49aa64c69aaee9d17837225ad57b4c19931f8c552",
+              "launch_to_match_ms": 861.4872,
+              "rss_bytes": 103354368,
+              "peak_rss_bytes": 103354368
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "33b460d325689a2e5ac6b2193166313cb62f36838612cf5263165f42b8dbc31c",
+              "launch_to_match_ms": 1055.2452,
+              "rss_bytes": 104595456,
+              "peak_rss_bytes": 104595456
+            }
+          ]
+        },
+        {
+          "id": "3900000000-dx12-5",
+          "dpi": 144,
+          "backend_requested": "--gpu",
+          "palette_rgb": {
+            "keyword": [
+              29,
+              80,
+              152
+            ],
+            "number": [
+              119,
+              84,
+              0
+            ],
+            "string": [
+              23,
+              97,
+              60
+            ],
+            "comment": [
+              71,
+              85,
+              105
+            ],
+            "text": [
+              28,
+              35,
+              47
+            ]
+          },
+          "input": "posted WM_MOUSEMOVE, WM_LBUTTONDOWN/UP, WM_KEYDOWN/UP, WM_MOUSEWHEEL to owned window",
+          "requested_backend_verified_by_frame_counters": true,
+          "observations": [
+            {
+              "name": "opened",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 645,
+                  "text": 0
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 302,
+                  "text": 0
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "ef3a8620ee3a005ff227fbc61570f44dce20eb4707e140b379e8604256609afa",
+              "launch_to_match_ms": 519.5071,
+              "rss_bytes": 99446784,
+              "peak_rss_bytes": 99446784
+            },
+            {
+              "name": "edited",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 711
+                },
+                {
+                  "keyword": 86,
+                  "number": 42,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 174
+                },
+                {
+                  "keyword": 41,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 140
+                },
+                {
+                  "keyword": 86,
+                  "number": 0,
+                  "string": 124,
+                  "comment": 0,
+                  "text": 150
+                },
+                {
+                  "keyword": 86,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 180
+                }
+              ],
+              "screenshot_sha256": "eb47409f7d538494dfb585befa32ac30448e209a5a95c80b40f52a91e3e54883",
+              "launch_to_match_ms": 707.9922,
+              "rss_bytes": 103772160,
+              "peak_rss_bytes": 103772160,
+              "caret_at_start": true
+            },
+            {
+              "name": "scrolled",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                },
+                {
+                  "keyword": 97,
+                  "number": 89,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 270
+                }
+              ],
+              "screenshot_sha256": "4ccc5059bf4467be5d6e6a9540fbd3c7f2169a82ae2b79497a514357aec8ab2d",
+              "launch_to_match_ms": 839.1943,
+              "rss_bytes": 104550400,
+              "peak_rss_bytes": 104550400
+            },
+            {
+              "name": "next-page",
+              "client_px": [
+                795,
+                417
+              ],
+              "palette_pixel_counts_by_row": [
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                },
+                {
+                  "keyword": 0,
+                  "number": 0,
+                  "string": 0,
+                  "comment": 0,
+                  "text": 456
+                }
+              ],
+              "screenshot_sha256": "6324e364741c283db244a920e63a3c0b781432ee78458e5d4ecfefcbe44b12b1",
+              "launch_to_match_ms": 1028.9432,
+              "rss_bytes": 104960000,
+              "peak_rss_bytes": 104960000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

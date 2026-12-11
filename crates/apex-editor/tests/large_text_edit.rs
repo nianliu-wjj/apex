@@ -132,3 +132,45 @@ fn short_source_or_writer_is_not_a_successful_export() -> io::Result<()> {
     assert_eq!(edit.len_bytes(), before);
     Ok(())
 }
+
+#[test]
+fn bounded_utf8_windows_cross_pieces_without_replacement_or_normalization() -> io::Result<()> {
+    let source = Fixture::new("utf8", "A界\r\nB".as_bytes())?;
+    let mut edit = LargeTextEdit::open(&source.0)?;
+    assert_eq!(edit.read_utf8_at(0, &mut [0; 3])?, "A");
+    assert_eq!(edit.read_utf8_at(1, &mut [0; 2])?, "");
+    assert_eq!(edit.read_utf8_at(1, &mut [0; 5])?, "界\r\n");
+    edit.replace(6..7, "🦀")?;
+    assert_eq!(edit.read_utf8_at(4, &mut [0; 5])?, "\r\n");
+    assert_eq!(edit.read_utf8_at(4, &mut [0; 8])?, "\r\n🦀");
+    assert_eq!(edit.read_utf8_at(edit.len_bytes(), &mut [0; 4])?, "");
+    assert_eq!(edit.read_utf8_at(1, &mut [])?, "");
+    assert_eq!(
+        edit.read_utf8_at(2, &mut [0; 4]).unwrap_err().kind(),
+        ErrorKind::InvalidData
+    );
+    assert_eq!(
+        edit.read_utf8_at(11, &mut []).unwrap_err().kind(),
+        ErrorKind::InvalidInput
+    );
+    Ok(())
+}
+
+#[test]
+fn utf8_windows_reject_malformed_bytes_and_an_incomplete_final_scalar() -> io::Result<()> {
+    let broken = Fixture::new("utf8-error", b"a\xffb")?;
+    let mut edit = LargeTextEdit::open(&broken.0)?;
+    assert_eq!(edit.read_utf8_at(0, &mut [0; 1])?, "a");
+    assert_eq!(
+        edit.read_utf8_at(0, &mut [0; 2]).unwrap_err().kind(),
+        ErrorKind::InvalidData
+    );
+    let short = Fixture::new("utf8-eof", b"a\xf0\x9f")?;
+    let mut edit = LargeTextEdit::open(&short.0)?;
+    assert_eq!(edit.read_utf8_at(0, &mut [0; 2])?, "a");
+    assert_eq!(
+        edit.read_utf8_at(0, &mut [0; 8]).unwrap_err().kind(),
+        ErrorKind::InvalidData
+    );
+    Ok(())
+}

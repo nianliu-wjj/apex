@@ -14,6 +14,8 @@ pub use code_editor::{CodeEditor, CodeEditorStatus};
 mod date_time;
 pub mod display;
 pub mod inputs;
+mod large_code_editor;
+pub use large_code_editor::LargeCodeEditor;
 pub mod layout;
 pub mod navigation;
 pub(crate) mod number_animation;
