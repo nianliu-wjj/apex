@@ -2,11 +2,13 @@
 //! deep merging (recursive records, replaced sets and lists) aggregated into a single
 //! notification, `$reset`, `storeToRefs` (distinguishing mutable state signals from read-only
 //! computed getters), `$subscribe` (sync/post, detached/owner-scoped, deduplicated),
-//! `$onAction` (`Before` / `After` / `Error`), devtools timeline, HMR preservation, and
+//! `$onAction` (per-invocation hooks and lifecycle events), devtools timeline, HMR preservation, and
 //! action stubbing for testing.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
+use std::ops::Bound::{Excluded, Unbounded};
 use std::rc::Rc;
 
 use apex_reactive::{Computed, Owner, Reactive, Signal};
@@ -148,6 +150,75 @@ impl StoreRefs {
 pub type ReactiveStoreSubscriber = Rc<dyn Fn(PatchKind, &BTreeMap<String, StoreValue>)>;
 /// Callback invoked by [`ReactiveStore::on_action`].
 pub type ActionLifecycleListener = Rc<dyn Fn(&str, &ActionPhase)>;
+/// Callback invoked before each action by [`ReactiveStore::subscribe_action`].
+pub type ActionSubscriber = Rc<dyn Fn(&mut ActionContext<'_>)>;
+
+type AfterAction = Rc<dyn Fn(&StoreValue)>;
+type ActionError = Rc<dyn Fn(&str)>;
+
+/// The action being invoked and its invocation-local completion hooks.
+pub struct ActionContext<'a> {
+    store: &'a ReactiveStore,
+    name: &'a str,
+    args: &'a [StoreValue],
+    after: Vec<AfterAction>,
+    on_error: Vec<ActionError>,
+}
+
+impl<'a> ActionContext<'a> {
+    /// Action name.
+    #[must_use]
+    pub const fn name(&self) -> &'a str {
+        self.name
+    }
+
+    /// Read-only action arguments in call order.
+    #[must_use]
+    pub const fn args(&self) -> &'a [StoreValue] {
+        self.args
+    }
+
+    /// Store on which the action is invoked.
+    #[must_use]
+    pub const fn store(&self) -> &'a ReactiveStore {
+        self.store
+    }
+
+    /// Notifies `hook` with the returned value if this invocation succeeds.
+    /// Registering the same callback identity again does not add another call.
+    pub fn after(&mut self, hook: Rc<dyn Fn(&StoreValue)>) {
+        if !self.after.iter().any(|prior| Rc::ptr_eq(prior, &hook)) {
+            self.after.push(hook);
+        }
+    }
+
+    /// Notifies `hook` with the error message if this invocation returns an error.
+    /// Registering the same callback identity again does not add another call.
+    pub fn on_error(&mut self, hook: Rc<dyn Fn(&str)>) {
+        if !self.on_error.iter().any(|prior| Rc::ptr_eq(prior, &hook)) {
+            self.on_error.push(hook);
+        }
+    }
+
+    fn finish(self, outcome: Result<StoreValue, String>) -> Result<StoreValue, String> {
+        match &outcome {
+            Ok(value) => {
+                self.store.emit_action_phase(self.name, ActionPhase::After);
+                for hook in self.after {
+                    hook(value);
+                }
+            }
+            Err(error) => {
+                self.store
+                    .emit_action_phase(self.name, ActionPhase::Error(error.clone()));
+                for hook in self.on_error {
+                    hook(error);
+                }
+            }
+        }
+        outcome
+    }
+}
 
 struct SubscriberEntry {
     id: u64,
@@ -162,17 +233,27 @@ struct StoreInner {
     getters: BTreeMap<String, Computed<StoreValue>>,
     subscribers: Vec<SubscriberEntry>,
     action_listeners: Vec<ActionLifecycleListener>,
+    action_subscribers: BTreeMap<u64, ActionSubscriber>,
+    next_action_subscriber_id: u64,
     stubs: BTreeMap<String, Result<StoreValue, String>>,
     timeline: Vec<StoreTimelineEntry>,
     next_seq: u64,
     next_sub_id: u64,
 }
 
+impl StoreInner {
+    fn action_subscriber_id(&self, subscriber: &ActionSubscriber) -> Option<u64> {
+        self.action_subscribers
+            .iter()
+            .find_map(|(&id, prior)| Rc::ptr_eq(prior, subscriber).then_some(id))
+    }
+}
+
 /// Reactive store backed directly by `apex-reactive` signals and computeds.
 pub struct ReactiveStore {
     name: String,
     graph: Reactive,
-    inner: RefCell<StoreInner>,
+    inner: Rc<RefCell<StoreInner>>,
 }
 
 impl ReactiveStore {
@@ -190,17 +271,19 @@ impl ReactiveStore {
         Self {
             name: name.into(),
             graph,
-            inner: RefCell::new(StoreInner {
+            inner: Rc::new(RefCell::new(StoreInner {
                 fields,
                 initial: initial_fields,
                 getters: BTreeMap::new(),
                 subscribers: Vec::new(),
                 action_listeners: Vec::new(),
+                action_subscribers: BTreeMap::new(),
+                next_action_subscriber_id: 1,
                 stubs: BTreeMap::new(),
                 timeline: Vec::new(),
                 next_seq: 1,
                 next_sub_id: 1,
-            }),
+            })),
         }
     }
 
@@ -349,6 +432,40 @@ impl ReactiveStore {
         self.inner.borrow_mut().action_listeners.push(listener);
     }
 
+    /// Registers a Pinia-style `$onAction` subscriber, deduplicated by callback identity.
+    ///
+    /// `None` is detached; otherwise the owner removes the subscriber on disposal. The
+    /// returned function also removes it explicitly; dropping the function does not unsubscribe.
+    /// Removal does not cancel hooks already registered for an in-flight invocation.
+    pub fn subscribe_action(
+        &self,
+        owner: Option<&Owner>,
+        subscriber: ActionSubscriber,
+    ) -> impl Fn() + use<> {
+        {
+            let mut inner = self.inner.borrow_mut();
+            if inner.action_subscriber_id(&subscriber).is_none() {
+                let id = inner.next_action_subscriber_id;
+                inner.next_action_subscriber_id = id.saturating_add(1);
+                inner.action_subscribers.insert(id, Rc::clone(&subscriber));
+            }
+        }
+        let store = Rc::downgrade(&self.inner);
+        let callback = Rc::downgrade(&subscriber);
+        let remove = move || {
+            if let (Some(store), Some(callback)) = (store.upgrade(), callback.upgrade()) {
+                let id = store.borrow().action_subscriber_id(&callback);
+                if let Some(id) = id {
+                    store.borrow_mut().action_subscribers.remove(&id);
+                }
+            }
+        };
+        if let Some(owner) = owner {
+            owner.on_cleanup(remove.clone());
+        }
+        remove
+    }
+
     /// Installs a testing double stub result for `action_name` (`stub_action`).
     pub fn stub_action(&self, action_name: impl Into<String>, result: Result<StoreValue, String>) {
         self.inner
@@ -372,17 +489,71 @@ impl ReactiveStore {
         action_name: &str,
         body: impl FnOnce(&Self) -> Result<StoreValue, String>,
     ) -> Result<StoreValue, String> {
-        self.emit_action_phase(action_name, ActionPhase::Before);
-        let stubbed = self.inner.borrow().stubs.get(action_name).cloned();
-        let outcome = match stubbed {
-            Some(res) => res,
-            None => body(self),
+        self.run_action_with_args(action_name, &[], |store, _| body(store))
+    }
+
+    /// Executes a synchronous action and supplies its arguments to action subscribers.
+    ///
+    /// # Errors
+    /// Propagates the action's or stub's error message after notifying error hooks.
+    pub fn run_action_with_args(
+        &self,
+        action_name: &str,
+        args: &[StoreValue],
+        body: impl FnOnce(&Self, &[StoreValue]) -> Result<StoreValue, String>,
+    ) -> Result<StoreValue, String> {
+        let context = self.begin_action(action_name, args);
+        let stub = self.inner.borrow().stubs.get(action_name).cloned();
+        context.finish(stub.unwrap_or_else(|| body(self, args)))
+    }
+
+    /// Executes a future-backed action. It starts when first polled and notifies completion
+    /// hooks when the future returns. Dropping a pending future does not notify those hooks.
+    ///
+    /// # Errors
+    /// Propagates the action's or stub's error message after notifying error hooks.
+    pub async fn run_action_async<'a, F>(
+        &'a self,
+        action_name: &str,
+        args: &'a [StoreValue],
+        body: impl FnOnce(&'a Self, &'a [StoreValue]) -> F,
+    ) -> Result<StoreValue, String>
+    where
+        F: Future<Output = Result<StoreValue, String>>,
+    {
+        let context = self.begin_action(action_name, args);
+        let stub = self.inner.borrow().stubs.get(action_name).cloned();
+        let outcome = match stub {
+            Some(result) => result,
+            None => body(self, args).await,
         };
-        match &outcome {
-            Ok(_) => self.emit_action_phase(action_name, ActionPhase::After),
-            Err(err) => self.emit_action_phase(action_name, ActionPhase::Error(err.clone())),
+        context.finish(outcome)
+    }
+
+    fn begin_action<'a>(&'a self, name: &'a str, args: &'a [StoreValue]) -> ActionContext<'a> {
+        self.emit_action_phase(name, ActionPhase::Before);
+        let mut context = ActionContext {
+            store: self,
+            name,
+            args,
+            after: Vec::new(),
+            on_error: Vec::new(),
+        };
+        // A live cursor, not a snapshot: JS Set visits new entries and skips removed ones.
+        let mut cursor = 0;
+        loop {
+            let next = self
+                .inner
+                .borrow()
+                .action_subscribers
+                .range((Excluded(cursor), Unbounded))
+                .next()
+                .map(|(&id, callback)| (id, Rc::clone(callback)));
+            let Some((id, callback)) = next else { break };
+            cursor = id;
+            callback(&mut context);
         }
-        outcome
+        context
     }
 
     /// Applies a hot-module-replacement schema update: preserves existing live state keys while

@@ -61,7 +61,7 @@ pub use shell_ext::{
 };
 pub use store::{Store, StorePlugin, StoreRegistry};
 pub use store_v2::{
-    ActionLifecycleListener, ActionPhase, LazyStoreRegistry, ReactiveStore,
-    ReactiveStoreSubscriber, StoreRefs, StoreTimelineEntry, StoreValue,
+    ActionContext, ActionLifecycleListener, ActionPhase, ActionSubscriber, LazyStoreRegistry,
+    ReactiveStore, ReactiveStoreSubscriber, StoreRefs, StoreTimelineEntry, StoreValue,
 };
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};

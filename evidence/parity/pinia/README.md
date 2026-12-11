@@ -1,8 +1,10 @@
-# Pinia 4.1.0：选项式 store 补丁和重置差分
+# Pinia 4.1.0：选项式 store 补丁、重置与动作差分
 
 2026-12-11，参考 `docs/ui-docs/REA-ATLAS.md` §47。官方 `pinia@4.1.0`、`vue@3.5.34`，Node 24.18.0 / npm 11.18.0，生产模式。Pinia 归档 SHA-256：`477f623ece3d61e452f091618917cbdcf0a97851b0954181fbd1964181745204`。
 
 [参考探针](probe-options-patch.mjs)和 Apex 的 `pinia_options_patch` 测试执行同样的 6 步：初始状态、对象补丁、函数补丁、重置、空对象补丁、空函数补丁。[参考结果](options-patch.tsv)含每步的状态和通知；核对嵌套普通对象合并、列表和字符串集合替换、删除字段、保留未在初始状态声明的字段，以及每次补丁对 `sync` / `post` 订阅各派发一次。重置以函数补丁通知订阅者。修复前，Apex 合并集合、静默保留被删除键、重置时清除额外字段，均与参考不同。
+
+[动作探针](probe-actions.mjs)与 `pinia_actions` 逐行核对 [9 步参考输出](actions.tsv)：订阅拿到名称、参数及当前 store；同步成功、错误和嵌套调用各自注册并去重 `after` / `onError`；两个尚未结算的动作以相反顺序结算；销毁作用域和显式取消不撤销已挂到进行中调用的钩子；派发中删除还未运行的订阅、追加新订阅，会按插入顺序跳过和访问它们。Apex 另测旧 `run_action` 的桩与时间线，以及丢弃待定 Rust future 不发结算通知。
 
 ```powershell
 $p = (New-Item -ItemType Directory -Force target/reference/pinia-4.1.0-rerun).FullName
@@ -15,7 +17,9 @@ npm install --ignore-scripts --no-audit --no-fund --prefix $p --save-exact $pkg 
 $env:NODE_ENV = 'production'
 node evidence/parity/pinia/probe-options-patch.mjs $p > "$p/options-patch.tsv"
 git diff --no-index --ignore-cr-at-eol evidence/parity/pinia/options-patch.tsv "$p/options-patch.tsv"
-cargo test --locked -p apex-app --all-features --test pinia_options_patch
+node evidence/parity/pinia/probe-actions.mjs $p > "$p/actions.tsv"
+git diff --no-index --ignore-cr-at-eol evidence/parity/pinia/actions.tsv "$p/actions.tsv"
+cargo test --locked -p apex-app --all-features --test pinia_options_patch --test pinia_actions
 ```
 
-**仅本组选项式 store 补丁通过。** 这里只比对补丁通知，不证明直接写入的监听时序。原生 `StoreValue::Map` 表示普通记录而非 JS `Map`；集合元素限字符串，已取出的原生信号在字段被删除后断开，重置不重跑动态状态工厂。Setup store、`$dispose` 与共享根状态、SSR hydration、动作上下文与异步错误、插件、HMR、开发工具及 Vue/TS 集成仍待验收。
+**仅上述补丁与动作差分通过。** 这里只比对补丁通知，不证明直接写入的监听时序。原生 `StoreValue::Map` 表示普通记录而非 JS `Map`；集合元素限字符串，已取出的原生信号在字段被删除后断开，重置不重跑动态状态工厂。原生动作参数只读，钩子在进入动作前登记，异步动作在首次 poll 时启动、按 Rust `Result` 结算；并不模拟 JavaScript Promise 的自动调度、钩子抛异常、Vue 当前作用域或动态对象语义。Setup store、`$dispose` 与共享根状态、SSR hydration、插件、HMR、开发工具及 Vue/TS 集成仍待验收。
