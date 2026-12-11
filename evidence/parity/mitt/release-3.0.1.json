@@ -1,0 +1,46 @@
+{
+  "project": "mitt",
+  "cutoff": "2026-12-11",
+  "version": "3.0.1",
+  "published_at": "2023-07-04T17:31:47.638Z",
+  "repository": "https://github.com/developit/mitt",
+  "git_head": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+  "npm_metadata": "target/reference/latest-2026-12-11/ecosystem/mitt.json",
+  "npm_metadata_sha256": "e5b1f4c6ec8a5f97cbb6c31c86894200393e54fe6bb561e7e3ae74b2b38f4e02",
+  "archive": "target/reference/latest-2026-12-11/ecosystem/mitt-3.0.1.tgz",
+  "archive_sha256": "2ef69c669574ad5b86fdb8b30aed8c8c1705931f19a68bc4b1b234c6d26d7306",
+  "npm_integrity": "sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==",
+  "npm_shasum": "ea36cf0cc30403601ae074c8f77b7092cdab36d1",
+  "package_files_sha256": {
+    "dist/mitt.js": "46769f6cae1b1a216842297ea034dba8e872a46b1122b83623105e63b1c9531b",
+    "dist/mitt.js.map": "cc183e77d24903b69a7b436200e001ff6c3e72e503aa5e66552402d61e77adff",
+    "dist/mitt.mjs": "7a0c650bc6798bbe422677ef196d66417510a1c5b51f754c680f67cf1c256c50",
+    "dist/mitt.mjs.map": "448c659fd5c092ea2425ebfea79320ca88593a1e1b10e3e8338e8c08ceb3ba3d",
+    "dist/mitt.umd.js": "1b48d419d5c66d6c39a8a2e2cb69e797989c8cd934f17122abc35d766650a82f",
+    "dist/mitt.umd.js.map": "366b8ca7c83fcc1c7b20fdb7828593317fbc3376859dc439a2c5fb3bdf4e4740",
+    "index.d.ts": "980d84ab65a61d1979a22e5cd3322672e75fb148392b6903d08ccef59bbf530c",
+    "LICENSE": "1cab22f196264195a4caec8ca5630170fdde76ee8f43346e47021d087332d3b0",
+    "package.json": "99966ad2891dfe56614f039f5d03ada4bda6dba810952272ae57359abb527b91",
+    "README.md": "9b90f75f1ec4eba847115aa57b53cf46df90398e65e8ade7e3e51a3cc6c52664"
+  },
+  "source_map_source_sha256": "1536a2dd71d64785d811076beee6d970583ca555dd34ce839face641a200054b",
+  "legacy_harness_sha256": "b9f08cd803a0c8932abcac96f721e49a455890275ec7e0519282edddc550c395",
+  "legacy_fixture_sha256": "bc82c4f0ee4f070580aaca67aeb2c60572115808d4374c28b62ff9a060462ab1",
+  "legacy_fixture_rows": 38,
+  "npm_node_entry_verification": {
+    "CJS": "38 rows exact",
+    "ESM": "38 rows exact",
+    "UMD Node branch": "38 rows exact"
+  },
+  "additional_official_runtime_fixture": "contract-3.0.1.txt",
+  "additional_official_runtime_rows": 19,
+  "native_reexecution_this_stage": false,
+  "js_adapter_pending": [
+    "writable all property separate from captured registry",
+    "sparse handler arrays with preserved slot length",
+    "JavaScript argument arity and undefined/null representation"
+  ],
+  "manual_star_boundary": "official source declares unsupported; runtime invokes the same list with one then two arguments; native wildcard topic is separate",
+  "typescript_typecheck": "pending",
+  "browser_entry_acceptance": "pending"
+}
