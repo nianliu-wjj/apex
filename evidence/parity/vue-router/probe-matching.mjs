@@ -29,6 +29,20 @@ function router(options) {
     { path: '/K', name: 'ascii', component },
     { path: '/ß', name: 'sharp', component },
     { path: '/𐐀', name: 'astral', component },
+    { path: '/Policy/', name: 'policy', component, strict: true, alias: '/PolicyAlias/' },
+    { path: '/Loose/', name: 'loose', component, strict: false, sensitive: false, alias: '/Lax/', children: [
+      { path: 'Child', name: 'child', component },
+    ] },
+    { path: '/Internal/:mode(on|off)', name: 'internal', component, sensitive: true, alias: '/Ops/:mode(on|off)' },
+    { path: '/Workspace', name: 'workspace', component, strict: true, sensitive: true, children: [
+      { path: 'Browse', name: 'browse', component },
+      { path: 'Exact', name: 'strict-child', component, strict: true, sensitive: true },
+    ] },
+    { path: '/Rank', name: 'rank-loose', component },
+    { path: '/Rank', name: 'rank-sensitive', component, sensitive: true },
+    { path: '/Rank', name: 'rank-strict', component, strict: true },
+    { path: '/Multi/Rank', name: 'multi-strict', component, strict: true },
+    { path: '/Multi/Rank', name: 'multi-sensitive', component, sensitive: true },
   ] });
 }
 const routers = {

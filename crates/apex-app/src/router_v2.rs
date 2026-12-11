@@ -13,7 +13,7 @@ use indexmap::IndexMap;
 
 use crate::{NavToken, RouteLinkState, ScrollBehavior};
 
-/// Path matching switches shared by all records and aliases in a router.
+/// Default path matching switches for records and aliases in a router.
 ///
 /// The default is non-strict and case-insensitive, like Vue Router. [`RouterV2::new`]
 /// retains Apex's original strict, case-sensitive defaults.
@@ -489,6 +489,8 @@ pub struct RouteRecord {
     path: String,
     title: String,
     aliases: Vec<String>,
+    strict: Option<bool>,
+    sensitive: Option<bool>,
     redirect: Option<String>,
     meta: BTreeMap<String, String>,
     named_views: BTreeMap<String, String>,
@@ -508,6 +510,8 @@ impl RouteRecord {
             path: path.into(),
             title: title.into(),
             aliases: Vec::new(),
+            strict: None,
+            sensitive: None,
             redirect: None,
             meta: BTreeMap::new(),
             named_views: BTreeMap::new(),
@@ -530,6 +534,20 @@ impl RouteRecord {
     #[must_use]
     pub fn with_alias(mut self, alias: impl Into<String>) -> Self {
         self.aliases.push(alias.into());
+        self
+    }
+
+    /// Overrides trailing-slash matching for this record and its aliases, not its children.
+    #[must_use]
+    pub const fn with_strict(mut self, strict: bool) -> Self {
+        self.strict = Some(strict);
+        self
+    }
+
+    /// Overrides case sensitivity for this record and its aliases, not its children.
+    #[must_use]
+    pub const fn with_sensitive(mut self, sensitive: bool) -> Self {
+        self.sensitive = Some(sensitive);
         self
     }
 
@@ -843,7 +861,7 @@ impl RouterV2 {
         Self::with_match_options(records, initial_url, RouteMatchOptions::EXACT)
     }
 
-    /// Creates a router with explicit path matching switches for its records and aliases.
+    /// Creates a router with path matching defaults that individual records can override.
     /// Matching never changes the spelling of the URL or the case of captured parameters.
     #[must_use]
     pub fn with_match_options(
@@ -1203,12 +1221,28 @@ fn walk_records<'a>(
             _ => rec.path.clone(),
         };
         chain.push((full_pattern.clone(), rec));
-        // 匹配主路径及所有声明别名。
+        let effective = RouteMatchOptions {
+            strict: rec.strict.unwrap_or(options.strict),
+            sensitive: rec.sensitive.unwrap_or(options.sensitive),
+        };
         for candidate_pat in std::iter::once(&full_pattern).chain(rec.aliases.iter()) {
             let compiled = PathPattern::parse(candidate_pat);
-            if let Some((score, params)) = compiled.match_with_options(target_path, options)
-                && best.as_ref().is_none_or(|prev| score > prev.score)
-            {
+            let Some((mut score, params)) = compiled.match_with_options(target_path, effective)
+            else {
+                continue;
+            };
+            // Preserve the segment weights; Vue adds a small case bonus per token and a
+            // larger strictness bonus at the end. The public match_path scores stay unchanged.
+            let last = compiled.segments.len().min(score.len()).saturating_sub(1);
+            for (index, weight) in score.iter_mut().enumerate() {
+                let has_token = compiled.segments.get(index).is_some_and(
+                    |seg| !matches!(seg, Segment::Static(literal) if literal.is_empty()),
+                );
+                *weight = *weight * 4
+                    + u8::from(effective.sensitive && has_token)
+                    + 2 * u8::from(effective.strict && index == last);
+            }
+            if best.as_ref().is_none_or(|prev| score > prev.score) {
                 *best = Some(CandidateMatch {
                     record_index,
                     score,

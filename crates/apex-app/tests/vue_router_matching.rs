@@ -1,4 +1,4 @@
-//! Compare global case and slash matching switches against Vue Router 5.6.1.
+//! Compare global and record-level options against Vue Router 5.6.1.
 
 use anyhow::{Result, bail};
 use apex_app::{NavigationFailureKind, RouteMatchOptions, RouteRecord, RouterV2};
@@ -25,11 +25,36 @@ fn routes() -> Vec<RouteRecord> {
         record("/K", "ascii"),
         record("/ß", "sharp"),
         record("/𐐀", "astral"),
+        record("/Policy/", "policy")
+            .with_alias("/PolicyAlias/")
+            .with_strict(true),
+        record("/Loose/", "loose")
+            .with_alias("/Lax/")
+            .with_strict(false)
+            .with_sensitive(false)
+            .with_child(record("Child", "child")),
+        record("/Internal/:mode(on|off)", "internal")
+            .with_alias("/Ops/:mode(on|off)")
+            .with_sensitive(true),
+        record("/Workspace", "workspace")
+            .with_strict(true)
+            .with_sensitive(true)
+            .with_child(record("Browse", "browse"))
+            .with_child(
+                record("Exact", "strict-child")
+                    .with_strict(true)
+                    .with_sensitive(true),
+            ),
+        record("/Rank", "rank-loose"),
+        record("/Rank", "rank-sensitive").with_sensitive(true),
+        record("/Rank", "rank-strict").with_strict(true),
+        record("/Multi/Rank", "multi-strict").with_strict(true),
+        record("/Multi/Rank", "multi-sensitive").with_sensitive(true),
     ]
 }
 
 #[test]
-fn global_path_options_match_vue_without_rewriting_urls_or_captures() -> Result<()> {
+fn global_and_record_options_match_vue_without_rewriting_urls_or_captures() -> Result<()> {
     assert_eq!(STEPS.lines().count(), REFERENCE.lines().count());
     for (step, expected) in STEPS.lines().zip(REFERENCE.lines()) {
         let Some((mode, input)) = step.split_once('\t') else {
@@ -77,6 +102,26 @@ fn navigation_uses_the_same_options_but_keeps_parameter_case_significant() -> Re
     ));
     assert_eq!(router.navigate("/account/ab/Edit")?.params()["id"], "ab");
     assert_eq!(router.back()?.full_path(), "/ACCOUNT/Ab/edit/");
+    assert_eq!(
+        router.navigate("/policyalias/")?.full_path(),
+        "/policyalias/"
+    );
+    assert!(matches!(
+        router.navigate("/policyalias"),
+        Err(NavigationFailureKind::MatcherNotFound(_))
+    ));
+    assert!(matches!(
+        router.navigate("/Policy/"),
+        Err(NavigationFailureKind::Duplicated(_))
+    ));
+    assert_eq!(
+        RouterV2::new(routes(), "/lax/")
+            .current()
+            .matched()
+            .first()
+            .and_then(|matched| matched.name()),
+        Some("loose")
+    );
     assert!(matches!(
         RouterV2::new(routes(), "/").navigate("/docs/"),
         Err(NavigationFailureKind::MatcherNotFound(_))

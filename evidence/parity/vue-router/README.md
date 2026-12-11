@@ -14,7 +14,9 @@ Apex 的 `Query::get` / `get_all` 保持原有字符串接口（裸键仍读作�
 
 [记录身份探针](probe-record-identity.mjs)与 Apex 以严格且区分大小写的记录匹配，执行同一份 [32 步输入](record-steps.tsv)并比对[输出](vue-router-record-identity.tsv)。判重比较原始记录身份、已解码参数、规范化查询与片段，而非路径字符串。覆盖主路径和别名、嵌套路由的绝对别名、不同记录不合并、`+` 与 `%2B`、编码斜杠只解码一次、Unicode、非法 UTF-8 原样保留、不同查询或片段仍导航，以及重复导航不写入历史。旧 Apex 首步将 `%7e` 直接作为参数，下一步也不会识别等价别名；现通过全部 32 步。Apex 另测守卫不因重复导航运行、约束在解码前匹配、加载器和路由属性接收解码后的参数。`PathPattern` 自身继续返回原始匹配片段。
 
-[全局匹配选项探针](probe-matching.mjs)对照 [46 步输入](matching-steps.tsv)与[参考输出](vue-router-matching.tsv)。`RouterV2::with_match_options` 接受 `RouteMatchOptions`：默认不严格且不区分大小写，既用于初始路由也用于后续导航。对照覆盖单个尾斜杠、根路径和连续斜杠、别名、嵌套、静态与动态优先级、支持的参数约束、部分 Unicode 以及不重写 URL 和解码后的参数。`RouterV2::new` 仍选择严格且区分大小写；连续前导斜杠不再被折叠。大小写不敏感只作用于匹配，不把不同大小写的参数判为重复。
+[路径匹配选项探针](probe-matching.mjs)对照 [82 步输入](matching-steps.tsv)与[参考输出](vue-router-matching.tsv)。`RouterV2::with_match_options` 接受 `RouteMatchOptions`：默认不严格且不区分大小写，既用于初始路由也用于后续导航。对照覆盖单个尾斜杠、根路径和连续斜杠、别名、嵌套、静态与动态优先级、支持的参数约束、部分 Unicode 以及不重写 URL 和解码后的参数。`RouterV2::new` 仍选择严格且区分大小写；连续前导斜杠不再被折叠。大小写不敏感只作用于匹配，不把不同大小写的参数判为重复。
+
+记录级 `with_strict`、`with_sensitive` 接受 `true` 与 `false`，覆盖各自的路由器默认值，别名随记录生效；子记录使用路由器默认值，除非子记录自己覆盖。新增 36 步冻结对照：保留原模式的尾斜杠、显式 `false`、子记录与别名、参数约束的大小写及同形静态记录的优先级。重新运行三组 Node 探针得到与收录结果一致的 63 / 32 / 82 行；`apex-app` 全功能 `--lib --tests` 共 60 项通过。
 
 ```powershell
 $p = (New-Item -ItemType Directory -Force target/reference/vue-router-5.6.1-rerun).FullName
@@ -34,4 +36,4 @@ git diff --no-index --ignore-cr-at-eol evidence/parity/vue-router/vue-router-mat
 cargo test --locked -p apex-app --all-features --test vue_router_fragments --test vue_router_record_identity --test vue_router_matching
 ```
 
-**仅本组内存路由行为通过。** 尚未覆盖记录级匹配选项、完整路径语法与优先级、完整别名继承和链接激活、自定义查询编解码、对象/函数记录重定向、锚点滚动、命名与可选/重复参数的完整行为、Web/Hash history、Vue 组件和工具链；未引入 JS 运行时依赖。
+**仅本组内存路由行为通过。** 尚未覆盖完整路径语法与优先级、完整别名继承和链接激活、自定义查询编解码、对象/函数记录重定向、锚点滚动、命名与可选/重复参数的完整行为、Web/Hash history、Vue 组件和工具链；未引入 JS 运行时依赖。
