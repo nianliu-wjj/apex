@@ -10,9 +10,15 @@ const { createRouter, createMemoryHistory, NavigationFailureType, isNavigationFa
   require(resolve(pkg, 'index.cjs'));
 const router = createRouter({
   history: createMemoryHistory(),
+  strict: true,
   routes: [
     { path: '/', component: {} },
     { path: '/docs', component: {} },
+    { path: '/docs/', component: {} },
+    { path: '/docs/chapter', component: {} },
+    { path: '/docs/section', component: {} },
+    { path: '/docs/section/../chapter', component: {} },
+    { path: '/up', component: {} },
     { path: '/redirect', redirect: '/docs?q=explicit#here' },
   ],
 });

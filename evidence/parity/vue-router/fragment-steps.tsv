@@ -20,3 +20,21 @@ forward
 push	/redirect?ignored=source#discard
 back
 forward
+push	/docs/chapter?q=a#start
+push	section?q=b#link
+push	./chapter#sibling
+push	../up?q=root#top
+push	../../docs/chapter
+push	.?q=empty#trailing
+push	./chapter
+push	..#root
+push	docs/chapter
+push	./section/../chapter#literal
+back
+back
+forward
+forward
+push	/docs/
+push	chapter#current-trailing
+push	#relative
+push	.././../up

@@ -4,6 +4,7 @@
 //! route props, lazy components, data loaders, structured [`NavigationFailureKind`], generation-token
 //! async cancellation, scroll restoration, typed routes, and `aria-current` link state.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -871,7 +872,7 @@ impl RouterV2 {
     pub fn link_state(&self, target_path: &str, meta_key: bool, ctrl_key: bool) -> RouteLinkState {
         let current_path = self.current().path();
         let (target, _) = path_and_suffix(target_path, current_path);
-        RouteLinkState::resolve(target, current_path, meta_key, ctrl_key)
+        RouteLinkState::resolve(target.as_ref(), current_path, meta_key, ctrl_key)
     }
 
     fn check_record_redirect(&self, path: &str) -> Option<String> {
@@ -938,18 +939,37 @@ impl RouterV2 {
     }
 }
 
-fn path_and_suffix<'a>(url: &'a str, current_path: &'a str) -> (&'a str, &'a str) {
+fn path_and_suffix<'a>(url: &'a str, current_path: &'a str) -> (Cow<'a, str>, &'a str) {
     let (path, suffix) = url.split_at(url.find(['?', '#']).unwrap_or(url.len()));
-    // shortcut: only resolve empty paths against the current route, until relative path matching lands.
-    (if path.is_empty() { current_path } else { path }, suffix)
+    if path.is_empty() {
+        return (Cow::Borrowed(current_path), suffix);
+    }
+    if path.starts_with('/') {
+        return (Cow::Borrowed(path), suffix);
+    }
+    let mut parent = current_path
+        .rsplit_once('/')
+        .map_or("", |(parent, _)| parent);
+    let mut tail = path;
+    loop {
+        let (head, rest) = tail.split_once('/').unwrap_or((tail, ""));
+        // Vue Router only resolves leading dot segments; the remaining spelling is literal.
+        match head {
+            "." => {}
+            ".." => parent = parent.rsplit_once('/').map_or("", |(parent, _)| parent),
+            _ => break,
+        }
+        tail = rest;
+    }
+    (Cow::Owned(format!("{parent}/{tail}")), suffix)
 }
 
 fn split_url(url: &str, current_path: &str) -> RouteLocation {
     let (path, suffix) = path_and_suffix(url, current_path);
     let (query, hash) = suffix.split_at(suffix.find('#').unwrap_or(suffix.len()));
     RouteLocation {
-        path: path.to_owned(),
         full_path: format!("{path}{suffix}"),
+        path: path.into_owned(),
         query: Query::parse(query),
         hash: decode_fragment(hash).unwrap_or_else(|| hash.to_owned()),
     }

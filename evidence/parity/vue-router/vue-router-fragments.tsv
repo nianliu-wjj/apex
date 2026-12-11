@@ -20,3 +20,21 @@ forward	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
 push	ok	"/docs"	"/docs?q=explicit#here"	"#here"	"explicit"	1
 back	ok	"/docs"	"/docs?q=one+two#new"	"#new"	"one two"	1
 forward	ok	"/docs"	"/docs?q=explicit#here"	"#here"	"explicit"	1
+push	ok	"/docs/chapter"	"/docs/chapter?q=a#start"	"#start"	"a"	1
+push	ok	"/docs/section"	"/docs/section?q=b#link"	"#link"	"b"	1
+push	ok	"/docs/chapter"	"/docs/chapter#sibling"	"#sibling"	""	1
+push	ok	"/up"	"/up?q=root#top"	"#top"	"root"	1
+push	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+push	ok	"/docs/"	"/docs/?q=empty#trailing"	"#trailing"	"empty"	1
+push	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+push	ok	"/"	"/#root"	"#root"	""	1
+push	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+push	ok	"/docs/section/../chapter"	"/docs/section/../chapter#literal"	"#literal"	""	1
+back	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+back	ok	"/"	"/#root"	"#root"	""	1
+forward	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+forward	ok	"/docs/section/../chapter"	"/docs/section/../chapter#literal"	"#literal"	""	1
+push	ok	"/docs/"	"/docs/"	""	""	1
+push	ok	"/docs/chapter"	"/docs/chapter#current-trailing"	"#current-trailing"	""	1
+push	ok	"/docs/chapter"	"/docs/chapter#relative"	"#relative"	""	1
+push	ok	"/up"	"/up"	""	""	1

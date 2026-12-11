@@ -1,4 +1,4 @@
-//! Compare native URL-fragment transitions against the pinned Vue Router memory history.
+//! Compare native path and fragment transitions against the pinned Vue Router memory history.
 
 use anyhow::{Result, bail};
 use apex_app::{NavigationFailureKind, RouteRecord, RouterV2, RouterV2GuardOutcome};
@@ -9,11 +9,16 @@ const REFERENCE: &str =
     include_str!("../../../evidence/parity/vue-router/vue-router-fragments.tsv");
 
 #[test]
-fn url_fragments_match_vue_router_memory_history() -> Result<()> {
+fn url_paths_and_fragments_match_vue_router_memory_history() -> Result<()> {
     let mut router = RouterV2::new(
         vec![
             RouteRecord::new("/", "Home"),
             RouteRecord::new("/docs", "Docs"),
+            RouteRecord::new("/docs/", "Docs with trailing slash"),
+            RouteRecord::new("/docs/chapter", "Chapter"),
+            RouteRecord::new("/docs/section", "Section"),
+            RouteRecord::new("/docs/section/../chapter", "Literal"),
+            RouteRecord::new("/up", "Up"),
             RouteRecord::new("/redirect", "Redirect").with_redirect("/docs?q=explicit#here"),
         ],
         "/",
@@ -71,5 +76,37 @@ fn initial_url_guards_and_links_separate_fragment_from_route_path() -> Result<()
     });
     let next = router.navigate("?q=guard#third")?;
     assert_eq!(next.hash(), "#third");
+    Ok(())
+}
+
+#[test]
+fn relative_links_and_guard_redirects_use_the_committed_route() -> Result<()> {
+    let mut router = RouterV2::new(
+        vec![
+            RouteRecord::new("/docs/chapter", "Chapter"),
+            RouteRecord::new("/docs/section", "Section"),
+        ],
+        "docs/chapter",
+    );
+    assert_eq!(router.current().path(), "/docs/chapter");
+    assert_eq!(router.current().matched().len(), 1);
+    assert!(
+        router
+            .link_state("./chapter#anchor", false, false)
+            .is_active()
+    );
+    assert!(!router.link_state("./section", false, false).is_active());
+    router.add_guard(|from, to, _| {
+        assert_eq!(from.path(), "/docs/chapter");
+        if to == "/gate/blocked" {
+            RouterV2GuardOutcome::Redirect(String::from("section?q=guard#target"))
+        } else {
+            assert_eq!(to, "/docs/section");
+            RouterV2GuardOutcome::Allow
+        }
+    });
+    let next = router.navigate("/gate/blocked")?;
+    assert_eq!(next.full_path(), "/docs/section?q=guard#target");
+    assert_eq!(router.back()?.path(), "/docs/chapter");
     Ok(())
 }
