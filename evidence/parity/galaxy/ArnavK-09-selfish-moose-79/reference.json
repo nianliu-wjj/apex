@@ -1,0 +1,20 @@
+{
+  "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+  "sample": "Patterns/ArnavK-09_selfish-moose-79.html",
+  "source_sha256": "89925a4969004a3aacde790df38c25ae212be6e97fd2696c1cb9ed1f939a99f9",
+  "page_sha256": "a90bc7d3a1eeccb7f11de41ebe9a91ed9d4b60fefa93783913e332bb260066e1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "playwright": "0.1.25",
+  "probes": {
+    "probe-pattern.js": "45a33445f539e898e3facc60d95d7a5ad1c195494155e0366f4e9ae0d4552fff"
+  },
+  "artifacts": {
+    "chrome-196x86-1.png": "b1e18e937fc06a1f3fe009eaa57b783f9c3d1b2e7ac404bb38682eb8888efc86",
+    "chrome-212x124-1.25.png": "73cbe87de26856181935d46b20372c2d74814be348be9d5a2ef83a9c41edcb94",
+    "chrome-212x124-1.5.png": "71ffe0eab69d7309df4f7b7fe657b60c4311955f76ebd76e92f3facd78cb1f5e",
+    "chrome-188x48-1.5.png": "8e4ddf23b7bfd1e136178f866613f6fe3dc874a4f22b6a11542779c25f7ea8e0",
+    "chrome-113x91-2.png": "df8dbe1e1cad77dd79c0e6111670b06d5d8639e6acb1b94e360e17bd88d373b9",
+    "chrome-87x18-2.png": "9bb8a4931a32cc86d4c475a14fa15ee90970a6c16dfe1aa1bc2e84c2fd3b10b6",
+    "chrome-pattern.json": "dc6adeb70a180618c0a45e661e0d83a3b7d6a00923c8e64d14eb12ee50483c6a"
+  }
+}

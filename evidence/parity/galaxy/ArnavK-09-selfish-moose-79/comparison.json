@@ -1,0 +1,153 @@
+{
+  "sample": "Patterns/ArnavK-09_selfish-moose-79.html",
+  "browser": "Chrome/158.0.8127.108",
+  "offscreen_software": {
+    "196x86-1": {
+      "physical_px": [
+        196,
+        86
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "8aacd5ffcd9184fc4eaf605878769850dbfe29d115c03d2c8760805ed3d322bb"
+    },
+    "212x124-1.25": {
+      "physical_px": [
+        265,
+        155
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "9c5108098e7f3e1528e8434556a130edce515ad24a5a63297cde6dcd3423152f"
+    },
+    "212x124-1.5": {
+      "physical_px": [
+        318,
+        186
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "9e2f515aaea988633f10a1584d4ecd7eff3974d789cb1c1da8b630706684af41"
+    },
+    "188x48-1.5": {
+      "physical_px": [
+        282,
+        72
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "93291c58f9b839dd22a07f7c418f7c0b1348f96135ab4eb3d78d3938ed942414"
+    },
+    "113x91-2": {
+      "physical_px": [
+        226,
+        182
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "9d326bdcfd979b44c8b4c2a91d66eaadd38896e2cb26d404e51b5ae417ea491e"
+    },
+    "87x18-2": {
+      "physical_px": [
+        174,
+        36
+      ],
+      "different_pixels": 0,
+      "rgb_sha256": "2ca0f0bca5d0a057d9df22dbf07fbe2c63495cc31569418d239509bc433d49a3"
+    }
+  },
+  "executable_sha256": "aca084179714beeabb423d00f4bbb538e32d3d3c3f88e95959ecc79bc4db31c8",
+  "native_windows": {
+    "software": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "9e2f515aaea988633f10a1584d4ecd7eff3974d789cb1c1da8b630706684af41",
+          "png_sha256": "45446f1c81737dbbcb0204bbd4e4429799dee8c737f9bc7259744c2bcd8f0612"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "93291c58f9b839dd22a07f7c418f7c0b1348f96135ab4eb3d78d3938ed942414",
+          "png_sha256": "3045bd255756c4f117fe1c94129f5be866a81164692140f0946a9fbd3352743e"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "dx12": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "9e2f515aaea988633f10a1584d4ecd7eff3974d789cb1c1da8b630706684af41",
+          "png_sha256": "45446f1c81737dbbcb0204bbd4e4429799dee8c737f9bc7259744c2bcd8f0612"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "93291c58f9b839dd22a07f7c418f7c0b1348f96135ab4eb3d78d3938ed942414",
+          "png_sha256": "3045bd255756c4f117fe1c94129f5be866a81164692140f0946a9fbd3352743e"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "vulkan": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "9e2f515aaea988633f10a1584d4ecd7eff3974d789cb1c1da8b630706684af41",
+          "png_sha256": "45446f1c81737dbbcb0204bbd4e4429799dee8c737f9bc7259744c2bcd8f0612"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "rgb_sha256": "93291c58f9b839dd22a07f7c418f7c0b1348f96135ab4eb3d78d3938ed942414",
+          "png_sha256": "3045bd255756c4f117fe1c94129f5be866a81164692140f0946a9fbd3352743e"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    }
+  }
+}

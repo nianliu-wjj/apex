@@ -1,4 +1,4 @@
-"""Verify the Galaxy catalog or capture a static button from the verified ZIP."""
+"""Verify the Galaxy catalog or capture a static sample from the verified ZIP."""
 import argparse
 from collections import Counter
 from hashlib import sha256
@@ -31,6 +31,7 @@ EXPECTED = {
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/parity/galaxy"
 CATALOG = EVIDENCE / "catalog.sha256"
 STATES = ("default", "hover", "pressed", "focus", "space")
+PATTERN_CASES = ("196x86-1", "212x124-1.25", "212x124-1.5", "188x48-1.5", "113x91-2", "87x18-2")
 
 
 def open_verified_zip(archive_path):
@@ -60,11 +61,20 @@ def build_catalog(archive):
     return "".join(f"{samples[path]}  {path}\n" for path in sorted(samples)).encode("utf-8")
 
 
-def capture_button(source, sample, output, cli, size):
-    # shortcut: one static, focusable HTML button; custom controls and timelines need their own probes.
+def capture_reference(source, sample, output, cli, size, kind):
+    # shortcut: static HTML buttons and inert viewport fills; custom controls and timelines need probes.
     width, height = size
     route = f"/reference.html?size={width}x{height}"
-    page = b'<!doctype html><meta charset="utf-8">\n' + source
+    page = b'<!doctype html><meta charset="utf-8">\n'
+    if kind == "button":
+        page += source
+        probes = {"button": "results", "platform-font": "fonts"}
+        captures = STATES
+    else:
+        # A definite parent height is required for the original height:100% to resolve.
+        page += b'<div style="position:fixed;inset:0">' + source + b'\n</div>'
+        probes = {"pattern": "pattern"}
+        captures = PATTERN_CASES
     cli = cli.resolve(strict=True)
     output = output.resolve()
     output.mkdir(parents=True)  # Refuse existing directories so captures cannot be mixed.
@@ -95,7 +105,6 @@ def capture_button(source, sample, output, cli, size):
         return result.stdout.strip()
 
     version = playwright("--version")
-    probes = {"button": "results", "platform-font": "fonts"}
     with ThreadingHTTPServer(("127.0.0.1", 0), ReferenceHandler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -110,6 +119,8 @@ def capture_button(source, sample, output, cli, size):
                                             or record.get("dpr") != 1
                                             or set(record.get("states", ())) != set(STATES)):
                     raise ValueError("Mismatched viewport, DPR or incomplete browser states")
+                if result == "pattern" and tuple(record.get("cases", ())) != PATTERN_CASES:
+                    raise ValueError("Incomplete browser pattern cases")
                 (output / f"chrome-{result}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
         finally:
             try:
@@ -118,7 +129,8 @@ def capture_button(source, sample, output, cli, size):
                 server.shutdown()
                 thread.join()
 
-    files = [f"chrome-{state}.png" for state in STATES] + ["chrome-results.json", "chrome-fonts.json"]
+    files = ([f"chrome-{state}.png" for state in captures]
+             + [f"chrome-{result}.json" for result in probes.values()])
     manifest = {"commit": COMMIT, "sample": sample, "source_sha256": sha256(source).hexdigest(),
                 "page_sha256": sha256(page).hexdigest(), "platform": platform.platform(), "playwright": version,
                 "probes": {f"probe-{name}.js": sha256((EVIDENCE / f"probe-{name}.js").read_bytes()).hexdigest()
@@ -131,29 +143,36 @@ def capture_button(source, sample, output, cli, size):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--capture-button", metavar="CATALOG_ID")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--capture-button", metavar="CATALOG_ID")
+    modes.add_argument("--capture-pattern", metavar="CATALOG_ID")
     parser.add_argument("--output", type=Path, help="new directory for the capture")
     parser.add_argument("--playwright-cli", type=Path, help="path to the installed playwright-cli.js")
-    parser.add_argument("--size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"), default=(196, 86))
+    parser.add_argument("--size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
+                        help="button viewport (default: 196 86)")
     args = parser.parse_args()
-    if args.capture_button and (not args.output or not args.playwright_cli):
-        parser.error("--capture-button requires --output and --playwright-cli")
-    if not all(1 <= part <= 4096 for part in args.size):
+    sample = args.capture_button or args.capture_pattern
+    kind, category = ("button", "Buttons") if args.capture_button else ("pattern", "Patterns")
+    if sample and (not args.output or not args.playwright_cli):
+        parser.error("capturing requires --output and --playwright-cli")
+    if args.size and not args.capture_button:
+        parser.error("--size requires --capture-button; pattern viewports are fixed by the probe")
+    size = args.size or (196, 86)
+    if not all(1 <= part <= 4096 for part in size):
         parser.error("both viewport dimensions must be between 1 and 4096")
     try:
         with open_verified_zip(args.archive) as archive:
             expected = build_catalog(archive)
             if expected != CATALOG.read_bytes().replace(b"\r\n", b"\n"):
                 raise ValueError(f"{CATALOG}: paths or source SHA-256 do not match the pinned ZIP")
-            if args.capture_button:
-                sample = args.capture_button
-                if not sample.startswith("Buttons/") or not sample.endswith(".html"):
-                    raise ValueError("--capture-button requires a Buttons/ catalog ID")
+            if sample:
+                if not sample.startswith(f"{category}/") or not sample.endswith(".html"):
+                    raise ValueError(f"--capture-{kind} requires a {category}/ catalog ID")
                 try:
                     source = archive.read(f"galaxy-{COMMIT}/{sample}")
                 except KeyError:
                     raise ValueError(f"Not in the frozen catalog: {sample}") from None
-                capture_button(source, sample, args.output, args.playwright_cli, args.size)
+                capture_reference(source, sample, args.output, args.playwright_cli, size, kind)
                 return
     except (ValueError, OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{error}\n")
