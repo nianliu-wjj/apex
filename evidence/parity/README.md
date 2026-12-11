@@ -4,7 +4,7 @@
 
 2026-12-11 用户确认：九个框架全部覆盖，`ui` 指 `shadcn/ui`；对标版本改为截至 **2026-12-11 的各项目最新稳定版**。[九框架](framework-versions-2026-12-11.md)与[组件/生态](ecosystem-versions-2026-12-11.md)的官方版本和源码身份已核对冻结。Galaxy 没有稳定发布，用户明确批准 `adbd2adde0a299a3956ea288fb444ec01891ca41` 公开快照为完整基线。版本冻结不证明功能覆盖；下面收录的旧固定版本差分是独立子项证据，不能替代最新稳定版全量验收，也不缩减验收范围。
 
-- 九个框架均须完整验收：**GPUI、CPUI、Floem、Fluent-Qt、NSH、MyGo、Viva、egui、Jalium.UI**。当前没有一个框架具有覆盖完整上游范围的验收证据。下一步按项目冻结版本，把参考能力拆成可运行的验收项；不得用已实现的 Atlas 子集折算全量覆盖。
+- 九个框架均须完整验收：**GPUI、CPUI、Floem、Fluent-Qt、NSH、MyGo、Viva、egui、Jalium.UI**。当前没有一个框架具有覆盖完整上游范围的验收证据。[GPUI 0.3.0 全仓](gpui/README.md)已核对 533 个文件身份与公共 API 候选，仍须展开宏、检查可达性和平台条件，再逐项建立行为与 Apex 映射；词法候选不是功能分母。其他项目继续补齐完整上游清单，不得用已实现的 Atlas 子集折算全量覆盖。
 - 组件与生态：Element Plus、Naive UI、**shadcn/ui**、Pinia、mitt、Vue Router、Less、Anime.js、Galaxy。须分别补齐公开组件、变体、状态、交互及适用的辅助功能，或生态库的完整可观察行为。同一个 Apex 实现可复用，但须逐项证明各参考契约。[Crema 台账](../crema/README.md)只证明其独立范围；不替代各上游组件目录。Less 已补嵌套与局部变量，并通过 [4.9.1 父选择器与变量插值差分](less/README.md)；复杂函数、mixin、guard、import、extend 等仍未完整覆盖。[mitt 原生同步派发](mitt/README.md)已与冻结源码完成 38 行差分；TS 类型/API 和浏览器发行未覆盖。[Pinia 4.1.0 选项式 store](pinia/README.md)已通过 6 步状态与补丁通知差分、9 步同步/异步动作订阅差分；状态工厂、hydrate/SSR、浏览器调度与 Vue 集成仍未完整覆盖。[Vue Router 路径、查询、片段、记录重定向与内存历史](vue-router/README.md)已完成冻结 5.6.1 的 63 步 URL/重定向、59 步记录与嵌套别名身份、82 步全局及记录级斜杠/大小写选项及 44 个链接激活与 ARIA 差分；完整路径语法与优先级、动态路由、完整 RouterLink 与对象/函数重定向、锚点滚动与浏览器/Vue 集成仍待验收。 [Anime.js 5.0.0 时间轴定位](animejs/README.md)已通过 16 组整数毫秒定位差分，嵌套、时间单位、属性与浏览器后端等尚未覆盖。
 - [Galaxy](galaxy/README.md)：先逐个复刻并验收 Atlas §53 的 **3,802 个样例**；全部通过后再验收互不相同的视觉与交互能力。目前 Windows 样例通过 1/3,802、三平台通过 0/3,802。不把抽样、样式原语命中或文件收录计为复刻通过。
 
