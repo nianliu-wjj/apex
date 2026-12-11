@@ -39,7 +39,7 @@ cargo run --locked -p apex-runtime --example galaxy -- --sample fat-mule-63 --ca
 python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 ```
 
-捕获命令先验证 ZIP 和完整清单，再把单个原始页面提供给回环 Chrome；页面脚本和外部资源被禁止。`reference.json` 固定原始页面、探针、浏览器输出的哈希；`chrome-fonts.json` 记录浏览器实际字体和版本。比较器输出五态接触表（上 Chrome，下 Apex）及像素统计；`>3/255` 仅用于定位差异，不是验收阈值。当前探针只支持一个可聚焦静态 HTML `button`，不覆盖 Tailwind、动画或其他类别。可用 `--size WIDTH HEIGHT` 指定与原生截图一致的视口（如首例 `--size 148 86`）。
+捕获命令先验证 ZIP 和完整清单，再把单个原始页面提供给回环 Chrome；页面脚本和外部资源被禁止。`reference.json` 固定原始页面、探针、浏览器输出的哈希；`chrome-fonts.json` 记录浏览器实际字体和版本；原生 `--capture` 写出 `apex-box.json`（1× 对齐后的 `[x,y,width,height]`，单位为逻辑像素）。比较器输出五态接触表（上 Chrome，下 Apex）及像素统计；`>3/255` 仅用于定位差异，不是验收阈值。当前探针只支持一个可聚焦静态 HTML `button`，不覆盖 Tailwind、动画或其他类别。可用 `--size WIDTH HEIGHT` 指定与原生截图一致的视口（如首例 `--size 148 86`）。
 
 ## 复刻进度
 
@@ -52,4 +52,4 @@ python -B scripts/compare-galaxy-button.py $dir $dir "$dir/comparison.png"
 - [`Buttons/amralashi_fat-mule-63.html`](amralashi-fat-mule-63/README.md)：原生实现四色渐变悬停变角，完成五态离屏对照与独立 DX12/Vulkan 渐变回读；字形、圆角抗锯齿及原生窗口仍待验收。
 - [`Buttons/Artahs_yellow-skunk-98.html`](Artahs-yellow-skunk-98/README.md)：已接通叠加的盒内外阴影和硬边标签阴影，保存 240×86 五态离屏对照；模糊、字形、圆角抗锯齿及其他后端仍待验收。
 
-公共能力：[默认行盒基线、多行标签居中与相对字重夹具](typography/README.md)、[六例双层键盘焦点描边复测](focus-outline/README.md)，不计入样例通过数。
+公共能力：[按钮内在尺寸、默认行盒基线、多行标签居中与相对字重夹具](typography/README.md)、[六例双层键盘焦点描边复测](focus-outline/README.md)，不计入样例通过数。

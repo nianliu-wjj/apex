@@ -26,7 +26,9 @@ struct ButtonSample {
     title: &'static str,
     label: &'static str,
     size: PhysicalSize,
-    bounds: [f32; 4],
+    origin: [f32; 2],
+    width: Option<f32>,
+    height: Option<f32>,
     padding: [f32; 4],
     radius: f32,
     font_size: f32,
@@ -52,7 +54,9 @@ const WET_APE: ButtonSample = ButtonSample {
     title: "Galaxy · wet-ape-7",
     label: "Submit",
     size: PhysicalSize::new(148, 86),
-    bounds: [22.0, 20.0, 122.0, 68.0],
+    origin: [22.0, 20.0],
+    width: None,
+    height: None,
     padding: [25.0, 15.0, 25.0, 15.0],
     radius: 8.0,
     font_size: 16.0,
@@ -77,7 +81,9 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     title: "Galaxy · great-gecko-98",
     label: "Button",
     size: PhysicalSize::new(196, 86),
-    bounds: [8.0, 8.0, 85.0, 50.0],
+    origin: [8.0, 8.0],
+    width: None,
+    height: None,
     padding: [13.0, 11.0, 15.0, 11.0],
     radius: 5.0,
     font_size: 17.0,
@@ -102,7 +108,9 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     title: "Galaxy · cuddly-zebra-68",
     label: "MacOS Button",
     size: PhysicalSize::new(196, 86),
-    bounds: [8.0, 8.0, 158.0, 38.0],
+    origin: [8.0, 8.0],
+    width: Some(150.0),
+    height: None,
     padding: [12.0, 4.0, 12.0, 4.0],
     radius: 7.0,
     font_size: 17.0,
@@ -128,7 +136,9 @@ const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     title: "Galaxy · unlucky-tiger-39",
     label: "Duolingo Button",
     size: PhysicalSize::new(196, 86),
-    bounds: [8.0, 8.0, 168.09375, 59.0],
+    origin: [8.0, 8.0],
+    width: None,
+    height: None,
     padding: [16.0, 15.0, 16.0, 15.0],
     radius: 12.0,
     font_size: 18.0,
@@ -153,7 +163,9 @@ const FAT_MULE: ButtonSample = ButtonSample {
     title: "Galaxy · fat-mule-63",
     label: "Button",
     size: PhysicalSize::new(196, 86),
-    bounds: [8.0, 8.0, 168.0, 56.0],
+    origin: [8.0, 8.0],
+    width: Some(160.0),
+    height: Some(48.0),
     padding: [6.0, 1.0, 6.0, 1.0],
     radius: 48.0,
     font_size: 16.0,
@@ -178,7 +190,9 @@ const YELLOW_SKUNK: ButtonSample = ButtonSample {
     title: "Galaxy · yellow-skunk-98",
     label: "Enter the game",
     size: PhysicalSize::new(240, 86),
-    bounds: [8.0, 8.0, 208.0, 58.0],
+    origin: [8.0, 8.0],
+    width: Some(200.0),
+    height: Some(50.0),
     padding: [9.0, 4.0, 9.0, 4.0],
     radius: 7.0,
     font_size: 16.0,
@@ -208,19 +222,23 @@ const YELLOW_SKUNK: ButtonSample = ButtonSample {
 
 impl ButtonSample {
     fn view(&self, activate: impl Fn() + 'static) -> Element {
-        let [l, t, r, b] = self.bounds;
+        let [l, t] = self.origin;
         let [pl, pt, pr, pb] = self.padding;
         let mut button_layout = Style::default();
         button_layout.padding.left = length(pl);
         button_layout.padding.right = length(pr);
         button_layout.padding.top = length(pt);
         button_layout.padding.bottom = length(pb);
+        if let Some(width) = self.width {
+            button_layout.size.width = length(width);
+        }
+        if let Some(height) = self.height {
+            button_layout.size.height = length(height);
+        }
         let button = Element::browser_button(self.label, activate)
             .key(BUTTON)
             .cursor(self.cursor)
             .layout(button_layout)
-            .width(r - l)
-            .height(b - t)
             .radius(self.radius)
             .font_family(self.font_family)
             .font_size(self.font_size)
@@ -258,12 +276,6 @@ impl ButtonSample {
 
 fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Result<()> {
     let size = sample.size;
-    let [l, t, r, b] = sample.bounds;
-    let [x, y] = [(l + r) * 0.5, (t + b) * 0.5];
-    let inside = Some(Point::new(f64::from(x), f64::from(y)));
-    let [x, top] = [x as usize, t as usize];
-    let depth = sample.raised_shadow.map_or(0.0, |(depth, _)| depth);
-    let active_top = (t + depth) as usize;
     let count = Rc::new(Cell::new(0));
     let mut host = ViewHost::new(Reactive::default(), {
         let count = count.clone();
@@ -292,6 +304,28 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
         window.pixels()[y * *size.width() as usize + x] & 0x00ff_ffff
     };
     frame(&mut host, &mut window, "default")?;
+    let ui = host.ui_mut().context("mounted view")?;
+    let button = ui.find_by_key(BUTTON).context("sample button")?;
+    let [l, t, r, b] = ui.bounds(button).context("button geometry")?.edges();
+    assert_eq!([l, t], sample.origin);
+    assert_eq!(ui.visible_bounds(button), ui.bounds(button));
+    if let Some(width) = sample.width {
+        assert_eq!(r - l, width);
+    }
+    if let Some(height) = sample.height {
+        assert_eq!(b - t, height);
+    }
+    if let Some(dir) = output {
+        std::fs::write(
+            dir.join("apex-box.json"),
+            format!("{:?}\n", [l, t, r - l, b - t]),
+        )?;
+    }
+    let [x, y] = [(l + r) * 0.5, (t + b) * 0.5];
+    let inside = Some(Point::new(f64::from(x), f64::from(y)));
+    let [x, top] = [x as usize, t as usize];
+    let depth = sample.raised_shadow.map_or(0.0, |(depth, _)| depth);
+    let active_top = (t + depth) as usize;
     let colors = |window: &HeadlessWindow, y| [pixel(window, x, y), pixel(window, x, y + 4)];
     assert_eq!(colors(&window, top), sample.normal_pixels);
     let resting_exterior = pixel(&window, x, top - 1);
@@ -308,14 +342,6 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
         0x00ff_ffff
     );
     assert!(!window.render()?);
-    let ui = host.ui_mut().context("mounted view")?;
-    let button = ui.find_by_key(BUTTON).context("sample button")?;
-    assert_eq!(
-        ui.visible_bounds(button)
-            .context("button geometry")?
-            .edges(),
-        sample.bounds.map(f32::round)
-    );
     let mut access = Accessibility::default();
     let tree = access
         .update(ui, sample.title, 1.0)
@@ -344,7 +370,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
             assert_eq!(pixel(window, x, top - width as usize - 1), WHITE.rgb32());
         } else if keyboard {
             let edge = top - sample.auto_outline_offset as usize;
-            let bottom = edge + (b - t).round() as usize + 2 * sample.auto_outline_offset as usize;
+            let bottom = edge + (b - t) as usize + 2 * sample.auto_outline_offset as usize;
             for y in [edge, edge + 1, bottom - 2, bottom - 1] {
                 assert_eq!(pixel(window, x, y), FOCUS.rgb32());
             }
@@ -493,6 +519,29 @@ fn main() -> anyhow::Result<()> {
         .map_err(|error| anyhow::anyhow!("{error:#}")),
         Some(command) => anyhow::bail!("unknown Galaxy command: {command}"),
     }
+}
+
+#[test]
+fn intrinsic_button_sizes_follow_the_font_size() -> anyhow::Result<()> {
+    let bounds = |sample: ButtonSample| -> anyhow::Result<[f32; 4]> {
+        let mut host = ViewHost::new(Reactive::default(), move || sample.view(|| {}));
+        let mut window = HeadlessWindow::new(WET_APE.size, WHITE);
+        window.update_scene(|scene| host.sync(scene, WET_APE.size, 1.0))?;
+        let ui = host.ui().context("mounted view")?;
+        let button = ui.find_by_key(BUTTON).context("sample button")?;
+        Ok(ui.bounds(button).context("button geometry")?.edges())
+    };
+    let normal = bounds(WET_APE)?;
+    let smaller = bounds(ButtonSample {
+        font_size: 10.0,
+        ..WET_APE
+    })?;
+    assert_eq!(normal[..2], smaller[..2]);
+    assert!(
+        normal[2] > smaller[2] && normal[3] > smaller[3],
+        "{normal:?} vs {smaller:?}"
+    );
+    Ok(())
 }
 
 #[test]
