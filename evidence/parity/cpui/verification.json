@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-11",
+  "scope": "static_complete_source_inventory_only",
+  "framework": "CPUI",
+  "version": "0.2.1",
+  "commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+  "audit_script_sha256": "7443b6bfdb037ed3467866e555a5b125eab58172e83e506cfd7c0a5e46333cbc",
+  "archive_bytes": 3207117,
+  "archive_sha256": "11e4f61685e19193a85016f39b9c6a73e646e8c8d25b7468e9e6e055b0a4bb29",
+  "audit_command": "python scripts/audit-cpui.py target/reference/latest-2026-12-11/cpui-source/cpui-4715737c9184addf1b7f8532bb0166b3d21c8ff3.zip",
+  "audit_exit_code": 0,
+  "audit_assert_self_checks": "passed",
+  "manifest_and_candidates_and_inventory_bytes": "matched_regeneration",
+  "independent_extracted_source_verification": {
+    "file_count": 451,
+    "source_bytes": 7239635,
+    "all_paths_equal_manifest": true,
+    "all_file_hashes_match_manifest": true,
+    "no_extracted_symlinks": true
+  },
+  "published_crate": {
+    "bytes": 761174,
+    "sha256": "8906bd40fc202b82df1ed091e162119f7b626ba10870745a494b2be983e3961d",
+    "cargo_vcs_info_git_sha1": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+    "cargo_vcs_info_path_in_vcs": "crates/cpui",
+    "identity_verified": true
+  },
+  "candidate_rows": 9000,
+  "candidate_files": 328,
+  "candidate_rows_are_feature_denominator": false,
+  "upstream_code_executed": false,
+  "cargo_executed": false,
+  "apex_functional_tests_executed": false,
+  "performance_tests_executed": false,
+  "macos_linux_executed": false,
+  "production_modified": false,
+  "complete_reinspection_success_streak": 0
+}

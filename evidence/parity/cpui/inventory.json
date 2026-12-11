@@ -1,0 +1,144 @@
+{
+  "version": "0.2.1",
+  "commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+  "archive_bytes": 3207117,
+  "archive_sha256": "11e4f61685e19193a85016f39b9c6a73e646e8c8d25b7468e9e6e055b0a4bb29",
+  "file_count": 451,
+  "rust_file_count": 330,
+  "source_bytes": 7239635,
+  "symlink_paths": [
+    "crates/cpui-icons/LICENSE",
+    "crates/cpui-icons/NOTICE",
+    "crates/cpui-render/LICENSE",
+    "crates/cpui-render/NOTICE",
+    "crates/cpui/LICENSE",
+    "crates/cpui/NOTICE"
+  ],
+  "manifest_sha256": "7276062c9141971bf2fb84d35513df3728640c5b0650eff2b322ee2fdb4d9e97",
+  "candidate_sha256": "6c1b4dd040b6c4147ec107902bffce13a0c41ed5197aff7ae27c6c152cf58065",
+  "candidate_counts": {
+    "attribute-source": 504,
+    "cargo-feature": 8,
+    "const": 142,
+    "enum": 74,
+    "field": 1116,
+    "fn": 2124,
+    "generation-source": 41,
+    "macro-call-source": 4446,
+    "macro-definition": 11,
+    "mod": 41,
+    "static": 2,
+    "struct": 302,
+    "trait": 8,
+    "trait-const": 1,
+    "trait-fn": 18,
+    "type": 20,
+    "use": 142
+  },
+  "scanner": {
+    "path": "scripts/audit-gpui.py",
+    "sha256": "e749fcb0516b00465324940a380843c8539cb5355125ea64636e7aff28d0319d"
+  },
+  "workspace_members": [
+    "crates/*",
+    "tools/*"
+  ],
+  "cargo_packages": [
+    {
+      "manifest": "crates/cpui-icons/Cargo.toml",
+      "name": "cpui-icons",
+      "features": {
+        "default": [
+          "std"
+        ],
+        "std": []
+      },
+      "target_tables": []
+    },
+    {
+      "manifest": "crates/cpui-notify/Cargo.toml",
+      "name": "cpui-notify",
+      "features": {},
+      "target_tables": [
+        "cfg(all(unix, not(any(target_vendor = \"apple\", target_os = \"android\"))))",
+        "cfg(target_vendor = \"apple\")",
+        "cfg(windows)"
+      ]
+    },
+    {
+      "manifest": "crates/cpui-render/Cargo.toml",
+      "name": "cpui-render",
+      "features": {},
+      "target_tables": [
+        "cfg(any(windows, target_vendor = \"apple\", target_os = \"android\"))",
+        "cfg(not(any(target_vendor = \"apple\", target_os = \"android\", target_arch = \"wasm32\")))",
+        "cfg(target_arch = \"wasm32\")",
+        "cfg(target_os = \"android\")",
+        "cfg(target_os = \"linux\")",
+        "cfg(target_vendor = \"apple\")",
+        "cfg(unix)",
+        "cfg(windows)"
+      ]
+    },
+    {
+      "manifest": "crates/cpui/Cargo.toml",
+      "name": "cpui",
+      "features": {
+        "default": [],
+        "png": [],
+        "jpeg": [
+          "dep:zune-jpeg"
+        ],
+        "webp": [
+          "dep:image-webp"
+        ],
+        "word-break": [],
+        "i18n": [
+          "dep:fluent-bundle",
+          "dep:fluent-syntax",
+          "dep:fluent-langneg",
+          "dep:unic-langid"
+        ]
+      },
+      "target_tables": [
+        "cfg(all(unix, not(any(target_vendor = \"apple\", target_os = \"android\"))))",
+        "cfg(target_arch = \"wasm32\")",
+        "cfg(target_os = \"android\")",
+        "cfg(target_vendor = \"apple\")",
+        "cfg(unix)",
+        "cfg(windows)"
+      ]
+    },
+    {
+      "manifest": "tools/cpui-bench/Cargo.toml",
+      "name": "cpui-bench",
+      "features": {},
+      "target_tables": []
+    },
+    {
+      "manifest": "tools/mobile-gallery/Cargo.toml",
+      "name": "cpui-mobile-gallery",
+      "features": {},
+      "target_tables": [
+        "cfg(any(target_os = \"android\", target_os = \"ios\"))"
+      ]
+    },
+    {
+      "manifest": "tools/site-live/Cargo.toml",
+      "name": "cpui-site-live",
+      "features": {},
+      "target_tables": [
+        "cfg(target_arch = \"wasm32\")"
+      ]
+    },
+    {
+      "manifest": "tools/snapshots/Cargo.toml",
+      "name": "cpui-snapshots",
+      "features": {},
+      "target_tables": []
+    }
+  ],
+  "api_reachability": "not_compiler_resolved",
+  "feature_coverage": "not_verified",
+  "complete_reinspection_success_streak": 0
+}
