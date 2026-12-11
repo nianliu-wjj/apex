@@ -1,0 +1,52 @@
+"""Check Windows input collector rejection and observation boundaries without opening windows."""
+import importlib.util
+from itertools import count
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("measure_winc", Path(__file__).with_name("measure-winc-windows.py"))
+measure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(measure)
+
+
+class InputObservations(unittest.TestCase):
+    def test_expected_theme_ignores_other_changed_colors(self):
+        with patch.object(measure.Desktop, "key") as key, \
+                patch.object(measure.Desktop, "canvas_color", side_effect=[0x111111, 0x222222, 0x333333]), \
+                patch.object(measure.time, "perf_counter_ns", side_effect=count(0, 1_000_000)), \
+                patch.object(measure.time, "sleep"):
+            row = measure.theme_change(123, 0x111111, 0x333333)
+        key.assert_called_once_with(123, 0x20)
+        self.assertEqual(row, {"first_match_ms": 9, "sample_ms": 1,
+                               "last_sample_without_match_ms": 6, "color_bgr": 0x333333})
+
+    def test_occluded_sample_is_an_error(self):
+        with patch.object(measure.Desktop, "key"), \
+                patch.object(measure.Desktop, "canvas_color", side_effect=RuntimeError("occluded")):
+            with self.assertRaisesRegex(RuntimeError, "occluded"):
+                measure.theme_change(123, 0x111111, 0x333333)
+
+    def test_timeout_is_not_a_latency_sample(self):
+        with patch.object(measure.Desktop, "key"), \
+                patch.object(measure.Desktop, "canvas_color") as pixels, \
+                patch.object(measure.time, "perf_counter_ns", side_effect=[0, 5_000_000_000]):
+            with self.assertRaisesRegex(RuntimeError, "within 5 seconds"):
+                measure.theme_change(123, 0x111111, 0x333333)
+        pixels.assert_not_called()
+
+    def test_key_pair_and_missing_scan_code(self):
+        with patch.object(measure.Desktop, "scan_code", return_value=57), \
+                patch.object(measure.Desktop, "post", return_value=True) as post:
+            measure.Desktop.key(123, 0x20)
+        self.assertEqual([call.args for call in post.call_args_list],
+                         [(123, 0x0100, 0x20, 1 | 57 << 16), (123, 0x0101, 0x20, 0xC0000001 | 57 << 16)])
+        with patch.object(measure.Desktop, "scan_code", return_value=0), \
+                patch.object(measure.Desktop, "post") as post:
+            with self.assertRaisesRegex(RuntimeError, "no scan code"):
+                measure.Desktop.key(123, 0x20)
+        post.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

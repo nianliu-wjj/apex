@@ -111,6 +111,27 @@ class Desktop:
     post = api("user32", "PostMessageW", w.BOOL, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
     set_pos = api("user32", "SetWindowPos", w.BOOL, w.HWND, w.HWND, ct.c_int, ct.c_int,
                   ct.c_int, ct.c_int, w.UINT)
+    scan_code = api("user32", "MapVirtualKeyW", w.UINT, w.UINT, w.UINT)
+
+    @classmethod
+    def key(cls, window, key):
+        scan = cls.scan_code(key, 0)
+        require(scan, "virtual key has no scan code")
+        checked(cls.post(window, 0x0100, key, 1 | scan << 16))  # WM_KEYDOWN
+        checked(cls.post(window, 0x0101, key, 0xC0000001 | scan << 16))  # WM_KEYUP
+
+    @classmethod
+    def canvas_color(cls, window):
+        point = w.POINT(1, 1)  # The Workbench root canvas, outside its 12 px content padding.
+        checked(cls.client_origin(window, ct.byref(point)))
+        require(cls.window_at(point) == window, "canvas sample is occluded")
+        dc = checked(cls.get_dc(None))
+        try:
+            color = cls.pixel(dc, point.x, point.y)
+        finally:
+            cls.release_dc(None, dc)
+        require(color != 0xFFFFFFFF and cls.window_at(point) == window, "invalid canvas sample")
+        return color
 
     @classmethod
     def expose(cls, window):
@@ -316,6 +337,104 @@ def cadence(folder, extent, target_hz=165, vsync=True):
             "target_hz": target_hz, "vsync": vsync, "client_px": extent, "results": results}
 
 
+def theme_change(window, previous, expected=None):
+    start = time.perf_counter_ns()
+    Desktop.key(window, 0x20)  # Space activates the theme button on keyup.
+    last_wrong = None
+    while ms(start, time.perf_counter_ns()) < 5_000:
+        before = time.perf_counter_ns()
+        color = Desktop.canvas_color(window)
+        after = time.perf_counter_ns()
+        if color != previous and (expected is None or color == expected):
+            return {"first_match_ms": ms(start, after), "sample_ms": ms(before, after),
+                    "last_sample_without_match_ms": last_wrong, "color_bgr": color}
+        last_wrong = ms(start, after)
+        time.sleep(0.001)
+    raise RuntimeError("theme key did not produce the expected canvas color within 5 seconds")
+
+
+def input_sample(folder, backend, run, target_hz=165, vsync=True):
+    name = f"{backend}-{run}"
+    row = {"run": run, "requested_hz": target_hz, "vsync": vsync}
+    args = [RELEASE / "apex-workbench.exe", f"--{backend}", "--idle", "--target-fps", str(target_hz)]
+    if not vsync:
+        args.append("--no-vsync")
+    try:
+        with child(args, folder, name) as (proc, start):
+            window = None
+            reference = None
+            while proc.poll() is None and ms(start, time.perf_counter_ns()) < 15_000:
+                if window is None:
+                    window = Desktop.window(proc.pid)
+                if window:
+                    if not Desktop.window_style(window, -20) & 0x0008:
+                        Desktop.expose(window)
+                    pixels = Desktop.pixels(window)
+                    if pixels and len(set(pixels["colors_bgr"])) >= 2 and ms(start, time.perf_counter_ns()) >= 2_000:
+                        time.sleep(0.1)
+                        if Desktop.pixels(window) == pixels:
+                            reference = pixels
+                            break
+                time.sleep(0.01)
+            require(reference, "no stable, exposed rendered frame within 15 seconds")
+            original = Desktop.canvas_color(window)
+            # Header focus order: mode, six refresh rates, then the theme button.
+            for _ in range(8):
+                Desktop.key(window, 0x09)
+            time.sleep(0.1)
+            changed = theme_change(window, original)["color_bgr"]
+            time.sleep(0.1)
+            require(Desktop.canvas_color(window) == changed, "unstable alternate theme")
+            theme_change(window, changed, original)
+            time.sleep(0.1)
+            require(Desktop.canvas_color(window) == original, "theme calibration did not restore canvas")
+            row.update({"reference": reference, "theme_colors_bgr": [original, changed], "samples": []})
+            for index in range(100):
+                previous, expected = (original, changed) if index % 2 == 0 else (changed, original)
+                require(Desktop.window(proc.pid) == window and Desktop.canvas_color(window) == previous,
+                        "window ownership or prior theme changed")
+                sample = theme_change(window, previous, expected)
+                row["samples"].append(sample)
+                time.sleep(0.05)
+                require(Desktop.canvas_color(window) == expected, "theme changed after first matching sample")
+            values = sorted(sample["first_match_ms"] for sample in row["samples"])
+            row["input_ms"] = {"p50": values[49], "p95": values[94], "p99": values[98]}
+            row["sampling_p95_ms"] = sorted(sample["sample_ms"] for sample in row["samples"])[94]
+            row.update(memory(proc.pid))
+            checked(Desktop.post(window, 0x0010, 0, 0))
+            require(proc.wait(timeout=10) == 0, "input sample did not close normally")
+        log = (folder / f"{name}.log").read_text(encoding="utf-8")
+        require(re.search(rf"First workbench frame presented backend={backend.capitalize()}\b", log),
+                "renderer/first present missing in lifecycle trace")
+        require(len(re.findall(r"User toggled theme theme=", log)) == 102,
+                "theme trace does not match two calibration and 100 observed changes")
+        monitors = re.findall(r"Workbench desktop window ready.*monitor_hz=Some\((\d+)\)", log)
+        require(monitors and len(set(monitors)) == 1, "missing or changing monitor refresh rate")
+        row["monitor_hz"] = int(monitors[0])
+        rates = re.findall(r"Workbench desktop window ready.*effective_hz=(\d+)", log)
+        require(rates and len(set(rates)) == 1, "missing or changing effective refresh rate")
+        row["effective_hz"] = int(rates[0])
+        require(row["effective_hz"] == target_hz, "monitor capped the requested refresh rate")
+    except (RuntimeError, OSError, sp.TimeoutExpired) as error:
+        row["rejected"] = str(error)
+        print(f"{name}: rejected ({error})", flush=True)
+    else:
+        print(f"{name}: queued key to canvas p95 {row['input_ms']['p95']:.3f} ms", flush=True)
+    json_file(folder / f"{name}.json", row)
+    return row
+
+
+def input_latency(folder, target_hz=165, vsync=True):
+    results = {}
+    for backend in ("software", "gpu"):
+        rows = [input_sample(folder, backend, run, target_hz, vsync) for run in range(1, N + 1)]
+        results[backend] = {"samples": rows, "complete": all("rejected" not in row for row in rows)}
+    return {"scope": "posted keyboard messages to matching composited canvas, QPC upper bound; "
+                     "excludes input device, physical scanout and photodiode; no full latency pass",
+            "scenario": "idle Workbench theme toggle, 100 changes per process, five fresh processes per backend",
+            "target_hz": target_hz, "vsync": vsync, "results": results}
+
+
 def fixture(directory, size, runs):
     path = directory / f"fixture-v1-{size}.txt"
     require(sum(length * count for length, count in runs) == size, "fixture specification mismatch")
@@ -402,12 +521,12 @@ def files(folder, mode):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("startup", "files", "cadence"))
+    parser.add_argument("phase", choices=("startup", "files", "cadence", "input"))
     parser.add_argument("output", type=Path, help="new output directory under target/winc-windows")
     parser.add_argument("--client-px", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         help="fixed physical client extent for cadence")
     parser.add_argument("--target-hz", type=int, choices=(120, 144, 165, 180),
-                        help="requested cadence tier (default: 165 Hz)")
+                        help="requested cadence/input tier (default: 165 Hz)")
     parser.add_argument("--no-vsync", action="store_true",
                         help="measure uncapped native submissions; record physical monitor separately")
     mode = parser.add_mutually_exclusive_group()
@@ -418,10 +537,13 @@ def main():
     args = parser.parse_args()
     if args.file_mode and args.phase != "files":
         parser.error("--progressive/--edit apply to files only")
-    if (args.target_hz or args.no_vsync) and args.phase != "cadence":
-        parser.error("--target-hz/--no-vsync apply to cadence only")
+    if (args.target_hz or args.no_vsync) and args.phase not in ("cadence", "input"):
+        parser.error("--target-hz/--no-vsync apply to cadence/input only")
     if args.phase == "cadence" and (not args.client_px or min(args.client_px) <= 0):
         parser.error("cadence requires positive --client-px WIDTH HEIGHT")
+    executable = RELEASE / ("examples/large_text_probe.exe" if args.phase == "files" else "apex-workbench.exe")
+    binary = {"path": str(executable.relative_to(ROOT)), "bytes": executable.stat().st_size,
+              "sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
     folder = args.output.resolve()
     require(folder.is_relative_to(ROOT / "target/winc-windows"), "output must stay in benchmark directory")
     folder.mkdir(parents=True, exist_ok=False)
@@ -448,15 +570,18 @@ def main():
                   "exposure": "owned window placed topmost with no focus change", "results": results}
     elif args.phase == "cadence":
         report = cadence(folder, args.client_px, args.target_hz or 165, not args.no_vsync)
+    elif args.phase == "input":
+        report = input_latency(folder, args.target_hz or 165, not args.no_vsync)
     else:
         scopes = {None: "read-only index and first row, not editable or rendered",
                   "progressive": "32 read-only rows before indexing, then full index; not editable or rendered",
                   "edit": "first 4096 source bytes and in-memory edit/readback; no window, index or durable save"}
         report = {"cache": "fresh process each run, fixtures just written or verified; OS cache not flushed",
                   "scope": scopes[args.file_mode], "results": list(files(folder, args.file_mode))}
-    executable = RELEASE / ("examples/large_text_probe.exe" if args.phase == "files" else "apex-workbench.exe")
-    report["binary"] = {"path": str(executable.relative_to(ROOT)), "bytes": executable.stat().st_size,
-                        "sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
+    require(executable.stat().st_size == binary["bytes"]
+            and hashlib.sha256(executable.read_bytes()).hexdigest() == binary["sha256"],
+            "benchmark executable changed during measurement")
+    report["binary"] = binary
     report["environment"] = {"windows": platform.win32_ver(), "architecture": platform.machine(),
                              "processor": platform.processor(), "python": platform.python_version()}
     report["source_at_measurement"] = {
@@ -468,6 +593,9 @@ def main():
     if args.phase == "startup":
         require(all(result["idle_all_samples_passed"] for result in results.values()),
                 "not all native windows remained idle; see the saved samples")
+    elif args.phase == "input":
+        require(all(result["complete"] for result in report["results"].values()),
+                "incomplete input observations; see the saved samples")
 
 
 if __name__ == "__main__":

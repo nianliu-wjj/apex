@@ -1,0 +1,8 @@
+{
+  "path": "target/release/apex-workbench.exe",
+  "bytes": 14050304,
+  "sha256": "21d24864eee385d4c2a13114756d9c1f9812e36357cd2809fc7f319eed2811fb",
+  "provenance": "pre-existing release binary; not built during this collector calibration; no build identity claimed",
+  "concurrent_workspace_compilation": true,
+  "scope": "collector calibration only, not native performance acceptance"
+}
