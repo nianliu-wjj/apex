@@ -63,6 +63,7 @@ impl AssetScope {
                 String::from("jpeg"),
                 String::from("webp"),
                 String::from("gif"),
+                String::from("ico"),
                 String::from("svg"),
             ],
             max_file_bytes: DEFAULT_MAX_ASSET_FILE_BYTES,

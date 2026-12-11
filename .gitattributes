@@ -47,3 +47,11 @@
 /scripts/audit-egui-library.py text eol=lf
 /scripts/audit-egui-review.py text eol=lf
 /scripts/audit-egui-artifacts.py text eol=lf
+/crates/apex-assets/README.md text eol=lf
+/crates/apex-assets/src/animated.rs text eol=lf
+/crates/apex-assets/src/decode.rs text eol=lf
+/crates/apex-assets/src/loader.rs text eol=lf
+/crates/apex-assets/src/security.rs text eol=lf
+/crates/apex-assets/tests/security_scope.rs text eol=lf
+/crates/apex-assets/tests/ico.rs text eol=lf
+/crates/apex-assets/tests/fixtures/*.ico -text

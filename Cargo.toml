@@ -69,7 +69,7 @@ fluent-langneg = "=0.13.1"
 fluent-syntax = "=0.12.0"
 font-test-data = "0.10.2"
 global-hotkey = "0.11"
-image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+image = { version = "0.25.10", default-features = false, features = ["gif", "ico", "jpeg", "png", "webp"] }
 indexmap = "2"
 lru = { version = "0.19.2", default-features = false }
 memchr = "2.8"

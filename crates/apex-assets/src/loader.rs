@@ -68,7 +68,7 @@ struct Job {
     cancelled: Arc<AtomicBool>,
 }
 
-/// Bounded worker-thread image decoder keeping PNG/JPEG/WebP/GIF parsing off the UI thread.
+/// Bounded worker-thread image decoder keeping PNG/JPEG/WebP/GIF/ICO parsing off the UI thread.
 pub struct AsyncImageDecoder {
     next_id: AtomicU64,
     job_tx: Option<SyncSender<Job>>,

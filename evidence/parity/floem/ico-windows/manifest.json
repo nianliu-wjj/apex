@@ -1,0 +1,433 @@
+{
+  "schema": 1,
+  "scope": "Windows ICO decoding core regression; not full Floem/UI/performance acceptance",
+  "artifact_count": 85,
+  "artifact_bytes": 1099700,
+  "artifacts": [
+    {
+      "path": ".gitattributes",
+      "bytes": 207,
+      "sha256": "0a2c9c5fbb2bd0afcc4a77f8e0ff64a74e5c6a69edc2a5b15ed3a33cba2cab1a"
+    },
+    {
+      "path": "base/lf/Cargo.toml",
+      "bytes": 3615,
+      "sha256": "f9d29ae624b5a8a633d44e61a4641cd55978f707854d533236f44359fad3ff72"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/README.md",
+      "bytes": 1007,
+      "sha256": "e104f82d31085e5a5fb10ecc2bed7eba053493f4c86378960bab2fd587c83b4d"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/src/animated.rs",
+      "bytes": 7881,
+      "sha256": "d1df3e17df8340b37a25acdc4cf9ed8061aa02db0faf07e5ca9c23ed38d99877"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/src/decode.rs",
+      "bytes": 3133,
+      "sha256": "d28f9ba086e8b9b46538b923f30dc24d282a5ff519f4a0963a5b36d108e43443"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/src/loader.rs",
+      "bytes": 5538,
+      "sha256": "6d7b0f6a87d36ecc3e3edfa6921bac31f2af2233aea71df9bc8c306e62e537db"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/src/security.rs",
+      "bytes": 8332,
+      "sha256": "df2ea00c0aa4451ff795e7d9a6fa82f1f2ad4923818bb1b3749282f36a294da2"
+    },
+    {
+      "path": "base/lf/crates/apex-assets/tests/security_scope.rs",
+      "bytes": 1856,
+      "sha256": "291c218287f34d3af61cdf2dd2d7c401d3c1164f0fb29ed15aa15337eeb2d8d0"
+    },
+    {
+      "path": "dependency/.cargo_vcs_info.json",
+      "bytes": 94,
+      "sha256": "f231a3e6ec6fd66ebd2522b6a118982bf468ba1b07c96a1778edfa135936a693"
+    },
+    {
+      "path": "dependency/Cargo.lock",
+      "bytes": 142457,
+      "sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51"
+    },
+    {
+      "path": "dependency/identity.json",
+      "bytes": 2404,
+      "sha256": "466476f99c1f5c0a7d4a5bbc7e8c8c9775a4f1712788f69ffde2a3bc4eaffff9"
+    },
+    {
+      "path": "dependency/image-0.25.10.crate",
+      "bytes": 303647,
+      "sha256": "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
+    },
+    {
+      "path": "dependency/LICENSE-APACHE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "path": "dependency/LICENSE-MIT",
+      "bytes": 1036,
+      "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
+    },
+    {
+      "path": "dependency/source/Cargo.toml",
+      "bytes": 4189,
+      "sha256": "b45592b42e4f065d5258379bac78e2a00ab6e50bbeec265fcceeea9cf5829c26"
+    },
+    {
+      "path": "dependency/source/src/codecs/bmp/decoder.rs",
+      "bytes": 53182,
+      "sha256": "65b44b407eb8ea0e472f4788d02590010ba0d33425670b98b7d04988360a7b63"
+    },
+    {
+      "path": "dependency/source/src/codecs/ico/decoder.rs",
+      "bytes": 18897,
+      "sha256": "f976b435200332acee84987e660845257620a31ea29bcc4ac0d9f724882b3813"
+    },
+    {
+      "path": "dependency/source/src/codecs/ico/encoder.rs",
+      "bytes": 6016,
+      "sha256": "2b5a10efb7750f785735c4a5c41118255fade83f66ba8da5943655f9d00662c4"
+    },
+    {
+      "path": "dependency/source/src/io/image_reader_type.rs",
+      "bytes": 13485,
+      "sha256": "cdf18ec7f5e4ac575c0c944dc833d4dbc14a1b524093d39d187d4a65199b6731"
+    },
+    {
+      "path": "final.patch",
+      "bytes": 9294,
+      "sha256": "7032c7e8d95ab54bffc8f70003e8101dad77aa205b73666fbaaf82c9fafee804"
+    },
+    {
+      "path": "initial-proposal/artifact-lock.sha256",
+      "bytes": 1867,
+      "sha256": "23870008cda88191aeeffe62effb3d294117159d6d019cf9d68e0f424774c382"
+    },
+    {
+      "path": "initial-proposal/audit-proposal.py",
+      "bytes": 2391,
+      "sha256": "320fdcb9a7a0d2baa17fb6dedd4cc38c6b44187e625eea4aa29c8cfa44a9f5e8"
+    },
+    {
+      "path": "initial-proposal/audit-proposal.txt",
+      "bytes": 299,
+      "sha256": "e8ff60fe2384f4c1e7d203752a10e4c98145491f99f9fe6fb485c232a9af4c75"
+    },
+    {
+      "path": "initial-proposal/files/Cargo.toml",
+      "bytes": 3622,
+      "sha256": "42f027892c2225b59ee5970c074820ca42b27f4ff77eee7b6275a29f895d7e37"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/README.md",
+      "bytes": 1019,
+      "sha256": "8990322a3fce6010b330e7fc6b4425fce3cb30ada7751094e627c3c88ca554e6"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/src/animated.rs",
+      "bytes": 7905,
+      "sha256": "9933de47e70fef0c7f4327cee24aa3b633a7d5b71ce486e6ea20aa4012f4fe19"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/src/decode.rs",
+      "bytes": 3215,
+      "sha256": "c68d8ce7029b5068904e6ec30758b1bb58936db27a6818643c911481757476cb"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/src/loader.rs",
+      "bytes": 5542,
+      "sha256": "65b1c7952713a85cabdde3b409a7aca35e59ff5dfd6f449c957eb54fc6f57b6a"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/src/security.rs",
+      "bytes": 8369,
+      "sha256": "f0bc6d220bfcadb2a0bd505c37ebf47b32cc43284afec6dad9fffb4c7ad7aff4"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/tests/fixtures/oversized-png.ico",
+      "bytes": 118,
+      "sha256": "1051dad21071bc19b842a9ca37c62dbdee80a72603f35d0cb480f8f059665ed7"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/tests/fixtures/swatch-dib.ico",
+      "bytes": 86,
+      "sha256": "a43ff46e5cd91b433024d86017951dc1dd36521cc96445b132c0b1a2b7247703"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/tests/fixtures/swatch-png.ico",
+      "bytes": 102,
+      "sha256": "8a9f7cb1236ba9e1b812c4b05cb2f9586e144f53570bb14547dd303fc921b333"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/tests/ico.rs",
+      "bytes": 3056,
+      "sha256": "0ec04c40ff88165a0123cca2cc50fcde9868313fcfb8be016856877faa23b02e"
+    },
+    {
+      "path": "initial-proposal/files/crates/apex-assets/tests/security_scope.rs",
+      "bytes": 1975,
+      "sha256": "3f25bb77cb46ed76381c7269d157fa99d32d804ef740a6e21f49d0e3c818d170"
+    },
+    {
+      "path": "initial-proposal/fixture-identity.json",
+      "bytes": 1122,
+      "sha256": "08265d8bc3142b5e02b025a5b59af084269f6a72acec7ba1524e201605e65d4c"
+    },
+    {
+      "path": "initial-proposal/generate-fixtures.py",
+      "bytes": 2534,
+      "sha256": "e1554df6622d0ff02d131117cca6879535815409f7976671e38ced70cea75fb0"
+    },
+    {
+      "path": "initial-proposal/ico-code.patch",
+      "bytes": 8443,
+      "sha256": "bd8dfa5c16615754edb812bb4bd85b130388462c5b100939496d1793acc11f9e"
+    },
+    {
+      "path": "initial-proposal/proposal-identity.json",
+      "bytes": 5759,
+      "sha256": "0e0801f72ca913dcb6343e7a8ae9e73f46587cdc93578e7b594c3164e06c122f"
+    },
+    {
+      "path": "initial-proposal/README.md",
+      "bytes": 3398,
+      "sha256": "148bbbdf737ac2ccb686a8c4eeb09697a267cc87af498be091d49e62de7a827c"
+    },
+    {
+      "path": "initial-proposal/verification.json",
+      "bytes": 411,
+      "sha256": "fb2f72e5350bc375e27e51bfd3a421fc397c8c22b11d3b7077435480b402aa48"
+    },
+    {
+      "path": "initial-to-final.patch",
+      "bytes": 1574,
+      "sha256": "f1f2e1090f3c5c6499e3897b5705cd864027df836d36dd95374c08ae7ea214f8"
+    },
+    {
+      "path": "patch-validation/checks.json",
+      "bytes": 879,
+      "sha256": "18a8bbfa2d57f80d3be7100b4ffce5fe10390ecb3c5c55828f4ad5e69a9902c7"
+    },
+    {
+      "path": "patch-validation/final.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "patch-validation/final.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "patch-validation/initial-to-final.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "patch-validation/initial-to-final.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/round-001/assets-tests.txt",
+      "bytes": 2750,
+      "sha256": "5bffc1302409e5abaafb1481658c08df976095d5eef1113d7f07a0b6bceefdcd"
+    },
+    {
+      "path": "raw/round-001/checks.json",
+      "bytes": 378,
+      "sha256": "fff8e84aec567a3ba9169893fb26fe2aa04ffaec5681c5661b1b18398f911198"
+    },
+    {
+      "path": "raw/round-001/source-after.json",
+      "bytes": 75887,
+      "sha256": "82a3865fdbd5efa5b828da0c03f37184898b3d1af43cd1f15d7e6c19789565a3"
+    },
+    {
+      "path": "raw/round-001/source-before.json",
+      "bytes": 75887,
+      "sha256": "82a3865fdbd5efa5b828da0c03f37184898b3d1af43cd1f15d7e6c19789565a3"
+    },
+    {
+      "path": "raw/round-002/assets-clippy.txt",
+      "bytes": 401,
+      "sha256": "8baa5a881f988ce4bffdf10176358e8412155680bc6227e8a876542d03208eb1"
+    },
+    {
+      "path": "raw/round-002/assets-tests.txt",
+      "bytes": 2950,
+      "sha256": "84380c48c7a1ef53b5f45a78d26876d4bb143d56e06f2856656d7601b1759dd4"
+    },
+    {
+      "path": "raw/round-002/checks.json",
+      "bytes": 1388,
+      "sha256": "5c7d5ac5bbc1df96f85e50a2409d218cc921b04b40e9d136e7140ae35784456a"
+    },
+    {
+      "path": "raw/round-002/owned-format.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "raw/round-002/source-after.json",
+      "bytes": 75887,
+      "sha256": "14e0cc2bb99ddd93356145b5e7e7e414be71c8f742ca33e321f4e655196b8748"
+    },
+    {
+      "path": "raw/round-002/source-before.json",
+      "bytes": 75887,
+      "sha256": "14e0cc2bb99ddd93356145b5e7e7e414be71c8f742ca33e321f4e655196b8748"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8119,
+      "sha256": "1c6dcd1c5a93d05b23928d30c38d5a815dbe2cb53f8ec0a56a58cbd071e8d8e6"
+    },
+    {
+      "path": "runners/run-checks.py",
+      "bytes": 2834,
+      "sha256": "13c170ce8e6c900ab6e1c52871267dee1bff6f2cb28406ff4201646f0a1998f7"
+    },
+    {
+      "path": "source/lf/Cargo.toml",
+      "bytes": 3622,
+      "sha256": "42f027892c2225b59ee5970c074820ca42b27f4ff77eee7b6275a29f895d7e37"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/README.md",
+      "bytes": 1019,
+      "sha256": "8990322a3fce6010b330e7fc6b4425fce3cb30ada7751094e627c3c88ca554e6"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/src/animated.rs",
+      "bytes": 7905,
+      "sha256": "9933de47e70fef0c7f4327cee24aa3b633a7d5b71ce486e6ea20aa4012f4fe19"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/src/decode.rs",
+      "bytes": 3215,
+      "sha256": "c68d8ce7029b5068904e6ec30758b1bb58936db27a6818643c911481757476cb"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/src/loader.rs",
+      "bytes": 5542,
+      "sha256": "65b1c7952713a85cabdde3b409a7aca35e59ff5dfd6f449c957eb54fc6f57b6a"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/src/security.rs",
+      "bytes": 8369,
+      "sha256": "f0bc6d220bfcadb2a0bd505c37ebf47b32cc43284afec6dad9fffb4c7ad7aff4"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/tests/ico.rs",
+      "bytes": 3255,
+      "sha256": "32678715e75a59ca62ff6b3888f2fa53d7bb5d1c2026922c2aa4f152aba3b326"
+    },
+    {
+      "path": "source/lf/crates/apex-assets/tests/security_scope.rs",
+      "bytes": 1975,
+      "sha256": "3f25bb77cb46ed76381c7269d157fa99d32d804ef740a6e21f49d0e3c818d170"
+    },
+    {
+      "path": "source/raw/Cargo.toml",
+      "bytes": 3622,
+      "sha256": "42f027892c2225b59ee5970c074820ca42b27f4ff77eee7b6275a29f895d7e37"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/README.md",
+      "bytes": 1048,
+      "sha256": "0d664a5c9f0cd93e3330fcf948bf94aeef566d801c06d0c3daca9e5c31c7eb6e"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/src/animated.rs",
+      "bytes": 8138,
+      "sha256": "27e9db8368476d1c172b93d6dcdf6d5de9901c57a4f283c4bdf812fbd3f60002"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/src/decode.rs",
+      "bytes": 3293,
+      "sha256": "4b66eb7b80a0d01e3770a973d8a3abfd59761e5d49786bbc17417ab92f05d0ce"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/src/loader.rs",
+      "bytes": 5710,
+      "sha256": "e03fc2e81901192dfddf1d4b60c9f8c7126ede2bd6b5af1c34b69b0aba4eceef"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/src/security.rs",
+      "bytes": 8614,
+      "sha256": "2cc6b45caac4f4afc820b133935d939ea0ffdf2eac470e7115a92f8d6e5bc5c5"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/tests/fixtures/oversized-png.ico",
+      "bytes": 118,
+      "sha256": "1051dad21071bc19b842a9ca37c62dbdee80a72603f35d0cb480f8f059665ed7"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/tests/fixtures/swatch-dib.ico",
+      "bytes": 86,
+      "sha256": "a43ff46e5cd91b433024d86017951dc1dd36521cc96445b132c0b1a2b7247703"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/tests/fixtures/swatch-png.ico",
+      "bytes": 102,
+      "sha256": "8a9f7cb1236ba9e1b812c4b05cb2f9586e144f53570bb14547dd303fc921b333"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/tests/ico.rs",
+      "bytes": 3255,
+      "sha256": "32678715e75a59ca62ff6b3888f2fa53d7bb5d1c2026922c2aa4f152aba3b326"
+    },
+    {
+      "path": "source/raw/crates/apex-assets/tests/security_scope.rs",
+      "bytes": 2037,
+      "sha256": "df5c7823458517947f09cd6ae4bd9e7d6570cceadbe0d7ece79df4d436cbed41"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 8016,
+      "sha256": "1e0fcf5d1737e3059e10c2bb75e0ec2e7a234fa06a67e5e0ca400b1c16a3e7a1"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3326,
+      "sha256": "3c469bdf18ae1b514c00248b6ec36a0721336c39c3f0f5117e21a1184f6eb24c"
+    },
+    {
+      "path": "support/bitmap.rs",
+      "bytes": 6722,
+      "sha256": "d0a1e4752ec16e51b8bafd1d2982533d8022d05b2b2a69977fdc5f065e16ceb5"
+    },
+    {
+      "path": "support/identity.json",
+      "bytes": 273,
+      "sha256": "25e88c8401ae22e3175c63dd70dbe29810e54b5f73537d87d1efdce15453191d"
+    },
+    {
+      "path": "upstream/Cargo.toml",
+      "bytes": 3896,
+      "sha256": "a1b1d462ff5bee09f4082e578060c27e47d92945ec968ec8d0476443a70fcd0c"
+    },
+    {
+      "path": "upstream/identity.json",
+      "bytes": 561,
+      "sha256": "7faa0bc9bfd6a704e8674dae34222d670065eee97b76f628c30f08ecc7e5ebb2"
+    },
+    {
+      "path": "upstream/src/views/img.rs",
+      "bytes": 5335,
+      "sha256": "4de1eafb9ba31f933a95926afe702550511cf91fb5b34819f29f88ceb9c0c478"
+    },
+    {
+      "path": "verify.py",
+      "bytes": 18148,
+      "sha256": "6e607fc024dfa90e5a74d59d4f53743928eabe9afb7436d149e58327415d3386"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+* -text
+README.md text eol=lf
+verify.py text eol=lf
+.gitattributes text eol=lf
+initial-proposal/** -text
+source/** -text
+base/** -text
+dependency/** -text
+upstream/** -text
+support/** -text
+runners/** -text

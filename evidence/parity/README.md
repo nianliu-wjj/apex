@@ -20,6 +20,8 @@
 
 [egui 0.38.0 全仓与独立发布 crate](egui/README.md)已核对官方仓库全部 936 个文件、175 个 Git tree，以及 registry 包的 152 个文件。仓库标签和发布 crate 的源 commit 不同，分别固定，不推断行为等价。27 个选定文件、41 个定位和 15 份 Apex 原字节快照已归档；四项正式只读审计通过，统计及 CRLF 检查器的准备失败原样保留。嵌入视图遮挡与输入、GPU callback、AccessKit 原生消费者、完整 WebRunner、隐藏逻辑和 dirty atlas 上传仍待验收；词法候选不作为全功能分母。
 
+[Floem 对应的 ICO 解码核心](floem/ico-windows/README.md)已接入静态及动画静态入口、异步加载复用路径和安全扩展名白名单；继续使用锁定 image 0.25.10，不新增包、不放宽内存与尺寸预算。独立 PNG/DIB ICO 完整像素、损坏及超轴边界等测试通过，assets 最终 17 通过、0 忽略，Clippy/格式检查通过。首次 Bitmap 身份比较断言失败完整保留，正式 85 项 artifact 与十一个所属源码/fixture 的 200 项只读复核通过；原生/GPU 显示、完整 Image/Floem 和性能仍待验收。
+
 [Windows 全工作区测试](../validation/windows-2026-12-11-workspace/README.md)在生产源码 `10f10fb` 的全目标/全功能运行退出 0，输出累计 905 通过、9 忽略；另补测原生 GPU 5/5、隐藏桌面窗口 1/1。Pinia 工厂另行测试，不含之后的 QR/CPUI 补丁；这些正确性结果不替代全功能或性能验收。
 
 [新 release 的 120 Hz 严格提交基线](../performance/windows-2026-12-11-strict-120/README.md)已取得 GPU/软件各五轮有效 60 秒样本，全部未通过；GPU 间隔 p95 为 11.005–11.916 ms、软件 10.286–10.556 ms，最长连续超预算分别为 6–9 / 7–28。二进制 14,041,088 字节，仍超过体积门槛；[REA 静态体积复核](../performance/windows-2026-12-11-release-size/README.md)确认无节区间隙、overlay 或 PE 资源，未由公共符号推算 crate 字节，体积候选尚未构建。物理显示器 165 Hz，不作为 180 Hz 显示验收。

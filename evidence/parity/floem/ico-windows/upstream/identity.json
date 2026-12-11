@@ -1,0 +1,15 @@
+{
+  "commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "contract": "Cargo.toml:94 default-image-formats includes image-ico; src/views/img.rs:91 decodes through image::load_from_memory",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "sha256": "a1b1d462ff5bee09f4082e578060c27e47d92945ec968ec8d0476443a70fcd0c"
+    },
+    {
+      "path": "src/views/img.rs",
+      "sha256": "4de1eafb9ba31f933a95926afe702550511cf91fb5b34819f29f88ceb9c0c478"
+    }
+  ],
+  "scope": "two already frozen Floem ICO source anchors; no fetch or whole-framework acceptance"
+}

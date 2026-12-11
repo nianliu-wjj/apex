@@ -1,0 +1,19 @@
+[
+  {
+    "name": "assets-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-assets",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "5bffc1302409e5abaafb1481658c08df976095d5eef1113d7f07a0b6bceefdcd"
+  }
+]

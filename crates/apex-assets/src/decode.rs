@@ -16,8 +16,8 @@ pub enum DecodeError {
     /// The compressed input exceeds the encoded byte limit.
     #[error("Encoded image has {0} bytes; the limit is {MAX_ENCODED_BYTES}.")]
     EncodedLength(usize),
-    /// The input is not a recognized PNG, JPEG, WebP or GIF image.
-    #[error("Only PNG, JPEG, WebP and GIF images are accepted.")]
+    /// The input is not a recognized PNG, JPEG, WebP, GIF or ICO image.
+    #[error("Only PNG, JPEG, WebP, GIF and ICO images are accepted.")]
     Format,
     /// The decoded animation exceeds the frame count or total decoded byte budget.
     #[error("Decoded animation exceeds the frame or memory budget.")]
@@ -35,7 +35,7 @@ pub enum DecodeError {
 
 /// Decodes bytes as an sRGB bitmap with straight alpha, inferring the codec from the data.
 ///
-/// Accepts PNG, JPEG, WebP and GIF. Animated inputs yield only a static poster image.
+/// Accepts PNG, JPEG, WebP, GIF and ICO. Animated inputs yield only a static poster image.
 /// Recognized CICP color spaces are mapped to sRGB. EXIF orientation and ICC profiles
 /// are not applied. Decode off the UI thread for images that are not preloaded.
 ///
@@ -49,7 +49,11 @@ pub fn decode_bitmap(bytes: &[u8]) -> Result<Bitmap, DecodeError> {
     let format = image::guess_format(bytes).map_err(|_| DecodeError::Format)?;
     if !matches!(
         format,
-        ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif
+        ImageFormat::Png
+            | ImageFormat::Jpeg
+            | ImageFormat::WebP
+            | ImageFormat::Gif
+            | ImageFormat::Ico
     ) {
         return Err(DecodeError::Format);
     }

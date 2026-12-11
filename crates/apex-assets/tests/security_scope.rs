@@ -19,6 +19,11 @@ fn asset_scope_enforces_extension_allowlist_sandbox_and_size_budgets()
             .validate_relative_path(Path::new("photo.WEBP"))
             .is_ok()
     );
+    assert!(
+        scope
+            .validate_relative_path(Path::new("icons/app.ICO"))
+            .is_ok()
+    );
     assert_eq!(
         scope.validate_relative_path(Path::new("../secrets.png")),
         Err(AssetSecurityError::PathTraversal)

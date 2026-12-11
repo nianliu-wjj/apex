@@ -4,7 +4,7 @@
 
 ## 模块职责
 
-- **格式自动识别与解码（`decode_bitmap`）**：从原始字节识别并解码 PNG、JPEG、WebP 与 GIF，输出统一的 `apex_scene::Bitmap`（RGBA8 sRGB 紧密排布），直接供软件光栅器与 wgpu 纹理图集使用。
+- **格式自动识别与解码（`decode_bitmap`）**：从原始字节识别并解码 PNG、JPEG、WebP、GIF 与 ICO，输出统一的 `apex_scene::Bitmap`（RGBA8 sRGB 紧密排布），直接供软件光栅器与 wgpu 纹理图集使用。
 - **安全边界与防 OOM 限制**：硬性限制单份压缩输入 ≤ 32 MiB、解码后单轴像素 ≤ 4096 px，损坏或超限文件返回结构化 `DecodeError`，绝不 panic 或耗尽内存。
 
 ## 快速使用
@@ -19,7 +19,7 @@ fn load_icon(bytes: &[u8]) -> Result<apex_scene::Bitmap, apex_assets::DecodeErro
 
 ## 实际效果
 
-- 集成测试使用真实 PNG / JPEG / WebP / GIF 与超尺寸损坏夹具验证透明像素合成、颜色精度与边界拒绝。
+- 集成测试使用真实 PNG / JPEG / WebP / GIF / ICO 与超尺寸损坏夹具验证透明像素合成、颜色精度与边界拒绝。
 
 ## 测试验证
 

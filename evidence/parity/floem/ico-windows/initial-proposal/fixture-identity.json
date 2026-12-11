@@ -1,0 +1,41 @@
+{
+  "generator": "Python stdlib struct/zlib; no image crate encoder or decoder",
+  "expected_rgba": [
+    255,
+    0,
+    0,
+    128,
+    0,
+    255,
+    0,
+    255,
+    0,
+    0,
+    255,
+    255,
+    255,
+    255,
+    0,
+    0
+  ],
+  "fixtures": [
+    {
+      "path": "files/crates/apex-assets/tests/fixtures/swatch-png.ico",
+      "bytes": 102,
+      "sha256": "8a9f7cb1236ba9e1b812c4b05cb2f9586e144f53570bb14547dd303fc921b333",
+      "meaning": "2x2 RGBA PNG entry; top red alpha128/green, bottom blue/yellow alpha0"
+    },
+    {
+      "path": "files/crates/apex-assets/tests/fixtures/swatch-dib.ico",
+      "bytes": 86,
+      "sha256": "a43ff46e5cd91b433024d86017951dc1dd36521cc96445b132c0b1a2b7247703",
+      "meaning": "2x2 bottom-up 32-bit DIB, doubled height4, bottom-right AND mask bit; same RGBA"
+    },
+    {
+      "path": "files/crates/apex-assets/tests/fixtures/oversized-png.ico",
+      "bytes": 118,
+      "sha256": "1051dad21071bc19b842a9ca37c62dbdee80a72603f35d0cb480f8f059665ed7",
+      "meaning": "Deliberately oversized embedded PNG 4097x1; directory width0 encodes256; axis-limit mutant"
+    }
+  ]
+}

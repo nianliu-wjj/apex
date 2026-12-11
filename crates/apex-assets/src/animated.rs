@@ -133,7 +133,7 @@ impl AnimatedBitmap {
     }
 }
 
-/// Decodes a static or animated PNG, JPEG, WebP, or GIF image within strict size and frame budgets.
+/// Decodes a static or animated PNG, JPEG, WebP, GIF, or ICO image within strict size and frame budgets.
 ///
 /// Multi-frame GIF and animated WebP inputs yield every composited frame and its delay; static
 /// inputs yield a single-frame [`AnimatedBitmap`].
@@ -149,7 +149,7 @@ pub fn decode_animated(bytes: &[u8]) -> Result<AnimatedBitmap, DecodeError> {
     match format {
         ImageFormat::Gif => decode_gif_frames(bytes),
         ImageFormat::WebP => decode_webp_frames(bytes),
-        ImageFormat::Png | ImageFormat::Jpeg => {
+        ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::Ico => {
             Ok(AnimatedBitmap::static_frame(decode_bitmap(bytes)?))
         }
         _ => Err(DecodeError::Format),

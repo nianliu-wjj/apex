@@ -1,0 +1,37 @@
+diff --git a/crates/apex-assets/tests/ico.rs b/crates/apex-assets/tests/ico.rs
+--- a/crates/apex-assets/tests/ico.rs
++++ b/crates/apex-assets/tests/ico.rs
+@@ -29,10 +29,13 @@
+         assert_eq!(still.loop_count(), Some(1));
+         assert_eq!(still.total_duration(), Duration::ZERO);
+         assert_eq!(still.frames()[0].delay(), Duration::ZERO);
+-        assert_eq!(still.frames()[0].bitmap(), &bitmap);
++        let poster = still.frames()[0].bitmap();
++        assert_eq!(poster.size(), bitmap.size());
++        assert_eq!(poster.format(), bitmap.format());
++        assert_eq!(poster.bytes(), bitmap.bytes());
+         assert_eq!(
+-            still.frame_at(Duration::from_secs(60)).map(|frame| frame.bitmap()),
+-            Some(&bitmap)
++            still.frame_at(Duration::from_secs(60)),
++            Some(&still.frames()[0])
+         );
+ 
+         let bounds = Rect::from_xywh(0.0, 0.0, 2.0, 2.0).ok_or("image bounds")?;
+@@ -57,8 +60,14 @@
+     let mut mismatched = PNG_ICO.to_vec();
+     mismatched[6] = 1; // Directory width differs from the embedded PNG width (2).
+     for encoded in [&PNG_ICO[..30], &DIB_ICO[..62], mismatched.as_slice()] {
+-        assert!(matches!(decode_bitmap(encoded), Err(DecodeError::Decode(_))));
+-        assert!(matches!(decode_animated(encoded), Err(DecodeError::Decode(_))));
++        assert!(matches!(
++            decode_bitmap(encoded),
++            Err(DecodeError::Decode(_))
++        ));
++        assert!(matches!(
++            decode_animated(encoded),
++            Err(DecodeError::Decode(_))
++        ));
+     }
+ }
+ 

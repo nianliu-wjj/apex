@@ -1,0 +1,120 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "checks": [
+        {
+          "name": "assets-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-assets",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 101,
+          "source_unchanged": true,
+          "raw_sha256": "5bffc1302409e5abaafb1481658c08df976095d5eef1113d7f07a0b6bceefdcd"
+        }
+      ],
+      "source_paths": 673,
+      "source_before_equals_after": true,
+      "test_programs": 5,
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    {
+      "round": 2,
+      "checks": [
+        {
+          "name": "assets-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-assets",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "84380c48c7a1ef53b5f45a78d26876d4bb143d56e06f2856656d7601b1759dd4"
+        },
+        {
+          "name": "assets-clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-assets",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "8baa5a881f988ce4bffdf10176358e8412155680bc6227e8a876542d03208eb1"
+        },
+        {
+          "name": "owned-format",
+          "command": [
+            "rustfmt",
+            "--edition",
+            "2024",
+            "--check",
+            "--config",
+            "skip_children=true",
+            "crates/apex-assets/src/decode.rs",
+            "crates/apex-assets/src/animated.rs",
+            "crates/apex-assets/src/security.rs",
+            "crates/apex-assets/src/loader.rs",
+            "crates/apex-assets/tests/security_scope.rs",
+            "crates/apex-assets/tests/ico.rs"
+          ],
+          "exit_code": 0,
+          "source_unchanged": true,
+          "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "source_paths": 673,
+      "source_before_equals_after": true,
+      "test_programs": 8,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    }
+  ],
+  "original_locked_artifacts": 19,
+  "failure": "round001 ico.rs:32 compares independently decoded Bitmap Arc identities; round002 compares size/format/bytes and same static frame",
+  "initial_to_final_changed_paths": [
+    "crates/apex-assets/tests/ico.rs"
+  ],
+  "owned_text_paths": 8,
+  "owned_binary_paths": 3,
+  "historical_source_count": 673,
+  "native_ui_verified": false,
+  "gpu_display_verified": false,
+  "full_image_component_verified": false,
+  "other_codecs_verified_by_ico_stage": false,
+  "full_floem_verified": false,
+  "frame_rate_acceptance": false,
+  "archive_browser_or_cargo_or_native_executed": false,
+  "production_modified_by_archive": false
+}

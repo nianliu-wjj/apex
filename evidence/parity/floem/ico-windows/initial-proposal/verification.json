@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-11",
+  "command": "python -B target/reference/floem-inventory-proposed/ico-proposal/audit-proposal.py",
+  "exit_code": 0,
+  "log_bytes": 299,
+  "log_sha256": "e8ff60fe2384f4c1e7d203752a10e4c98145491f99f9fe6fb485c232a9af4c75",
+  "production_modified": false,
+  "cargo_executed": false,
+  "tests_executed": false,
+  "native_ui_executed": false,
+  "full_image_format_parity": "not_verified"
+}
