@@ -18,25 +18,35 @@ use std::time::{Duration, Instant};
 
 use apex_core::{NodeId, Point, Rect};
 
+use crate::animation::{MIN_TIMELINE_MS, clock_duration, round_milliseconds, round_time};
 use crate::{AnimationError, Easing, MotionPolicy, SpringState, Timeline, Track};
 
-/// Timeline placement expression with integer millisecond offsets in the Anime.js syntax.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Timeline placement expression with signed, fractional milliseconds in the Anime.js syntax.
+#[derive(Debug, Clone, PartialEq)]
 pub enum PositionSpec {
+    /// An omitted position appends at the end of the whole timeline.
+    Append,
     /// Absolute offset from timeline zero.
-    Absolute(Duration),
+    Absolute(f64),
     /// Offset relative to the end of the whole timeline (`"+=100"` or `"-=50"`).
-    RelativeEnd(i64),
+    RelativeEnd(f64),
     /// Offset relative to the previously added track's start (`"<<"`, `"<<+=50"`).
-    PreviousStart(i64),
+    PreviousStart(f64),
     /// Offset relative to the previously added track's end (`"<"`, `"<-=20"`).
-    PreviousEnd(i64),
+    PreviousEnd(f64),
     /// Offset relative to a named label (`"intro"`, `"intro+=100"`, `"intro-=25"`).
     Label {
         /// Label identifier.
         name: String,
         /// Signed millisecond delta from the label timestamp.
-        delta_ms: i64,
+        delta_ms: f64,
+    },
+    /// Multiplies a timeline, previous-track or label anchor (`"*=0.5"`, `"intro*=2"`).
+    Multiply {
+        /// Anchor expression; an empty or unknown anchor uses the timeline end.
+        anchor: String,
+        /// Unitless multiplier.
+        factor: f64,
     },
 }
 
@@ -46,42 +56,148 @@ impl PositionSpec {
     /// # Errors
     /// Returns [`AnimationError::Label`] if the expression cannot be parsed.
     pub fn parse(expr: &str) -> Result<Self, AnimationError> {
-        let s = expr.trim();
-        if s.is_empty() {
-            return Err(AnimationError::Label);
+        if let Some(abs_ms) = position_number(expr) {
+            return finite_position(round_milliseconds(abs_ms)).map(Self::Absolute);
         }
-        if let Ok(abs_ms) = s.parse::<u64>() {
-            return Ok(Self::Absolute(Duration::from_millis(abs_ms)));
-        }
-        let (anchor, delta_ms) = if let Some((anchor, ms)) = s.split_once("+=") {
-            (
-                anchor,
-                ms.trim().parse().map_err(|_| AnimationError::Label)?,
-            )
-        } else if let Some((anchor, ms)) = s.split_once("-=") {
-            let delta: i64 = ms.trim().parse().map_err(|_| AnimationError::Label)?;
-            (anchor, delta.checked_neg().ok_or(AnimationError::Label)?)
+        let operator = expr.char_indices().find(|&(index, c)| {
+            matches!(c, '+' | '-' | '*') && expr.as_bytes().get(index + 1) == Some(&b'=')
+        });
+        let (anchor, delta_ms) = if let Some((index, operator)) = operator {
+            let value = position_number(&expr[index + 2..]).ok_or(AnimationError::Label)?;
+            let value = finite_position(value)?;
+            let anchor = &expr[..index];
+            if operator == '*' {
+                return Ok(Self::Multiply {
+                    anchor: anchor.to_owned(),
+                    factor: value,
+                });
+            }
+            let value = round_milliseconds(value);
+            (anchor, if operator == '-' { -value } else { value })
         } else {
-            (s, 0)
+            (expr, 0.0)
         };
-        Ok(match anchor.trim() {
+        Ok(match anchor {
             "" => Self::RelativeEnd(delta_ms),
-            "<" => Self::PreviousEnd(delta_ms),
-            "<<" => Self::PreviousStart(delta_ms),
+            name if name.starts_with("<<") => Self::PreviousStart(delta_ms),
+            name if name.starts_with('<') => Self::PreviousEnd(delta_ms),
             name => Self::Label {
                 name: name.to_owned(),
                 delta_ms,
             },
         })
     }
+
+    /// Parses an optional position, preserving the difference between omitted and empty input.
+    ///
+    /// # Errors
+    /// Returns [`AnimationError::Label`] for invalid or non-finite numeric operands.
+    pub fn parse_optional(expr: Option<&str>) -> Result<Self, AnimationError> {
+        expr.map_or(Ok(Self::Append), Self::parse)
+    }
 }
 
-fn shift_duration(base: Duration, delta_ms: i64) -> Duration {
-    if delta_ms >= 0 {
-        base.saturating_add(Duration::from_millis(delta_ms as u64))
+fn finite_position(value: f64) -> Result<f64, AnimationError> {
+    if value.is_finite() {
+        Ok(value)
     } else {
-        base.saturating_sub(Duration::from_millis(delta_ms.unsigned_abs()))
+        Err(AnimationError::Label)
     }
+}
+
+fn position_number(expr: &str) -> Option<f64> {
+    let expr = expr.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | '\n'
+                | '\r'
+                | '\u{000b}'
+                | '\u{000c}'
+                | ' '
+                | '\u{00a0}'
+                | '\u{1680}'
+                | '\u{2000}'
+                ..='\u{200a}'
+                    | '\u{2028}'
+                    | '\u{2029}'
+                    | '\u{202f}'
+                    | '\u{205f}'
+                    | '\u{3000}'
+                    | '\u{feff}'
+        )
+    });
+    if expr.is_empty() {
+        return Some(0.0);
+    }
+    for (prefix, radix) in [
+        ("0x", 16),
+        ("0X", 16),
+        ("0b", 2),
+        ("0B", 2),
+        ("0o", 8),
+        ("0O", 8),
+    ] {
+        if let Some(digits) = expr.strip_prefix(prefix) {
+            if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix)) {
+                return None;
+            }
+            return radix_number(digits, radix);
+        }
+    }
+    if matches!(expr, "Infinity" | "+Infinity" | "-Infinity") {
+        return Some(if expr.starts_with('-') {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        });
+    }
+    // Rust accepts NaN/inf spellings that JavaScript treats as unknown labels.
+    if !expr
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, '.' | '+' | '-' | 'e' | 'E'))
+    {
+        return None;
+    }
+    expr.parse().ok()
+}
+
+fn radix_number(digits: &str, radix: u32) -> Option<f64> {
+    let digits = digits.trim_start_matches('0');
+    if digits.is_empty() {
+        return Some(0.0);
+    }
+    let first = digits.chars().next()?.to_digit(radix)?;
+    let first_width = (u32::BITS - first.leading_zeros()) as usize;
+    let width = radix.trailing_zeros() as usize;
+    let bit_count = (digits.len() - 1)
+        .checked_mul(width)?
+        .checked_add(first_width)?;
+    if bit_count > 1024 {
+        return Some(f64::INFINITY);
+    }
+    let mut mantissa = 0_u64;
+    let mut consumed = 0;
+    let mut guard = false;
+    let mut sticky = false;
+    for (index, digit) in digits.chars().enumerate() {
+        let digit = digit.to_digit(radix)?;
+        let digit_width = if index == 0 { first_width } else { width };
+        for bit in (0..digit_width).rev() {
+            let bit = (digit >> bit) & 1;
+            if consumed < 53 {
+                mantissa = (mantissa << 1) | u64::from(bit);
+            } else if consumed == 53 {
+                guard = bit != 0;
+            } else {
+                sticky |= bit != 0;
+            }
+            consumed += 1;
+        }
+    }
+    if guard && (sticky || mantissa & 1 != 0) {
+        mantissa += 1;
+    }
+    Some(mantissa as f64 * 2.0_f64.powi(bit_count.saturating_sub(53) as i32))
 }
 
 type CompletionCallback = Box<dyn FnOnce()>;
@@ -135,8 +251,8 @@ impl CompletionHandle {
 #[derive(Debug, Clone)]
 struct DslEntry {
     target: String,
-    offset: Duration,
-    duration: Duration,
+    offset: f64,
+    duration: f64,
     from: f32,
     to: f32,
     easing: Easing,
@@ -147,10 +263,11 @@ struct DslEntry {
 #[derive(Clone)]
 pub struct TimelineDsl {
     entries: Vec<DslEntry>,
-    labels: BTreeMap<String, Duration>,
+    labels: BTreeMap<String, f64>,
     baselines: BTreeMap<String, f32>,
     duration: Duration,
-    position: Duration,
+    duration_ms: f64,
+    position: f64,
     completion: CompletionHandle,
 }
 
@@ -169,56 +286,139 @@ impl TimelineDsl {
             labels: BTreeMap::new(),
             baselines: BTreeMap::new(),
             duration: Duration::ZERO,
-            position: Duration::ZERO,
+            duration_ms: 0.0,
+            position: 0.0,
             completion: CompletionHandle::new(),
         }
     }
 
     /// Defines a named label at `time`.
     pub fn label(&mut self, name: impl Into<String>, time: Duration) -> &mut Self {
-        self.labels.insert(name.into(), time);
+        self.labels.insert(
+            name.into(),
+            round_milliseconds(time.as_secs_f64() * 1_000.0),
+        );
         self
+    }
+
+    /// Defines a label using the same signed, fractional or omitted position syntax as a track.
+    ///
+    /// # Errors
+    /// Rejects non-finite or invalid position operands.
+    pub fn label_at<'a>(
+        &mut self,
+        name: impl Into<String>,
+        position: impl Into<Option<&'a str>>,
+    ) -> Result<&mut Self, AnimationError> {
+        let offset = self.resolve(PositionSpec::parse_optional(position.into())?)?;
+        self.labels.insert(name.into(), offset);
+        Ok(self)
+    }
+
+    fn anchor(&self, name: &str) -> f64 {
+        if name.is_empty() {
+            self.duration_ms
+        } else if name.starts_with('<') {
+            self.entries.last().map_or(0.0, |entry| {
+                round_milliseconds(
+                    entry.offset
+                        + if name.starts_with("<<") {
+                            0.0
+                        } else {
+                            entry.duration
+                        },
+                )
+            })
+        } else {
+            self.labels.get(name).copied().unwrap_or(self.duration_ms)
+        }
+    }
+
+    fn resolve(&self, spec: PositionSpec) -> Result<f64, AnimationError> {
+        let offset = match spec {
+            PositionSpec::Append => self.duration_ms,
+            PositionSpec::Absolute(offset) => offset,
+            PositionSpec::RelativeEnd(delta) => round_milliseconds(self.duration_ms + delta),
+            PositionSpec::PreviousStart(delta) => round_milliseconds(self.anchor("<<") + delta),
+            PositionSpec::PreviousEnd(delta) => round_milliseconds(self.anchor("<") + delta),
+            PositionSpec::Label { name, delta_ms } => {
+                round_milliseconds(self.anchor(&name) + delta_ms)
+            }
+            PositionSpec::Multiply { anchor, factor } => {
+                round_milliseconds(self.anchor(&anchor) * factor)
+            }
+        };
+        finite_position(offset)
     }
 
     /// Appends a track placed by position DSL `pos_expr` (e.g. `"0"`, `"<<+=50"`, `"+=100"`, `"intro-=20"`).
     ///
     /// # Errors
-    /// Returns [`AnimationError::Label`] if `pos_expr` references an unknown label or invalid syntax.
-    pub fn add(
+    /// Rejects invalid or non-finite positions and values, or time outside the playback clock range.
+    /// Unknown labels use the current timeline end, as in Anime.js.
+    pub fn add<'a>(
         &mut self,
         target: impl Into<String>,
-        pos_expr: &str,
+        pos_expr: impl Into<Option<&'a str>>,
         duration: Duration,
         from: f32,
         to: f32,
         easing: Easing,
     ) -> Result<usize, AnimationError> {
-        let spec = PositionSpec::parse(pos_expr)?;
-        let offset = match spec {
-            PositionSpec::Absolute(d) => d,
-            PositionSpec::RelativeEnd(delta) => shift_duration(self.duration, delta),
-            PositionSpec::PreviousStart(delta) => shift_duration(
-                self.entries.last().map_or(Duration::ZERO, |e| e.offset),
-                delta,
-            ),
-            PositionSpec::PreviousEnd(delta) => shift_duration(
-                self.entries
-                    .last()
-                    .map_or(Duration::ZERO, |e| e.offset.saturating_add(e.duration)),
-                delta,
-            ),
-            PositionSpec::Label { name, delta_ms } => {
-                let base = self
-                    .labels
-                    .get(&name)
-                    .copied()
-                    .ok_or(AnimationError::Label)?;
-                shift_duration(base, delta_ms)
-            }
+        self.add_milliseconds(
+            target,
+            pos_expr,
+            duration.as_secs_f64() * 1_000.0,
+            from,
+            to,
+            easing,
+        )
+    }
+
+    /// Appends a scalar track with authored millisecond timing, without rounding to clock units.
+    /// Pass `None` to append at the timeline end; `""` places the track at zero.
+    ///
+    /// # Errors
+    /// Rejects non-finite timing or values, invalid positions, and overflowing playback time.
+    pub fn add_milliseconds<'a>(
+        &mut self,
+        target: impl Into<String>,
+        pos_expr: impl Into<Option<&'a str>>,
+        duration: f64,
+        from: f32,
+        to: f32,
+        easing: Easing,
+    ) -> Result<usize, AnimationError> {
+        if !duration.is_finite() {
+            return Err(AnimationError::Duration);
+        }
+        if !from.is_finite() || !to.is_finite() {
+            return Err(AnimationError::Keyframes);
+        }
+        let requested = self.resolve(PositionSpec::parse_optional(pos_expr.into())?)?;
+        clock_duration(requested.abs())?;
+        let setter = duration <= MIN_TIMELINE_MS;
+        let duration = if setter {
+            MIN_TIMELINE_MS
+        } else {
+            round_milliseconds(duration)
         };
+        clock_duration(duration)?;
+        let offset = if setter {
+            requested.max(0.0) - MIN_TIMELINE_MS
+        } else {
+            requested
+        };
+        let end = offset + duration;
+        if !end.is_finite() {
+            return Err(AnimationError::Duration);
+        }
+        let duration_ms = round_time(self.duration_ms.max(end));
+        let duration_clock = clock_duration(duration_ms)?;
         let target = target.into();
         self.baselines.entry(target.clone()).or_insert(from);
-        self.duration = self.duration.max(offset.saturating_add(duration));
+        self.duration_ms = duration_ms;
+        self.duration = duration_clock;
         self.entries.push(DslEntry {
             target,
             offset,
@@ -237,14 +437,15 @@ impl TimelineDsl {
     pub fn compile(&self) -> Result<Timeline, AnimationError> {
         let mut tracks = Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
-            let frames = if entry.duration.is_zero() {
-                vec![(Duration::ZERO, entry.to)]
-            } else {
-                vec![(Duration::ZERO, entry.from), (entry.duration, entry.to)]
-            };
-            tracks.push(Track::new(entry.offset, frames, entry.easing)?);
+            tracks.push(Track::from_milliseconds(
+                entry.offset,
+                [(0.0, entry.from), (entry.duration, entry.to)],
+                entry.easing,
+            )?);
         }
-        Ok(Timeline::new(tracks))
+        let mut timeline = Timeline::new(tracks);
+        timeline.set_authored_duration(self.total_duration_milliseconds())?;
+        Ok(timeline)
     }
 
     /// Total duration across all tracks.
@@ -253,33 +454,65 @@ impl TimelineDsl {
         self.duration
     }
 
+    /// Exact authored total duration in milliseconds, independent of clock resolution.
+    #[must_use]
+    pub fn total_duration_milliseconds(&self) -> f64 {
+        if !self.entries.is_empty() && self.duration_ms == 0.0 {
+            MIN_TIMELINE_MS
+        } else {
+            self.duration_ms
+        }
+    }
+
+    /// Signed authored start time of an indexed track in milliseconds.
+    #[must_use]
+    pub fn track_offset_milliseconds(&self, track: usize) -> Option<f64> {
+        self.entries.get(track).map(|entry| entry.offset)
+    }
+
     /// Scales track offsets, durations and labels proportionally to match positive `new_total`.
     pub fn stretch(&mut self, new_total: Duration) {
-        if self.duration.is_zero() || new_total.is_zero() {
+        self.stretch_milliseconds(new_total.as_secs_f64() * 1_000.0);
+    }
+
+    /// Scales authored timing in milliseconds; non-positive or non-finite totals leave it unchanged.
+    pub fn stretch_milliseconds(&mut self, new_total: f64) {
+        if !new_total.is_finite() || new_total <= 0.0 || clock_duration(new_total).is_err() {
             return;
         }
-        let ratio = new_total.as_secs_f64() / self.duration.as_secs_f64();
-        let scale = |time: Duration| {
-            Duration::try_from_secs_f64(time.as_secs_f64() * ratio).unwrap_or(Duration::MAX)
-        };
-        self.duration = Duration::ZERO;
+        let new_total = round_milliseconds(new_total).max(MIN_TIMELINE_MS);
+        let old_total = self.total_duration_milliseconds();
+        if new_total == old_total {
+            return;
+        }
+        let ratio = new_total / old_total;
         for entry in &mut self.entries {
-            entry.offset = scale(entry.offset);
-            entry.duration = scale(entry.duration);
-            self.duration = self
-                .duration
-                .max(entry.offset.saturating_add(entry.duration));
+            let end = round_time((entry.offset + entry.duration) * ratio);
+            entry.duration = if entry.duration <= MIN_TIMELINE_MS {
+                MIN_TIMELINE_MS
+            } else {
+                round_time(entry.duration * ratio).max(MIN_TIMELINE_MS)
+            };
+            entry.offset = end - entry.duration;
         }
         for label in self.labels.values_mut() {
-            *label = scale(*label);
+            *label = round_time(*label * ratio);
         }
-        self.position = scale(self.position).min(self.duration);
+        self.duration_ms = new_total;
+        if let Ok(duration) = clock_duration(new_total) {
+            self.duration = duration;
+        }
+        self.position = if old_total == 0.0 {
+            0.0
+        } else {
+            (self.position / old_total * new_total).min(new_total)
+        };
     }
 
     /// Advances playback by `dt` and resolves [`Self::completion`] when reaching the end.
     pub fn advance(&mut self, dt: Duration) {
-        let total = self.total_duration();
-        self.position = self.position.saturating_add(dt).min(total);
+        let total = self.total_duration_milliseconds();
+        self.position = (self.position + dt.as_secs_f64() * 1_000.0).min(total);
         if self.position >= total {
             self.completion.resolve();
         }
@@ -287,21 +520,22 @@ impl TimelineDsl {
 
     /// Rewinds to zero and resets completion state (`restart`).
     pub fn restart(&mut self) {
-        self.position = Duration::ZERO;
+        self.position = 0.0;
         self.completion.reset();
     }
 
     /// Jumps immediately to the final frame and resolves completion (`complete`).
     pub fn complete(&mut self) {
-        self.position = self.total_duration();
+        self.position = self.total_duration_milliseconds();
         self.completion.resolve();
     }
 
     /// Reverts playback and returns baseline property values with zero residual animation state (`revert`).
     pub fn revert(&mut self) -> BTreeMap<String, f32> {
-        self.position = Duration::ZERO;
+        self.position = 0.0;
         self.entries.clear();
         self.duration = Duration::ZERO;
+        self.duration_ms = 0.0;
         self.completion.reset();
         self.baselines.clone()
     }
@@ -320,11 +554,12 @@ impl TimelineDsl {
                 }
                 continue;
             }
-            let elapsed = self.position.saturating_sub(entry.offset);
-            let value = if entry.duration.is_zero() || elapsed >= entry.duration {
+            let elapsed = (self.position - entry.offset).max(0.0);
+            let value = if elapsed >= entry.duration {
                 entry.to
             } else {
-                let t = (elapsed.as_secs_f64() / entry.duration.as_secs_f64()).clamp(0.0, 1.0);
+                let t = (elapsed / entry.duration).clamp(0.0, 1.0);
+                let elapsed = clock_duration(elapsed).ok()?;
                 let frac = entry.easing.sample(t, elapsed);
                 (f64::from(entry.from) + (f64::from(entry.to) - f64::from(entry.from)) * frac)
                     as f32

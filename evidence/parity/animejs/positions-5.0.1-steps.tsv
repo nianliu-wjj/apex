@@ -1,0 +1,108 @@
+reset	0	0
+add_default		20
+add		20
+add	 	20
+add	missing	5
+add	missing+=2.25	2.5
+add	missing-=50.5	2
+add	missing*=0.5	4
+reset	0	0
+add	<	20
+reset	0	0
+add	<<	20
+reset	0	0
+add	<+=0.125	20
+reset	0	0
+add	<<-=0.125	20
+reset	0	0
+add	-10.25	20
+add	<<	20
+add	<	2.5
+add	<<+=0.25	1.25
+add	<-=0.5	1.5
+reset	0	0
+add	-100.25	20
+add_default		2.5
+reset	0	0
+add	0.125	2.5
+add	1e1	2.5
+add	0x10	2.5
+add	0b11	2.5
+add	0o10	2.5
+add	+=0.333333333	2.5
+add	-=1.333333333	2.5
+add	+=-50.125	2.5
+add	-=-0.125	2.5
+reset	0	0
+add	100	20
+add	40	5
+add	*=0.5	10
+add	<<*=0.5	5
+add	<*=0.25	2.5
+add	*=0	2.5
+add	<<*=-2	2.5
+add	<*=-0.5	2.5
+label	intro	30.25
+add	intro	2.5
+add	intro+=0.125	2.5
+add	intro-=50.5	2.5
+add	intro*=0.25	2.5
+label	intro	<<+=0.125
+add	intro	2.5
+label_default	append	0
+add	append	2.5
+label_empty	empty	0
+add	empty	2.5
+label	negative	-2.25
+add	negative	2.5
+add	negative*=2	2.5
+add	negative-=0.125	2.5
+add	negative+=0.125	2.5
+label	negative	missing-=130.25
+add	negative	2.5
+add	missing label	2.5
+add	<suffix	2.5
+add	<<suffix	2.5
+add	 intro	2.5
+reset	0	0
+add	0.00000005	1
+add	-0.00000005	1
+add	+=0.00000005	1
+add	-=0.00000005	1
+add	<<+=0.00000005	1
+add	<<-=0.00000005	1
+reset	0	0
+label	intro	-0.25
+add	-2.25	10
+add	0.125	2.5
+stretch	0.3333333	0
+add	intro	1.25
+add	<<	1.25
+add	<	1.25
+add_default		1.25
+stretch	2	0
+add	intro*=2	1.25
+add	+=0.333333333	1.25
+stretch	0	0
+add_default		1.25
+reset	0	0
+add	-20	0
+add	<	0
+add	1.25	0
+add	<<	2.5
+add_default		0
+reset	0	0
+label	intro	-0.125
+add	-100.25	20
+stretch	10000000	0
+add	intro	2.5
+add_default		2.5
+reset	0	0
+stretch_absolute	10	0
+add_default		2.5
+reset	0	0
+add_default		20
+add	﻿0.125	2.5
+add	 	2.5
+add		2.5
+add	0x100000000000000001	2.5

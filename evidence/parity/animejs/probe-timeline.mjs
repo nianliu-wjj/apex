@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const pkg = resolve(process.argv[2]);
-assert.equal(require(resolve(pkg, 'package.json')).version, '5.0.0');
+assert.equal(require(resolve(pkg, 'package.json')).version, '5.0.1');
 const { createTimeline } = require(resolve(pkg, 'dist/modules/index.cjs'));
 const timeline = createTimeline({ autoplay: false });
 const steps = readFileSync(new URL('timeline-steps.tsv', import.meta.url), 'utf8');

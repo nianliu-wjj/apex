@@ -194,3 +194,75 @@ fn timeline_labels_and_stagger_drive_yoyo_across_missed_frames() -> anyhow::Resu
     assert!(!player.is_running());
     Ok(())
 }
+
+#[test]
+fn signed_authored_tracks_preserve_clock_endpoints_through_seek_and_yoyo() -> anyhow::Result<()> {
+    use std::num::NonZeroU32;
+
+    let timeline = Timeline::new([Track::from_milliseconds(
+        -0.125,
+        [(0.0, 0.0), (1.3333333, 10.0)],
+        Easing::Linear,
+    )?]);
+    let period = timeline.duration();
+    assert!((timeline.duration_milliseconds() - 1.2083333).abs() < 1.0e-10);
+    assert_eq!(timeline.track_offset_milliseconds(0), Some(-0.125));
+    assert!(
+        (timeline
+            .sample(0, Duration::ZERO)
+            .context("initial value")?
+            - 0.9375)
+            .abs()
+            < 1.0e-5
+    );
+    assert_eq!(timeline.sample(0, period), Some(10.0));
+    assert_eq!(timeline.sample_milliseconds(0, f64::NAN), None);
+
+    let start = Instant::now();
+    let mut player = Player::new(timeline.clone());
+    player.seek(start, period);
+    assert_eq!(player.sample(0), Some(10.0));
+    assert!(!player.is_running());
+    player.seek(start, Duration::ZERO);
+    player.play(start);
+    assert_eq!(player.tick(start + period), period);
+    assert_eq!(player.sample(0), Some(10.0));
+    assert!(!player.is_running());
+
+    let mut repeated = Player::repeating(timeline, NonZeroU32::new(2).context("cycles")?, true)?;
+    repeated.play(start);
+    assert_eq!(repeated.tick(start + period), period);
+    assert_eq!(repeated.sample(0), Some(10.0));
+    assert!(repeated.is_running());
+    assert_eq!(repeated.tick(start + period * 2), Duration::ZERO);
+    assert!((repeated.sample(0).context("yoyo value")? - 0.9375).abs() < 1.0e-5);
+    assert!(!repeated.is_running());
+    Ok(())
+}
+
+#[test]
+fn native_tracks_keep_nanosecond_order_at_large_clock_offsets() -> anyhow::Result<()> {
+    let offset = Duration::from_secs(u64::MAX - 1);
+    let timeline = Timeline::new([Track::new(
+        offset,
+        [(Duration::ZERO, 0.0), (Duration::from_nanos(2), 2.0)],
+        Easing::Linear,
+    )?]);
+    assert_eq!(
+        timeline.sample(0, offset + Duration::from_nanos(1)),
+        Some(1.0)
+    );
+    assert_eq!(timeline.sample(0, timeline.duration()), Some(2.0));
+    let offset = Duration::from_secs(9_007_199_254_740_000);
+    let timeline = Timeline::new([
+        Track::new(
+            offset,
+            [(Duration::ZERO, 0.0), (Duration::from_nanos(2), 2.0)],
+            Easing::Linear,
+        )?,
+        Track::from_milliseconds(0.0, [(0.0, 0.0), (1.0, 1.0)], Easing::Linear)?,
+    ]);
+    assert_eq!(timeline.duration(), offset + Duration::from_nanos(2));
+    assert_eq!(timeline.sample(0, timeline.duration()), Some(2.0));
+    Ok(())
+}

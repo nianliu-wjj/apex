@@ -4,6 +4,37 @@ use std::time::{Duration, Instant};
 
 use thiserror::Error;
 
+pub(super) const MIN_TIMELINE_MS: f64 = 1.0e-7;
+
+pub(super) fn round_milliseconds(value: f64) -> f64 {
+    let scaled = value * 1.0e7;
+    if !scaled.is_finite() {
+        return value;
+    }
+    let floor = scaled.floor();
+    (if scaled - floor < 0.5 {
+        floor
+    } else {
+        floor + 1.0
+    }) / 1.0e7
+}
+
+pub(super) fn round_time(value: f64) -> f64 {
+    if value.abs() < MIN_TIMELINE_MS {
+        value
+    } else {
+        round_milliseconds(value)
+    }
+}
+
+pub(super) fn clock_duration(milliseconds: f64) -> Result<Duration, AnimationError> {
+    if !milliseconds.is_finite() {
+        return Err(AnimationError::Duration);
+    }
+    Duration::try_from_secs_f64(milliseconds.max(0.0) / 1_000.0)
+        .map_err(|_| AnimationError::Duration)
+}
+
 /// A monotonic timestamp source. Use the same source throughout a playback session.
 pub trait Clock {
     /// Reads the current timestamp.
@@ -152,10 +183,22 @@ impl Easing {
 /// An offset scalar track. Samples hold the nearest endpoint outside the track.
 #[derive(Debug, Clone)]
 pub struct Track {
-    offset: Duration,
     end: Duration,
+    end_ms: f64,
     easing: Easing,
-    frames: Vec<(Duration, f32)>,
+    timing: TrackTiming,
+}
+
+#[derive(Debug, Clone)]
+enum TrackTiming {
+    Native {
+        offset: Duration,
+        frames: Vec<(Duration, f32)>,
+    },
+    Milliseconds {
+        offset: f64,
+        frames: Vec<(f64, f32)>,
+    },
 }
 
 impl Track {
@@ -177,24 +220,105 @@ impl Track {
         }
         let end = offset.checked_add(last).ok_or(AnimationError::Duration)?;
         Ok(Self {
-            offset,
             end,
+            end_ms: end.as_secs_f64() * 1_000.0,
             easing,
-            frames,
+            timing: TrackTiming::Native { offset, frames },
         })
     }
 
+    /// Builds an authored track with signed offsets and fractional millisecond keyframes.
+    /// The monotonic playback clock still uses [`Duration`]; authored times retain their precision.
+    ///
+    /// # Errors
+    /// Rejects non-finite times, invalid keyframes, or a span/end outside the playback clock's range.
+    pub fn from_milliseconds(
+        offset: f64,
+        frames: impl IntoIterator<Item = (f64, f32)>,
+        easing: Easing,
+    ) -> Result<Self, AnimationError> {
+        let frames: Vec<_> = frames.into_iter().collect();
+        let &(last, _) = frames.last().ok_or(AnimationError::Keyframes)?;
+        if frames.first().is_none_or(|&(time, _)| time != 0.0)
+            || frames
+                .iter()
+                .any(|&(time, value)| !time.is_finite() || !value.is_finite())
+            || frames.windows(2).any(|pair| pair[0].0 >= pair[1].0)
+        {
+            return Err(AnimationError::Keyframes);
+        }
+        let end_ms = offset + last;
+        if !offset.is_finite() || !end_ms.is_finite() {
+            return Err(AnimationError::Duration);
+        }
+        clock_duration(offset.abs())?;
+        clock_duration(last)?;
+        let end = clock_duration(end_ms)?;
+        Ok(Self {
+            end,
+            end_ms,
+            easing,
+            timing: TrackTiming::Milliseconds { offset, frames },
+        })
+    }
+
+    /// Signed authored offset in milliseconds; native tracks convert their clock timestamp.
+    #[must_use]
+    pub fn offset_milliseconds(&self) -> f64 {
+        match &self.timing {
+            TrackTiming::Native { offset, .. } => offset.as_secs_f64() * 1_000.0,
+            TrackTiming::Milliseconds { offset, .. } => *offset,
+        }
+    }
+
+    /// Authored keyframe span in milliseconds.
+    #[must_use]
+    pub fn duration_milliseconds(&self) -> f64 {
+        match &self.timing {
+            TrackTiming::Native { frames, .. } => frames
+                .last()
+                .map_or(0.0, |(time, _)| time.as_secs_f64() * 1_000.0),
+            TrackTiming::Milliseconds { frames, .. } => {
+                frames.last().map_or(0.0, |(time, _)| *time)
+            }
+        }
+    }
+
     fn sample(&self, at: Duration) -> Option<f32> {
-        let time = at.saturating_sub(self.offset);
-        let next = self
-            .frames
-            .partition_point(|&(timepoint, _)| timepoint <= time);
-        let &(start, from) = self.frames.get(next.checked_sub(1)?)?;
-        let Some(&(end, to)) = self.frames.get(next) else {
+        let TrackTiming::Native { offset, frames } = &self.timing else {
+            return self.sample_milliseconds(at.as_secs_f64() * 1_000.0);
+        };
+        let time = at.saturating_sub(*offset);
+        let next = frames.partition_point(|&(timepoint, _)| timepoint <= time);
+        let &(start, from) = frames.get(next.checked_sub(1)?)?;
+        let Some(&(end, to)) = frames.get(next) else {
             return Some(from);
         };
         let elapsed = time - start;
         let t = elapsed.as_secs_f64() / (end - start).as_secs_f64();
+        let fraction = self.easing.sample(t, elapsed);
+        let value = f64::from(from) + (f64::from(to) - f64::from(from)) * fraction;
+        Some(value.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32)
+    }
+
+    fn sample_milliseconds(&self, at: f64) -> Option<f32> {
+        if !at.is_finite() {
+            return None;
+        }
+        let TrackTiming::Milliseconds { offset, frames } = &self.timing else {
+            return Duration::try_from_secs_f64(at.max(0.0) / 1_000.0)
+                .ok()
+                .and_then(|at| self.sample(at));
+        };
+        let time = (at - offset).max(0.0);
+        let next = frames.partition_point(|&(timepoint, _)| timepoint <= time);
+        let &(start, from) = frames.get(next.checked_sub(1)?)?;
+        let Some(&(end, to)) = frames.get(next) else {
+            return Some(from);
+        };
+        let elapsed = time - start;
+        let t = elapsed / (end - start);
+        let elapsed = Duration::try_from_secs_f64(elapsed / 1_000.0).ok()?;
         let fraction = self.easing.sample(t, elapsed);
         let value = f64::from(from) + (f64::from(to) - f64::from(from)) * fraction;
         Some(value.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32)
@@ -207,6 +331,7 @@ pub struct Timeline {
     tracks: Vec<Track>,
     labels: BTreeMap<String, Duration>,
     duration: Duration,
+    duration_ms: f64,
 }
 
 impl Timeline {
@@ -214,15 +339,33 @@ impl Timeline {
     #[must_use]
     pub fn new(tracks: impl IntoIterator<Item = Track>) -> Self {
         let tracks: Vec<_> = tracks.into_iter().collect();
-        let duration = tracks
+        let mut duration = tracks
             .iter()
             .map(|track| track.end)
             .max()
             .unwrap_or_default();
+        let mut duration_ms = tracks.iter().map(|track| track.end_ms).fold(0.0, f64::max);
+        if tracks
+            .iter()
+            .any(|track| matches!(track.timing, TrackTiming::Milliseconds { .. }))
+        {
+            duration_ms = round_time(duration_ms);
+            if duration_ms == 0.0 {
+                duration_ms = MIN_TIMELINE_MS;
+            }
+            if tracks
+                .iter()
+                .all(|track| matches!(track.timing, TrackTiming::Milliseconds { .. }))
+                && let Ok(authored_duration) = clock_duration(duration_ms)
+            {
+                duration = authored_duration;
+            }
+        }
         Self {
             tracks,
             labels: BTreeMap::new(),
             duration,
+            duration_ms,
         }
     }
 
@@ -246,6 +389,7 @@ impl Timeline {
         let offset = label.checked_add(delay).ok_or(AnimationError::Duration)?;
         let track = Track::new(offset, frames, easing)?;
         self.duration = self.duration.max(track.end);
+        self.duration_ms = self.duration_ms.max(track.end_ms);
         self.tracks.push(track);
         Ok(self.tracks.len() - 1)
     }
@@ -256,10 +400,52 @@ impl Timeline {
         self.duration
     }
 
+    /// Authored end time in milliseconds, including precision below the clock's nanosecond unit.
+    #[must_use]
+    pub const fn duration_milliseconds(&self) -> f64 {
+        self.duration_ms
+    }
+
     /// Samples the indexed track, returning `None` if it does not exist.
     #[must_use]
     pub fn sample(&self, track: usize, time: Duration) -> Option<f32> {
-        self.tracks.get(track)?.sample(time)
+        let track = self.tracks.get(track)?;
+        if !self.duration.is_zero()
+            && time == self.duration
+            && matches!(track.timing, TrackTiming::Milliseconds { .. })
+        {
+            // The clock end can round down by a fraction of a nanosecond; finish at the authored end.
+            track.sample_milliseconds(self.duration_ms)
+        } else {
+            track.sample(time)
+        }
+    }
+
+    /// Samples an indexed track at an authored signed, fractional millisecond position.
+    #[must_use]
+    pub fn sample_milliseconds(&self, track: usize, time: f64) -> Option<f32> {
+        self.tracks.get(track)?.sample_milliseconds(time)
+    }
+
+    /// Signed authored offset of an indexed track, without conversion to the playback clock.
+    #[must_use]
+    pub fn track_offset_milliseconds(&self, track: usize) -> Option<f64> {
+        self.tracks.get(track).map(Track::offset_milliseconds)
+    }
+
+    /// Authored keyframe span of an indexed track in milliseconds.
+    #[must_use]
+    pub fn track_duration_milliseconds(&self, track: usize) -> Option<f64> {
+        self.tracks.get(track).map(Track::duration_milliseconds)
+    }
+
+    pub(super) fn set_authored_duration(
+        &mut self,
+        milliseconds: f64,
+    ) -> Result<(), AnimationError> {
+        self.duration = clock_duration(milliseconds)?;
+        self.duration_ms = milliseconds;
+        Ok(())
     }
 }
 
