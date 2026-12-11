@@ -1,4 +1,4 @@
-//! Inert viewport patterns from Galaxy (MIT), by ArnavK-09 and 16alves02 / Uiverse.io.
+//! Inert viewport patterns from Galaxy (MIT), by ArnavK-09, 16alves02 and Juanes200122 / Uiverse.io.
 
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -8,8 +8,9 @@ use apex_runtime::accesskit::{
     Node as AccessNode, NodeId as AccessId, Role, TreeId, TreeInfo, TreeUpdate,
 };
 use apex_runtime::{
-    AccessibilityEvent, AppEvent, Backend, Color, Event, Fill, HeadlessWindow, Node, NodeId,
-    PhysicalSize, Primitive, Quad, Rect, Scene, SceneError, UiError, WindowOptions, run_with,
+    AccessibilityEvent, AppEvent, Backend, Bitmap, BitmapFormat, Color, Event, Fill,
+    HeadlessWindow, ImageQuad, Node, NodeId, PhysicalSize, Primitive, Quad, Rect, Scene,
+    SceneError, UiError, WindowOptions, run_with,
 };
 
 const WHITE: Color = Color::rgb(255, 255, 255);
@@ -26,6 +27,7 @@ const CASES: [(u32, u32, f64); 6] = [
 enum Sample {
     Moose,
     Cougar,
+    Swan,
 }
 
 impl Sample {
@@ -33,6 +35,7 @@ impl Sample {
         match self {
             Self::Moose => "Galaxy · selfish-moose-79",
             Self::Cougar => "Galaxy · tender-cougar-31",
+            Self::Swan => "Galaxy · foolish-swan-57",
         }
     }
 
@@ -40,6 +43,7 @@ impl Sample {
         let period = match self {
             Self::Moose => 30.0,
             Self::Cougar => 120.0,
+            Self::Swan => unreachable!("diagonal tile is not a stripe"),
         } * scale;
         let texels = period.ceil();
         let position = (f64::from(coordinate) + 0.5).rem_euclid(period) * texels / period - 0.5;
@@ -52,6 +56,7 @@ impl Sample {
                 Self::Cougar if t < 0.30 => [40, 154, 106],
                 Self::Cougar if t < 0.70 => [255, 205, 0],
                 Self::Cougar => [239, 51, 64],
+                Self::Swan => unreachable!("diagonal tile is not a stripe"),
             }
         };
         // Fractional-period filtering mixes across the tile seam in encoded sRGB.
@@ -80,6 +85,9 @@ fn pattern(
     }
     let parent = scene.insert(None, Node::default())?;
     *root = Some(parent);
+    if matches!(sample, Sample::Swan) {
+        return diagonal_tiles(scene, parent, size, scale);
+    }
     let across = matches!(sample, Sample::Cougar);
     let length = if across {
         *size.width()
@@ -113,6 +121,49 @@ fn pattern(
             }
             start = end;
             color = next;
+        }
+    }
+    Ok(())
+}
+
+fn diagonal_tiles(
+    scene: &mut Scene,
+    parent: NodeId,
+    size: PhysicalSize,
+    scale: f64,
+) -> Result<(), SceneError> {
+    const TILE: f64 = 50.0;
+    let period = TILE * scale;
+    // shortcut: nearest mask sampling at fractional periods, until CSS layer filtering matches.
+    let texels = period.ceil().clamp(1.0, 4096.0) as i32;
+    let pixels = (0..texels)
+        .flat_map(|y| {
+            (0..texels).map(move |x| {
+                // The ordered hard stops include equality at only one of the edges.
+                let diagonal = 2 * (x - y);
+                if diagonal <= -texels || diagonal > texels {
+                    255
+                } else {
+                    0
+                }
+            })
+        })
+        .collect();
+    #[expect(clippy::expect_used, reason = "bounded size and exact byte count")]
+    let tile = Bitmap::new(
+        PhysicalSize::new(texels as u32, texels as u32),
+        BitmapFormat::Mask8,
+        pixels,
+    )
+    .expect("complete mask with bounded tile extent");
+    let count = |pixels| (f64::from(pixels) / period).ceil() as u32;
+    let edge = |index| (f64::from(index) * TILE) as f32;
+    for y in 0..count(*size.height()) {
+        for x in 0..count(*size.width()) {
+            if let Some(bounds) = Rect::from_edges(edge(x), edge(y), edge(x + 1), edge(y + 1)) {
+                let image = ImageQuad::new(tile.clone(), bounds).tinted(Color::rgb(0, 0, 0).into());
+                scene.insert(Some(parent), Node::default().with_draw(Some(image.into())))?;
+            }
         }
     }
     Ok(())
@@ -197,6 +248,7 @@ fn main() -> anyhow::Result<()> {
         match name.to_str() {
             Some("selfish-moose-79") => Sample::Moose,
             Some("tender-cougar-31") => Sample::Cougar,
+            Some("foolish-swan-57") => Sample::Swan,
             _ => anyhow::bail!("unknown Galaxy pattern: {name:?}"),
         }
     } else {
@@ -297,6 +349,42 @@ fn three_color_bands_keep_their_hard_stops_on_resize() -> anyhow::Result<()> {
                 0xef_33_40
             };
             assert_eq!(pixel, expected, "{width}x{height} at {scale}, pixel {i}");
+        }
+        assert!(!window.render()?);
+    }
+    Ok(())
+}
+
+#[test]
+fn diagonal_tiles_repeat_and_clip_at_integer_physical_periods() -> anyhow::Result<()> {
+    let mut window = HeadlessWindow::new(PhysicalSize::default(), WHITE);
+    let mut root = None;
+    for (width, height, scale) in CASES.into_iter().filter(|case| case.2 != 1.25) {
+        let physical = |size| (f64::from(size) * scale) as u32;
+        let size = PhysicalSize::new(physical(width), physical(height));
+        let period = physical(50) as usize;
+        window.resize(size);
+        window.set_scale_factor(scale as f32)?;
+        window.update_scene(|scene| pattern(Sample::Swan, scene, &mut root, size, scale))?;
+        assert!(window.render()?);
+        for (y, row) in window
+            .pixels()
+            .chunks_exact(*size.width() as usize)
+            .enumerate()
+        {
+            let y = y % period;
+            for (x, &pixel) in row.iter().enumerate() {
+                let x = x % period;
+                let expected = if x + period.div_ceil(2) <= y || x > y + period / 2 {
+                    0
+                } else {
+                    WHITE.rgb32()
+                };
+                assert_eq!(
+                    pixel, expected,
+                    "{width}x{height} at {scale}, tile ({x}, {y})"
+                );
+            }
         }
         assert!(!window.render()?);
     }

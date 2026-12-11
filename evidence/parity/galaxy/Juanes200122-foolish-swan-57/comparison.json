@@ -1,0 +1,181 @@
+{
+  "sample": "Patterns/Juanes200122_foolish-swan-57.html",
+  "browser": "Chrome/158.0.8127.108",
+  "diagnostic_max_channel_code_delta": 0,
+  "browser_changed_pngs": {
+    "212x124-1.25-pointer-down": {
+      "physical_px": [
+        265,
+        155
+      ],
+      "different_pixels": 3,
+      "max_channel_code_delta": 1,
+      "rgb_sha256": "34416253e714dfb90f0fd35a9130e4476adae4c426b01a7b73813a35e51d88fb"
+    }
+  },
+  "offscreen_software": {
+    "196x86-1": {
+      "physical_px": [
+        196,
+        86
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "a742ac5f4b8fa747c695d9c5bbc1becf2a9e3023ee561ca801bc4256e6c80a7a"
+    },
+    "212x124-1.25": {
+      "physical_px": [
+        265,
+        155
+      ],
+      "different_pixels": 1721,
+      "max_channel_code_delta": 219,
+      "rgb_sha256": "7cc6c190432910dead1984d6a4123ffe336c0b5deb671e75363ebc76936167cb"
+    },
+    "212x124-1.5": {
+      "physical_px": [
+        318,
+        186
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041"
+    },
+    "188x48-1.5": {
+      "physical_px": [
+        282,
+        72
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646"
+    },
+    "113x91-2": {
+      "physical_px": [
+        226,
+        182
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "5333397af585013bdc281c5ae1532d358fe145f47c6cce8154db470754378615"
+    },
+    "87x18-2": {
+      "physical_px": [
+        174,
+        36
+      ],
+      "different_pixels": 0,
+      "max_channel_code_delta": 0,
+      "rgb_sha256": "bc985a7a203d50028460951785589271ef149c00b6f6d0dc8f7391a8a4c707e7"
+    }
+  },
+  "offscreen_diagnostic_overrides": {
+    "212x124-1.25": 255
+  },
+  "executable_sha256": "68b22e3b28fda1bc9ec1cd5d986ebff0f75b9e03774e9ad8e881eb1d0872cbf7",
+  "native_windows": {
+    "software": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "dx12": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    },
+    "vulkan": {
+      "dpi": 144,
+      "cases": {
+        "212x124-1.5": {
+          "physical_px": [
+            318,
+            186
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "ac567f78fb60066f8300e08a2c5953b6ee81a5a8055371a4023bbb15ed653041",
+          "png_sha256": "ca2da68c299f8746e134f528862e4930f1e043155bf77034cad2bfc40159df34"
+        },
+        "188x48-1.5": {
+          "physical_px": [
+            282,
+            72
+          ],
+          "different_pixels": 0,
+          "max_channel_code_delta": 0,
+          "rgb_sha256": "b4c1f8050b5363b7fa9638c9f05ec64f1a6f06c58660063bd7ada0d2ce552646",
+          "png_sha256": "51362ccebddac03f484db12b8f64f1b2c7ce24e75c763526a282a4a3936ed6e2"
+        }
+      },
+      "cursor": "arrow",
+      "inputs_without_visual_change": [
+        "hover",
+        "pointer-down",
+        "click",
+        "Tab",
+        "Space",
+        "Enter"
+      ]
+    }
+  },
+  "all_compared_rgb_exact": false
+}

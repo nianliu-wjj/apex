@@ -1,0 +1,21 @@
+{
+  "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+  "sample": "Patterns/Juanes200122_foolish-swan-57.html",
+  "source_sha256": "7ba64b8cddae70f0c1c842e145a1cb5d7ae27563ad2f8a8f9b717790f7eb4e3e",
+  "page_sha256": "e37ac604983b6f1290f8a4970f5e8407488662a56dc091c8a5c99c652fc887d0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "playwright": "0.1.25",
+  "probes": {
+    "probe-pattern.js": "7e8c2cdb22940eba6c7d2a2c7ea03ac6729417a918df871367d69016ee970732"
+  },
+  "artifacts": {
+    "chrome-196x86-1.png": "826023f9fd5634c5cc17e903436226d80730f84345e4a760b3477c4acaa70fc2",
+    "chrome-212x124-1.25.png": "253b470c59ad9eb920a898b9de6ee2c1185a960e1306276d2d9a6811444be9dc",
+    "chrome-212x124-1.5.png": "17b3b4a04e36caf732e8e7af19914e22411a913b0eee161db67544739a84771f",
+    "chrome-188x48-1.5.png": "963ac069791693b261bf14529ed1c8946760ee5b54f66d89861799adcf4010fd",
+    "chrome-113x91-2.png": "874691dd36e64da982896b5a6990e987cba908a20343309c717fd7b7a88b891d",
+    "chrome-87x18-2.png": "602786c444be746de48ce5d34a15f42deae7a91e2ce455ea81c8b1b57c4fe4c0",
+    "chrome-212x124-1.25-pointer-down.png": "60488696f912c037bf6925eb6ff1c942c9bb0ad186a14a7effb6de48eabe9a22",
+    "chrome-pattern.json": "b77acb9b28f116f3cd98ef7ce9bf5d1234f1c410161435cd644d509bc1c769f2"
+  }
+}
