@@ -1,0 +1,113 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[package]
+name = "apex-workbench"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apex-components.workspace = true
+apex-core.workspace = true
+apex-inspector.workspace = true
+apex-log.workspace = true
+apex-reactive.workspace = true
+apex-runtime = { workspace = true, features = ["logging"] }
+
+[dev-dependencies]
+apex-test.workspace = true
+apex-text.workspace = true
+font-test-data.workspace = true
+image.workspace = true
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+rust-version = "1.96"
+# No release license has been declared for the workspace.
+publish = false
+
+[workspace.dependencies]
+apex-app = { path = "crates/apex-app" }
+apex-assets = { path = "crates/apex-assets" }
+apex-canvas = { path = "crates/apex-canvas" }
+apex-cli = { path = "crates/apex-cli" }
+apex-components = { path = "crates/apex-components" }
+apex-core = { path = "crates/apex-core" }
+apex-editor = { path = "crates/apex-editor" }
+apex-inspector = { path = "crates/apex-inspector" }
+apex-layout = { path = "crates/apex-layout" }
+apex-log = { path = "crates/apex-log" }
+apex-macos = { path = "crates/apex-macos" }
+apex-macros = { path = "crates/apex-macros", default-features = false }
+apex-markdown = { path = "crates/apex-markdown" }
+apex-platform = { path = "crates/apex-platform" }
+apex-reactive = { path = "crates/apex-reactive" }
+apex-render = { path = "crates/apex-render" }
+apex-runtime = { path = "crates/apex-runtime" }
+apex-scene = { path = "crates/apex-scene" }
+apex-software = { path = "crates/apex-software" }
+apex-terminal = { path = "crates/apex-terminal" }
+apex-test = { path = "crates/apex-test" }
+apex-text = { path = "crates/apex-text" }
+apex-virtual = { path = "crates/apex-virtual" }
+accesskit = "0.25.2"
+accesskit_winit = "0.34.2"
+anyhow = "1.0"
+arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
+bytemuck = { version = "1.25", features = ["derive"] }
+chacha20poly1305 = "0.11"
+font-test-data = "0.10.2"
+global-hotkey = "0.11"
+image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+indexmap = "2"
+lru = { version = "0.19.2", default-features = false }
+memchr = "2.8"
+muda = "0.22"
+parley = { version = "0.14.0", features = ["complex-scripts"] }
+pollster = "0.4"
+proc-macro-crate = "3"
+proc-macro2 = "1"
+quote = "1"
+raw-window-handle = "0.6.2"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+slotmap = "1.1.1"
+softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
+swash = "0.2.10"
+syn = { version = "2", features = ["full"] }
+taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
+thiserror = "2.0"
+tray-icon = "0.28"
+unicode-segmentation = "1.13.3"
+wgpu = { version = "27.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl"] }
+winit = "0.30.13"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+print_stdout = "deny"
+print_stderr = "deny"

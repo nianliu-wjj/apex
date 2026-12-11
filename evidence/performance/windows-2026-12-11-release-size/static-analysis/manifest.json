@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-11",
+  "source_commit_supplied_by_root": "79431f1",
+  "snapshot_exe_sha256": "21b5fbf4cca3f308b83e15c58d007f7d424c5183924ebb382e7e8a29a0b87f0e",
+  "evidence_ids": [
+    "ev_7607f79ef2abaa9b7f871406abe3a5158cb5c71280a10fed4562ae0164eedd62",
+    "ev_df6469f68eacd9a0ba5c2fee7abb2545485c55fbe8b3bf1d192e4b81326b075e"
+  ],
+  "files": [
+    {
+      "path": "Cargo-79431f1.toml",
+      "bytes": 3605,
+      "sha256": "e28a62364d2d5ae423f289fcb0baccc3366a1b28652db5ae869e25f2753d3845"
+    },
+    {
+      "path": "inspect-pe-pdb.py",
+      "bytes": 9675,
+      "sha256": "3e7df4bcee76f36e5fe1327d9471c35007d144eff4e72bd8c98fbabcb9c5d9c5"
+    },
+    {
+      "path": "llvm-readobj.txt",
+      "bytes": 21148,
+      "sha256": "45075d96487883f531fe46f7f059a4f6b28dc5c8924736fd23e0cce3cdd2c6ce"
+    },
+    {
+      "path": "pdb-public-symbols.tsv",
+      "bytes": 63025,
+      "sha256": "a3f0a6f4c144cd9de97fa8329a268dce4d19e3b29b54dcd743fe55623078ba5c"
+    },
+    {
+      "path": "pe-pdb-partition.json",
+      "bytes": 13225,
+      "sha256": "f049429711a3a04859405a78e9ce863c21493348aef291e80e887ebdb1a89327"
+    },
+    {
+      "path": "pe-resources.raw.json",
+      "bytes": 4550,
+      "sha256": "7b18ecf92f33598c0bf51f9cc90a5fc10819090133a68162830dbc23efd6477b"
+    },
+    {
+      "path": "rea-session.raw.json",
+      "bytes": 185220,
+      "sha256": "a6873afa7b0ab537d3d36c321c949cdab101083c085847d1deaf568bf5bb9277"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6183,
+      "sha256": "edaa834dac504be0c6c6cd2351db714e29a2b46965bdbd5d2998554f7166e341"
+    },
+    {
+      "path": "rust-inspection.raw.json",
+      "bytes": 6665,
+      "sha256": "685aecdd55b8b65f4304a2892ad36f1fdc9911595a6736d3754e8c34149eaa74"
+    },
+    {
+      "path": "sources.json",
+      "bytes": 403,
+      "sha256": "ac87a38a1d5078bbd0e131184edbb45cb6c364a9322987af730e221c7ea1692e"
+    }
+  ],
+  "no_target_execution": true,
+  "no_production_changes": true,
+  "new_build_or_performance_verification": "not_run"
+}

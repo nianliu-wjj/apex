@@ -1,0 +1,565 @@
+{
+  "method": "Static Python struct/hashlib PE+MSF7 cross-check; no target execution",
+  "original_target": "D:/apex/target/release/apex-workbench.exe",
+  "snapshot": {
+    "path": "D:\\apex\\target\\reference\\release-size-79431f1\\apex-workbench.exe",
+    "bytes": 14041088,
+    "sha256": "21b5fbf4cca3f308b83e15c58d007f7d424c5183924ebb382e7e8a29a0b87f0e"
+  },
+  "machine": 34404,
+  "image_base": 5368709120,
+  "coff_symbol_count": 0,
+  "partition": {
+    "headers_bytes": 1024,
+    "sections": [
+      {
+        "index": 1,
+        "name": ".text",
+        "virtual_bytes": 8949320,
+        "rva": 4096,
+        "raw_bytes": 8949760,
+        "file_offset": 1024,
+        "raw_sha256": "4cb0151e3edda3e1458b12306012af35738998bf133a9ee844604451f5c73ab8",
+        "file_percent": 63.739789964994166,
+        "padding_upper_bound": 440
+      },
+      {
+        "index": 2,
+        "name": ".rdata",
+        "virtual_bytes": 4845756,
+        "rva": 8953856,
+        "raw_bytes": 4846080,
+        "file_offset": 8950784,
+        "raw_sha256": "ffd7d1f295e95422400d0f03564a578ab602ad78101958b509d7245902f69dee",
+        "file_percent": 34.513564760793464,
+        "padding_upper_bound": 324
+      },
+      {
+        "index": 3,
+        "name": ".data",
+        "virtual_bytes": 11808,
+        "rva": 13803520,
+        "raw_bytes": 10752,
+        "file_offset": 13796864,
+        "raw_sha256": "f475d6b47b4b1f96d1a2423877394be795e9325eaf88718e14250f383059c741",
+        "file_percent": 0.0765752625437573,
+        "padding_upper_bound": 0
+      },
+      {
+        "index": 4,
+        "name": ".pdata",
+        "virtual_bytes": 209808,
+        "rva": 13815808,
+        "raw_bytes": 209920,
+        "file_offset": 13807616,
+        "raw_sha256": "7b4072302a05e458b1b3bc2251b852b22cf5f37dd3788ca8429bb315a2614813",
+        "file_percent": 1.4950408401400233,
+        "padding_upper_bound": 112
+      },
+      {
+        "index": 5,
+        "name": ".reloc",
+        "virtual_bytes": 23232,
+        "rva": 14028800,
+        "raw_bytes": 23552,
+        "file_offset": 14017536,
+        "raw_sha256": "1337c19f94a83ce2d9bfcf1ec1f6d3ffc1e4d6f5b7c979a3ada43ed74c180d77",
+        "file_percent": 0.1677362893815636,
+        "padding_upper_bound": 320
+      }
+    ],
+    "gaps": [],
+    "overlay_bytes": 0,
+    "total_accounted_bytes": 14041088
+  },
+  "directories": [
+    {
+      "index": 0,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 1,
+      "rva": 13790972,
+      "bytes": 500
+    },
+    {
+      "index": 2,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 3,
+      "rva": 13815808,
+      "bytes": 209808
+    },
+    {
+      "index": 4,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 5,
+      "rva": 14028800,
+      "bytes": 23232
+    },
+    {
+      "index": 6,
+      "rva": 13003088,
+      "bytes": 84
+    },
+    {
+      "index": 7,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 8,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 9,
+      "rva": 13003264,
+      "bytes": 40
+    },
+    {
+      "index": 10,
+      "rva": 13002768,
+      "bytes": 320
+    },
+    {
+      "index": 11,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 12,
+      "rva": 8953856,
+      "bytes": 2472
+    },
+    {
+      "index": 13,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 14,
+      "rva": 0,
+      "bytes": 0
+    },
+    {
+      "index": 15,
+      "rva": 0,
+      "bytes": 0
+    }
+  ],
+  "debug": [
+    {
+      "type": 2,
+      "bytes": 43,
+      "file_offset": 13000424,
+      "rva": 13003496,
+      "codeview": {
+        "guid": "4b5ce180-34ca-4f20-b3a6-a40d84b1fad1",
+        "age": 1,
+        "pdb_path": "apex_workbench.pdb",
+        "payload_bytes": 43
+      }
+    },
+    {
+      "type": 12,
+      "bytes": 20,
+      "file_offset": 13000468,
+      "rva": 13003540
+    },
+    {
+      "type": 13,
+      "bytes": 836,
+      "file_offset": 13000488,
+      "rva": 13003560,
+      "pogo_signature_hex": "00000000"
+    }
+  ],
+  "pogo_contributions": [
+    {
+      "name": ".text",
+      "rva": 4096,
+      "bytes": 8552304,
+      "file_offset": 1024,
+      "virtual_only": false
+    },
+    {
+      "name": ".text$mn",
+      "rva": 8556400,
+      "bytes": 3536,
+      "file_offset": 8553328,
+      "virtual_only": false
+    },
+    {
+      "name": ".text$mn$00",
+      "rva": 8559936,
+      "bytes": 64,
+      "file_offset": 8556864,
+      "virtual_only": false
+    },
+    {
+      "name": ".text$unlikely",
+      "rva": 8560000,
+      "bytes": 393360,
+      "file_offset": 8556928,
+      "virtual_only": false
+    },
+    {
+      "name": ".text$x",
+      "rva": 8953360,
+      "bytes": 56,
+      "file_offset": 8950288,
+      "virtual_only": false
+    },
+    {
+      "name": ".idata$5",
+      "rva": 8953856,
+      "bytes": 2472,
+      "file_offset": 8950784,
+      "virtual_only": false
+    },
+    {
+      "name": ".00cfg",
+      "rva": 8956328,
+      "bytes": 56,
+      "file_offset": 8953256,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XCA",
+      "rva": 8956384,
+      "bytes": 8,
+      "file_offset": 8953312,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XCAA",
+      "rva": 8956392,
+      "bytes": 8,
+      "file_offset": 8953320,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XCU",
+      "rva": 8956400,
+      "bytes": 8,
+      "file_offset": 8953328,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XCZ",
+      "rva": 8956408,
+      "bytes": 8,
+      "file_offset": 8953336,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XIA",
+      "rva": 8956416,
+      "bytes": 8,
+      "file_offset": 8953344,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XIAA",
+      "rva": 8956424,
+      "bytes": 8,
+      "file_offset": 8953352,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XIAC",
+      "rva": 8956432,
+      "bytes": 8,
+      "file_offset": 8953360,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XIZ",
+      "rva": 8956440,
+      "bytes": 8,
+      "file_offset": 8953368,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XLA",
+      "rva": 8956448,
+      "bytes": 8,
+      "file_offset": 8953376,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XLB",
+      "rva": 8956456,
+      "bytes": 8,
+      "file_offset": 8953384,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XLZ",
+      "rva": 8956464,
+      "bytes": 8,
+      "file_offset": 8953392,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XPA",
+      "rva": 8956472,
+      "bytes": 8,
+      "file_offset": 8953400,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XPZ",
+      "rva": 8956480,
+      "bytes": 8,
+      "file_offset": 8953408,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XTA",
+      "rva": 8956488,
+      "bytes": 8,
+      "file_offset": 8953416,
+      "virtual_only": false
+    },
+    {
+      "name": ".CRT$XTZ",
+      "rva": 8956496,
+      "bytes": 48,
+      "file_offset": 8953424,
+      "virtual_only": false
+    },
+    {
+      "name": ".rdata",
+      "rva": 8956544,
+      "bytes": 4046720,
+      "file_offset": 8953472,
+      "virtual_only": false
+    },
+    {
+      "name": ".rdata$T",
+      "rva": 13003264,
+      "bytes": 40,
+      "file_offset": 13000192,
+      "virtual_only": false
+    },
+    {
+      "name": ".rdata$r",
+      "rva": 13003304,
+      "bytes": 116,
+      "file_offset": 13000232,
+      "virtual_only": false
+    },
+    {
+      "name": ".rdata$voltmd",
+      "rva": 13003420,
+      "bytes": 76,
+      "file_offset": 13000348,
+      "virtual_only": false
+    },
+    {
+      "name": ".rdata$zzzdbg",
+      "rva": 13003496,
+      "bytes": 904,
+      "file_offset": 13000424,
+      "virtual_only": false
+    },
+    {
+      "name": ".rtc$IAA",
+      "rva": 13004400,
+      "bytes": 8,
+      "file_offset": 13001328,
+      "virtual_only": false
+    },
+    {
+      "name": ".rtc$IZZ",
+      "rva": 13004408,
+      "bytes": 8,
+      "file_offset": 13001336,
+      "virtual_only": false
+    },
+    {
+      "name": ".rtc$TAA",
+      "rva": 13004416,
+      "bytes": 8,
+      "file_offset": 13001344,
+      "virtual_only": false
+    },
+    {
+      "name": ".rtc$TZZ",
+      "rva": 13004424,
+      "bytes": 8,
+      "file_offset": 13001352,
+      "virtual_only": false
+    },
+    {
+      "name": ".tls",
+      "rva": 13004432,
+      "bytes": 8,
+      "file_offset": 13001360,
+      "virtual_only": false
+    },
+    {
+      "name": ".tls$",
+      "rva": 13004440,
+      "bytes": 464,
+      "file_offset": 13001368,
+      "virtual_only": false
+    },
+    {
+      "name": ".tls$ZZZ",
+      "rva": 13004904,
+      "bytes": 8,
+      "file_offset": 13001832,
+      "virtual_only": false
+    },
+    {
+      "name": ".xdata",
+      "rva": 13004912,
+      "bytes": 786060,
+      "file_offset": 13001840,
+      "virtual_only": false
+    },
+    {
+      "name": ".idata$2",
+      "rva": 13790972,
+      "bytes": 480,
+      "file_offset": 13787900,
+      "virtual_only": false
+    },
+    {
+      "name": ".idata$3",
+      "rva": 13791452,
+      "bytes": 284,
+      "file_offset": 13788380,
+      "virtual_only": false
+    },
+    {
+      "name": ".idata$4",
+      "rva": 13791736,
+      "bytes": 2472,
+      "file_offset": 13788664,
+      "virtual_only": false
+    },
+    {
+      "name": ".idata$6",
+      "rva": 13794208,
+      "bytes": 5404,
+      "file_offset": 13791136,
+      "virtual_only": false
+    },
+    {
+      "name": ".data",
+      "rva": 13803520,
+      "bytes": 10456,
+      "file_offset": 13796864,
+      "virtual_only": false
+    },
+    {
+      "name": ".data$rs",
+      "rva": 13813976,
+      "bytes": 40,
+      "file_offset": 13807320,
+      "virtual_only": false
+    },
+    {
+      "name": ".bss",
+      "rva": 13814016,
+      "bytes": 1312,
+      "file_offset": null,
+      "virtual_only": true
+    },
+    {
+      "name": ".pdata",
+      "rva": 13815808,
+      "bytes": 209808,
+      "file_offset": 13807616,
+      "virtual_only": false
+    }
+  ],
+  "imports": {
+    "dll_count": 24,
+    "dll_names": [
+      "kernel32.dll",
+      "user32.dll",
+      "oleaut32.dll",
+      "gdi32.dll",
+      "ntdll.dll",
+      "ole32.dll",
+      "shell32.dll",
+      "uiautomationcore.dll",
+      "dwrite.dll",
+      "combase.dll",
+      "api-ms-win-core-winrt-error-l1-1-0.dll",
+      "bcryptprimitives.dll",
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "imm32.dll",
+      "advapi32.dll",
+      "dwmapi.dll",
+      "uxtheme.dll",
+      "VCRUNTIME140.dll",
+      "api-ms-win-crt-math-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll"
+    ],
+    "limitation": "Import metadata does not measure statically linked crate bytes, delayed dynamic loads, or runtime dependency closure"
+  },
+  "pdb": {
+    "path": "D:\\apex\\target\\reference\\release-size-79431f1\\apex_workbench.pdb",
+    "bytes": 2256896,
+    "sha256": "fa894d89b6c8e170f5cea14ea2f31ca56f8b2c70b0b0db462d0950747a1ebc0a",
+    "block_bytes": 4096,
+    "stream_count": 108,
+    "info": {
+      "version": 20000404,
+      "guid": "4b5ce180-34ca-4f20-b3a6-a40d84b1fad1",
+      "age": 1
+    },
+    "matches_codeview_identity": true,
+    "dbi": {
+      "age": 1,
+      "public_stream": 9,
+      "symbol_record_stream": 10,
+      "module_info_bytes": 20708,
+      "section_contribution_bytes": 893148,
+      "section_map_bytes": 124,
+      "file_info_bytes": 43900,
+      "type_server_bytes": 0
+    },
+    "symbol_records": {
+      "counts": {
+        "0x1127": 377,
+        "0x1125": 47,
+        "0x110d": 71,
+        "0x1107": 31,
+        "0x1108": 125,
+        "0x110c": 10,
+        "0x110e": 1612
+      },
+      "public_count": 1612,
+      "explicit_procedure_size_count": 0,
+      "explicit_procedure_size_total": 0
+    },
+    "public_symbol_inventory": "pdb-public-symbols.tsv",
+    "limitations": [
+      "GUID/age matching is identity metadata, not cryptographic authentication of the relationship.",
+      "Public symbol names/starts do not supply reliable function ends or exact per-crate code/data byte ownership."
+    ]
+  },
+  "limitations": [
+    "Raw section sizes partition the file; virtual sizes do not measure file bytes.",
+    "POGO debug group ranges identify linker contributions and are not proof that profile-guided optimization was enabled.",
+    "Unwind metadata and relocations are observed data structures, not safely removable padding.",
+    "This analysis describes only the old 79431f1 release snapshot; current/future rebuilt artifacts require new identity."
+  ]
+}

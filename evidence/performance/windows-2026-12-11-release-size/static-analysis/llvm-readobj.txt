@@ -1,0 +1,692 @@
+
+File: D:\apex\target\release\apex-workbench.exe
+Format: COFF-x86-64
+Arch: x86_64
+AddressSize: 64bit
+ImageFileHeader {
+  Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)
+  SectionCount: 5
+  TimeDateStamp: 2026-12-11 09:21:29 (0x6B1BC099)
+  PointerToSymbolTable: 0x0
+  SymbolCount: 0
+  StringTableSize: 0
+  OptionalHeaderSize: 240
+  Characteristics [ (0x22)
+    IMAGE_FILE_EXECUTABLE_IMAGE (0x2)
+    IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
+  ]
+}
+ImageOptionalHeader {
+  Magic: 0x20B
+  MajorLinkerVersion: 14
+  MinorLinkerVersion: 51
+  SizeOfCode: 8949760
+  SizeOfInitializedData: 5091840
+  SizeOfUninitializedData: 0
+  AddressOfEntryPoint: 0x8292B0
+  BaseOfCode: 0x1000
+  ImageBase: 0x140000000
+  SectionAlignment: 4096
+  FileAlignment: 512
+  MajorOperatingSystemVersion: 6
+  MinorOperatingSystemVersion: 0
+  MajorImageVersion: 0
+  MinorImageVersion: 0
+  MajorSubsystemVersion: 6
+  MinorSubsystemVersion: 0
+  SizeOfImage: 14053376
+  SizeOfHeaders: 1024
+  CheckSum: 0x0
+  Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)
+  Characteristics [ (0x8160)
+    IMAGE_DLL_CHARACTERISTICS_DYNAMIC_BASE (0x40)
+    IMAGE_DLL_CHARACTERISTICS_HIGH_ENTROPY_VA (0x20)
+    IMAGE_DLL_CHARACTERISTICS_NX_COMPAT (0x100)
+    IMAGE_DLL_CHARACTERISTICS_TERMINAL_SERVER_AWARE (0x8000)
+  ]
+  SizeOfStackReserve: 1048576
+  SizeOfStackCommit: 4096
+  SizeOfHeapReserve: 1048576
+  SizeOfHeapCommit: 4096
+  NumberOfRvaAndSize: 16
+  DataDirectory {
+    ExportTableRVA: 0x0
+    ExportTableSize: 0x0
+    ImportTableRVA: 0xD26EFC
+    ImportTableSize: 0x1F4
+    ResourceTableRVA: 0x0
+    ResourceTableSize: 0x0
+    ExceptionTableRVA: 0xD2D000
+    ExceptionTableSize: 0x33390
+    CertificateTableRVA: 0x0
+    CertificateTableSize: 0x0
+    BaseRelocationTableRVA: 0xD61000
+    BaseRelocationTableSize: 0x5AC0
+    DebugRVA: 0xC66950
+    DebugSize: 0x54
+    ArchitectureRVA: 0x0
+    ArchitectureSize: 0x0
+    GlobalPtrRVA: 0x0
+    GlobalPtrSize: 0x0
+    TLSTableRVA: 0xC66A00
+    TLSTableSize: 0x28
+    LoadConfigTableRVA: 0xC66810
+    LoadConfigTableSize: 0x140
+    BoundImportRVA: 0x0
+    BoundImportSize: 0x0
+    IATRVA: 0x88A000
+    IATSize: 0x9A8
+    DelayImportDescriptorRVA: 0x0
+    DelayImportDescriptorSize: 0x0
+    CLRRuntimeHeaderRVA: 0x0
+    CLRRuntimeHeaderSize: 0x0
+    ReservedRVA: 0x0
+    ReservedSize: 0x0
+  }
+}
+DOSHeader {
+  Magic: MZ
+  UsedBytesInTheLastPage: 144
+  FileSizeInPages: 3
+  NumberOfRelocationItems: 0
+  HeaderSizeInParagraphs: 4
+  MinimumExtraParagraphs: 0
+  MaximumExtraParagraphs: 65535
+  InitialRelativeSS: 0
+  InitialSP: 184
+  Checksum: 0
+  InitialIP: 0
+  InitialRelativeCS: 0
+  AddressOfRelocationTable: 64
+  OverlayNumber: 0
+  OEMid: 0
+  OEMinfo: 0
+  AddressOfNewExeHeader: 232
+}
+Sections [
+  Section {
+    Number: 1
+    Name: .text (2E 74 65 78 74 00 00 00)
+    VirtualSize: 0x888E48
+    VirtualAddress: 0x1000
+    RawDataSize: 8949760
+    PointerToRawData: 0x400
+    PointerToRelocations: 0x0
+    PointerToLineNumbers: 0x0
+    RelocationCount: 0
+    LineNumberCount: 0
+    Characteristics [ (0x60000020)
+      IMAGE_SCN_CNT_CODE (0x20)
+      IMAGE_SCN_MEM_EXECUTE (0x20000000)
+      IMAGE_SCN_MEM_READ (0x40000000)
+    ]
+  }
+  Section {
+    Number: 2
+    Name: .rdata (2E 72 64 61 74 61 00 00)
+    VirtualSize: 0x49F0BC
+    VirtualAddress: 0x88A000
+    RawDataSize: 4846080
+    PointerToRawData: 0x889400
+    PointerToRelocations: 0x0
+    PointerToLineNumbers: 0x0
+    RelocationCount: 0
+    LineNumberCount: 0
+    Characteristics [ (0x40000040)
+      IMAGE_SCN_CNT_INITIALIZED_DATA (0x40)
+      IMAGE_SCN_MEM_READ (0x40000000)
+    ]
+  }
+  Section {
+    Number: 3
+    Name: .data (2E 64 61 74 61 00 00 00)
+    VirtualSize: 0x2E20
+    VirtualAddress: 0xD2A000
+    RawDataSize: 10752
+    PointerToRawData: 0xD28600
+    PointerToRelocations: 0x0
+    PointerToLineNumbers: 0x0
+    RelocationCount: 0
+    LineNumberCount: 0
+    Characteristics [ (0xC0000040)
+      IMAGE_SCN_CNT_INITIALIZED_DATA (0x40)
+      IMAGE_SCN_MEM_READ (0x40000000)
+      IMAGE_SCN_MEM_WRITE (0x80000000)
+    ]
+  }
+  Section {
+    Number: 4
+    Name: .pdata (2E 70 64 61 74 61 00 00)
+    VirtualSize: 0x33390
+    VirtualAddress: 0xD2D000
+    RawDataSize: 209920
+    PointerToRawData: 0xD2B000
+    PointerToRelocations: 0x0
+    PointerToLineNumbers: 0x0
+    RelocationCount: 0
+    LineNumberCount: 0
+    Characteristics [ (0x40000040)
+      IMAGE_SCN_CNT_INITIALIZED_DATA (0x40)
+      IMAGE_SCN_MEM_READ (0x40000000)
+    ]
+  }
+  Section {
+    Number: 5
+    Name: .reloc (2E 72 65 6C 6F 63 00 00)
+    VirtualSize: 0x5AC0
+    VirtualAddress: 0xD61000
+    RawDataSize: 23552
+    PointerToRawData: 0xD5E400
+    PointerToRelocations: 0x0
+    PointerToLineNumbers: 0x0
+    RelocationCount: 0
+    LineNumberCount: 0
+    Characteristics [ (0x42000040)
+      IMAGE_SCN_CNT_INITIALIZED_DATA (0x40)
+      IMAGE_SCN_MEM_DISCARDABLE (0x2000000)
+      IMAGE_SCN_MEM_READ (0x40000000)
+    ]
+  }
+]
+Import {
+  Name: kernel32.dll
+  ImportLookupTableRVA: 0xD275E8
+  ImportAddressTableRVA: 0x88A3F0
+  Symbol: LoadLibraryA (0)
+  Symbol: lstrlenW (0)
+  Symbol: GetModuleHandleW (0)
+  Symbol: GetFileInformationByHandleEx (0)
+  Symbol: LoadLibraryExA (0)
+  Symbol: MapViewOfFile (0)
+  Symbol: DuplicateHandle (0)
+  Symbol: VirtualProtect (0)
+  Symbol: GetSystemTimeAsFileTime (644)
+  Symbol: InitializeSListHead (767)
+  Symbol: HeapReAlloc (0)
+  Symbol: SetLastError (0)
+  Symbol: HeapFree (0)
+  Symbol: UnmapViewOfFile (0)
+  Symbol: GetModuleHandleA (0)
+  Symbol: MultiByteToWideChar (0)
+  Symbol: Sleep (0)
+  Symbol: GetFileInformationByHandle (0)
+  Symbol: WideCharToMultiByte (0)
+  Symbol: GlobalFree (0)
+  Symbol: HeapAlloc (0)
+  Symbol: CreateEventA (115)
+  Symbol: GlobalUnlock (0)
+  Symbol: GetFullPathNameW (0)
+  Symbol: FormatMessageW (0)
+  Symbol: CloseHandle (0)
+  Symbol: SetUnhandledExceptionFilter (1179)
+  Symbol: GetModuleFileNameW (0)
+  Symbol: FreeLibrary (0)
+  Symbol: LoadLibraryExW (0)
+  Symbol: GetProcAddress (0)
+  Symbol: SetFileTime (0)
+  Symbol: SetThreadErrorMode (0)
+  Symbol: GetCommandLineW (383)
+  Symbol: AddVectoredExceptionHandler (16)
+  Symbol: SetThreadStackGuarantee (1167)
+  Symbol: GetCurrentThread (442)
+  Symbol: GetSystemTimePreciseAsFileTime (645)
+  Symbol: SwitchToThread (1200)
+  Symbol: GetCurrentThreadId (443)
+  Symbol: LocaleNameToLCID (0)
+  Symbol: GlobalAlloc (0)
+  Symbol: GlobalSize (0)
+  Symbol: GetProcessHeap (0)
+  Symbol: GlobalLock (0)
+  Symbol: GetLastError (0)
+  Symbol: SetFileInformationByHandle (0)
+  Symbol: CreateThread (166)
+  Symbol: GetSystemInfo (637)
+  Symbol: WaitForSingleObject (1261)
+  Symbol: CreateWaitableTimerExW (180)
+  Symbol: SetWaitableTimer (1186)
+  Symbol: CreateFileMappingW (127)
+  Symbol: GetCurrentProcess (438)
+  Symbol: RtlCaptureContext (1030)
+  Symbol: RtlLookupFunctionEntry (1036)
+  Symbol: RtlVirtualUnwind (1042)
+  Symbol: GetCurrentDirectoryW (430)
+  Symbol: WaitForSingleObjectEx (1262)
+  Symbol: GetCurrentProcessId (439)
+  Symbol: CreateMutexA (142)
+  Symbol: ReleaseMutex (1003)
+  Symbol: GetStdHandle (621)
+  Symbol: GetConsoleMode (411)
+  Symbol: GetConsoleOutputCP (414)
+  Symbol: RemoveVectoredExceptionHandler (1017)
+  Symbol: WriteConsoleW (1304)
+  Symbol: GetEnvironmentVariableW (469)
+  Symbol: QueryPerformanceFrequency (965)
+  Symbol: QueryPerformanceCounter (964)
+  Symbol: CreateFileW (130)
+}
+Import {
+  Name: user32.dll
+  ImportLookupTableRVA: 0xD27918
+  ImportAddressTableRVA: 0x88A720
+  Symbol: SendInput (0)
+  Symbol: GetAsyncKeyState (0)
+  Symbol: GetKeyState (0)
+  Symbol: ClientToScreen (0)
+  Symbol: RegisterRawInputDevices (0)
+  Symbol: MapVirtualKeyExW (0)
+  Symbol: GetKeyboardLayout (0)
+  Symbol: GetRawInputData (0)
+  Symbol: ReleaseCapture (0)
+  Symbol: MapVirtualKeyW (0)
+  Symbol: GetKeyboardState (0)
+  Symbol: MonitorFromRect (0)
+  Symbol: ScreenToClient (0)
+  Symbol: SetCapture (0)
+  Symbol: SystemParametersInfoA (0)
+  Symbol: SetWindowPlacement (0)
+  Symbol: GetWindowPlacement (0)
+  Symbol: ChangeDisplaySettingsExW (0)
+  Symbol: SetWindowDisplayAffinity (0)
+  Symbol: IsProcessDPIAware (0)
+  Symbol: CloseTouchInputHandle (67)
+  Symbol: GetTouchInputInfo (387)
+  Symbol: SetForegroundWindow (0)
+  Symbol: GetWindowRect (0)
+  Symbol: GetActiveWindow (0)
+  Symbol: SendMessageW (0)
+  Symbol: EnableMenuItem (0)
+  Symbol: GetSystemMenu (0)
+  Symbol: ShowWindow (0)
+  Symbol: ShowCursor (0)
+  Symbol: ClipCursor (0)
+  Symbol: GetClipCursor (0)
+  Symbol: GetCursorPos (0)
+  Symbol: AdjustWindowRectEx (0)
+  Symbol: GetMenu (0)
+  Symbol: GetWindowLongW (0)
+  Symbol: InvalidateRgn (0)
+  Symbol: SetWindowPos (0)
+  Symbol: RegisterWindowMessageA (0)
+  Symbol: DestroyIcon (0)
+  Symbol: DestroyCursor (0)
+  Symbol: ToUnicodeEx (0)
+  Symbol: ReleaseDC (0)
+  Symbol: GetDC (0)
+  Symbol: OpenClipboard (0)
+  Symbol: IsWindowVisible (0)
+  Symbol: DestroyWindow (0)
+  Symbol: DispatchMessageW (0)
+  Symbol: MsgWaitForMultipleObjectsEx (0)
+  Symbol: TranslateMessage (0)
+  Symbol: PeekMessageW (0)
+  Symbol: CreateWindowExW (0)
+  Symbol: RegisterClassExW (0)
+  Symbol: ValidateRect (0)
+  Symbol: CloseClipboard (0)
+  Symbol: SetClipboardData (0)
+  Symbol: EmptyClipboard (0)
+  Symbol: GetClipboardData (0)
+  Symbol: IsClipboardFormatAvailable (0)
+  Symbol: GetWindowLongPtrW (0)
+  Symbol: GetSystemMetrics (0)
+  Symbol: PostMessageW (0)
+  Symbol: EnumDisplaySettingsExW (0)
+  Symbol: GetMonitorInfoW (0)
+  Symbol: MonitorFromWindow (0)
+  Symbol: RedrawWindow (0)
+  Symbol: GetClientRect (0)
+  Symbol: SetCursor (0)
+  Symbol: LoadCursorW (0)
+  Symbol: RemovePropW (0)
+  Symbol: CallWindowProcW (0)
+  Symbol: SetWindowLongPtrW (0)
+  Symbol: SetPropW (0)
+  Symbol: GetPropW (0)
+  Symbol: DefWindowProcW (0)
+  Symbol: RegisterTouchWindow (580)
+  Symbol: TrackMouseEvent (0)
+  Symbol: SetWindowLongW (0)
+}
+Import {
+  Name: oleaut32.dll
+  ImportLookupTableRVA: 0xD27878
+  ImportAddressTableRVA: 0x88A680
+  Symbol: GetErrorInfo (0)
+  Symbol: SetErrorInfo (0)
+  Symbol: SafeArrayCreateVector (0)
+  Symbol: SafeArrayPutElement (0)
+  Symbol: SysFreeString (0)
+  Symbol: VariantClear (0)
+  Symbol: SysAllocStringLen (0)
+  Symbol: SysStringLen (0)
+}
+Import {
+  Name: gdi32.dll
+  ImportLookupTableRVA: 0xD27568
+  ImportAddressTableRVA: 0x88A370
+  Symbol: CreateRectRgn (0)
+  Symbol: GetDeviceCaps (0)
+  Symbol: BitBlt (0)
+  Symbol: SelectObject (0)
+  Symbol: DeleteObject (0)
+  Symbol: CreateCompatibleDC (0)
+  Symbol: DeleteDC (0)
+  Symbol: CreateDIBSection (0)
+}
+Import {
+  Name: ntdll.dll
+  ImportLookupTableRVA: 0xD27828
+  ImportAddressTableRVA: 0x88A630
+  Symbol: RtlNtStatusToDosError (0)
+  Symbol: NtWriteFile (160)
+}
+Import {
+  Name: ole32.dll
+  ImportLookupTableRVA: 0xD27840
+  ImportAddressTableRVA: 0x88A648
+  Symbol: OleInitialize (0)
+  Symbol: RegisterDragDrop (0)
+  Symbol: RevokeDragDrop (0)
+  Symbol: CoInitializeEx (0)
+  Symbol: CoUninitialize (0)
+  Symbol: CoCreateInstance (0)
+}
+Import {
+  Name: shell32.dll
+  ImportLookupTableRVA: 0xD278C0
+  ImportAddressTableRVA: 0x88A6C8
+  Symbol: DragFinish (0)
+  Symbol: DragQueryFileW (0)
+}
+Import {
+  Name: uiautomationcore.dll
+  ImportLookupTableRVA: 0xD278D8
+  ImportAddressTableRVA: 0x88A6E0
+  Symbol: UiaLookupId (0)
+  Symbol: UiaReturnRawElementProvider (0)
+  Symbol: UiaRaiseAutomationEvent (0)
+  Symbol: UiaRaiseAutomationPropertyChangedEvent (0)
+  Symbol: UiaHostProviderFromHwnd (0)
+  Symbol: UiaGetReservedMixedAttributeValue (0)
+  Symbol: UiaGetReservedNotSupportedValue (0)
+}
+Import {
+  Name: dwrite.dll
+  ImportLookupTableRVA: 0xD27558
+  ImportAddressTableRVA: 0x88A360
+  Symbol: DWriteCreateFactory (0)
+}
+Import {
+  Name: combase.dll
+  ImportLookupTableRVA: 0xD27530
+  ImportAddressTableRVA: 0x88A338
+  Symbol: CoCreateFreeThreadedMarshaler (0)
+}
+Import {
+  Name: api-ms-win-core-winrt-error-l1-1-0.dll
+  ImportLookupTableRVA: 0xD27280
+  ImportAddressTableRVA: 0x88A088
+  Symbol: RoOriginateErrorW (0)
+}
+Import {
+  Name: bcryptprimitives.dll
+  ImportLookupTableRVA: 0xD27520
+  ImportAddressTableRVA: 0x88A328
+  Symbol: ProcessPrng (0)
+}
+Import {
+  Name: api-ms-win-core-synch-l1-2-0.dll
+  ImportLookupTableRVA: 0xD27260
+  ImportAddressTableRVA: 0x88A068
+  Symbol: WakeByAddressAll (0)
+  Symbol: WaitOnAddress (0)
+  Symbol: WakeByAddressSingle (0)
+}
+Import {
+  Name: imm32.dll
+  ImportLookupTableRVA: 0xD275B0
+  ImportAddressTableRVA: 0x88A3B8
+  Symbol: ImmGetContext (29)
+  Symbol: ImmSetCompositionWindow (71)
+  Symbol: ImmGetCompositionStringW (27)
+  Symbol: ImmReleaseContext (63)
+  Symbol: ImmAssociateContextEx (1)
+  Symbol: ImmSetCandidateWindow (66)
+}
+Import {
+  Name: advapi32.dll
+  ImportLookupTableRVA: 0xD27248
+  ImportAddressTableRVA: 0x88A050
+  Symbol: RevertToSelf (552)
+  Symbol: ImpersonateAnonymousToken (296)
+}
+Import {
+  Name: dwmapi.dll
+  ImportLookupTableRVA: 0xD27540
+  ImportAddressTableRVA: 0x88A348
+  Symbol: DwmEnableBlurBehindWindow (3)
+  Symbol: DwmSetWindowAttribute (25)
+}
+Import {
+  Name: uxtheme.dll
+  ImportLookupTableRVA: 0xD27B90
+  ImportAddressTableRVA: 0x88A998
+  Symbol: SetWindowTheme (74)
+}
+Import {
+  Name: VCRUNTIME140.dll
+  ImportLookupTableRVA: 0xD271F8
+  ImportAddressTableRVA: 0x88A000
+  Symbol: memcmp (59)
+  Symbol: __CxxFrameHandler3 (14)
+  Symbol: memcpy (60)
+  Symbol: __current_exception_context (28)
+  Symbol: __current_exception (27)
+  Symbol: __C_specific_handler (8)
+  Symbol: _CxxThrowException (1)
+  Symbol: memmove (61)
+  Symbol: memset (62)
+}
+Import {
+  Name: api-ms-win-crt-math-l1-1-0.dll
+  ImportLookupTableRVA: 0xD272B8
+  ImportAddressTableRVA: 0x88A0C0
+  Symbol: cosf (145)
+  Symbol: roundf (266)
+  Symbol: floor (190)
+  Symbol: ceil (124)
+  Symbol: truncf (288)
+  Symbol: round (265)
+  Symbol: sinf (275)
+  Symbol: fmodf (202)
+  Symbol: cos (144)
+  Symbol: floorf (191)
+  Symbol: ceilf (125)
+  Symbol: cbrt (115)
+  Symbol: pow (254)
+  Symbol: sin (274)
+  Symbol: _hypotf (47)
+  Symbol: atan2f (86)
+  Symbol: powf (255)
+  Symbol: tanf (281)
+  Symbol: trunc (287)
+  Symbol: fmod (201)
+  Symbol: fmaf (193)
+  Symbol: fma (192)
+  Symbol: atan2 (85)
+  Symbol: log2f (225)
+  Symbol: log2 (224)
+  Symbol: logf (230)
+  Symbol: log (218)
+  Symbol: exp2f (180)
+  Symbol: exp2 (179)
+  Symbol: expf (182)
+  Symbol: __setusermatherr (9)
+  Symbol: exp (178)
+  Symbol: log1pf (222)
+  Symbol: log1p (221)
+  Symbol: acoshf (77)
+  Symbol: acosh (76)
+  Symbol: asinhf (82)
+  Symbol: asinh (81)
+  Symbol: atanf (87)
+  Symbol: atan (84)
+  Symbol: asinf (80)
+  Symbol: cosh (146)
+  Symbol: asin (79)
+  Symbol: coshf (147)
+  Symbol: acosf (75)
+  Symbol: acos (74)
+  Symbol: tanhf (283)
+  Symbol: tanh (282)
+  Symbol: sinh (276)
+  Symbol: sinhf (277)
+  Symbol: tan (280)
+}
+Import {
+  Name: api-ms-win-crt-string-l1-1-0.dll
+  ImportLookupTableRVA: 0xD27508
+  ImportAddressTableRVA: 0x88A310
+  Symbol: strlen (139)
+  Symbol: wcslen (163)
+}
+Import {
+  Name: api-ms-win-crt-runtime-l1-1-0.dll
+  ImportLookupTableRVA: 0xD27458
+  ImportAddressTableRVA: 0x88A260
+  Symbol: _c_exit (21)
+  Symbol: _register_thread_local_exe_atexit_callback (61)
+  Symbol: _initialize_onexit_table (52)
+  Symbol: __p___argv (5)
+  Symbol: __p___argc (4)
+  Symbol: _register_onexit_function (60)
+  Symbol: _crt_atexit (30)
+  Symbol: _get_initial_narrow_environment (40)
+  Symbol: terminate (103)
+  Symbol: _seh_filter_exe (64)
+  Symbol: _set_app_type (66)
+  Symbol: _configure_narrow_argv (24)
+  Symbol: _exit (35)
+  Symbol: _initialize_narrow_environment (51)
+  Symbol: _cexit (22)
+  Symbol: _initterm (54)
+  Symbol: exit (85)
+  Symbol: _initterm_e (55)
+}
+Import {
+  Name: api-ms-win-crt-stdio-l1-1-0.dll
+  ImportLookupTableRVA: 0xD274F0
+  ImportAddressTableRVA: 0x88A2F8
+  Symbol: __p__commode (1)
+  Symbol: _set_fmode (84)
+}
+Import {
+  Name: api-ms-win-crt-locale-l1-1-0.dll
+  ImportLookupTableRVA: 0xD272A8
+  ImportAddressTableRVA: 0x88A0B0
+  Symbol: _configthreadlocale (8)
+}
+Import {
+  Name: api-ms-win-crt-heap-l1-1-0.dll
+  ImportLookupTableRVA: 0xD27290
+  ImportAddressTableRVA: 0x88A098
+  Symbol: free (24)
+  Symbol: _set_new_mode (22)
+}
+DebugDirectory [
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-11 09:21:29 (0x6B1BC099)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: CodeView (0x2)
+    SizeOfData: 0x2B
+    AddressOfRawData: 0xC66AE8
+    PointerToRawData: 0xC65EE8
+    PDBInfo {
+      PDBSignature: 0x53445352
+      PDBGUID: {4B5CE180-34CA-4F20-B3A6-A40D84B1FAD1}
+      PDBAge: 1
+      PDBFileName: apex_workbench.pdb
+    }
+  }
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-11 09:21:29 (0x6B1BC099)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: VCFeature (0xC)
+    SizeOfData: 0x14
+    AddressOfRawData: 0xC66B14
+    PointerToRawData: 0xC65F14
+    RawData (
+      0000: 03000000 20000000 20000000 00000000  |.... ... .......|
+      0010: 20000000                             | ...|
+    )
+  }
+  DebugEntry {
+    Characteristics: 0x0
+    TimeDateStamp: 2026-12-11 09:21:29 (0x6B1BC099)
+    MajorVersion: 0x0
+    MinorVersion: 0x0
+    Type: POGO (0xD)
+    SizeOfData: 0x344
+    AddressOfRawData: 0xC66B28
+    PointerToRawData: 0xC65F28
+    RawData (
+      0000: 00000000 00100000 707F8200 2E746578  |........p....tex|
+      0010: 74000000 708F8200 D00D0000 2E746578  |t...p........tex|
+      0020: 74246D6E 00000000 409D8200 40000000  |t$mn....@...@...|
+      0030: 2E746578 74246D6E 24303000 809D8200  |.text$mn$00.....|
+      0040: 90000600 2E746578 7424756E 6C696B65  |.....text$unlike|
+      0050: 6C790000 109E8800 38000000 2E746578  |ly......8....tex|
+      0060: 74247800 00A08800 A8090000 2E696461  |t$x..........ida|
+      0070: 74612435 00000000 A8A98800 38000000  |ta$5........8...|
+      0080: 2E303063 66670000 E0A98800 08000000  |.00cfg..........|
+      0090: 2E435254 24584341 00000000 E8A98800  |.CRT$XCA........|
+      00A0: 08000000 2E435254 24584341 41000000  |.....CRT$XCAA...|
+      00B0: F0A98800 08000000 2E435254 24584355  |.........CRT$XCU|
+      00C0: 00000000 F8A98800 08000000 2E435254  |.............CRT|
+      00D0: 2458435A 00000000 00AA8800 08000000  |$XCZ............|
+      00E0: 2E435254 24584941 00000000 08AA8800  |.CRT$XIA........|
+      00F0: 08000000 2E435254 24584941 41000000  |.....CRT$XIAA...|
+      0100: 10AA8800 08000000 2E435254 24584941  |.........CRT$XIA|
+      0110: 43000000 18AA8800 08000000 2E435254  |C............CRT|
+      0120: 2458495A 00000000 20AA8800 08000000  |$XIZ.... .......|
+      0130: 2E435254 24584C41 00000000 28AA8800  |.CRT$XLA....(...|
+      0140: 08000000 2E435254 24584C42 00000000  |.....CRT$XLB....|
+      0150: 30AA8800 08000000 2E435254 24584C5A  |0........CRT$XLZ|
+      0160: 00000000 38AA8800 08000000 2E435254  |....8........CRT|
+      0170: 24585041 00000000 40AA8800 08000000  |$XPA....@.......|
+      0180: 2E435254 2458505A 00000000 48AA8800  |.CRT$XPZ....H...|
+      0190: 08000000 2E435254 24585441 00000000  |.....CRT$XTA....|
+      01A0: 50AA8800 30000000 2E435254 2458545A  |P...0....CRT$XTZ|
+      01B0: 00000000 80AA8800 80BF3D00 2E726461  |..........=..rda|
+      01C0: 74610000 006AC600 28000000 2E726461  |ta...j..(....rda|
+      01D0: 74612454 00000000 286AC600 74000000  |ta$T....(j..t...|
+      01E0: 2E726461 74612472 00000000 9C6AC600  |.rdata$r.....j..|
+      01F0: 4C000000 2E726461 74612476 6F6C746D  |L....rdata$voltm|
+      0200: 64000000 E86AC600 88030000 2E726461  |d....j.......rda|
+      0210: 7461247A 7A7A6462 67000000 706EC600  |ta$zzzdbg...pn..|
+      0220: 08000000 2E727463 24494141 00000000  |.....rtc$IAA....|
+      0230: 786EC600 08000000 2E727463 24495A5A  |xn.......rtc$IZZ|
+      0240: 00000000 806EC600 08000000 2E727463  |.....n.......rtc|
+      0250: 24544141 00000000 886EC600 08000000  |$TAA.....n......|
+      0260: 2E727463 24545A5A 00000000 906EC600  |.rtc$TZZ.....n..|
+      0270: 08000000 2E746C73 00000000 986EC600  |.....tls.....n..|
+      0280: D0010000 2E746C73 24000000 6870C600  |.....tls$...hp..|
+      0290: 08000000 2E746C73 245A5A5A 00000000  |.....tls$ZZZ....|
+      02A0: 7070C600 8CFE0B00 2E786461 74610000  |pp.......xdata..|
+      02B0: FC6ED200 E0010000 2E696461 74612432  |.n.......idata$2|
+      02C0: 00000000 DC70D200 1C010000 2E696461  |.....p.......ida|
+      02D0: 74612433 00000000 F871D200 A8090000  |ta$3.....q......|
+      02E0: 2E696461 74612434 00000000 A07BD200  |.idata$4.....{..|
+      02F0: 1C150000 2E696461 74612436 00000000  |.....idata$6....|
+      0300: 00A0D200 D8280000 2E646174 61000000  |.....(...data...|
+      0310: D8C8D200 28000000 2E646174 61247273  |....(....data$rs|
+      0320: 00000000 00C9D200 20050000 2E627373  |........ ....bss|
+      0330: 00000000 00D0D200 90330300 2E706461  |.........3...pda|
+      0340: 74610000                             |ta..|
+    )
+  }
+]

@@ -12,7 +12,7 @@
 
 [Windows 全工作区测试](../validation/windows-2026-12-11-workspace/README.md)在生产源码 `10f10fb` 的全目标/全功能运行退出 0，输出累计 905 通过、9 忽略；另补测原生 GPU 5/5、隐藏桌面窗口 1/1。Pinia 工厂另行测试，不含之后的 QR/CPUI 补丁；这些正确性结果不替代全功能或性能验收。
 
-[新 release 的 120 Hz 严格提交基线](../performance/windows-2026-12-11-strict-120/README.md)已取得 GPU/软件各五轮有效 60 秒样本，全部未通过；GPU 间隔 p95 为 11.005–11.916 ms、软件 10.286–10.556 ms，最长连续超预算分别为 6–9 / 7–28。二进制 14,041,088 字节，仍超过体积门槛；物理显示器 165 Hz，不作为 180 Hz 显示验收。
+[新 release 的 120 Hz 严格提交基线](../performance/windows-2026-12-11-strict-120/README.md)已取得 GPU/软件各五轮有效 60 秒样本，全部未通过；GPU 间隔 p95 为 11.005–11.916 ms、软件 10.286–10.556 ms，最长连续超预算分别为 6–9 / 7–28。二进制 14,041,088 字节，仍超过体积门槛；[REA 静态体积复核](../performance/windows-2026-12-11-release-size/README.md)确认无节区间隙、overlay 或 PE 资源，未由公共符号推算 crate 字节，体积候选尚未构建。物理显示器 165 Hz，不作为 180 Hz 显示验收。
 
 随后已补 [CPUI 软件 presenter 损伤历史](cpui/damage-history.md)：仅成功提交计龄、四帧历史支持 age1..5、失败/不可绘/状态变化后全绘恢复，41 项局部测试与三 crate Clippy 通过；Windows age>1 仍仅模拟，局部 BitBlt 尚未实现。[事件批次开始时到期重绘](../performance/windows-2026-12-11-new-events/README.md)已接入单/多窗口，平台 27 项测试、Clippy 和原生 1/1 通过；性能收益待新 release 实测。完整框架与组件分母、Fluent、触摸选区和其他已列缺口继续执行。
 

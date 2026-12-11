@@ -1,0 +1,11 @@
+{
+  "accessed_date": "2026-12-11",
+  "primary_sources": [
+    {
+      "name": "Cargo official profiles",
+      "url": "https://github.com/rust-lang/cargo/blob/master/doc/book/src/reference/profiles.md",
+      "scope": "opt-level s/z definitions and measurement requirement",
+      "support": "s optimizes binary size; z also turns off loop vectorization; size reductions are not guaranteed"
+    }
+  ]
+}
