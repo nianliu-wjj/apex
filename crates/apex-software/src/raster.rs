@@ -656,19 +656,14 @@ fn draw_image(
     };
     let columns = span(l, r, 0);
     let [sl, st, sr, sb] = image.source();
-    let texel = |index: usize, origin: f32, span: f32, first: u32, end: u32| {
-        let fraction = ((index as f32 + 0.5) / scale - origin) / span;
-        let offset = (fraction * (end - first) as f32).floor() as u32;
-        (first + offset.min(end - first - 1)) as usize
-    };
     let bitmap = image.bitmap();
     let texture_stride = *bitmap.size().width() as usize;
     let tint = image.tint().linear_premultiplied();
     for y in span(t, b, 1) {
-        let sy = texel(y, top, height, st, sb);
+        let sy = image_texel(y, scale, top, height, st, sb);
         let row = pixels.row(y, *size.width() as usize);
         for x in columns.clone() {
-            let sx = texel(x, left, width, sl, sr);
+            let sx = image_texel(x, scale, left, width, sl, sr);
             let index = sy * texture_stride + sx;
             let (src, coverage) = match bitmap.format() {
                 BitmapFormat::Mask8 => (tint, f32::from(bitmap.bytes()[index]) / 255.0),
@@ -688,6 +683,13 @@ fn draw_image(
             }
         }
     }
+}
+
+fn image_texel(index: usize, scale: f32, origin: f32, span: f32, first: u32, end: u32) -> usize {
+    // Compute the ratio first so identity sizes preserve exact integer texel boundaries.
+    let offset =
+        (((index as f32 + 0.5) / scale - origin) * ((end - first) as f32 / span)).floor() as u32;
+    (first + offset.min(end - first - 1)) as usize
 }
 
 fn blend(dst: u32, src: [f32; 4], coverage: f32) -> u32 {
@@ -814,13 +816,9 @@ pub(super) fn draw_rgba(rgba: &mut [u8], size: PhysicalSize, scale: f32, items: 
                 let texture_stride = *bitmap.size().width() as usize;
                 let tint = image.tint().linear_premultiplied();
                 for y in y0..y1 {
-                    let fy = ((y as f32 + 0.5) / scale - top) / height;
-                    let sy =
-                        (st + ((fy * (sb - st) as f32).floor() as u32).min(sb - st - 1)) as usize;
+                    let sy = image_texel(y, scale, top, height, st, sb);
                     for x in x0..x1 {
-                        let fx = ((x as f32 + 0.5) / scale - left) / width;
-                        let sx = (sl + ((fx * (sr - sl) as f32).floor() as u32).min(sr - sl - 1))
-                            as usize;
+                        let sx = image_texel(x, scale, left, width, sl, sr);
                         let index = sy * texture_stride + sx;
                         let (src, coverage) = match bitmap.format() {
                             BitmapFormat::Mask8 => (tint, f32::from(bitmap.bytes()[index]) / 255.0),

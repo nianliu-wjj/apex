@@ -61,7 +61,9 @@ fn fs(v: Vertex) -> @location(0) vec4f {
         if any(point < v.bounds.xy) || any(point >= v.bounds.zw) {
             discard;
         }
-        let offset = (point - v.bounds.xy) / size * (v.bottom.zw - v.bottom.xy);
+        // Keep pixel centers physical until the final source ratio, preserving texel boundaries.
+        let offset = (v.position.xy - v.bounds.xy * viewport.scale)
+            * ((v.bottom.zw - v.bottom.xy) / (size * viewport.scale));
         let texel = vec2i(clamp(v.bottom.xy + floor(offset), v.bottom.xy, v.bottom.zw - 1.0));
         let sample = textureLoad(bitmap, texel, i32(v.shape.w), 0);
         if mode == 2.0 {
