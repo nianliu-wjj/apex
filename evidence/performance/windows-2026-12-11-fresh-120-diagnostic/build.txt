@@ -1,0 +1,10 @@
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling qrcodegen v1.8.0
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+   Compiling apex-workbench v0.1.0 (D:\apex)

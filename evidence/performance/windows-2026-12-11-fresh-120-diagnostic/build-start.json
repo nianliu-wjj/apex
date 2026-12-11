@@ -1,0 +1,20 @@
+{
+  "source_head": "57b10e2357e7a756df7fd7c972fe7d023f4e13f4",
+  "tracked_changes": [
+    " M .gitignore"
+  ],
+  "tracked_changes_relevance": "Prior/user .gitignore only; production sources committed",
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "-j1",
+    "--release",
+    "--bin",
+    "apex-workbench"
+  ],
+  "cargo_profile_environment": {},
+  "scope": "Fresh default release after QR sampling, CPUI successful-present history, and platform new_events; no newly proposed Fluent/Watermark changes",
+  "manifest_sha256": "13a149dcbcd69183f5ab1ed6b837c733473d4b587722479d8388accfb879097e",
+  "lock_sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9"
+}

@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-11",
+  "native_driver_exit_code": 0,
+  "build_exit_code": 0,
+  "valid_samples": 4,
+  "strict_passed_samples": 0,
+  "formal_five_run_acceptance": false,
+  "no_binary_mutation": true,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 86,
+      "sha256": "7e68ba734ad9ab25e6236a1275e1a02ea715489615d0cee28d8e3c681f240564"
+    },
+    {
+      "path": "build-identity.json",
+      "bytes": 1534,
+      "sha256": "4fa42162c40bda9805dc0df13e21b41a5d0fba9eb1321f2a2ce2aa91ca622e4d"
+    },
+    {
+      "path": "build-retry.txt",
+      "bytes": 110,
+      "sha256": "d9a4fad85d2e0866aa63e6aafd2319fa53fb5ad31ba1524e33492e637d6313e2"
+    },
+    {
+      "path": "build-start.json",
+      "bytes": 712,
+      "sha256": "1e65b456b20227066de7a1a57c4526da08293d4da6de38cfef5068ba6cf6a8b9"
+    },
+    {
+      "path": "build.txt",
+      "bytes": 591,
+      "sha256": "3aa8c87cb6a9fec6df8d6cb8e30d697af0859202defe49c81d5525dbe255a07b"
+    },
+    {
+      "path": "cadence-diagnostic.txt",
+      "bytes": 6655,
+      "sha256": "7a0b910f802ffa643917e6174e59befbab1d05aa3b68727b00f3f44346487b2b"
+    },
+    {
+      "path": "collector-tests.txt",
+      "bytes": 111,
+      "sha256": "0027a51e86867af51b4103f779610a50ebf1f4f938678404316593cf95a8152d"
+    },
+    {
+      "path": "diagnose-fresh-120.py",
+      "bytes": 2938,
+      "sha256": "511b9c52ad59f4fb31616f1cf53b539286bb6d312626899fa6f5d51cc8e66ff3"
+    },
+    {
+      "path": "gpu-1-trace.txt",
+      "bytes": 5647,
+      "sha256": "0e5096274bea7798d2a451c32345a827e12f2b4e99c1102223d567deed99a206"
+    },
+    {
+      "path": "gpu-1.json",
+      "bytes": 660,
+      "sha256": "ca1f5abd2c8a2d01af2547e6d22f37bf455da944625dcebe7928694efb71db09"
+    },
+    {
+      "path": "gpu-2-trace.txt",
+      "bytes": 5039,
+      "sha256": "c5004f3935abf7eaf0c3627a6df8d6091128cd768506fad04f03d75a1bd6eece"
+    },
+    {
+      "path": "gpu-2.json",
+      "bytes": 646,
+      "sha256": "f95a673e46badc8c08c0d3a99994b4c4af2fa835edd4f8a4d0930294c5dda1e2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2822,
+      "sha256": "4b9db96c30b18ab57b657cdd8a19c0e5c67b0b6a8eccdd9303a049dc73e41947"
+    },
+    {
+      "path": "software-1-trace.txt",
+      "bytes": 3965,
+      "sha256": "6bd80314751c3dc75c486fd18a86879a098f28090dc3cc98e3f8d93f3b5d25c1"
+    },
+    {
+      "path": "software-1.json",
+      "bytes": 675,
+      "sha256": "6d8b6a5b77d3a9b59b62314c308fa8bc6e1bd64d1b47c4d0f89235c78d410691"
+    },
+    {
+      "path": "software-2-trace.txt",
+      "bytes": 3771,
+      "sha256": "29d00a11dfcd1de596e00e434de5f80424ed491a363776b5ba90d415b2f3d740"
+    },
+    {
+      "path": "software-2.json",
+      "bytes": 629,
+      "sha256": "27a3203261cb4e64a7d60f4620c80cfdd4d699ef1d8a9ab51eb6e55ee2498262"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 6447,
+      "sha256": "b29bd5a2b85882fa0daf3ef027f05970988fe9b9a97b7316dc6cf9761884b4b1"
+    }
+  ]
+}

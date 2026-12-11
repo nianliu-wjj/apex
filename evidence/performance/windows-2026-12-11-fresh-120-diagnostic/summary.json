@@ -1,0 +1,197 @@
+{
+  "scope": "Two valid native submission samples per backend, diagnostic only; no physical scanout/input/full acceptance",
+  "target_hz": 120,
+  "vsync": true,
+  "scenario": "Table",
+  "client_px": [
+    1620,
+    1110
+  ],
+  "build_identity": {
+    "source_head": "57b10e2357e7a756df7fd7c972fe7d023f4e13f4",
+    "tracked_changes": [
+      " M .gitignore"
+    ],
+    "tracked_changes_relevance": "Prior/user .gitignore only; production sources committed",
+    "command": [
+      "cargo",
+      "build",
+      "--locked",
+      "-j1",
+      "--release",
+      "--bin",
+      "apex-workbench"
+    ],
+    "cargo_profile_environment": {},
+    "scope": "Fresh default release after QR sampling, CPUI successful-present history, and platform new_events; no newly proposed Fluent/Watermark changes",
+    "manifest_sha256": "13a149dcbcd69183f5ab1ed6b837c733473d4b587722479d8388accfb879097e",
+    "lock_sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9",
+    "binary": {
+      "path": "target/reference/windows-2026-12-11-fresh-release/apex-workbench.exe",
+      "bytes": 14045696,
+      "sha256": "30e77ca588b1b14192223207e79270d27ad7fc2b4b004d4eb844b2a4cdaf388b"
+    },
+    "build_exit_code": 0,
+    "retry_raw_log": "target/reference/windows-2026-12-11-fresh-release/build-retry.txt",
+    "previous_attempt": "Session 1269 missing and no cargo/rustc/link live; no successful build result; old executable hash unchanged. Original log preserved.",
+    "head_at_build_complete": "43030434545d8b4c13143771dc2bb3bd3cd41417",
+    "source_unchanged_during_build": true,
+    "toolchain": "rustc 1.96.1 (31fca3adb 2026-06-26)\nbinary: rustc\ncommit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd\ncommit-date: 2026-06-26\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.1\nLLVM version: 22.1.2\n"
+  },
+  "environment": {
+    "windows": {
+      "major": 10,
+      "minor": 0,
+      "build": 26300,
+      "service_pack": ""
+    },
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.14.6",
+    "source": "sys.getwindowsversion and process environment"
+  },
+  "results": {
+    "gpu": {
+      "samples": [
+        {
+          "attempt": 1,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0017644,
+          "fps": 115.54660215958583,
+          "gpu_frames": 6933.0,
+          "scrolled_frames": 6933.0,
+          "cadence_p95_ms": 12.577100000000002,
+          "render_p95_ms": 11.0634,
+          "prepare_p95_ms": 0.28390000000000004,
+          "present_p95_ms": 10.6321,
+          "max_consecutive_late_intervals": 20.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false
+        },
+        {
+          "attempt": 2,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 125,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0030149,
+          "fps": 119.39400065045733,
+          "gpu_frames": 7164.0,
+          "scrolled_frames": 7164.0,
+          "cadence_p95_ms": 11.9361,
+          "render_p95_ms": 6.4948999999999995,
+          "prepare_p95_ms": 0.2499,
+          "present_p95_ms": 5.9887,
+          "max_consecutive_late_intervals": 10.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false
+        }
+      ],
+      "rejected": [],
+      "diagnostic_complete": true,
+      "diagnostic_all_budgets_met": false,
+      "formal_five_run_acceptance": false
+    },
+    "software": {
+      "samples": [
+        {
+          "attempt": 1,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 124,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0051083,
+          "fps": 120.00644951756549,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7201.0,
+          "cadence_p95_ms": 9.779599999999999,
+          "render_p95_ms": 5.497400000000001,
+          "prepare_p95_ms": 3.6895000000000002,
+          "present_p95_ms": 1.9465999999999999,
+          "max_consecutive_late_intervals": 5.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false
+        },
+        {
+          "attempt": 2,
+          "requested_hz": 120,
+          "vsync": true,
+          "scenario": "Table",
+          "expose_checks": 124,
+          "occluded_checks": 0,
+          "topmost_requests": 1,
+          "extents_px": [
+            [
+              1620,
+              1110
+            ]
+          ],
+          "exit_code": 1,
+          "effective_hz": 120.0,
+          "seconds": 60.0043201,
+          "fps": 120.00802588878929,
+          "gpu_frames": 0.0,
+          "scrolled_frames": 7201.0,
+          "cadence_p95_ms": 9.7868,
+          "render_p95_ms": 5.2275,
+          "prepare_p95_ms": 3.7034,
+          "present_p95_ms": 1.3269,
+          "max_consecutive_late_intervals": 6.0,
+          "workbench_internal_pass": false,
+          "monitor_hz": 165,
+          "cadence_budget_met": false
+        }
+      ],
+      "rejected": [],
+      "diagnostic_complete": true,
+      "diagnostic_all_budgets_met": false,
+      "formal_five_run_acceptance": false
+    }
+  },
+  "collector": {
+    "path": "scripts/measure-winc-windows.py",
+    "sha256": "be15831482633a9eff2cac9ebe7777b15a86eb1e07158b9f5bd2bc314d3cf2d1"
+  },
+  "source_at_measurement": {
+    "head": "43030434545d8b4c13143771dc2bb3bd3cd41417",
+    "tracked_changes": [
+      " M .gitignore"
+    ]
+  }
+}

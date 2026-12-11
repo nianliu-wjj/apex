@@ -1,0 +1,29 @@
+{
+  "attempt": 1,
+  "requested_hz": 120,
+  "vsync": true,
+  "scenario": "Table",
+  "expose_checks": 125,
+  "occluded_checks": 0,
+  "topmost_requests": 1,
+  "extents_px": [
+    [
+      1620,
+      1110
+    ]
+  ],
+  "exit_code": 1,
+  "effective_hz": 120.0,
+  "seconds": 60.0017644,
+  "fps": 115.54660215958583,
+  "gpu_frames": 6933.0,
+  "scrolled_frames": 6933.0,
+  "cadence_p95_ms": 12.577100000000002,
+  "render_p95_ms": 11.0634,
+  "prepare_p95_ms": 0.28390000000000004,
+  "present_p95_ms": 10.6321,
+  "max_consecutive_late_intervals": 20.0,
+  "workbench_internal_pass": false,
+  "monitor_hz": 165,
+  "cadence_budget_met": false
+}

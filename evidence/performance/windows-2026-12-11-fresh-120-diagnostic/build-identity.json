@@ -1,0 +1,31 @@
+{
+  "source_head": "57b10e2357e7a756df7fd7c972fe7d023f4e13f4",
+  "tracked_changes": [
+    " M .gitignore"
+  ],
+  "tracked_changes_relevance": "Prior/user .gitignore only; production sources committed",
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "-j1",
+    "--release",
+    "--bin",
+    "apex-workbench"
+  ],
+  "cargo_profile_environment": {},
+  "scope": "Fresh default release after QR sampling, CPUI successful-present history, and platform new_events; no newly proposed Fluent/Watermark changes",
+  "manifest_sha256": "13a149dcbcd69183f5ab1ed6b837c733473d4b587722479d8388accfb879097e",
+  "lock_sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9",
+  "binary": {
+    "path": "target/reference/windows-2026-12-11-fresh-release/apex-workbench.exe",
+    "bytes": 14045696,
+    "sha256": "30e77ca588b1b14192223207e79270d27ad7fc2b4b004d4eb844b2a4cdaf388b"
+  },
+  "build_exit_code": 0,
+  "retry_raw_log": "target/reference/windows-2026-12-11-fresh-release/build-retry.txt",
+  "previous_attempt": "Session 1269 missing and no cargo/rustc/link live; no successful build result; old executable hash unchanged. Original log preserved.",
+  "head_at_build_complete": "43030434545d8b4c13143771dc2bb3bd3cd41417",
+  "source_unchanged_during_build": true,
+  "toolchain": "rustc 1.96.1 (31fca3adb 2026-06-26)\nbinary: rustc\ncommit-hash: 31fca3adb283cc9dfd56b49cdee9a96eb9c96ffd\ncommit-date: 2026-06-26\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.1\nLLVM version: 22.1.2\n"
+}
