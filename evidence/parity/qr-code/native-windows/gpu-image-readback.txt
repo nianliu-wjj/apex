@@ -1,0 +1,15 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Finished `test` profile [optimized + debuginfo] target(s) in 36.75s
+     Running unittests src\lib.rs (target\debug\deps\apex_render-3373d2ea65b195ee.exe)
+
+running 1 test
+Apex readback adapter: Vulkan NVIDIA GeForce RTX 4060 Laptop GPU
+test quads::tests::quads_images_and_shaped_glyphs_match_software ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1.13s
+

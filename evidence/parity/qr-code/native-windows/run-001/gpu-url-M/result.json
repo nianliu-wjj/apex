@@ -1,0 +1,23 @@
+{
+  "case": "url-M",
+  "backend_requested": "gpu",
+  "passed": false,
+  "reference_rgba_sha256": "3f62a879bed2e2146f747f666a429619268104ccfbc517efbe8a96139f0d057e",
+  "pid": 58712,
+  "exit_code": 1,
+  "capture_attempts": 0,
+  "occlusion_rejections": 0,
+  "failure": "visible window belongs to launched PID",
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/gpu-url-M/stderr.txt",
+      "bytes": 37,
+      "sha256": "6046f9426736bc598cda5c020dd6342c9e729004f98fbe3a09215faef7f90e8d"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/gpu-url-M/stdout.txt",
+      "bytes": 324,
+      "sha256": "451d694663de0f9243b64bca828af6840fe9e526429a0ffdd70f7cc76632fb78"
+    }
+  ]
+}

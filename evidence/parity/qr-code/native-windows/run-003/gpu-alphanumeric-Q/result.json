@@ -1,0 +1,73 @@
+{
+  "case": "alphanumeric-Q",
+  "backend_requested": "gpu",
+  "passed": true,
+  "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+  "pid": 44288,
+  "dwm_corner_preference_hresult": 0,
+  "different_pixels": 0,
+  "max_channel_delta": 0,
+  "difference_bounds": null,
+  "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+  "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+  "client_px": [
+    384,
+    384
+  ],
+  "dpi": 144,
+  "client_origin_px": [
+    75,
+    109
+  ],
+  "qr_pixel_center_bounds": [
+    24,
+    24,
+    111,
+    111
+  ],
+  "stable_consecutive_captures": 2,
+  "exit_code": 0,
+  "native_geometry": {
+    "kind": "geometry",
+    "scale": 1.5,
+    "bounds": [
+      16,
+      16,
+      74,
+      74
+    ],
+    "role": "Image",
+    "label": "QR code, 21 by 21 modules"
+  },
+  "native_frame_counters": {
+    "kind": "closed",
+    "frames": 1,
+    "gpu_submissions": 1,
+    "backend": "--gpu",
+    "render_error": false
+  },
+  "capture_attempts": 3,
+  "occlusion_rejections": 0,
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/actual.png",
+      "bytes": 1632,
+      "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/expected.png",
+      "bytes": 1632,
+      "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/stdout.txt",
+      "bytes": 406,
+      "sha256": "9e6e14132e9ec5c7dc2a2e5852f6dedb8538482d330411b9385e274439d98572"
+    }
+  ]
+}

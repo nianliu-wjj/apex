@@ -1,0 +1,23 @@
+{
+  "case": "alphanumeric-Q",
+  "backend_requested": "software",
+  "passed": false,
+  "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+  "pid": 54892,
+  "exit_code": 1,
+  "capture_attempts": 0,
+  "occlusion_rejections": 0,
+  "failure": "visible window belongs to launched PID",
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/software-alphanumeric-Q/stderr.txt",
+      "bytes": 37,
+      "sha256": "6046f9426736bc598cda5c020dd6342c9e729004f98fbe3a09215faef7f90e8d"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/software-alphanumeric-Q/stdout.txt",
+      "bytes": 318,
+      "sha256": "cd68aa28e545d411fdce261a90250de26ffa4c525074f7454017f8a9b5c387a9"
+    }
+  ]
+}

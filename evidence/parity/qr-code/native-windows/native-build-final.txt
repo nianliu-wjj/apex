@@ -1,0 +1,4 @@
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 42.68s

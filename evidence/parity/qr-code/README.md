@@ -72,7 +72,7 @@ cargo fmt -p apex-components --check
 - CSS 颜色字符串、alpha、容器背景与 canvas 背景的透明叠加；现有 `Color` 类型仅是不透明 RGB。
 - SVG 输出、图标源/大小/背景/圆角、异步图标加载及更新。
 - 主题覆盖、继承 attrs/style 和全部组件无障碍契约的正式差分。
-- Windows 原生窗口截图、GPU/软件实际像素采样及外部 QR 解码器扫描。当前测试已经到真实场景 ImageQuad 与完整资产像素，没有把它写成原生窗口或扫描验收通过。
+- [后续 Windows 原生全像素核验](native-windows/README.md)已通过四例 × GPU/软件共八次窗口测试，并修复分数 DPI 图像采样；原阶段资产/场景结果保持独立身份。外部 QR 解码器扫描尚未验收。
 - 整体性能帧率、其他组件、水印和上传：不在本阶段通过范围。
 
 提交 `755523e` 的 `component-catalog` 是此修改前的冻结源码定位快照，QR 的旧声明位置/哈希已过期；按根任务要求不重写其 9.8 MB 清单。本阶段现有声明改为 `crates/apex-components/src/widgets/qr_code.rs`，`catalog_v2.rs` 保持再导出。最终源码身份另记 [apex-source-lock.json](apex-source-lock.json)。

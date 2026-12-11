@@ -1,0 +1,38 @@
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.32s
+     Running tests\image_nearest_fractional.rs (target\debug\deps\image_nearest_fractional-1eba5129c3372623.exe)
+
+running 1 test
+test fractional_identity_images_preserve_every_cropped_texel_and_clip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\images.rs (target\debug\deps\images-79e57543946ea9a9.exe)
+
+running 2 tests
+test cropped_mask_rows_match_the_independent_rgba_sampler ... ok
+test image_crop_and_mask_sample_shared_bitmap_regions_in_painter_order ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\material_and_parallel.rs (target\debug\deps\material_and_parallel-3e23be0d332d6637.exe)
+
+running 4 tests
+test software_callback_primitive_executes_in_painter_order ... ok
+test deterministic_software_materials_are_opaque_stable_and_focus_sensitive ... ok
+test parallel_striped_raster_matches_single_threaded_bit_for_bit ... ok
+test striped_raster_preserves_shadows_blending_and_backdrop_reads ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\raster_transparent.rs (target\debug\deps\raster_transparent-346e1878fc89a14b.exe)
+
+running 5 tests
+test angular_srgb_gradient_matches_across_software_paths ... ok
+test transparent_image_and_mask_preserve_alpha_and_clip ... ok
+test transparent_gradient_interpolates_in_linear_light ... ok
+test srgb_gradient_interpolates_before_linear_compositing ... ok
+test rounded_strokes_leave_the_middle_and_outer_corners_transparent ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

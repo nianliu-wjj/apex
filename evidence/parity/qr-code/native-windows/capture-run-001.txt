@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "D:\apex\scripts\check-qr-code-windows.py", line 266, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "D:\apex\scripts\check-qr-code-windows.py", line 235, in main
+    refs = references()
+  File "D:\apex\scripts\check-qr-code-windows.py", line 43, in references
+    rows = list(csv.DictReader(stream, delimiter="\t"))
+  File "C:\Python314\Lib\csv.py", line 177, in __next__
+    row = next(self.reader)
+_csv.Error: field larger than field limit (131072)

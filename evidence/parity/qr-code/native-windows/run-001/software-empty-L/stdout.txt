@@ -1,0 +1,4 @@
+{"kind":"geometry","scale":1.5,"bounds":[16,16,53.333332,53.333332],"role":"Image","label":"QR code, 21 by 21 modules"}
+{"kind":"geometry","scale":1.5,"bounds":[16,16,53.333332,53.333332],"role":"Image","label":"QR code, 21 by 21 modules"}
+{"kind":"geometry","scale":1.5,"bounds":[16,16,53.333332,53.333332],"role":"Image","label":"QR code, 21 by 21 modules"}
+{"kind":"closed","frames":1,"gpu_submissions":0,"backend":"--software","render_error":false}

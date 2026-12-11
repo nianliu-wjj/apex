@@ -1,0 +1,6 @@
+PASS: 22 final source identities, final executable and final manifest bytes
+PASS: run-001 8 unchanged case JSON, all artifact bytes and captured RGB pixel metadata; original accepted cases 2
+PASS: run-002 8 unchanged case JSON, all artifact bytes and captured RGB pixel metadata; original accepted cases 4
+PASS: run-003 8 unchanged case JSON, all artifact bytes and captured RGB pixel metadata; original accepted cases 8
+PASS: run-004 8 unchanged case JSON, all artifact bytes and captured RGB pixel metadata; original accepted cases 8
+PASS: final 8 exact native cases; historical failed rounds preserved, no broad UI/performance conclusion

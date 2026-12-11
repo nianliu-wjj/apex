@@ -1,0 +1,79 @@
+{
+  "case": "empty-L",
+  "backend_requested": "gpu",
+  "passed": false,
+  "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+  "pid": 2580,
+  "dwm_corner_preference_hresult": 0,
+  "different_pixels": 136,
+  "max_channel_delta": 255,
+  "difference_bounds": [
+    36,
+    36,
+    68,
+    68
+  ],
+  "actual_rgb_sha256": "211b5748f671f3555470d2f8f86df0a1bc266c13fca52f50edefb87e3e0f4c39",
+  "expected_rgb_sha256": "23d8c1f3b9d8e4df5ea02d271ac77821038ac67add3bae0e81869144f7f295f7",
+  "client_px": [
+    384,
+    384
+  ],
+  "dpi": 144,
+  "client_origin_px": [
+    75,
+    109
+  ],
+  "qr_pixel_center_bounds": [
+    24,
+    24,
+    80,
+    80
+  ],
+  "stable_consecutive_captures": 2,
+  "exit_code": 0,
+  "native_geometry": {
+    "kind": "geometry",
+    "scale": 1.5,
+    "bounds": [
+      16,
+      16,
+      53.333332,
+      53.333332
+    ],
+    "role": "Image",
+    "label": "QR code, 21 by 21 modules"
+  },
+  "native_frame_counters": {
+    "kind": "closed",
+    "frames": 1,
+    "gpu_submissions": 1,
+    "backend": "--gpu",
+    "render_error": false
+  },
+  "capture_attempts": 130,
+  "occlusion_rejections": 0,
+  "failure": "two stable full-client exact pixel captures; owned process exit=None",
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-002/gpu-empty-L/actual.png",
+      "bytes": 1569,
+      "sha256": "bb4b897f93399d543986f28720f979c8b903a2beec437133e705e471ef7fd38d"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-002/gpu-empty-L/expected.png",
+      "bytes": 1555,
+      "sha256": "af82fd0ce0100c70599287d7cde84c81933c25375bb1898085b28ca8220abc93"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-002/gpu-empty-L/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-002/gpu-empty-L/stdout.txt",
+      "bytes": 448,
+      "sha256": "514b837f8e39ba704de144498cceac889591007b99a5e41a26e2169ec7f24661"
+    }
+  ]
+}

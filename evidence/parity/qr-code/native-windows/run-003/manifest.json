@@ -1,0 +1,667 @@
+{
+  "platform": "sys.getwindowsversion(major=10, minor=0, build=26300, platform=2, service_pack='')",
+  "scope": "functional exact visible pixels; no FPS or decoder claim",
+  "git_head": "c9286136dd04d06790e1dedd6223c8f4a66920b8",
+  "executable": {
+    "path": "target/debug/examples/qr_code.exe",
+    "bytes": 17606144,
+    "sha256": "e5ea095170aa539d215d42caeed91953376e34860f572585378425d59bdae2fa"
+  },
+  "source_files": [
+    {
+      "path": "scripts/check-qr-code-windows.py",
+      "bytes": 15332,
+      "sha256": "d92099e754097cae2a0018b665b66d9eacd995e9fdde2100ab62c2d9fb86f8ed"
+    },
+    {
+      "path": "scripts/check-native-view-windows.py",
+      "bytes": 5316,
+      "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    },
+    {
+      "path": "crates/apex-runtime/examples/qr_code.rs",
+      "bytes": 4598,
+      "sha256": "a502ee53ef73c25bb6f89fbf6a3566d8522048ab0208d2b98d8fc1576863faa3"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 20495,
+      "sha256": "6f85bb7de4e56e5d929a22a5b7e3302e2b57253d1a3262bef322a901eb8cf47b"
+    },
+    {
+      "path": "crates/apex-runtime/src/presenter.rs",
+      "bytes": 9112,
+      "sha256": "09eace1cf1cbe1a27c0f9f45889915d81ae460bf002a10a887afdfb7e15aa092"
+    },
+    {
+      "path": "crates/apex-software/src/raster.rs",
+      "bytes": 38968,
+      "sha256": "1d5c53486a714891b181a5fc8fd3f3651114d5ded12b98d8c5042e9c30515cb2"
+    },
+    {
+      "path": "crates/apex-render/src/quads.wgsl",
+      "bytes": 5489,
+      "sha256": "f0d78e8815a996cdb63a1301e1d78726aa398b030c9f5e5c2b3b74665352368d"
+    },
+    {
+      "path": "evidence/parity/qr-code/input.tsv",
+      "bytes": 52344,
+      "sha256": "b2446c32f5acd1762272832650cbeb8bdcf68eaf19be7ee93346ccabb7c10692"
+    },
+    {
+      "path": "crates/apex-layout/src/tree.rs",
+      "bytes": 17543,
+      "sha256": "d7ea8e11720aa1f588bc2835c731527461a8fa5c8fc77f31231f4307359e1a69"
+    },
+    {
+      "path": "crates/apex-software/tests/image_nearest_fractional.rs",
+      "bytes": 3719,
+      "sha256": "40ca295885b4b708acc51322fa3713880a9afd6e07917087d67bf963100ebd49"
+    },
+    {
+      "path": "crates/apex-components/src/paint.rs",
+      "bytes": 46322,
+      "sha256": "e44a71efaed36ea6b359898bfc115730b35cc4f9d3b3c85888c8b6f0d080952b"
+    },
+    {
+      "path": "evidence/parity/qr-code/matrices.tsv",
+      "bytes": 631052,
+      "sha256": "7dd1e55dea81acae1c432c1360a8c0693b96d4e9d4c5b61509ca74bf7d8feb3f"
+    },
+    {
+      "path": "evidence/parity/qr-code/pixels.tsv",
+      "bytes": 276300,
+      "sha256": "fb31c00af363023e6830c1f7117d89d2232820444b6e0490dba0b36a10f5739a"
+    }
+  ],
+  "reference_origin": "four frozen Nayuki/Naive 2.45.3 independent RGBA fixtures; public auto-text parameters checked",
+  "dpi_mapping": "Image content remains unsnapped: exact rational pixel-center nearest at measured DPI and 16-DIP inset; border/query edges round(edge*DPI/96); white client background",
+  "exact_pass_requires": "zero different pixels across full client; two identical captures; owned HWND; clean close; FrameStats backend",
+  "passed": true,
+  "cases": [
+    {
+      "case": "url-M",
+      "backend_requested": "gpu",
+      "passed": true,
+      "reference_rgba_sha256": "3f62a879bed2e2146f747f666a429619268104ccfbc517efbe8a96139f0d057e",
+      "pid": 28936,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "expected_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        222,
+        222
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          148,
+          148
+        ],
+        "role": "Image",
+        "label": "QR code, 25 by 25 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 1,
+        "backend": "--gpu",
+        "render_error": false
+      },
+      "capture_attempts": 3,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-url-M/actual.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-url-M/expected.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-url-M/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-url-M/stdout.txt",
+          "bytes": 412,
+          "sha256": "66dc0bc5e4a92791bf5a1a41324dbaa5d80bde134f381f9fbbafa6d215871a1c"
+        }
+      ]
+    },
+    {
+      "case": "unicode-H",
+      "backend_requested": "gpu",
+      "passed": true,
+      "reference_rgba_sha256": "c78d7c28719deb48a76d6495dbfa849b2e8f0da3e9ff11d70ba6c62319f5bf20",
+      "pid": 50692,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+      "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        190,
+        190
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          127.333336,
+          127.333336
+        ],
+        "role": "Image",
+        "label": "QR code, 29 by 29 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 1,
+        "backend": "--gpu",
+        "render_error": false
+      },
+      "capture_attempts": 3,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-unicode-H/actual.png",
+          "bytes": 1847,
+          "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-unicode-H/expected.png",
+          "bytes": 1847,
+          "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-unicode-H/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-unicode-H/stdout.txt",
+          "bytes": 454,
+          "sha256": "84048e86d3aa0a57582534a87687ab0c1bc304460bfa78a79d584fa3a5f5b49f"
+        }
+      ]
+    },
+    {
+      "case": "empty-L",
+      "backend_requested": "gpu",
+      "passed": true,
+      "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+      "pid": 11320,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+      "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        79,
+        79
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          53.333332,
+          53.333332
+        ],
+        "role": "Image",
+        "label": "QR code, 21 by 21 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 1,
+        "backend": "--gpu",
+        "render_error": false
+      },
+      "capture_attempts": 3,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/actual.png",
+          "bytes": 1563,
+          "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/expected.png",
+          "bytes": 1563,
+          "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/stdout.txt",
+          "bytes": 448,
+          "sha256": "514b837f8e39ba704de144498cceac889591007b99a5e41a26e2169ec7f24661"
+        }
+      ]
+    },
+    {
+      "case": "alphanumeric-Q",
+      "backend_requested": "gpu",
+      "passed": true,
+      "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+      "pid": 44288,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        111,
+        111
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          74,
+          74
+        ],
+        "role": "Image",
+        "label": "QR code, 21 by 21 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 1,
+        "backend": "--gpu",
+        "render_error": false
+      },
+      "capture_attempts": 3,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/actual.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/expected.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/gpu-alphanumeric-Q/stdout.txt",
+          "bytes": 406,
+          "sha256": "9e6e14132e9ec5c7dc2a2e5852f6dedb8538482d330411b9385e274439d98572"
+        }
+      ]
+    },
+    {
+      "case": "url-M",
+      "backend_requested": "software",
+      "passed": true,
+      "reference_rgba_sha256": "3f62a879bed2e2146f747f666a429619268104ccfbc517efbe8a96139f0d057e",
+      "pid": 10256,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "expected_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        222,
+        222
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          148,
+          148
+        ],
+        "role": "Image",
+        "label": "QR code, 25 by 25 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 0,
+        "backend": "--software",
+        "render_error": false
+      },
+      "capture_attempts": 5,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-url-M/actual.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-url-M/expected.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-url-M/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-url-M/stdout.txt",
+          "bytes": 417,
+          "sha256": "98153b6488f1ffa35d52eb07ad0f630a678ff60f98da62dc62c8a57c01e62616"
+        }
+      ]
+    },
+    {
+      "case": "unicode-H",
+      "backend_requested": "software",
+      "passed": true,
+      "reference_rgba_sha256": "c78d7c28719deb48a76d6495dbfa849b2e8f0da3e9ff11d70ba6c62319f5bf20",
+      "pid": 57720,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+      "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        190,
+        190
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          127.333336,
+          127.333336
+        ],
+        "role": "Image",
+        "label": "QR code, 29 by 29 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 0,
+        "backend": "--software",
+        "render_error": false
+      },
+      "capture_attempts": 5,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-unicode-H/actual.png",
+          "bytes": 1847,
+          "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-unicode-H/expected.png",
+          "bytes": 1847,
+          "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-unicode-H/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-unicode-H/stdout.txt",
+          "bytes": 459,
+          "sha256": "e644b886ce22471ff12a2b003bb094fe22918dd0191274a5630451f759c08c3e"
+        }
+      ]
+    },
+    {
+      "case": "empty-L",
+      "backend_requested": "software",
+      "passed": true,
+      "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+      "pid": 54316,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+      "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        79,
+        79
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          53.333332,
+          53.333332
+        ],
+        "role": "Image",
+        "label": "QR code, 21 by 21 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 0,
+        "backend": "--software",
+        "render_error": false
+      },
+      "capture_attempts": 5,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-empty-L/actual.png",
+          "bytes": 1563,
+          "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-empty-L/expected.png",
+          "bytes": 1563,
+          "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-empty-L/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-empty-L/stdout.txt",
+          "bytes": 453,
+          "sha256": "255993b3d0d20b519c1c91dd05649e4d7600ecc021cc5d9020c6594de03f23ba"
+        }
+      ]
+    },
+    {
+      "case": "alphanumeric-Q",
+      "backend_requested": "software",
+      "passed": true,
+      "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+      "pid": 56604,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        111,
+        111
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          74,
+          74
+        ],
+        "role": "Image",
+        "label": "QR code, 21 by 21 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 0,
+        "backend": "--software",
+        "render_error": false
+      },
+      "capture_attempts": 4,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-alphanumeric-Q/actual.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-alphanumeric-Q/expected.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-alphanumeric-Q/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-003/software-alphanumeric-Q/stdout.txt",
+          "bytes": 411,
+          "sha256": "64fbdfde16018814217e6f311584c0ca60fddea4e6ada5da14b7ce7726ed0060"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+gpu url-M: PASS; different pixels=0; DPI=144
+gpu unicode-H: FAIL; different pixels=1837; DPI=144
+gpu empty-L: FAIL; different pixels=136; DPI=144
+gpu alphanumeric-Q: PASS; different pixels=0; DPI=144
+software url-M: PASS; different pixels=0; DPI=144
+software unicode-H: FAIL; different pixels=1837; DPI=144
+software empty-L: FAIL; different pixels=314; DPI=144
+software alphanumeric-Q: PASS; different pixels=0; DPI=144

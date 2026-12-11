@@ -1,0 +1,76 @@
+{
+  "case": "unicode-H",
+  "backend_requested": "gpu",
+  "passed": true,
+  "reference_rgba_sha256": "c78d7c28719deb48a76d6495dbfa849b2e8f0da3e9ff11d70ba6c62319f5bf20",
+  "pid": 49548,
+  "title": "Apex QRCode/49548/unicode-H",
+  "hwnd": 8982442,
+  "visible_owned_window": true,
+  "dwm_corner_preference_hresult": 0,
+  "different_pixels": 0,
+  "max_channel_delta": 0,
+  "difference_bounds": null,
+  "actual_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+  "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+  "client_px": [
+    384,
+    384
+  ],
+  "dpi": 144,
+  "client_origin_px": [
+    75,
+    109
+  ],
+  "qr_pixel_center_bounds": [
+    24,
+    24,
+    190,
+    190
+  ],
+  "stable_consecutive_captures": 2,
+  "exit_code": 0,
+  "native_geometry": {
+    "kind": "geometry",
+    "scale": 1.5,
+    "bounds": [
+      16,
+      16,
+      127.333336,
+      127.333336
+    ],
+    "role": "Image",
+    "label": "QR code, 29 by 29 modules"
+  },
+  "native_frame_counters": {
+    "kind": "closed",
+    "frames": 1,
+    "gpu_submissions": 1,
+    "backend": "--gpu",
+    "render_error": false
+  },
+  "capture_attempts": 3,
+  "occlusion_rejections": 0,
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-004/gpu-unicode-H/actual.png",
+      "bytes": 1847,
+      "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-004/gpu-unicode-H/expected.png",
+      "bytes": 1847,
+      "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-004/gpu-unicode-H/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-004/gpu-unicode-H/stdout.txt",
+      "bytes": 454,
+      "sha256": "84048e86d3aa0a57582534a87687ab0c1bc304460bfa78a79d584fa3a5f5b49f"
+    }
+  ]
+}

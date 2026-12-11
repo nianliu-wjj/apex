@@ -1,0 +1,186 @@
+{
+  "purpose": "Diagnostic replay only. run-002 mistakenly snapped Image content as well as its border/query box. It remains failed. Independently recompute original frozen RGBA at the true unsnapped Image content contract. GPU empty-L still has202 real sampling differences; other7 havezero. No window rerun or reclassification.",
+  "rows": [
+    {
+      "backend": "gpu",
+      "case": "url-M",
+      "original_run002_result_unmodified": true,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+        "expected_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/gpu-url-M-expected.png",
+        "bytes": 1725,
+        "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/gpu-url-M/actual.png",
+        "bytes": 1725,
+        "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+      }
+    },
+    {
+      "backend": "gpu",
+      "case": "unicode-H",
+      "original_run002_result_unmodified": false,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+        "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/gpu-unicode-H-expected.png",
+        "bytes": 1847,
+        "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/gpu-unicode-H/actual.png",
+        "bytes": 1847,
+        "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+      }
+    },
+    {
+      "backend": "gpu",
+      "case": "empty-L",
+      "original_run002_result_unmodified": false,
+      "correct_image_contract": {
+        "different_pixels": 202,
+        "max_channel_delta": 255,
+        "difference_bounds": [
+          36,
+          36,
+          68,
+          68
+        ],
+        "actual_rgb_sha256": "211b5748f671f3555470d2f8f86df0a1bc266c13fca52f50edefb87e3e0f4c39",
+        "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/gpu-empty-L-expected.png",
+        "bytes": 1563,
+        "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/gpu-empty-L/actual.png",
+        "bytes": 1569,
+        "sha256": "bb4b897f93399d543986f28720f979c8b903a2beec437133e705e471ef7fd38d"
+      }
+    },
+    {
+      "backend": "gpu",
+      "case": "alphanumeric-Q",
+      "original_run002_result_unmodified": true,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+        "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/gpu-alphanumeric-Q-expected.png",
+        "bytes": 1632,
+        "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/gpu-alphanumeric-Q/actual.png",
+        "bytes": 1632,
+        "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+      }
+    },
+    {
+      "backend": "software",
+      "case": "url-M",
+      "original_run002_result_unmodified": true,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+        "expected_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/software-url-M-expected.png",
+        "bytes": 1725,
+        "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/software-url-M/actual.png",
+        "bytes": 1725,
+        "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+      }
+    },
+    {
+      "backend": "software",
+      "case": "unicode-H",
+      "original_run002_result_unmodified": false,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+        "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/software-unicode-H-expected.png",
+        "bytes": 1847,
+        "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/software-unicode-H/actual.png",
+        "bytes": 1847,
+        "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+      }
+    },
+    {
+      "backend": "software",
+      "case": "empty-L",
+      "original_run002_result_unmodified": false,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+        "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/software-empty-L-expected.png",
+        "bytes": 1563,
+        "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/software-empty-L/actual.png",
+        "bytes": 1563,
+        "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+      }
+    },
+    {
+      "backend": "software",
+      "case": "alphanumeric-Q",
+      "original_run002_result_unmodified": true,
+      "correct_image_contract": {
+        "different_pixels": 0,
+        "max_channel_delta": 0,
+        "difference_bounds": null,
+        "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+        "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c"
+      },
+      "expected_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/corrected-replay/software-alphanumeric-Q-expected.png",
+        "bytes": 1632,
+        "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+      },
+      "actual_artifact": {
+        "path": "evidence/parity/qr-code/native-windows/run-002/software-alphanumeric-Q/actual.png",
+        "bytes": 1632,
+        "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+      }
+    }
+  ]
+}

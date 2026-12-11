@@ -1,0 +1,3 @@
+{"kind":"geometry","scale":1.5,"bounds":[16,16,148,148],"role":"Image","label":"QR code, 25 by 25 modules"}
+{"kind":"geometry","scale":1.5,"bounds":[16,16,148,148],"role":"Image","label":"QR code, 25 by 25 modules"}
+{"kind":"geometry","scale":1.5,"bounds":[16,16,148,148],"role":"Image","label":"QR code, 25 by 25 modules"}

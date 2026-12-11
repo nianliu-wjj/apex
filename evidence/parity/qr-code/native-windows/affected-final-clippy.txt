@@ -1,0 +1,5 @@
+    Checking apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Checking apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4.80s

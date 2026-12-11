@@ -1,0 +1,127 @@
+{
+  "scope": "Final run-004 executable and complete bytes of relevant source/independent references. Historical capture source snapshots stay in their own manifests.",
+  "date": "2026-12-11",
+  "git_head_at_capture": "c9286136dd04d06790e1dedd6223c8f4a66920b8",
+  "executable": {
+    "path": "target/debug/examples/qr_code.exe",
+    "bytes": 17607168,
+    "sha256": "c66c6c76bc8f40f951a57044088f55ae868591d93ca3b02e5643101a17a9c4c9"
+  },
+  "source_files": [
+    {
+      "path": "scripts/check-qr-code-windows.py",
+      "bytes": 15942,
+      "sha256": "ae823abbc084a99ecf330a135ec966ced6939775fc5eec6bdb859921ca777a48"
+    },
+    {
+      "path": "scripts/check-native-view-windows.py",
+      "bytes": 5316,
+      "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    },
+    {
+      "path": "crates/apex-runtime/examples/qr_code.rs",
+      "bytes": 4598,
+      "sha256": "a502ee53ef73c25bb6f89fbf6a3566d8522048ab0208d2b98d8fc1576863faa3"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 20495,
+      "sha256": "6f85bb7de4e56e5d929a22a5b7e3302e2b57253d1a3262bef322a901eb8cf47b"
+    },
+    {
+      "path": "crates/apex-runtime/src/presenter.rs",
+      "bytes": 9112,
+      "sha256": "09eace1cf1cbe1a27c0f9f45889915d81ae460bf002a10a887afdfb7e15aa092"
+    },
+    {
+      "path": "crates/apex-software/src/raster.rs",
+      "bytes": 37775,
+      "sha256": "2d74a9b6baedca8bb14d83bae20d1c40c5a49451316bcba5e7e8dd9b8efc5c82"
+    },
+    {
+      "path": "crates/apex-render/src/quads.wgsl",
+      "bytes": 5587,
+      "sha256": "860105d282fbc74ceea034b744eab0a9a0e49e554377ee4276d5f6dcf39a696e"
+    },
+    {
+      "path": "evidence/parity/qr-code/input.tsv",
+      "bytes": 52344,
+      "sha256": "b2446c32f5acd1762272832650cbeb8bdcf68eaf19be7ee93346ccabb7c10692"
+    },
+    {
+      "path": "crates/apex-layout/src/tree.rs",
+      "bytes": 17543,
+      "sha256": "d7ea8e11720aa1f588bc2835c731527461a8fa5c8fc77f31231f4307359e1a69"
+    },
+    {
+      "path": "crates/apex-software/tests/image_nearest_fractional.rs",
+      "bytes": 4921,
+      "sha256": "1a1844e15276d4464749cff5b74eeb38814586a3ea1150315b4084b4bac58c21"
+    },
+    {
+      "path": "crates/apex-components/src/paint.rs",
+      "bytes": 46322,
+      "sha256": "e44a71efaed36ea6b359898bfc115730b35cc4f9d3b3c85888c8b6f0d080952b"
+    },
+    {
+      "path": "evidence/parity/qr-code/matrices.tsv",
+      "bytes": 631052,
+      "sha256": "7dd1e55dea81acae1c432c1360a8c0693b96d4e9d4c5b61509ca74bf7d8feb3f"
+    },
+    {
+      "path": "evidence/parity/qr-code/pixels.tsv",
+      "bytes": 276300,
+      "sha256": "fb31c00af363023e6830c1f7117d89d2232820444b6e0490dba0b36a10f5739a"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/qr_code.rs",
+      "bytes": 10517,
+      "sha256": "a961d5c0986b84099813db66e350fd6587c785b8036e7c65a2093b828fa12875"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/qr_code/tests.rs",
+      "bytes": 11835,
+      "sha256": "9a5fc91de11e667c570ffa00334035cfdce4853eebeed4c75fe30b6984ced01c"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/mod.rs",
+      "bytes": 8972,
+      "sha256": "c84c3f62b5d78fc3b2d8c0a6ec180c939666b4c007d9fc13884acd212d32bf32"
+    },
+    {
+      "path": "crates/apex-components/src/widgets/catalog_v2.rs",
+      "bytes": 31252,
+      "sha256": "86606f299187191f2a297d22993dbe7e2d60e8e51a4121018bb7d4037c5cbf3a"
+    },
+    {
+      "path": "crates/apex-components/Cargo.toml",
+      "bytes": 706,
+      "sha256": "2c31d9250f179ad64fd037a38239064b18704aa0ede0aa348a34e885f1ebe360"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 3513,
+      "sha256": "13a149dcbcd69183f5ab1ed6b837c733473d4b587722479d8388accfb879097e"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 140175,
+      "sha256": "3758b7339559f156c2a310c8de72a72f3f1ee4a68a101efde7c9b4ea0e3201c9"
+    },
+    {
+      "path": "evidence/parity/qr-code/source-lock.json",
+      "bytes": 2993,
+      "sha256": "214d64bee037cb150d76f775ce05bf0076decd27a9f8f3f1bad2cd2f8d28d152"
+    },
+    {
+      "path": "evidence/parity/qr-code/apex-source-lock.json",
+      "bytes": 2188,
+      "sha256": "298e0dad5d83ca824e5f891263cb727ce3e3f5435c17a1803ecb0952e0e6a156"
+    }
+  ],
+  "final_capture_manifest": {
+    "path": "evidence/parity/qr-code/native-windows/run-004/manifest.json",
+    "bytes": 22878,
+    "sha256": "195e72e60c4edab1ade83f9f8f3fccef329576aa4fc069bce773e15a2a4719de"
+  }
+}

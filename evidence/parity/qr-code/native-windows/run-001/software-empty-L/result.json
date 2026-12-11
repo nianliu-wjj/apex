@@ -1,0 +1,24 @@
+{
+  "case": "empty-L",
+  "backend_requested": "software",
+  "passed": false,
+  "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+  "pid": 5388,
+  "dwm_corner_preference_hresult": 0,
+  "exit_code": 0,
+  "capture_attempts": 0,
+  "occlusion_rejections": 296,
+  "failure": "two stable full-client exact pixel captures; owned process exit=None",
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/software-empty-L/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-001/software-empty-L/stdout.txt",
+      "bytes": 453,
+      "sha256": "255993b3d0d20b519c1c91dd05649e4d7600ecc021cc5d9020c6594de03f23ba"
+    }
+  ]
+}

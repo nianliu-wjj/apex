@@ -1,0 +1,5 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+    Checking apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Checking apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+    Checking apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 3.17s

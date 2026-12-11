@@ -1,0 +1,73 @@
+{
+  "case": "empty-L",
+  "backend_requested": "gpu",
+  "passed": true,
+  "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+  "pid": 11320,
+  "dwm_corner_preference_hresult": 0,
+  "different_pixels": 0,
+  "max_channel_delta": 0,
+  "difference_bounds": null,
+  "actual_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+  "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+  "client_px": [
+    384,
+    384
+  ],
+  "dpi": 144,
+  "client_origin_px": [
+    75,
+    109
+  ],
+  "qr_pixel_center_bounds": [
+    24,
+    24,
+    79,
+    79
+  ],
+  "stable_consecutive_captures": 2,
+  "exit_code": 0,
+  "native_geometry": {
+    "kind": "geometry",
+    "scale": 1.5,
+    "bounds": [
+      16,
+      16,
+      53.333332,
+      53.333332
+    ],
+    "role": "Image",
+    "label": "QR code, 21 by 21 modules"
+  },
+  "native_frame_counters": {
+    "kind": "closed",
+    "frames": 1,
+    "gpu_submissions": 1,
+    "backend": "--gpu",
+    "render_error": false
+  },
+  "capture_attempts": 3,
+  "occlusion_rejections": 0,
+  "artifacts": [
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/actual.png",
+      "bytes": 1563,
+      "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/expected.png",
+      "bytes": 1563,
+      "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/parity/qr-code/native-windows/run-003/gpu-empty-L/stdout.txt",
+      "bytes": 448,
+      "sha256": "514b837f8e39ba704de144498cceac889591007b99a5e41a26e2169ec7f24661"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+   Compiling apex-macros v0.1.0 (D:\apex\crates\apex-macros)
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Finished `test` profile [optimized + debuginfo] target(s) in 8.51s
+     Running tests\image_nearest_fractional.rs (target\debug\deps\image_nearest_fractional-1eba5129c3372623.exe)
+
+running 1 test
+test fractional_identity_images_preserve_every_cropped_texel_and_clip ... FAILED
+
+failures:
+
+---- fractional_identity_images_preserve_every_cropped_texel_and_clip stdout ----
+
+thread 'fractional_identity_images_preserve_every_cropped_texel_and_clip' (18436) panicked at crates\apex-software\tests\image_nearest_fractional.rs:67:17:
+Rgba8Srgb, DPI ratio 5/4, clipped false: 276 differing pixels, first Some((57, 20, 0, 16777215))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fractional_identity_images_preserve_every_cropped_texel_and_clip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p apex-software --test image_nearest_fractional`

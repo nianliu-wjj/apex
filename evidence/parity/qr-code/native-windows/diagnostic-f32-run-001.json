@@ -1,0 +1,44 @@
+[
+  {
+    "backend": "gpu",
+    "case": "empty-L",
+    "dpi": 144,
+    "actual_vs_old_f32_predicted_pixels": 202,
+    "bad_axis_texels": [
+      {
+        "physical_index": 28,
+        "old_texel": 2,
+        "ideal_texel": 3,
+        "ratio_first_texel": 3
+      }
+    ],
+    "ratio_first_equals_rational": true
+  },
+  {
+    "backend": "software",
+    "case": "unicode-H",
+    "dpi": 144,
+    "actual_vs_old_f32_predicted_pixels": 0,
+    "bad_axis_texels": [
+      {
+        "physical_index": 46,
+        "old_texel": 14,
+        "ideal_texel": 15,
+        "ratio_first_texel": 15
+      },
+      {
+        "physical_index": 112,
+        "old_texel": 58,
+        "ideal_texel": 59,
+        "ratio_first_texel": 59
+      },
+      {
+        "physical_index": 115,
+        "old_texel": 60,
+        "ideal_texel": 61,
+        "ratio_first_texel": 61
+      }
+    ],
+    "ratio_first_equals_rational": true
+  }
+]

@@ -1,0 +1,5 @@
+/crates/apex-render/src/quads.wgsl text eol=lf
+/crates/apex-software/src/raster.rs text eol=lf
+/crates/apex-software/tests/image_nearest_fractional.rs text eol=lf
+/crates/apex-runtime/examples/qr_code.rs text eol=lf
+/scripts/check-qr-code-windows.py text eol=lf

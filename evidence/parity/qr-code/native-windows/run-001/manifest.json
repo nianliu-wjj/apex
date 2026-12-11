@@ -1,0 +1,425 @@
+{
+  "platform": "sys.getwindowsversion(major=10, minor=0, build=26300, platform=2, service_pack='')",
+  "scope": "functional exact visible pixels; no FPS or decoder claim",
+  "git_head_at_recovered_finalize": "c9286136dd04d06790e1dedd6223c8f4a66920b8",
+  "executable": {
+    "path": "target/debug/examples/qr_code.exe",
+    "bytes": 17606656,
+    "sha256": "bbebb4e597d16c56a95f83d5f8200298df0411dd4a5afa41e76c1a8b0dd31c0c"
+  },
+  "source_files": [
+    {
+      "path": "scripts/check-qr-code-windows.py",
+      "bytes": 14662,
+      "sha256": "ec487a767ea2ffb29727ef8b5c6b74be21447bcf74086c2bd4d83f221e490f68"
+    },
+    {
+      "path": "scripts/check-native-view-windows.py",
+      "bytes": 5316,
+      "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    },
+    {
+      "path": "crates/apex-runtime/examples/qr_code.rs",
+      "bytes": 4598,
+      "sha256": "a502ee53ef73c25bb6f89fbf6a3566d8522048ab0208d2b98d8fc1576863faa3"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 20495,
+      "sha256": "6f85bb7de4e56e5d929a22a5b7e3302e2b57253d1a3262bef322a901eb8cf47b"
+    },
+    {
+      "path": "crates/apex-runtime/src/presenter.rs",
+      "bytes": 9112,
+      "sha256": "09eace1cf1cbe1a27c0f9f45889915d81ae460bf002a10a887afdfb7e15aa092"
+    },
+    {
+      "path": "crates/apex-software/src/raster.rs",
+      "bytes": 38986,
+      "sha256": "6096ade9d739ae6dcfcfcca19ba73840082cd200e1286b7d99bd7a3d011de022"
+    },
+    {
+      "path": "crates/apex-render/src/quads.wgsl",
+      "bytes": 5431,
+      "sha256": "c1df78f77b3f55dfd3500ed5aad95c780bd99063b90b076b02420d2d0e09e4ed"
+    },
+    {
+      "path": "evidence/parity/qr-code/input.tsv",
+      "bytes": 52344,
+      "sha256": "b2446c32f5acd1762272832650cbeb8bdcf68eaf19be7ee93346ccabb7c10692"
+    },
+    {
+      "path": "evidence/parity/qr-code/matrices.tsv",
+      "bytes": 631052,
+      "sha256": "7dd1e55dea81acae1c432c1360a8c0693b96d4e9d4c5b61509ca74bf7d8feb3f"
+    },
+    {
+      "path": "evidence/parity/qr-code/pixels.tsv",
+      "bytes": 276300,
+      "sha256": "fb31c00af363023e6830c1f7117d89d2232820444b6e0490dba0b36a10f5739a"
+    }
+  ],
+  "passed": false,
+  "finalize_recovery": "All eight native results completed and all owned windows closed. platform.platform() stalled in host WMI; only this run Python PID59456 was terminated. Manifest recovered before capture/script/source edits; no result changed.",
+  "cases": [
+    {
+      "case": "url-M",
+      "backend_requested": "gpu",
+      "passed": false,
+      "reference_rgba_sha256": "3f62a879bed2e2146f747f666a429619268104ccfbc517efbe8a96139f0d057e",
+      "pid": 58712,
+      "exit_code": 1,
+      "capture_attempts": 0,
+      "occlusion_rejections": 0,
+      "failure": "visible window belongs to launched PID",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-url-M/stderr.txt",
+          "bytes": 37,
+          "sha256": "6046f9426736bc598cda5c020dd6342c9e729004f98fbe3a09215faef7f90e8d"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-url-M/stdout.txt",
+          "bytes": 324,
+          "sha256": "451d694663de0f9243b64bca828af6840fe9e526429a0ffdd70f7cc76632fb78"
+        }
+      ]
+    },
+    {
+      "case": "unicode-H",
+      "backend_requested": "gpu",
+      "passed": false,
+      "reference_rgba_sha256": "c78d7c28719deb48a76d6495dbfa849b2e8f0da3e9ff11d70ba6c62319f5bf20",
+      "pid": 41120,
+      "exit_code": 1,
+      "capture_attempts": 0,
+      "occlusion_rejections": 0,
+      "failure": "visible window belongs to launched PID",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-unicode-H/stderr.txt",
+          "bytes": 37,
+          "sha256": "6046f9426736bc598cda5c020dd6342c9e729004f98fbe3a09215faef7f90e8d"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-unicode-H/stdout.txt",
+          "bytes": 366,
+          "sha256": "5cc7bbf8a0bc98476a84ce2e1ae0580957c4f840cae3119316167f3e4e782993"
+        }
+      ]
+    },
+    {
+      "case": "empty-L",
+      "backend_requested": "gpu",
+      "passed": false,
+      "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+      "pid": 58472,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 202,
+      "max_channel_delta": 255,
+      "difference_bounds": [
+        36,
+        36,
+        68,
+        68
+      ],
+      "actual_rgb_sha256": "211b5748f671f3555470d2f8f86df0a1bc266c13fca52f50edefb87e3e0f4c39",
+      "expected_rgb_sha256": "a66a077c817bf3ca864b75c09e97659bbbb7edacc977ac25e4e3934f159d28e2",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        79,
+        79
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "capture_attempts": 131,
+      "occlusion_rejections": 0,
+      "failure": "two stable full-client exact pixel captures; owned process exit=None",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-empty-L/actual.png",
+          "bytes": 1569,
+          "sha256": "bb4b897f93399d543986f28720f979c8b903a2beec437133e705e471ef7fd38d"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-empty-L/expected.png",
+          "bytes": 1563,
+          "sha256": "dc1aaedb20f71c784d4cba1f384e5799b2422ea775955ea40f5234e80eac7fcb"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-empty-L/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-empty-L/stdout.txt",
+          "bytes": 448,
+          "sha256": "514b837f8e39ba704de144498cceac889591007b99a5e41a26e2169ec7f24661"
+        }
+      ]
+    },
+    {
+      "case": "alphanumeric-Q",
+      "backend_requested": "gpu",
+      "passed": true,
+      "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+      "pid": 54700,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "expected_rgb_sha256": "72a54442c2b0b5d1f250518c77329744d174673b6d19a4708e0c746b6b39e94c",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        111,
+        111
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          74,
+          74
+        ],
+        "role": "Image",
+        "label": "QR code, 21 by 21 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 1,
+        "backend": "--gpu",
+        "render_error": false
+      },
+      "capture_attempts": 3,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-alphanumeric-Q/actual.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-alphanumeric-Q/expected.png",
+          "bytes": 1632,
+          "sha256": "5a33af874d7979db2421ddbb64053de32b0525ca3a7eb4d0969e4f3f08e6f143"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-alphanumeric-Q/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/gpu-alphanumeric-Q/stdout.txt",
+          "bytes": 406,
+          "sha256": "9e6e14132e9ec5c7dc2a2e5852f6dedb8538482d330411b9385e274439d98572"
+        }
+      ]
+    },
+    {
+      "case": "url-M",
+      "backend_requested": "software",
+      "passed": true,
+      "reference_rgba_sha256": "3f62a879bed2e2146f747f666a429619268104ccfbc517efbe8a96139f0d057e",
+      "pid": 25300,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 0,
+      "max_channel_delta": 0,
+      "difference_bounds": null,
+      "actual_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "expected_rgb_sha256": "cad1446f89ae238dfb5e9a8086aae39bb760417383a111fcab2b98bd21f00234",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        222,
+        222
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "native_geometry": {
+        "kind": "geometry",
+        "scale": 1.5,
+        "bounds": [
+          16,
+          16,
+          148,
+          148
+        ],
+        "role": "Image",
+        "label": "QR code, 25 by 25 modules"
+      },
+      "native_frame_counters": {
+        "kind": "closed",
+        "frames": 1,
+        "gpu_submissions": 0,
+        "backend": "--software",
+        "render_error": false
+      },
+      "capture_attempts": 5,
+      "occlusion_rejections": 0,
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-url-M/actual.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-url-M/expected.png",
+          "bytes": 1725,
+          "sha256": "69e4b488abdd058b8fab8eab969414cd1968739e7f59308a497955c81376c6ee"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-url-M/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-url-M/stdout.txt",
+          "bytes": 417,
+          "sha256": "98153b6488f1ffa35d52eb07ad0f630a678ff60f98da62dc62c8a57c01e62616"
+        }
+      ]
+    },
+    {
+      "case": "unicode-H",
+      "backend_requested": "software",
+      "passed": false,
+      "reference_rgba_sha256": "c78d7c28719deb48a76d6495dbfa849b2e8f0da3e9ff11d70ba6c62319f5bf20",
+      "pid": 24692,
+      "dwm_corner_preference_hresult": 0,
+      "different_pixels": 131,
+      "max_channel_delta": 255,
+      "difference_bounds": [
+        46,
+        46,
+        168,
+        168
+      ],
+      "actual_rgb_sha256": "5cb3d97e500558d54f0fe1fc6a2ad879ecaa2d70975decdef741e0ddf6be2fa8",
+      "expected_rgb_sha256": "598c8f6e9f738ed440b739aca9b0edafb1a4ade19eb6b146763bbe3e6f51cab5",
+      "client_px": [
+        384,
+        384
+      ],
+      "dpi": 144,
+      "client_origin_px": [
+        75,
+        109
+      ],
+      "qr_pixel_center_bounds": [
+        24,
+        24,
+        190,
+        190
+      ],
+      "stable_consecutive_captures": 2,
+      "exit_code": 0,
+      "capture_attempts": 132,
+      "occlusion_rejections": 0,
+      "failure": "two stable full-client exact pixel captures; owned process exit=None",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-unicode-H/actual.png",
+          "bytes": 1858,
+          "sha256": "5bbcad058fa374685a0af7f1688e00a6caaa9ceaad8bf00830b2d2c597058374"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-unicode-H/expected.png",
+          "bytes": 1847,
+          "sha256": "e609c40c5ed77aa21d6059a86814f32606d4088162d00a6accbac322a8b81a61"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-unicode-H/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-unicode-H/stdout.txt",
+          "bytes": 459,
+          "sha256": "e644b886ce22471ff12a2b003bb094fe22918dd0191274a5630451f759c08c3e"
+        }
+      ]
+    },
+    {
+      "case": "empty-L",
+      "backend_requested": "software",
+      "passed": false,
+      "reference_rgba_sha256": "d9d98b86c25b72af98eea4df2466f77d41ee39a4e3cc73fad55bf20886bd4573",
+      "pid": 5388,
+      "dwm_corner_preference_hresult": 0,
+      "exit_code": 0,
+      "capture_attempts": 0,
+      "occlusion_rejections": 296,
+      "failure": "two stable full-client exact pixel captures; owned process exit=None",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-empty-L/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-empty-L/stdout.txt",
+          "bytes": 453,
+          "sha256": "255993b3d0d20b519c1c91dd05649e4d7600ecc021cc5d9020c6594de03f23ba"
+        }
+      ]
+    },
+    {
+      "case": "alphanumeric-Q",
+      "backend_requested": "software",
+      "passed": false,
+      "reference_rgba_sha256": "781faef1b02528e0de4efc1366177398a06a021e15a7808d70a2c809005e1270",
+      "pid": 54892,
+      "exit_code": 1,
+      "capture_attempts": 0,
+      "occlusion_rejections": 0,
+      "failure": "visible window belongs to launched PID",
+      "artifacts": [
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-alphanumeric-Q/stderr.txt",
+          "bytes": 37,
+          "sha256": "6046f9426736bc598cda5c020dd6342c9e729004f98fbe3a09215faef7f90e8d"
+        },
+        {
+          "path": "evidence/parity/qr-code/native-windows/run-001/software-alphanumeric-Q/stdout.txt",
+          "bytes": 318,
+          "sha256": "cd68aa28e545d411fdce261a90250de26ffa4c525074f7454017f8a9b5c387a9"
+        }
+      ]
+    }
+  ]
+}
