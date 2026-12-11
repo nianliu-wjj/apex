@@ -38,3 +38,26 @@ push	ok	"/docs/"	"/docs/"	""	""	1
 push	ok	"/docs/chapter"	"/docs/chapter#current-trailing"	"#current-trailing"	""	1
 push	ok	"/docs/chapter"	"/docs/chapter#relative"	"#relative"	""	1
 push	ok	"/up"	"/up"	""	""	1
+push	ok	"/docs"	"/docs?q=two+words#some%20where"	"#some where"	"two words"	1
+push	duplicated	"/docs"	"/docs?q=two+words#some%20where"	"#some where"	"two words"	1
+push	ok	"/docs"	"/docs?b=1&b=2&q=x&q=y#repeat"	"#repeat"	"x"	1
+push	ok	"/docs"	"/docs?1=one&2=two&4294967294=last_index&01=zero&4294967295=max#ordered"	"#ordered"	""	1
+push	ok	"/docs"	"/docs?flag&flag=third&x=#bare"	"#bare"	""	1
+push	ok	"/docs"	"/docs?q=%25C3%2528+%2541#%25C3%2528"	"#%C3%28"	"%C3%28 %41"	1
+push	ok	"/docs"	"/docs?[%3D]=%2B+%26%27`{?%E7%95%8C=#x|y^}%60%E7%95%8C"	"#x|y^}`界"	""	1
+push	ok	"/docs"	"/docs#new%20anchor"	"#new anchor"	""	1
+push	ok	"/docs"	"/docs?q=new+query"	""	"new query"	1
+push	ok	"/docs"	"/docs"	""	""	1
+push	ok	"/docs"	"/docs#"	"#"	""	1
+push	ok	"/docs"	"/docs?q=next+step#chain"	"#chain"	"next step"	1
+back	ok	"/docs"	"/docs#"	"#"	""	1
+forward	ok	"/docs"	"/docs?q=next+step#chain"	"#chain"	"next step"	1
+push	ok	"/docs/chapter"	"/docs/chapter"	""	""	1
+push	ok	"/docs/section"	"/docs/section?q=sibling#relative"	"#relative"	"sibling"	1
+push	ok	"/docs/section"	"/docs/section#relative%20anchor"	"#relative anchor"	""	1
+push	ok	"/docs"	"/docs?q=ok&z=1"	""	"ok"	1
+push	ok	"/docs"	"/docs?z=1&q=ok"	""	"ok"	1
+push	ok	"/docs"	"/docs?flag"	""	""	1
+push	ok	"/docs"	"/docs?flag="	""	""	1
+push	ok	"/docs"	"/docs?1=a&2=b"	""	""	1
+push	duplicated	"/docs"	"/docs?1=a&2=b"	""	""	1

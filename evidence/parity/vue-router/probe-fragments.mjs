@@ -20,6 +20,14 @@ const router = createRouter({
     { path: '/docs/section/../chapter', component: {} },
     { path: '/up', component: {} },
     { path: '/redirect', redirect: '/docs?q=explicit#here' },
+    { path: '/plain', redirect: '/docs' },
+    { path: '/hash-only', redirect: '/docs#new%20anchor' },
+    { path: '/query-only', redirect: '/docs?q=new%20query' },
+    { path: '/bare-query', redirect: '/docs?' },
+    { path: '/bare-hash', redirect: '/docs#' },
+    { path: '/chain', redirect: '/plain' },
+    { path: '/elsewhere/relative', redirect: 'section' },
+    { path: '/hash-relative', redirect: '#relative%20anchor' },
   ],
 });
 await router.push('/');
@@ -41,6 +49,7 @@ for (const line of steps.trimEnd().split(/\r?\n/u)) {
   }
   if (failure) assert.ok(isNavigationFailure(failure, NavigationFailureType.duplicated), failure);
   const { path, fullPath, hash, query, matched } = router.currentRoute.value;
-  const quoted = [path, fullPath, hash, query.q ?? ''].map((value) => JSON.stringify(value));
+  const q = Array.isArray(query.q) ? query.q[0] : query.q;
+  const quoted = [path, fullPath, hash, q ?? ''].map((value) => JSON.stringify(value));
   console.log([operation, failure ? 'duplicated' : 'ok', ...quoted, matched.length].join('\t'));
 }

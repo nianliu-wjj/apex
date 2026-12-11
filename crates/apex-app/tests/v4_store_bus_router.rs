@@ -254,7 +254,7 @@ fn router_v2_matcher_query_nested_outlets_loaders_guards_and_scroll_restore()
     let q = Query::parse("?q=hello%20world&tag=a&tag=b");
     assert_eq!(q.get("q"), Some("hello world"));
     assert_eq!(q.get_all("tag"), &["a", "b"]);
-    assert!(q.encode().contains("q=hello%20world"));
+    assert_eq!(q.encode(), "q=hello+world&tag=a&tag=b");
 
     // 3. Nested RouteRecords with alias, redirect, meta merge, named views, loader & lazy component
     let lazy_calls = Rc::new(Cell::new(0_u32));
@@ -305,6 +305,7 @@ fn router_v2_matcher_query_nested_outlets_loaders_guards_and_scroll_restore()
         tab: "profile",
     })?;
     assert_eq!(state.path(), "/users/42/profile");
+    assert_eq!(state.full_path(), "/users/42/profile?q=hello+world");
     assert_eq!(state.query().get("q"), Some("hello world"));
     assert_eq!(
         state.meta().get("layout").map(String::as_str),

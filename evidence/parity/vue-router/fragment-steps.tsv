@@ -38,3 +38,26 @@ push	/docs/
 push	chapter#current-trailing
 push	#relative
 push	.././../up
+push	/plain?q=two%20words#some%20where
+push	/plain?q=two+words#some where
+push	/plain?b=1&q=x&b=2&q=y#repeat
+push	/plain?2=two&1=one&01=zero&4294967295=max&4294967294=last_index#ordered
+push	/plain?flag&x=&flag=third#bare
+push	/plain?q=%C3%28+%41#%C3%28
+push	/plain?%5B%3D%5D=%2B%20%26%27%60%7B%3F%E7%95%8C%3D#x%7Cy%5E%7D%60%E7%95%8C
+push	/hash-only?q=discard#source
+push	/query-only?q=discard#source
+push	/bare-query?q=discard#source
+push	/bare-hash?q=discard#source
+push	/chain?q=next%20step#chain
+back
+forward
+push	/docs/chapter
+push	/elsewhere/relative?q=sibling#relative
+push	/hash-relative?q=discard#source
+push	/docs?q=ok&z=1
+push	/docs?z=1&q=ok
+push	/docs?flag
+push	/docs?flag=
+push	/docs?1=a&2=b
+push	/docs?2=b&1=a

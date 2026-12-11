@@ -1,7 +1,7 @@
 //! Compare native path and fragment transitions against the pinned Vue Router memory history.
 
 use anyhow::{Result, bail};
-use apex_app::{NavigationFailureKind, RouteRecord, RouterV2, RouterV2GuardOutcome};
+use apex_app::{NavigationFailureKind, Query, RouteRecord, RouterV2, RouterV2GuardOutcome};
 use std::fmt::Write;
 
 const STEPS: &str = include_str!("../../../evidence/parity/vue-router/fragment-steps.tsv");
@@ -20,6 +20,14 @@ fn url_paths_and_fragments_match_vue_router_memory_history() -> Result<()> {
             RouteRecord::new("/docs/section/../chapter", "Literal"),
             RouteRecord::new("/up", "Up"),
             RouteRecord::new("/redirect", "Redirect").with_redirect("/docs?q=explicit#here"),
+            RouteRecord::new("/plain", "Redirect").with_redirect("/docs"),
+            RouteRecord::new("/hash-only", "Redirect").with_redirect("/docs#new%20anchor"),
+            RouteRecord::new("/query-only", "Redirect").with_redirect("/docs?q=new%20query"),
+            RouteRecord::new("/bare-query", "Redirect").with_redirect("/docs?"),
+            RouteRecord::new("/bare-hash", "Redirect").with_redirect("/docs#"),
+            RouteRecord::new("/chain", "Redirect").with_redirect("/plain"),
+            RouteRecord::new("/elsewhere/relative", "Redirect").with_redirect("section"),
+            RouteRecord::new("/hash-relative", "Redirect").with_redirect("#relative%20anchor"),
         ],
         "/",
     );
@@ -108,5 +116,31 @@ fn relative_links_and_guard_redirects_use_the_committed_route() -> Result<()> {
     let next = router.navigate("/gate/blocked")?;
     assert_eq!(next.full_path(), "/docs/section?q=guard#target");
     assert_eq!(router.back()?.path(), "/docs/chapter");
+    Ok(())
+}
+
+#[test]
+fn valueless_query_entries_survive_redirects_without_changing_string_accessors() -> Result<()> {
+    let mut router = RouterV2::new(
+        vec![
+            RouteRecord::new("/", "Home"),
+            RouteRecord::new("/old", "Redirect").with_redirect("/"),
+        ],
+        "/",
+    );
+    let redirected = router.navigate("/old?q&q=&q=word&q")?;
+    let query = redirected.query();
+    assert_eq!(query.get("q"), Some(""));
+    assert_eq!(query.get_all("q"), &["", "", "word", ""]);
+    assert!(query.is_valueless("q", 0) && query.is_valueless("q", 3));
+    assert!(!query.is_valueless("q", 1) && !query.is_valueless("q", 4));
+    assert!(!query.is_valueless("missing", 0));
+    let mut built = Query::new();
+    built.push_valueless("q");
+    built.push("q", "");
+    built.push("q", "word");
+    built.push_valueless("q");
+    assert_eq!(query, &built);
+    assert_eq!(query.encode(), "q&q=&q=word&q");
     Ok(())
 }

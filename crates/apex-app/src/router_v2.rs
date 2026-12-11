@@ -9,6 +9,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use indexmap::IndexMap;
+
 use crate::{NavToken, RouteLinkState, ScrollBehavior};
 
 /// Parameter validation constraint supported by tokenized [`PathPattern`] segments.
@@ -189,10 +191,16 @@ impl PathPattern {
     }
 }
 
-/// Parsed URL query parameters preserving multi-value keys and deterministic serialization.
+/// Parsed URL query with repeated values, valueless keys and stable key order.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Query {
-    entries: BTreeMap<String, Vec<String>>,
+    entries: IndexMap<String, QueryValues>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct QueryValues {
+    text: Vec<String>,
+    valueless: Vec<usize>,
 }
 
 impl Query {
@@ -206,21 +214,17 @@ impl Query {
     #[must_use]
     pub fn parse(raw: &str) -> Self {
         let stripped = raw.strip_prefix('?').unwrap_or(raw);
-        let mut entries: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        if stripped.is_empty() {
-            return Self { entries };
-        }
-        for pair in stripped.split('&') {
-            if pair.is_empty() {
-                continue;
+        let mut query = Self::new();
+        if !stripped.is_empty() {
+            for pair in stripped.split('&') {
+                if let Some((key, value)) = pair.split_once('=') {
+                    query.push(decode_query(key), decode_query(value));
+                } else {
+                    query.push_valueless(decode_query(pair));
+                }
             }
-            let (k, v) = match pair.split_once('=') {
-                Some((key, val)) => (percent_decode(key), percent_decode(val)),
-                None => (percent_decode(pair), String::new()),
-            };
-            entries.entry(k).or_default().push(v);
         }
-        Self { entries }
+        query
     }
 
     /// Inserts or appends a `(key, value)` pair.
@@ -228,19 +232,35 @@ impl Query {
         self.entries
             .entry(key.into())
             .or_default()
+            .text
             .push(value.into());
     }
 
-    /// Returns the first value for `key`.
-    #[must_use]
-    pub fn get(&self, key: &str) -> Option<&str> {
-        self.entries.get(key)?.first().map(String::as_str)
+    /// Appends a key without `=`, distinct from an empty string value.
+    pub fn push_valueless(&mut self, key: impl Into<String>) {
+        let values = self.entries.entry(key.into()).or_default();
+        values.valueless.push(values.text.len());
+        values.text.push(String::new());
     }
 
-    /// Returns all values for `key`.
+    /// Returns the first value for `key`; a valueless entry is returned as `""`.
+    #[must_use]
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries.get(key)?.text.first().map(String::as_str)
+    }
+
+    /// Returns all values for `key`. Use [`Self::is_valueless`] to distinguish bare entries.
     #[must_use]
     pub fn get_all(&self, key: &str) -> &[String] {
-        self.entries.get(key).map_or(&[], Vec::as_slice)
+        self.entries.get(key).map_or(&[], |values| &values.text)
+    }
+
+    /// Returns whether the zero-based value at `index` was supplied without `=`.
+    #[must_use]
+    pub fn is_valueless(&self, key: &str, index: usize) -> bool {
+        self.entries
+            .get(key)
+            .is_some_and(|values| values.valueless.binary_search(&index).is_ok())
     }
 
     /// Returns whether no query parameters are present.
@@ -249,53 +269,67 @@ impl Query {
         self.entries.is_empty()
     }
 
-    /// Encodes all query parameters into a canonical `k=v&...` query string.
+    /// Serializes as a Vue Router query string, without the leading `?`.
     #[must_use]
     pub fn encode(&self) -> String {
-        let mut out = Vec::new();
-        for (k, values) in &self.entries {
-            let ek = percent_encode(k);
-            for v in values {
-                out.push(format!("{ek}={}", percent_encode(v)));
+        let mut entries: Vec<_> = self.entries.iter().collect();
+        // JavaScript visits canonical array indices first, then other keys in insertion order.
+        entries.sort_by_key(|(key, _)| {
+            if key.starts_with('+') || (key.starts_with('0') && key.len() > 1) {
+                u32::MAX
+            } else {
+                key.parse::<u32>().unwrap_or(u32::MAX)
+            }
+        });
+        let mut query = String::new();
+        for (key, values) in entries {
+            let key = encode_url_component(key, UrlComponent::QueryKey);
+            let mut valueless = values.valueless.iter().copied().peekable();
+            for (index, value) in values.text.iter().enumerate() {
+                if !query.is_empty() {
+                    query.push('&');
+                }
+                query.push_str(&key);
+                if valueless.next_if_eq(&index).is_none() {
+                    query.push('=');
+                    query.push_str(&encode_url_component(value, UrlComponent::QueryValue));
+                }
             }
         }
-        out.join("&")
+        query
     }
 }
 
-fn percent_decode(input: &str) -> String {
-    let bytes = input.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'+' {
-            out.push(b' ');
-            i += 1;
-        } else if bytes[i] == b'%'
-            && i + 2 < bytes.len()
-            && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
-        {
-            out.push((hi << 4) | lo);
-            i += 3;
-        } else {
-            out.push(bytes[i]);
-            i += 1;
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
+fn decode_query(input: &str) -> String {
+    let input = input.replace('+', " ");
+    decode_url_component(&input).unwrap_or(input)
 }
 
-fn percent_encode(input: &str) -> String {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UrlComponent {
+    QueryKey,
+    QueryValue,
+    Hash,
+}
+
+fn encode_url_component(input: &str, part: UrlComponent) -> String {
     let mut out = String::with_capacity(input.len());
-    for &b in input.as_bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+    for b in input.bytes() {
+        if b == b' ' && part != UrlComponent::Hash {
+            out.push('+');
+        } else if b.is_ascii_alphanumeric()
+            || b"-_.!~*();,/?:@$|[]{}^".contains(&b)
+            || match part {
+                UrlComponent::QueryKey => b == b'`',
+                UrlComponent::QueryValue => matches!(b, b'=' | b'`'),
+                UrlComponent::Hash => b"'&=+#".contains(&b),
+            }
+        {
             out.push(char::from(b));
         } else {
-            let hi = b >> 4;
-            let lo = b & 0x0F;
             out.push('%');
-            out.push(hex_digit(hi));
-            out.push(hex_digit(lo));
+            out.push(hex_digit(b >> 4));
+            out.push(hex_digit(b & 0x0F));
         }
     }
     out
@@ -581,6 +615,24 @@ struct RouteLocation {
     hash: String,
 }
 
+impl RouteLocation {
+    fn redirect(&mut self, target: &str, current_path: &str) {
+        if target.contains(['?', '#']) {
+            *self = split_url(target, current_path);
+        } else {
+            self.path = path_and_suffix(target, current_path).0.into_owned();
+        }
+        self.full_path.clone_from(&self.path);
+        let query = self.query.encode();
+        if !query.is_empty() {
+            self.full_path.push('?');
+            self.full_path.push_str(&query);
+        }
+        self.full_path
+            .push_str(&encode_url_component(&self.hash, UrlComponent::Hash));
+    }
+}
+
 /// Full active router state snapshot exposed after every committed navigation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouterState {
@@ -598,7 +650,7 @@ impl RouterState {
         &self.location.path
     }
 
-    /// Active path with the query and fragment spelling from the navigation URL.
+    /// Active path with query and fragment; record redirects use canonical URL spelling.
     #[must_use]
     pub fn full_path(&self) -> &str {
         &self.location.full_path
@@ -745,11 +797,11 @@ impl RouterV2 {
         &mut self,
         route: &R,
     ) -> Result<RouterState, NavigationFailureKind> {
-        let q = route.to_query();
-        let url = if q.is_empty() {
+        let query = route.to_query().encode();
+        let url = if query.is_empty() {
             route.to_path()
         } else {
-            format!("{}?{}", route.to_path(), q.encode())
+            format!("{}?{query}", route.to_path())
         };
         self.navigate(&url)
     }
@@ -777,21 +829,21 @@ impl RouterV2 {
                 generation: token.generation(),
             });
         }
-        let origin_path = self.current().path().to_owned();
-        let mut active_url = url.to_owned();
+        let current = self.current();
+        let mut active_url = Cow::Borrowed(url);
+        let mut location = split_url(url, current.path());
         for _hop in 0..8 {
-            let current = self.current();
-            let location = split_url(&active_url, current.path());
-            if location.path == current.path()
-                && location.query == *current.query()
-                && location.hash == current.hash()
-            {
-                return Err(NavigationFailureKind::Duplicated(active_url));
-            }
-            // 先检查记录级重定向，再跑守卫。
             if let Some(redirect_to) = self.check_record_redirect(&location.path) {
-                active_url = redirect_to;
+                location.redirect(redirect_to, current.path());
+                active_url = Cow::Owned(location.full_path.clone());
                 continue;
+            }
+            if !current.matched().is_empty()
+                && location.path == current.path()
+                && location.hash == current.hash()
+                && location.query.encode() == current.query().encode()
+            {
+                return Err(NavigationFailureKind::Duplicated(active_url.into_owned()));
             }
             let mut guard_redirect = None;
             for guard in &self.guards {
@@ -807,7 +859,8 @@ impl RouterV2 {
                 }
             }
             if let Some(next_url) = guard_redirect {
-                active_url = next_url;
+                location = split_url(&next_url, current.path());
+                active_url = Cow::Owned(next_url);
                 continue;
             }
             let state = self.build_state(&location)?;
@@ -824,8 +877,8 @@ impl RouterV2 {
             return Ok(state);
         }
         Err(NavigationFailureKind::Redirected {
-            from: origin_path,
-            to: active_url,
+            from: current.path().to_owned(),
+            to: active_url.into_owned(),
         })
     }
 
@@ -875,9 +928,9 @@ impl RouterV2 {
         RouteLinkState::resolve(target.as_ref(), current_path, meta_key, ctrl_key)
     }
 
-    fn check_record_redirect(&self, path: &str) -> Option<String> {
+    fn check_record_redirect(&self, path: &str) -> Option<&str> {
         let candidate = find_best_match(&self.records, path)?;
-        candidate.chain.last()?.1.redirect.clone()
+        candidate.chain.last()?.1.redirect.as_deref()
     }
 
     fn build_state(&self, location: &RouteLocation) -> Result<RouterState, NavigationFailureKind> {
@@ -970,12 +1023,12 @@ fn split_url(url: &str, current_path: &str) -> RouteLocation {
     RouteLocation {
         full_path: format!("{path}{suffix}"),
         path: path.into_owned(),
-        query: Query::parse(query),
-        hash: decode_fragment(hash).unwrap_or_else(|| hash.to_owned()),
+        query: Query::parse(query.strip_prefix('?').unwrap_or(query)),
+        hash: decode_url_component(hash).unwrap_or_else(|| hash.to_owned()),
     }
 }
 
-fn decode_fragment(input: &str) -> Option<String> {
+fn decode_url_component(input: &str) -> Option<String> {
     if !input.contains('%') {
         return Some(input.to_owned());
     }
