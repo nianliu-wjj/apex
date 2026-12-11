@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use apex_core::{Color, PhysicalSize, Point};
@@ -140,6 +141,11 @@ pub(super) fn draw(
         let x1 = ((r + pad).min(cr) * scale).ceil().clamp(0.0, extent[0]) as usize;
         let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
         let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
+        let columns = x0.max(region[0])..x1.min(region[2]);
+        let rows = y0.max(region[1])..y1.min(region[3]);
+        if columns.is_empty() || rows.is_empty() {
+            continue;
+        }
         let paint = QuadPaint::new(quad);
         let solid = match quad.fill() {
             Fill::Solid(color)
@@ -153,36 +159,80 @@ pub(super) fn draw(
         };
         let [w, h] = quad.bounds().size();
         let half = [w * 0.5, h * 0.5];
-        for y in y0.max(region[1])..y1.min(region[3]) {
+        // shortcut: bulk writes are limited to straight opaque fills; styled quads keep scalar coverage.
+        let core = solid
+            .filter(|_| {
+                quad.radius() == 0.0
+                    && quad.stroke() == 0.0
+                    && feather == 0.0
+                    && (2.0 * aa).is_finite()
+            })
+            .and_then(|packed| {
+                let cols = opaque_span(columns.clone(), [l, r], [cl, cr], scale, aa)?;
+                let rows = opaque_span(rows.clone(), [t, b], [ct, cb], scale, aa)?;
+                Some((packed, cols, rows))
+            });
+        for y in rows {
             let py = (y as f32 + 0.5) / scale;
             if !(ct..cb).contains(&py) {
                 continue;
             }
             let u = ((py - t) / h).clamp(0.0, 1.0);
             let color = paint.at_row(u);
-            for x in x0.max(region[0])..x1.min(region[2]) {
-                let px = (x as f32 + 0.5) / scale;
-                if !(cl..cr).contains(&px) {
-                    continue;
-                }
-                let coverage = quad_coverage(quad, [px - l, py - t], half, aa) * layer_opacity;
-                if coverage > 0.0 {
-                    let pixel = &mut pixels[y * stride + x];
-                    *pixel = match solid {
-                        Some(packed) if coverage >= 1.0 => packed,
-                        _ => {
-                            let color = paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
-                            if blend_mode == BlendMode::Normal {
-                                blend(*pixel, color, coverage)
-                            } else {
-                                blend_with_mode(*pixel, color, coverage, blend_mode)
+            let row = &mut pixels[y * stride..(y + 1) * stride];
+            let mut paint_edge = |span: Range<usize>| {
+                for x in span {
+                    let px = (x as f32 + 0.5) / scale;
+                    if !(cl..cr).contains(&px) {
+                        continue;
+                    }
+                    let coverage = quad_coverage(quad, [px - l, py - t], half, aa) * layer_opacity;
+                    if coverage > 0.0 {
+                        let pixel = &mut row[x];
+                        *pixel = match solid {
+                            Some(packed) if coverage >= 1.0 => packed,
+                            _ => {
+                                let color =
+                                    paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
+                                if blend_mode == BlendMode::Normal {
+                                    blend(*pixel, color, coverage)
+                                } else {
+                                    blend_with_mode(*pixel, color, coverage, blend_mode)
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
+            };
+            if let Some((packed, inner, rows)) = &core
+                && rows.contains(&y)
+            {
+                paint_edge(columns.start..inner.start);
+                paint_edge(inner.end..columns.end);
+                row[inner.clone()].fill(*packed);
+            } else {
+                paint_edge(columns.clone());
             }
         }
     }
+}
+
+fn opaque_span(
+    limit: Range<usize>,
+    [lo, hi]: [f32; 2],
+    [cl, cr]: [f32; 2],
+    scale: f32,
+    aa: f32,
+) -> Option<Range<usize>> {
+    let start = limit.start.max(((lo + aa).max(cl) * scale).ceil() as usize);
+    let end = limit.end.min(((hi - aa).min(cr) * scale).floor() as usize);
+    let half = (hi - lo) * 0.5;
+    // Check both extreme pixel centers in scalar coordinates: the interior is convex.
+    let covers = |i| {
+        let p = (i as f32 + 0.5) / scale;
+        (cl..cr).contains(&p) && (p - lo - half).abs() - half <= -aa
+    };
+    (start < end && covers(start) && covers(end - 1)).then_some(start..end)
 }
 
 #[derive(Clone, Copy)]
