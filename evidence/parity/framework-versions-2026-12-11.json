@@ -1,0 +1,654 @@
+{
+  "schema_version": 1,
+  "as_of_local_date": "2026-12-11",
+  "timezone": "Asia/Shanghai",
+  "cutoff": "2026-12-11T23:59:59+08:00",
+  "verified_at_utc": "2026-12-11T07:44:53.360944+00:00",
+  "scope": "Nine complete framework versions; this manifest establishes version/source identities only.",
+  "selection_policy": "Published by cutoff, non-draft, non-prerelease, SemVer without prerelease suffix; no main/HEAD snapshot substitutes for a stable release.",
+  "feature_completion_status": "not_verified",
+  "complete_audit_streak": "0/3",
+  "frameworks": [
+    {
+      "id": "gpui",
+      "name": "GPUI",
+      "repository": "https://github.com/zed-industries/gpui",
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "source_commit": "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
+      "published_at": "2026-12-09T17:39:16.257735Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": null,
+      "sources": [
+        {
+          "kind": "crate_versions",
+          "url": "https://crates.io/api/v1/crates/gpui",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/gpui/crates-raw.json",
+          "sha256": "61d8df3622ee7c7691f32e8535fb47ef444361e6c6b81802b82c3357f6ae5ce6",
+          "bytes": 23530
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/zed-industries/gpui.git",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/gpui/tags-ls-remote.txt",
+          "sha256": "594c8a2c3d5211ca0518a5acd5b9d9e0b95c01b48868b5f3a0a7b8e45a16a145",
+          "bytes": 59
+        },
+        {
+          "kind": "github_release_feed",
+          "url": "https://github.com/zed-industries/gpui/releases.atom",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/gpui/releases.atom",
+          "sha256": "696728b4e6687a1adcd0ca8976c1368037dd36d8f91cac2fa69ca015dea1ff14",
+          "bytes": 1035
+        }
+      ],
+      "notes": [
+        "GitHub latest release endpoint returned 404; stable selection is proven by crates.io non-yanked SemVer versions, full git tags and matching published crate VCS/checksum. No GitHub release stability flag is inferred."
+      ],
+      "library_artifact": {
+        "registry": "crates.io",
+        "name": "gpui",
+        "version": "0.3.0",
+        "published_at": "2026-12-09T17:39:16.257735Z",
+        "yanked": false,
+        "url": "https://static.crates.io/crates/gpui/gpui-0.3.0.crate",
+        "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
+        "bytes": 5496906,
+        "registry_checksum_verified": true,
+        "source_commit": "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
+        "path_in_vcs": "crates/gpui"
+      },
+      "stable_version_candidates_checked": 4,
+      "published_at_kind": "crate_registry_publish_time"
+    },
+    {
+      "id": "cpui",
+      "name": "CPUI",
+      "repository": "https://github.com/DEEIX-AI/cpui",
+      "version": "0.2.1",
+      "tag": "v0.2.1",
+      "source_commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+      "published_at": "2026-12-10T06:46:28Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 476271730,
+        "tag_name": "v0.2.1",
+        "name": "CPUI 0.2.1",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-10T06:46:28Z",
+        "created_at": "2026-12-10T06:45:45Z",
+        "target_commitish": "dev",
+        "html_url": "https://github.com/DEEIX-AI/cpui/releases/tag/v0.2.1",
+        "tarball_url": "https://api.github.com/repos/DEEIX-AI/cpui/tarball/v0.2.1",
+        "zipball_url": "https://api.github.com/repos/DEEIX-AI/cpui/zipball/v0.2.1"
+      },
+      "sources": [
+        {
+          "kind": "crate_versions",
+          "url": "https://crates.io/api/v1/crates/cpui",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/cpui/crates-raw.json",
+          "sha256": "5cdc78681a19e5642f3b558b7272611c10a99f8b56e0ae98520893f667e72b74",
+          "bytes": 12143
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/DEEIX-AI/cpui.git",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/cpui/tags-ls-remote.txt",
+          "sha256": "5852239f31b251cdd5a7dae88af689c0f2914c78a7f45ad0e4acb5b51ad6427b",
+          "bytes": 847
+        },
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/DEEIX-AI/cpui/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/cpui/latest-api.json",
+          "sha256": "68e7fdb09b3ef2607326cdc22e6f1f28bd1933bd06740ed14625fac84f034f77",
+          "bytes": 4710
+        }
+      ],
+      "notes": [],
+      "library_artifact": {
+        "registry": "crates.io",
+        "name": "cpui",
+        "version": "0.2.1",
+        "published_at": "2026-12-10T06:47:51.281161Z",
+        "yanked": false,
+        "url": "https://static.crates.io/crates/cpui/cpui-0.2.1.crate",
+        "sha256": "8906bd40fc202b82df1ed091e162119f7b626ba10870745a494b2be983e3961d",
+        "bytes": 761174,
+        "registry_checksum_verified": true,
+        "source_commit": "4715737c9184addf1b7f8532bb0166b3d21c8ff3",
+        "path_in_vcs": "crates/cpui"
+      },
+      "stable_version_candidates_checked": 7,
+      "published_at_kind": "github_release_publish_time"
+    },
+    {
+      "id": "floem",
+      "name": "Floem",
+      "repository": "https://github.com/lapce/floem",
+      "version": "0.2.0",
+      "tag": "v0.2.0",
+      "source_commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+      "published_at": "2024-11-15T00:27:10Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 185542646,
+        "tag_name": "v0.2.0",
+        "name": "v0.2.0",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2024-11-15T00:27:10Z",
+        "created_at": "2024-11-14T21:16:19Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/lapce/floem/releases/tag/v0.2.0",
+        "tarball_url": "https://api.github.com/repos/lapce/floem/tarball/v0.2.0",
+        "zipball_url": "https://api.github.com/repos/lapce/floem/zipball/v0.2.0"
+      },
+      "sources": [
+        {
+          "kind": "crate_versions",
+          "url": "https://crates.io/api/v1/crates/floem",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/floem/crates-raw.json",
+          "sha256": "a1a80fa5bacbcc6a1b0ed62acb6dc3bc38c05b8b4e0090c57e9cd0f34ecc624d",
+          "bytes": 6322
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/lapce/floem.git",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/floem/tags-ls-remote.txt",
+          "sha256": "3ba55da249403d0f4bacbe16e42ded1dfc98cfe1352962b0ea3782c19f7c4528",
+          "bytes": 118
+        },
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/lapce/floem/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/perf-frameworks/floem/latest-api.json",
+          "sha256": "b8d7c81daf8cc1b23c086d98338d0e78f6b00383dd304ed43676235e72e1c0a0",
+          "bytes": 6200
+        }
+      ],
+      "notes": [],
+      "library_artifact": {
+        "registry": "crates.io",
+        "name": "floem",
+        "version": "0.2.0",
+        "published_at": "2024-11-14T21:17:56.096401Z",
+        "yanked": false,
+        "url": "https://static.crates.io/crates/floem/floem-0.2.0.crate",
+        "sha256": "015c4ae49e377fa0b8a7ba737541c8868ff9b7683f1a7a97a4e48296a5b3bd35",
+        "bytes": 1701838,
+        "registry_checksum_verified": true,
+        "source_commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+        "path_in_vcs": ""
+      },
+      "stable_version_candidates_checked": 3,
+      "published_at_kind": "github_release_publish_time"
+    },
+    {
+      "id": "fluent-qt",
+      "name": "Fluent-Qt",
+      "repository": "https://github.com/calvinhxx/Fluent-Qt",
+      "version": "1.13.2",
+      "tag": "v1.13.2",
+      "source_commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+      "published_at": "2026-12-08T13:00:11Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 473741295,
+        "tag_name": "v1.13.2",
+        "name": "Fluent-Qt v1.13.2",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-08T13:00:11Z",
+        "created_at": "2026-12-08T12:59:04Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/calvinhxx/Fluent-Qt/releases/tag/v1.13.2",
+        "tarball_url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/tarball/v1.13.2",
+        "zipball_url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/zipball/v1.13.2"
+      },
+      "sources": [
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/latest.json",
+          "sha256": "c95265404dd1a5292c8d97ac94a9c83f2d951eac723d87cea74ee43fca7dcc72",
+          "bytes": 48384
+        },
+        {
+          "kind": "github_releases",
+          "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases?per_page=100",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/releases.json",
+          "sha256": "d9173253995064b29171569a036ce1858cf657855ca35840d90a6752e15b284e",
+          "bytes": 1162291
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/calvinhxx/Fluent-Qt.git",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/tags.txt",
+          "sha256": "d730af9b17ac57822b0e6a7b2164b3fca49b29dc767c6adfbd3411618c6d7aa5",
+          "bytes": 5600
+        }
+      ],
+      "notes": [],
+      "published_at_kind": "github_release_publish_time",
+      "stable_version_candidates_checked": 46
+    },
+    {
+      "id": "nsh",
+      "name": "NSH",
+      "repository": "https://github.com/longbridge/nsh",
+      "version": "0.9.0",
+      "tag": "v0.9.0",
+      "source_commit": "24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+      "published_at": "2026-12-09T05:36:51Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 474704061,
+        "tag_name": "v0.9.0",
+        "name": "nsh v0.9.0",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-09T05:36:51Z",
+        "created_at": "2026-12-09T02:18:41Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/longbridge/nsh/releases/tag/v0.9.0",
+        "tarball_url": "https://api.github.com/repos/longbridge/nsh/tarball/v0.9.0",
+        "zipball_url": "https://api.github.com/repos/longbridge/nsh/zipball/v0.9.0"
+      },
+      "sources": [
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/longbridge/nsh/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/nsh/latest.json",
+          "sha256": "883feb1df54573a938e7b90eec471d56b9d6b87cad658f471df7c228c0f06dbb",
+          "bytes": 191966
+        },
+        {
+          "kind": "github_releases",
+          "url": "https://api.github.com/repos/longbridge/nsh/releases?per_page=100",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/nsh/releases.json",
+          "sha256": "40860d7519c11e92f1975192056c0dbb89839769b689cd36a39ee86764eb661c",
+          "bytes": 1756566
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/longbridge/nsh.git",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/nsh/tags.txt",
+          "sha256": "dc3491de11037394c0d855f2055f5ee7657c68f4d10add2fb38d4de9c87b3406",
+          "bytes": 1565
+        }
+      ],
+      "notes": [
+        "The newer nightly release dated 2026-12-10 is a prerelease and is excluded."
+      ],
+      "published_at_kind": "github_release_publish_time",
+      "stable_version_candidates_checked": 15
+    },
+    {
+      "id": "mygo",
+      "name": "MyGo",
+      "repository": "https://github.com/egoist/mygo",
+      "version": "0.11.1",
+      "tag": "v0.11.1",
+      "source_commit": "a6b1443931c10e6308c5fec726ec9544ee54bba5",
+      "published_at": "2026-12-02T03:30:38Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 465775667,
+        "tag_name": "v0.11.1",
+        "name": "MyGo 0.11.1",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-02T03:30:38Z",
+        "created_at": "2026-12-02T01:40:15Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/egoist/mygo/releases/tag/v0.11.1",
+        "tarball_url": "https://api.github.com/repos/egoist/mygo/tarball/v0.11.1",
+        "zipball_url": "https://api.github.com/repos/egoist/mygo/zipball/v0.11.1"
+      },
+      "sources": [
+        {
+          "kind": "github_release",
+          "url": "https://api.github.com/repos/egoist/mygo/releases/tags/v0.11.1",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/mygo/stable-release.json",
+          "sha256": "2ce3c64650d35431cc20d2114e859bbe4da5bb763d5fedee767271758bbd2234",
+          "bytes": 2968
+        },
+        {
+          "kind": "git_refs",
+          "url": "https://github.com/egoist/mygo.git",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/mygo/git-refs.txt",
+          "sha256": "0bd2790865483a2c863ad86ed18fdc4420bfe6f11c91cf205d80430e0608cf0d",
+          "bytes": 31231
+        },
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/egoist/mygo/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/mygo/latest-api.json",
+          "sha256": "6ae33e77c6f3bfc97299fe6bf5568ff361aad99f7cbda618bca923ab42d0b2e3",
+          "bytes": 14416
+        },
+        {
+          "kind": "github_releases",
+          "url": "https://api.github.com/repos/egoist/mygo/releases?per_page=100",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/mygo/releases-all.json",
+          "sha256": "1d0c37ead4fbb8d1409c3cc60e2e51ad16cf42bc0bf68d8adeba52cb3e9b1048",
+          "bytes": 472689
+        }
+      ],
+      "notes": [
+        "GitHub labels v1.0.0-beta.11 latest with prerelease=false; its SemVer beta suffix still excludes it from the stable baseline. Formal tags and the 100-record release list select v0.11.1."
+      ],
+      "published_at_kind": "github_release_publish_time",
+      "upstream_latest_label": {
+        "id": 477682061,
+        "tag_name": "v1.0.0-beta.11",
+        "name": "MyGo 1.0.0-beta.11",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-11T04:37:13Z",
+        "created_at": "2026-12-11T04:34:52Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/egoist/mygo/releases/tag/v1.0.0-beta.11",
+        "tarball_url": "https://api.github.com/repos/egoist/mygo/tarball/v1.0.0-beta.11",
+        "zipball_url": "https://api.github.com/repos/egoist/mygo/zipball/v1.0.0-beta.11"
+      },
+      "stable_version_candidates_checked": 81
+    },
+    {
+      "id": "viva",
+      "name": "Viva",
+      "repository": "https://github.com/vivaui/viva",
+      "version": "0.6.12",
+      "tag": "v0.6.12",
+      "source_commit": "92ab4d138411f2c306450e58c820b96bfad12473",
+      "published_at": "2026-12-04T15:38:32Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 469283318,
+        "tag_name": "v0.6.12",
+        "name": "Viva v0.6.12",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-04T15:38:32Z",
+        "created_at": "2026-12-04T14:37:57Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/vivaui/viva/releases/tag/v0.6.12",
+        "tarball_url": "https://api.github.com/repos/vivaui/viva/tarball/v0.6.12",
+        "zipball_url": "https://api.github.com/repos/vivaui/viva/zipball/v0.6.12"
+      },
+      "sources": [
+        {
+          "kind": "github_release",
+          "url": "https://api.github.com/repos/vivaui/viva/releases/tags/v0.6.12",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/viva/latest-api.json",
+          "sha256": "81ebe3edaacb41a4ab5ca1dcfe51918ae0ad529a98de11b7b190eb8a2251ccac",
+          "bytes": 22384
+        },
+        {
+          "kind": "git_refs",
+          "url": "https://github.com/vivaui/viva.git",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/viva/git-refs.txt",
+          "sha256": "bb826ac4550c64d6c6b95fd807a7430dd698d082a5181c0e79ed3329448fc2b9",
+          "bytes": 3778
+        }
+      ],
+      "notes": [],
+      "published_at_kind": "github_release_publish_time"
+    },
+    {
+      "id": "egui",
+      "name": "egui",
+      "repository": "https://github.com/emilk/egui",
+      "version": "0.38.0",
+      "tag": "0.38.0",
+      "source_commit": "41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e",
+      "published_at": "2026-12-01T16:52:42Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 465087616,
+        "tag_name": "0.38.0",
+        "name": "egui 0.38.0 - `egui::EmbeddedView`",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-01T16:52:42Z",
+        "created_at": "2026-12-01T16:49:11Z",
+        "target_commitish": "main",
+        "html_url": "https://github.com/emilk/egui/releases/tag/0.38.0",
+        "tarball_url": "https://api.github.com/repos/emilk/egui/tarball/0.38.0",
+        "zipball_url": "https://api.github.com/repos/emilk/egui/zipball/0.38.0"
+      },
+      "sources": [
+        {
+          "kind": "crate_versions",
+          "url": "https://crates.io/api/v1/crates/egui",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/egui/crates-io.json",
+          "sha256": "b46eb46f6ed6f47e4abf238d2dd8060ec3d11aa10b45c8395883c7d7fb19d2db",
+          "bytes": 134547
+        },
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/emilk/egui/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/egui/latest-api.json",
+          "sha256": "6158ddb1e71852c398212f5afdf8782484aeded9ff56d45484560de4b0852fb8",
+          "bytes": 10436
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/emilk/egui.git",
+          "observed_file": "target/reference/latest-2026-12-11/router_finish/egui/git-tags.txt",
+          "sha256": "3ec9ad97dddbd90c4143e07e2a3ab8c36c19c1d937f27d9678a36ad257bccb24",
+          "bytes": 7777
+        }
+      ],
+      "notes": [
+        "The egui 0.38.0 repository tag and published crate have different full source commits. Both identities are preserved; no code or behavior equivalence is inferred. Full framework scope uses the repository tag and package conformance uses the verified crate archive."
+      ],
+      "published_at_kind": "github_release_publish_time",
+      "library_artifact": {
+        "registry": "crates.io",
+        "name": "egui",
+        "version": "0.38.0",
+        "published_at": "2026-12-01T16:28:47.221441Z",
+        "yanked": false,
+        "url": "https://static.crates.io/crates/egui/egui-0.38.0.crate",
+        "sha256": "e31ec8afef9124ff0d878187fc02023e61af8823e328bbefd4a4c2b112ca438b",
+        "bytes": 531173,
+        "registry_checksum_verified": true,
+        "source_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+        "path_in_vcs": "crates/egui"
+      },
+      "stable_version_candidates_checked": 66
+    },
+    {
+      "id": "jalium-ui",
+      "name": "Jalium.UI",
+      "repository": "https://github.com/VeryJokerJal/Jalium.UI",
+      "version": "26.11.2",
+      "tag": "v26.11.2",
+      "source_commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+      "published_at": "2026-12-08T13:21:37Z",
+      "selection_status": "verified_stable_version_and_tag",
+      "feature_coverage_status": "not_verified",
+      "source_archive_inventory_status": "pending_full_repository_inventory",
+      "selected_release": {
+        "id": 473766990,
+        "tag_name": "v26.11.2",
+        "name": "Jalium.UI 26.11.2",
+        "draft": false,
+        "prerelease": false,
+        "published_at": "2026-12-08T13:21:37Z",
+        "created_at": "2026-12-08T13:19:41Z",
+        "target_commitish": "73d582762a99e6eec320739b0c79d530aeab16ff",
+        "html_url": "https://github.com/VeryJokerJal/Jalium.UI/releases/tag/v26.11.2",
+        "tarball_url": "https://api.github.com/repos/VeryJokerJal/Jalium.UI/tarball/v26.11.2",
+        "zipball_url": "https://api.github.com/repos/VeryJokerJal/Jalium.UI/zipball/v26.11.2"
+      },
+      "sources": [
+        {
+          "kind": "github_latest_release",
+          "url": "https://api.github.com/repos/VeryJokerJal/Jalium.UI/releases/latest",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/jalium-ui/latest.json",
+          "sha256": "8fe9600dd8bf2405951f52e0b1bf6d021da508d9c7281ff0e6fd3c36e8183ea7",
+          "bytes": 31178
+        },
+        {
+          "kind": "github_releases",
+          "url": "https://api.github.com/repos/VeryJokerJal/Jalium.UI/releases?per_page=100",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/jalium-ui/releases.json",
+          "sha256": "c7e2eeef39cd59e3e53607ace6d00a12f86b3c672c0b1bdf9699fe874ee26372",
+          "bytes": 299888
+        },
+        {
+          "kind": "git_tags",
+          "url": "https://github.com/VeryJokerJal/Jalium.UI.git",
+          "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/jalium-ui/tags.txt",
+          "sha256": "e81785ae4e97b9e212c9cdbab019bdf9db719c36c278fac4a4da9c606c0a67b4",
+          "bytes": 1605
+        }
+      ],
+      "notes": [],
+      "published_at_kind": "github_release_publish_time",
+      "stable_version_candidates_checked": 17
+    }
+  ],
+  "live_tag_reverification": {
+    "checked_at_utc": "2026-12-11T07:47:34.887538+00:00",
+    "results": [
+      {
+        "id": "gpui",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/zed-industries/gpui.git",
+          "refs/tags/v0.3.0",
+          "refs/tags/v0.3.0^{}"
+        ],
+        "stdout": "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9\trefs/tags/v0.3.0\n",
+        "commit_verified": true
+      },
+      {
+        "id": "cpui",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/DEEIX-AI/cpui.git",
+          "refs/tags/v0.2.1",
+          "refs/tags/v0.2.1^{}"
+        ],
+        "stdout": "bab84558a3617730f8036fd4b8617208ca284784\trefs/tags/v0.2.1\n4715737c9184addf1b7f8532bb0166b3d21c8ff3\trefs/tags/v0.2.1^{}\n",
+        "commit_verified": true
+      },
+      {
+        "id": "floem",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/lapce/floem.git",
+          "refs/tags/v0.2.0",
+          "refs/tags/v0.2.0^{}"
+        ],
+        "stdout": "574638db95a4cf898f6156fa1db375de7a1d49c3\trefs/tags/v0.2.0\n",
+        "commit_verified": true
+      },
+      {
+        "id": "fluent-qt",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/calvinhxx/Fluent-Qt.git",
+          "refs/tags/v1.13.2",
+          "refs/tags/v1.13.2^{}"
+        ],
+        "stdout": "908e001616696405e215fcc1bc336433c1cfa1f5\trefs/tags/v1.13.2\n33ab5725a2dfbf78f75971d55b6495f8491afd5c\trefs/tags/v1.13.2^{}\n",
+        "commit_verified": true
+      },
+      {
+        "id": "nsh",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/longbridge/nsh.git",
+          "refs/tags/v0.9.0",
+          "refs/tags/v0.9.0^{}"
+        ],
+        "stdout": "77021b708b341eb22e3888984231af7943d13594\trefs/tags/v0.9.0\n24aaed6cad66d4456cbaae5145694dd9c1aafae0\trefs/tags/v0.9.0^{}\n",
+        "commit_verified": true
+      },
+      {
+        "id": "mygo",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/egoist/mygo.git",
+          "refs/tags/v0.11.1",
+          "refs/tags/v0.11.1^{}"
+        ],
+        "stdout": "a6b1443931c10e6308c5fec726ec9544ee54bba5\trefs/tags/v0.11.1\n",
+        "commit_verified": true
+      },
+      {
+        "id": "viva",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/vivaui/viva.git",
+          "refs/tags/v0.6.12",
+          "refs/tags/v0.6.12^{}"
+        ],
+        "stdout": "1b46f1c4a16bb915aee32251a193c33c715323a0\trefs/tags/v0.6.12\n92ab4d138411f2c306450e58c820b96bfad12473\trefs/tags/v0.6.12^{}\n",
+        "commit_verified": true
+      },
+      {
+        "id": "egui",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/emilk/egui.git",
+          "refs/tags/0.38.0",
+          "refs/tags/0.38.0^{}"
+        ],
+        "stdout": "661c50d83de6d5aa5a6fb87225d4f9a52c5a37a1\trefs/tags/0.38.0\n41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e\trefs/tags/0.38.0^{}\n",
+        "commit_verified": true
+      },
+      {
+        "id": "jalium-ui",
+        "command": [
+          "git",
+          "ls-remote",
+          "--tags",
+          "https://github.com/VeryJokerJal/Jalium.UI.git",
+          "refs/tags/v26.11.2",
+          "refs/tags/v26.11.2^{}"
+        ],
+        "stdout": "2308c98389f629c19542af6b0fb5545fa08e917c\trefs/tags/v26.11.2\n73d582762a99e6eec320739b0c79d530aeab16ff\trefs/tags/v26.11.2^{}\n",
+        "commit_verified": true
+      }
+    ]
+  }
+}

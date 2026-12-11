@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "cutoff": "2026-12-11T23:59:59.999999+08:00",
+  "timezone": "Asia/Shanghai",
+  "selection": "Highest non-prerelease npm semantic version published by the cutoff; all eight matched the observed latest dist-tag. Official repository releases/tags supply source identities where gitHead is absent. Galaxy uses the explicitly approved public snapshot because upstream has no releases or tags.",
+  "verification_scope": "Reference identities only; no Apex component, behavior, frame-rate or performance coverage is claimed.",
+  "projects": [
+    {
+      "project": "Element Plus",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "element-plus",
+      "stable_version": "2.14.9",
+      "published_at": "2026-11-27T14:37:42.368Z",
+      "repository": "git+https://github.com/element-plus/element-plus.git",
+      "source_commit": "ebb4e4e2e12be6dc75c6c5d1b6865df94310b743",
+      "source_commit_authority": "npm registry gitHead",
+      "npm_tarball": "https://registry.npmjs.org/element-plus/-/element-plus-2.14.9.tgz",
+      "npm_integrity": "sha512-ugBD9sxCQNLNhqzQLB2xdtkqGAE395pJ/p8ck8wzKS490lAf6OfANOuZN3+n97fFA7DfTgn/8W+p74e9IIMUYQ==",
+      "artifact": {
+        "package": "element-plus",
+        "version": "2.14.9",
+        "bytes": 7866466,
+        "sha256": "d7e5c51b0283137c2972eaab5b1703c68136e61281da66020d426a2cdd61acd4",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/element-plus-2.14.9.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/element-plus",
+        "path": "target/reference/latest-2026-12-11/ecosystem/element-plus.json",
+        "sha256": "1769e86ad62acd9a3ca7b065ef2b24390c8d1e45f16d8e53e88107b7662060af"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:02.470376+00:00",
+      "functional_coverage": "unverified"
+    },
+    {
+      "project": "Naive UI",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "naive-ui",
+      "stable_version": "2.45.3",
+      "published_at": "2026-08-27T20:02:50.366Z",
+      "repository": "https://github.com/tusen-ai/naive-ui",
+      "source_commit": "42a52e6436b38bed456fee19eb0b89cdcd00fcc2",
+      "source_commit_authority": "official repository tag; npm metadata has no gitHead",
+      "npm_tarball": "https://registry.npmjs.org/naive-ui/-/naive-ui-2.45.3.tgz",
+      "npm_integrity": "sha512-D83gJ+6zUdkQ5DuUbmlfyaM1t8pV5WMPa6KmL9mByqQuiL12qBdA0n/iEIth4dQw1x/duNGpOS2anpt5FKO1kw==",
+      "artifact": {
+        "package": "naive-ui",
+        "version": "2.45.3",
+        "bytes": 9353666,
+        "sha256": "66d5641c5a47ef3422cad2fa427f404c89392a3ea5e7184f43ebe1cf01be7709",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/naive-ui-2.45.3.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/naive-ui",
+        "path": "target/reference/latest-2026-12-11/ecosystem/naive-ui.json",
+        "sha256": "eac6ec81754317a03a701c0089bb192c7f02272ebba6564e1261697d7e8ccd07"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:01.208690+00:00",
+      "functional_coverage": "unverified",
+      "tag": "v2.45.3",
+      "tag_object": "42a52e6436b38bed456fee19eb0b89cdcd00fcc2",
+      "tag_evidence": {
+        "source": "https://github.com/tusen-ai/naive-ui",
+        "path": "target/reference/latest-2026-12-11/ecosystem/naive-ui-tags.txt",
+        "sha256": "5480c2f45e8edd103d7432c3b93f6101d6801d68c2cbbfb150a187b56ff04df1"
+      }
+    },
+    {
+      "project": "shadcn/ui",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "shadcn",
+      "stable_version": "4.24.1",
+      "published_at": "2026-12-04T12:09:55.709Z",
+      "repository": "git+https://github.com/shadcn-ui/ui.git",
+      "source_commit": "a3ba5d44947e53034ac124f728e20b3b5b20e53f",
+      "source_commit_authority": "official repository tag; npm metadata has no gitHead",
+      "npm_tarball": "https://registry.npmjs.org/shadcn/-/shadcn-4.24.1.tgz",
+      "npm_integrity": "sha512-5IRU24q2tnvgbdSq8ETiubSkOUci+HmcnRSWrOa1e1pXeiFdSbYbHNMF6/6/lgJeX6EK5matRuWUSv2LwqIFcA==",
+      "artifact": {
+        "package": "shadcn",
+        "version": "4.24.1",
+        "bytes": 58445,
+        "sha256": "bde8515cf0a1c5f3127075f9d54ec880d66390764aa99ef6f6c8ece9ceaf80fd",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/shadcn-4.24.1.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/shadcn",
+        "path": "target/reference/latest-2026-12-11/ecosystem/shadcn.json",
+        "sha256": "8f3bb9c5c70d5ced6d945810de4ba170a646185d8761105050b1e3b567babb51"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:00.094731+00:00",
+      "functional_coverage": "unverified",
+      "tag": "shadcn@4.24.1",
+      "tag_object": "4aa9d2c165383958b7a92813103bfeac5923fd0d",
+      "tag_evidence": {
+        "source": "https://github.com/shadcn-ui/ui.git",
+        "path": "target/reference/latest-2026-12-11/ecosystem/shadcn-ui/git-refs.txt",
+        "sha256": "c7f73098f81962b521b2e579f6dc1e444048d0a196e05fce3583490a2a659dec"
+      },
+      "repository_release": {
+        "tag_name": "shadcn@4.24.1",
+        "published_at": "2026-12-04T12:07:21Z",
+        "html_url": "https://github.com/shadcn-ui/ui/releases/tag/shadcn%404.24.1",
+        "draft": false,
+        "prerelease": false
+      },
+      "release_evidence": {
+        "source": "https://api.github.com/repos/shadcn-ui/ui/releases?per_page=100",
+        "path": "target/reference/latest-2026-12-11/ecosystem/shadcn-ui/releases.json",
+        "sha256": "61bb4f47e71c8e5bc601700c075d417a804b3dfbc88c59de404493b44f0ecb2a"
+      },
+      "registry_package": {
+        "package": "@shadcn/registry",
+        "version": "0.3.1",
+        "published_at": "2026-12-04T12:06:52.036Z",
+        "tarball": "https://registry.npmjs.org/@shadcn/registry/-/registry-0.3.1.tgz",
+        "integrity": "sha512-qxnhhXyx96qmxOmfyTThT26Cpk9HbHZPwpwKDPKG5NFVXXyTKmr07xNT42UYl2oRQa6eLNIo0978zyjAAY36rw==",
+        "artifact": {
+          "package": "@shadcn/registry",
+          "version": "0.3.1",
+          "bytes": 138169,
+          "sha256": "7881a6bfb674b3813f15f09f23901d140ce55c807c4a36e6c64f0ccd159337bd",
+          "integrity_verified": true,
+          "package_manifest_verified": true,
+          "artifact_path": "target/reference/latest-2026-12-11/ecosystem/@shadcn-registry-0.3.1.tgz"
+        },
+        "tag": "@shadcn/registry@0.3.1",
+        "source_commit": "a3ba5d44947e53034ac124f728e20b3b5b20e53f",
+        "metadata": {
+          "source": "https://registry.npmjs.org/@shadcn%2Fregistry",
+          "path": "target/reference/latest-2026-12-11/ecosystem/shadcn-registry.json",
+          "sha256": "7369e1c9f461ccf5df6287a601c99e222723cf4dfb45f625351a5530aa1b334a"
+        }
+      },
+      "scope_note": "The repository snapshot at the stable release includes the component registry; CLI/registry package identity alone does not verify any component or variant."
+    },
+    {
+      "project": "Pinia",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "pinia",
+      "stable_version": "4.1.0",
+      "published_at": "2026-10-14T09:23:41.844Z",
+      "repository": "git+https://github.com/vuejs/pinia.git",
+      "source_commit": "270a217851eae9f4b2d7fc3e3b05d98024348269",
+      "source_commit_authority": "official repository tag; npm metadata has no gitHead",
+      "npm_tarball": "https://registry.npmjs.org/pinia/-/pinia-4.1.0.tgz",
+      "npm_integrity": "sha512-+5/HMuVjYQfKlCD5xQ7zfXn1xUzYFEa7pd0DQK5SaMfZCaFRTHlaH/c02N1FoGOdlzSiwf5EOPgJx//1QDw6gw==",
+      "artifact": {
+        "package": "pinia",
+        "version": "4.1.0",
+        "bytes": 54211,
+        "sha256": "477f623ece3d61e452f091618917cbdcf0a97851b0954181fbd1964181745204",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/pinia-4.1.0.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/pinia",
+        "path": "target/reference/latest-2026-12-11/ecosystem/pinia.json",
+        "sha256": "10e29ebcd0f16e12208224b4cb63a8f01cce38a9b758b6fcecb16336f1afcc99"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:03.408308+00:00",
+      "functional_coverage": "unverified",
+      "tag": "v4.1.0",
+      "tag_object": "14cbed3e49eb1528917a77e0fc90b1ac3209be77",
+      "tag_evidence": {
+        "source": "https://github.com/vuejs/pinia.git",
+        "path": "target/reference/latest-2026-12-11/ecosystem/pinia-tags.txt",
+        "sha256": "735b94ab39b33b7e8e86a1991e53e8de5e994eb0fe9e8cc8bf414e08263731a6"
+      }
+    },
+    {
+      "project": "mitt",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "mitt",
+      "stable_version": "3.0.1",
+      "published_at": "2023-07-04T17:31:47.638Z",
+      "repository": "git+https://github.com/developit/mitt.git",
+      "source_commit": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+      "source_commit_authority": "npm registry gitHead",
+      "npm_tarball": "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz",
+      "npm_integrity": "sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==",
+      "artifact": {
+        "package": "mitt",
+        "version": "3.0.1",
+        "bytes": 6147,
+        "sha256": "2ef69c669574ad5b86fdb8b30aed8c8c1705931f19a68bc4b1b234c6d26d7306",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/mitt-3.0.1.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/mitt",
+        "path": "target/reference/latest-2026-12-11/ecosystem/mitt.json",
+        "sha256": "e5b1f4c6ec8a5f97cbb6c31c86894200393e54fe6bb561e7e3ae74b2b38f4e02"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:02.958448+00:00",
+      "functional_coverage": "unverified"
+    },
+    {
+      "project": "Vue Router",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "vue-router",
+      "stable_version": "5.7.0",
+      "published_at": "2026-12-10T15:37:46.500Z",
+      "repository": "git+https://github.com/vuejs/router.git",
+      "source_commit": "778d4ebb231d8c2e0da862c697c829255b7c8113",
+      "source_commit_authority": "official repository tag; npm metadata has no gitHead",
+      "npm_tarball": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.0.tgz",
+      "npm_integrity": "sha512-58FT+B+MIDJN3dKau4ACRms+gDJYm2P6/AZcRJelLdj3CCytMtqOCtUTWFuCMx6gkP4hM60719Z7WN3p0Bfcbw==",
+      "artifact": {
+        "package": "vue-router",
+        "version": "5.7.0",
+        "bytes": 405218,
+        "sha256": "32f83305a7a5287e4c3644bd1cb1af9da0bdeee14b3552934f71abefe8d0860e",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/vue-router-5.7.0.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/vue-router",
+        "path": "target/reference/latest-2026-12-11/ecosystem/vue-router.json",
+        "sha256": "2effa44e1612d5fca2fc8a79e9d8074b201b789e6d2494acfa8d43d0575cd708"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:09.704176+00:00",
+      "functional_coverage": "unverified",
+      "tag": "v5.7.0",
+      "tag_object": "cb3c6f8a06b6bb17b8272918da55a6a8f4ecadc9",
+      "tag_evidence": {
+        "source": "https://github.com/vuejs/router.git",
+        "path": "target/reference/latest-2026-12-11/ecosystem/vue-router-tags.txt",
+        "sha256": "c4e68b68d3f4c7cf2a5f7668b0a78979f7b23caedf0d6a74da3528ac42ca8fee"
+      }
+    },
+    {
+      "project": "Less",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "less",
+      "stable_version": "4.9.1",
+      "published_at": "2026-09-02T20:05:22.804Z",
+      "repository": "git+https://github.com/less/less.js.git",
+      "source_commit": "1df9072ee9ebdadc791bf35dfb1dbc3ef9f1948f",
+      "source_commit_authority": "npm registry gitHead",
+      "npm_tarball": "https://registry.npmjs.org/less/-/less-4.9.1.tgz",
+      "npm_integrity": "sha512-orp15PfJvvNDIqJdVWzMI9Sjpjp3VTiw3sfvbB+67LlISTEn8uVT2EdYSuyl02BLvaftv6sdk9Umnxmm5rckmg==",
+      "artifact": {
+        "package": "less",
+        "version": "4.9.1",
+        "bytes": 709479,
+        "sha256": "dc91904c4a288ef3f2835f163c8ec4629d7dd7a5388255fc124873f5cdbb4d03",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/less-4.9.1.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/less",
+        "path": "target/reference/latest-2026-12-11/ecosystem/less.json",
+        "sha256": "80b88b014e964712726ed68e2385c0fc8253f82d297170b63087f969a501eca8"
+      },
+      "metadata_observed_at": "2026-12-11T07:28:22.449154+00:00",
+      "functional_coverage": "unverified"
+    },
+    {
+      "project": "Anime.js",
+      "baseline_status": "stable-publication-verified",
+      "npm_package": "animejs",
+      "stable_version": "5.0.1",
+      "published_at": "2026-12-08T16:38:53.919Z",
+      "repository": "git+https://github.com/juliangarnier/anime.git",
+      "source_commit": "bfe397900d3a6309f39c82213e82b86d54a9b0bb",
+      "source_commit_authority": "npm registry gitHead",
+      "npm_tarball": "https://registry.npmjs.org/animejs/-/animejs-5.0.1.tgz",
+      "npm_integrity": "sha512-GHtCu9uDUcVxDjGFiZ5VGN5OZSt3KExdMrtITnRXYQIZXt8GmHeImjI5uno6lDXhdEQ0SIoWbqX73m1kFaDYhw==",
+      "artifact": {
+        "package": "animejs",
+        "version": "5.0.1",
+        "bytes": 611632,
+        "sha256": "2400852b8818713c00010ae8f1cea12fd701e6c66e9982a4e2f30e460c6d1699",
+        "integrity_verified": true,
+        "package_manifest_verified": true,
+        "artifact_path": "target/reference/latest-2026-12-11/ecosystem/animejs-5.0.1.tgz"
+      },
+      "metadata": {
+        "source": "https://registry.npmjs.org/animejs",
+        "path": "target/reference/latest-2026-12-11/ecosystem/animejs.json",
+        "sha256": "438453aaf4d439aecc36961c044718339aa56e0f6b3004244218cfe66d520203"
+      },
+      "metadata_observed_at": "2026-12-11T07:36:05.572579+00:00",
+      "functional_coverage": "unverified"
+    },
+    {
+      "project": "Galaxy",
+      "baseline_status": "user-approved-public-snapshot",
+      "stable_version": null,
+      "repository": "https://github.com/uiverse-io/galaxy",
+      "source_commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+      "source_tree": "197355bfd19bbddc231840f9d8e64e8ddb0ffa2e",
+      "committed_at": "2024-09-02T14:32:05Z",
+      "no_stable_release_or_tag": true,
+      "user_approved_at": "2026-12-11",
+      "scope": "All 3,802 independent samples and all distinct visual/interaction capabilities; no scope exclusion.",
+      "sample_catalog": "evidence/parity/galaxy/catalog.sha256",
+      "evidence": [
+        {
+          "source": "https://api.github.com/repos/uiverse-io/galaxy/releases?per_page=100",
+          "path": "target/reference/latest-2026-12-11/ecosystem/galaxy/releases.json",
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "source": "https://github.com/uiverse-io/galaxy.git",
+          "path": "target/reference/latest-2026-12-11/ecosystem/galaxy/git-refs.txt",
+          "sha256": "b55d46c46e23ab9bad0281dda078ff63a0f65c126d4a1b932093b3650ad34981"
+        },
+        {
+          "source": "https://github.com/uiverse-io/galaxy/commit/adbd2adde0a299a3956ea288fb444ec01891ca41",
+          "path": "target/reference/latest-2026-12-11/ecosystem/galaxy/commit.json",
+          "sha256": "4e0236e51fbafb629e23e0e28fba105cb6519985ff6f73477fa137c5c652eca5"
+        },
+        {
+          "source": "https://api.github.com/repos/uiverse-io/galaxy/commits?until=2026-12-11T15:59:59Z&per_page=1",
+          "path": "target/reference/latest-2026-12-11/ecosystem/galaxy/last-before-cutoff.json",
+          "sha256": "9e7531c9cc698966a7494a8f4693529d792bd1a85e044273408b714e69c5c1fe"
+        }
+      ],
+      "source_archive_sha256": "4fad5b896f0b03f59c54667b3b6cec2ee8a7481e4e4e0350c9674f41ab87a321",
+      "functional_coverage": "unverified"
+    }
+  ]
+}
