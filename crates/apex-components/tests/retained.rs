@@ -1,9 +1,9 @@
 //! Retained node identity, layout invalidation and scene projection tests.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use apex_components::{Element, Role, TextDecoration, TextLineHeight, Ui, UiError};
+use apex_components::{Element, PointerInput, Role, TextDecoration, TextLineHeight, Ui, UiError};
 use apex_core::{Color, PhysicalSize, Point};
 use apex_layout::style_helpers::length;
 use apex_layout::{Size, Style};
@@ -281,6 +281,71 @@ fn browser_button_wraps_and_centers_each_line_at_its_explicit_line_height() -> a
         &mut scene,
         button().line_height(TextLineHeight::absolute(30.0)),
     )?;
+    assert_eq!(*ui.stats().layouts(), layouts);
+    Ok(())
+}
+
+#[test]
+fn press_travel_moves_hit_geometry_without_relayout_and_restores_on_disable() -> anyhow::Result<()>
+{
+    let activations = Rc::new(Cell::new(0));
+    let view = |travel, disabled| {
+        let activations = activations.clone();
+        Element::row([
+            Element::browser_button("A", move || activations.set(activations.get() + 1))
+                .key("pressed")
+                .font_family("Cantarell")
+                .width(20.0)
+                .height(20.0)
+                .press_travel(travel)
+                .disabled(disabled),
+            Element::text("B").key("sibling").width(20.0).height(20.0),
+        ])
+    };
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, test_fonts()?)?;
+    ui.set_view(&mut scene, view([0.0, 4.0], false))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    let button = ui
+        .find_by_key("pressed")
+        .ok_or_else(|| anyhow::anyhow!("button"))?;
+    let sibling = ui
+        .find_by_key("sibling")
+        .ok_or_else(|| anyhow::anyhow!("sibling"))?;
+    let sibling_bounds = ui.bounds(sibling);
+    let layouts = *ui.stats().layouts();
+    let bounds = |ui: &Ui| ui.bounds(button).map(|r| r.edges());
+    assert!(ui.set_visual_translation(button, [2.0, 1.0]));
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 1.0, 22.0, 21.0]));
+    let down = Some(Point::new(10.0, 2.0));
+    let down_op = PointerInput::Down { extend: false };
+    assert!(ui.pointer_input(down_op, down)?);
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 5.0, 22.0, 25.0]));
+    assert_eq!(*ui.stats().last_geometry_nodes(), 1);
+    assert_ne!(ui.hit_test(Point::new(10.0, 2.0)), Some(button));
+    assert_eq!(ui.hit_test(Point::new(10.0, 24.0)), Some(button));
+    ui.pointer_input(PointerInput::Move, None)?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 5.0, 22.0, 25.0]));
+    ui.set_view(&mut scene, view([0.0, 6.0], false))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 7.0, 22.0, 27.0]));
+    ui.pointer_input(PointerInput::Up, Some(Point::new(10.0, 26.0)))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 1.0, 22.0, 21.0]));
+    assert_eq!(activations.get(), 1);
+
+    assert!(ui.hold_browser_button_space(button));
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 7.0, 22.0, 27.0]));
+    ui.set_view(&mut scene, view([0.0, 6.0], true))?;
+    ui.sync(&mut scene, VIEWPORT, 1.0)?;
+    assert_eq!(bounds(&ui), Some([2.0, 1.0, 22.0, 21.0]));
+    assert!(!ui.release_browser_button_space());
+    assert_eq!(activations.get(), 1);
+    assert_eq!(ui.bounds(sibling), sibling_bounds);
     assert_eq!(*ui.stats().layouts(), layouts);
     Ok(())
 }

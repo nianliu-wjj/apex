@@ -1,0 +1,114 @@
+{
+  "normal": {
+    "top": 8,
+    "active": false,
+    "hover": false,
+    "topHit": true,
+    "bottomHit": false,
+    "events": []
+  },
+  "pressed": {
+    "top": 12,
+    "active": true,
+    "hover": true,
+    "topHit": false,
+    "bottomHit": true,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ]
+    ]
+  },
+  "leave": {
+    "top": 12,
+    "active": true,
+    "hover": false,
+    "topHit": false,
+    "bottomHit": true,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ]
+    ]
+  },
+  "reenter": {
+    "top": 12,
+    "active": true,
+    "hover": true,
+    "topHit": false,
+    "bottomHit": true,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ]
+    ]
+  },
+  "releaseBottom": {
+    "top": 8,
+    "active": false,
+    "hover": true,
+    "topHit": true,
+    "bottomHit": false,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ],
+      [
+        "mouseup",
+        true,
+        1
+      ],
+      [
+        "click",
+        true,
+        1
+      ]
+    ]
+  },
+  "pressTop": {
+    "top": 12,
+    "active": true,
+    "hover": false,
+    "topHit": false,
+    "bottomHit": true,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ]
+    ]
+  },
+  "releaseTop": {
+    "top": 8,
+    "active": false,
+    "hover": true,
+    "topHit": true,
+    "bottomHit": false,
+    "events": [
+      [
+        "mousedown",
+        true,
+        1
+      ],
+      [
+        "mouseup",
+        false,
+        1
+      ],
+      [
+        "click",
+        false,
+        1
+      ]
+    ]
+  }
+}

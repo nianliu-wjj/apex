@@ -230,7 +230,7 @@ impl Ui {
             return false;
         }
         self.keyboard_pressed = Some(id);
-        self.paint_dirty.insert(id);
+        self.invalidate_press(id);
         true
     }
 
@@ -247,7 +247,7 @@ impl Ui {
 
     fn cancel_keyboard_press(&mut self) -> Option<NodeId> {
         let id = self.keyboard_pressed.take()?;
-        self.paint_dirty.insert(id);
+        self.invalidate_press(id);
         Some(id)
     }
 

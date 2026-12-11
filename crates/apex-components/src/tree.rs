@@ -1027,6 +1027,13 @@ impl Ui {
             node.line_height = element.line_height;
             self.paint_dirty.insert(id);
         }
+        if node.paint.press_travel != element.paint.press_travel
+            || node.paint.press_travel != [0.0; 2]
+                && (node.browser_button_keys != element.browser_button_keys
+                    || node.disabled != element.disabled)
+        {
+            self.transform_dirty.insert(id);
+        }
         if node.paint != element.paint || node.classes != element.classes {
             self.geometry_dirty |= node.paint.clip != element.paint.clip;
             if node.paint.shimmer_phase.is_some() != element.paint.shimmer_phase.is_some() {

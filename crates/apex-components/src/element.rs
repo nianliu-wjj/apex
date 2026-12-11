@@ -202,6 +202,7 @@ pub(crate) struct PaintStyle {
     pub(crate) text_decoration: crate::TextDecoration,
     pub(crate) elevation: Option<u8>,
     pub(crate) shadow: Option<(ShadowSpec, bool)>,
+    pub(crate) press_travel: [f32; 2],
     pub(crate) ring: Option<(ColorSource, f32)>,
     pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
     pub(crate) layer_spec: Option<LayerSpec>,
@@ -426,6 +427,7 @@ impl Element {
                 text_decoration: crate::TextDecoration::None,
                 elevation: None,
                 shadow: None,
+                press_travel: [0.0; 2],
                 ring: None,
                 focus_ring: None,
                 layer_spec: None,
@@ -661,6 +663,16 @@ impl Element {
     /// Attaches an explicit analytical inset (inner) [`ShadowSpec`] (`inset-shadow-*`).
     pub const fn inset_shadow(mut self, spec: ShadowSpec) -> Self {
         self.paint.shadow = Some((spec, true));
+        self
+    }
+
+    /// Moves a [`Self::browser_button`] by logical `[dx, dy]` while the primary pointer
+    /// or Space is held, hiding its outer shadow. The resting layout is unchanged.
+    /// A zero displacement resets the effect; non-finite displacements are ignored.
+    pub fn press_travel(mut self, displacement: [f32; 2]) -> Self {
+        if displacement.into_iter().all(f32::is_finite) {
+            self.paint.press_travel = displacement;
+        }
         self
     }
 

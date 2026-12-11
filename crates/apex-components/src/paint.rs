@@ -111,6 +111,11 @@ impl Ui {
         self.finish_tree_focus();
         self.reset_outside_press();
         self.refresh_pointer_style();
+        // A trap, blur or declarative disable can clear a press during sync.
+        if !self.transform_dirty.is_empty() {
+            self.refresh_transformed_geometry(scale as f32)?;
+            self.refresh_pointer_style();
+        }
         let shimmer_progress = self.sample_shimmer(now);
         let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
         while let Some(id) = self.paint_dirty.first().copied() {
@@ -128,7 +133,7 @@ impl Ui {
                         node.editor_line.is_some() && node.parent == self.focused
                     }),
                 hovered: self.pointer.hovered == Some(id),
-                pressed: self.pointer.pressed == Some(id) || self.keyboard_pressed == Some(id),
+                pressed: self.is_pressed(id),
                 input_hint: self.input_hint(id),
                 shimmer_progress,
             };
@@ -237,7 +242,7 @@ impl Ui {
                 } else {
                     None
                 };
-                let parent = projection.visual(node, flip.zip(rect));
+                let parent = projection.visual(node, flip.zip(rect), self.is_pressed(id));
                 projection = parent.scrolled(node);
                 if let Some((pinned, position)) = parent.pinned_child(node)
                     && pinned == child
@@ -262,9 +267,10 @@ impl Ui {
         let mut count = 0;
         while let Some((id, hidden, projection)) = stack.pop() {
             count += 1;
+            let pressed = self.is_pressed(id);
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             let rect = (!hidden).then(|| self.layout.rect(id)).flatten();
-            let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect));
+            let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect), pressed);
             let bounds = rect.and_then(|rect| projection.bounds(rect, Some(scale)));
             let content = if bounds.is_some()
                 && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
@@ -374,9 +380,14 @@ impl Default for Projection {
 }
 
 impl Projection {
-    fn visual(mut self, node: &Mounted, flip: Option<(&LayoutFlip, Rect)>) -> Self {
-        for i in 0..2 {
-            self.offset[i] -= self.axes[i] * node.visual_translation[i];
+    fn visual(mut self, node: &Mounted, flip: Option<(&LayoutFlip, Rect)>, pressed: bool) -> Self {
+        let press = if pressed && node.browser_button_keys && !node.disabled {
+            node.paint.press_travel
+        } else {
+            [0.0; 2]
+        };
+        for (i, travel) in press.into_iter().enumerate() {
+            self.offset[i] -= self.axes[i] * (node.visual_translation[i] + travel);
         }
         if let Some((flip, rect)) = flip {
             let (delta, scale) = flip.transform();
@@ -677,6 +688,7 @@ fn paint(
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
     let mut ink = Vec::new();
     // 发射真实 Token V3 Elevation、显式 ShadowSpec 或原子类 shadow-*（含内阴影）到场景图。
+    let mut has_outer_shadow = false;
     if let Some(bounds) = geometry.bounds {
         let shadow_spec = utility_style
             .as_ref()
@@ -701,7 +713,13 @@ fn paint(
                     }
                 })
             });
-        if let Some((spec, is_inset)) = shadow_spec {
+        if let Some((spec, is_inset)) = shadow_spec.filter(|(_, inset)| {
+            *inset
+                || !appearance.pressed
+                || !node.browser_button_keys
+                || node.paint.press_travel == [0.0; 2]
+        }) {
+            has_outer_shadow = !is_inset;
             let shadow_quad = ShadowQuad::new(bounds, spec.color())
                 .with_radius(effective_radius)
                 .with_blur(spec.blur())
@@ -929,12 +947,6 @@ fn paint(
         .as_ref()
         .and_then(|u| u.to_layer_spec())
         .or(node.paint.layer_spec);
-    let has_outer_shadow = node.paint.elevation.is_some_and(|l| l > 0)
-        || node.paint.shadow.is_some_and(|(_, i)| !i)
-        || utility_style
-            .as_ref()
-            .and_then(|u| u.shadow())
-            .is_some_and(|(_, i)| !i);
     let node_clip = geometry.bounds.filter(|_| {
         node.clips_children() || (node.label.is_some() && !has_outer_shadow && !has_outer_focus)
     });

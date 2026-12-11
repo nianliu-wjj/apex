@@ -15,7 +15,7 @@ async page => {
       return {box:box(rect), labelBox:box(r.getBoundingClientRect()), background:s.backgroundColor,
         gradient:s.backgroundImage, border:s.border, radius:s.borderRadius, padding:s.padding,
         font:s.font, foreground:s.color, cursor:s.cursor, outline:s.outline, outlineOffset:s.outlineOffset,
-        focus:el.matches(':focus'), focusVisible:el.matches(':focus-visible'), active:el.matches(':active')};
+        shadow:s.boxShadow, transform:s.transform, focus:el.matches(':focus'), focusVisible:el.matches(':focus-visible'), active:el.matches(':active')};
     });
     await page.screenshot({path:`chrome-${name}.png`});
   };

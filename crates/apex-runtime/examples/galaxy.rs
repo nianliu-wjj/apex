@@ -6,6 +6,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use anyhow::Context as _;
+use apex_components::ShadowSpec;
 use apex_layout::{
     Style, style::AlignItems, style::Display, style::FlexDirection, style_helpers::length,
 };
@@ -35,6 +36,7 @@ struct ButtonSample {
     background: Color,
     foreground: Color,
     classes: &'static str,
+    raised_shadow: Option<(f32, Color)>,
     focus_outline: Option<(Color, f32)>,
     // Probe colors at the top center and 4px below it.
     normal_pixels: [u32; 2],
@@ -57,6 +59,7 @@ const WET_APE: ButtonSample = ButtonSample {
     background: Color::rgb(41, 41, 41),
     foreground: WHITE,
     classes: "ring-1 ring-[#3e3e3e] hover:ring-white",
+    raised_shadow: None,
     normal_pixels: [0x003e_3e3e, 0x0029_2929],
     focus_outline: None,
     hover_pixels: [0x00ff_ffff, 0x0029_2929],
@@ -78,6 +81,7 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     background: WHITE,
     foreground: SEA_GREEN,
     classes: "ring-1 ring-[#2e8b57] hover:bg-[#2e8b57] hover:text-white",
+    raised_shadow: None,
     normal_pixels: [0x002e_8b57, 0x00ff_ffff],
     focus_outline: None,
     hover_pixels: [0x002e_8b57, 0x002e_8b57],
@@ -100,10 +104,33 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     background: Color::rgb(79, 174, 252),
     foreground: WHITE,
     classes: "bg-[linear-gradient(#4faefc,#006bff)] focus:bg-[linear-gradient(#44aefc,#026bff)]",
+    raised_shadow: None,
     focus_outline: Some((Color::rgb(79, 174, 252), 3.0)),
     normal_pixels: [0x004e_adfc, 0x0043_a4fc],
     hover_pixels: [0x004e_adfc, 0x0043_a4fc],
     focus_pixels: [0x0043_adfc, 0x003a_a4fc],
+};
+
+// Original by suda-code (Uiverse.io, MIT). Resting border box from the pinned Chrome capture.
+const UNLUCKY_TIGER: ButtonSample = ButtonSample {
+    title: "Galaxy · unlucky-tiger-39",
+    label: "Duolingo Button",
+    size: PhysicalSize::new(196, 86),
+    bounds: [8.0, 8.0, 168.09375, 59.0],
+    padding: [16.0, 15.0, 16.0, 15.0],
+    radius: 12.0,
+    font_size: 18.0,
+    font_family: "Arial, sans-serif",
+    italic: false,
+    cursor: CursorStyle::Pointer,
+    background: Color::rgb(88, 204, 2),
+    foreground: WHITE,
+    classes: "",
+    raised_shadow: Some((4.0, Color::rgb(88, 167, 0))),
+    focus_outline: None,
+    normal_pixels: [0x0058_cc02; 2],
+    hover_pixels: [0x0058_cc02; 2],
+    focus_pixels: [0x0010_1010, 0x0058_cc02],
 };
 
 impl ButtonSample {
@@ -128,6 +155,13 @@ impl ButtonSample {
             .background(self.background.into())
             .foreground(self.foreground.into())
             .classes(self.classes);
+        let button = if let Some((depth, shade)) = self.raised_shadow {
+            button
+                .shadow(ShadowSpec::new([0.0, depth], 0.0, 0.0, shade.into()))
+                .press_travel([0.0, depth])
+        } else {
+            button
+        };
         let button = if let Some((color, width)) = self.focus_outline {
             button.focus_outline(FocusRingSpec::new(color, width, width, self.radius + width))
         } else {
@@ -151,6 +185,8 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     let [x, y] = [(l + r) * 0.5, (t + b) * 0.5];
     let inside = Some(Point::new(f64::from(x), f64::from(y)));
     let [x, top] = [x as usize, t as usize];
+    let depth = sample.raised_shadow.map_or(0.0, |(depth, _)| depth);
+    let active_top = (t + depth) as usize;
     let count = Rc::new(Cell::new(0));
     let mut host = ViewHost::new(Reactive::default(), {
         let count = count.clone();
@@ -179,8 +215,11 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
         window.pixels()[y * *size.width() as usize + x] & 0x00ff_ffff
     };
     frame(&mut host, &mut window, "default")?;
-    let colors = |window: &HeadlessWindow| [pixel(window, x, top), pixel(window, x, top + 4)];
-    assert_eq!(colors(&window), sample.normal_pixels);
+    let colors = |window: &HeadlessWindow, y| [pixel(window, x, y), pixel(window, x, y + 4)];
+    assert_eq!(colors(&window, top), sample.normal_pixels);
+    if let Some((_, shade)) = sample.raised_shadow {
+        assert_eq!(pixel(&window, x, b as usize + 1), shade.rgb32());
+    }
     assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
     assert_eq!(pixel(&window, 4, 4), 0x00ff_ffff);
     assert!(!window.render()?);
@@ -190,7 +229,7 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
         ui.visible_bounds(button)
             .context("button geometry")?
             .edges(),
-        sample.bounds
+        sample.bounds.map(f32::round)
     );
     let mut access = Accessibility::default();
     let tree = access
@@ -209,11 +248,11 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     ui.pointer_input(PointerInput::Move, inside)?;
     assert_eq!(ui.cursor_style(), sample.cursor);
     frame(&mut host, &mut window, "hover")?;
-    assert_eq!(colors(&window), sample.hover_pixels);
+    assert_eq!(colors(&window, top), sample.hover_pixels);
     host.ui_mut()
         .context("mounted view")?
         .pointer_input(PointerInput::Down { extend: false }, inside)?;
-    let check_outline = |window: &HeadlessWindow| {
+    let check_outline = |window: &HeadlessWindow, top: usize| {
         if let Some((color, width)) = sample.focus_outline {
             assert_eq!(pixel(window, x, top - width as usize), color.rgb32());
             assert_eq!(pixel(window, x, top - 1), color.rgb32());
@@ -224,16 +263,33 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     };
     frame(&mut host, &mut window, "pressed")?;
     assert_eq!(
-        colors(&window),
+        colors(&window, active_top),
         if sample.focus_outline.is_some() {
             sample.focus_pixels
         } else {
             sample.hover_pixels
         }
     );
-    check_outline(&window);
+    check_outline(&window, active_top);
     assert_eq!(count.get(), 0);
     let ui = host.ui_mut().context("mounted view")?;
+    if depth != 0.0 {
+        assert_eq!(pixel(&window, x, b as usize + 1), sample.background.rgb32());
+        assert_eq!(pixel(&window, x, (b + depth) as usize + 1), WHITE.rgb32());
+        let pressed = access
+            .update(ui, sample.title, 1.0)
+            .context("changed accessible bounds")?;
+        let bounds = pressed
+            .nodes
+            .iter()
+            .find(|(id, _)| id == accessible)
+            .and_then(|(_, n)| n.bounds())
+            .context("button bounds")?;
+        assert_eq!(
+            [bounds.y0, bounds.y1],
+            [f64::from(t + depth), f64::from(b + depth)]
+        );
+    }
     ui.pointer_input(PointerInput::Up, inside)?;
     assert_eq!(count.get(), 1);
     ui.pointer_input(PointerInput::Down { extend: false }, inside)?;
@@ -245,8 +301,8 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
     assert!(ui.focus_next(false));
     assert_eq!(ui.focused(), Some(button));
     frame(&mut host, &mut window, "focus")?;
-    assert_eq!(colors(&window), sample.focus_pixels);
-    check_outline(&window);
+    assert_eq!(colors(&window, top), sample.focus_pixels);
+    check_outline(&window, top);
     if sample.focus_outline.is_none() {
         assert_eq!(pixel(&window, x, top + 1), 0x0010_1010);
         assert_eq!(pixel(&window, l as usize, top), 0x00ff_ffff);
@@ -257,8 +313,8 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
             .hold_browser_button_space(button)
     );
     frame(&mut host, &mut window, "space")?;
-    assert_eq!(colors(&window), sample.focus_pixels);
-    check_outline(&window);
+    assert_eq!(colors(&window, active_top), sample.focus_pixels);
+    check_outline(&window, active_top);
     assert_eq!(count.get(), 1);
     assert!(
         host.ui_mut()
@@ -276,6 +332,22 @@ fn capture(sample: &'static ButtonSample, output: Option<&Path>) -> anyhow::Resu
         }
     ));
     assert_eq!(count.get(), 3);
+    if depth != 0.0 {
+        // Chrome checks pointer-up against the translated box, not the pre-press box.
+        let top_edge = Some(Point::new(x as f64, f64::from(t + depth * 0.5)));
+        let bottom_edge = Some(Point::new(x as f64, f64::from(b + depth * 0.5)));
+        for (down, up, expected) in [(top_edge, top_edge, 3), (inside, bottom_edge, 4)] {
+            window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+            host.ui_mut()
+                .context("mounted view")?
+                .pointer_input(PointerInput::Down { extend: false }, down)?;
+            window.update_scene(|scene| host.sync(scene, size, 1.0))?;
+            host.ui_mut()
+                .context("mounted view")?
+                .pointer_input(PointerInput::Up, up)?;
+            assert_eq!(count.get(), expected);
+        }
+    }
     Ok(())
 }
 
@@ -287,7 +359,10 @@ fn main() -> anyhow::Result<()> {
             Some("wet-ape-7") => &WET_APE,
             Some("great-gecko-98") => &GREAT_GECKO,
             Some("cuddly-zebra-68") => &CUDDLY_ZEBRA,
-            _ => anyhow::bail!("expected --sample wet-ape-7, great-gecko-98, or cuddly-zebra-68"),
+            Some("unlucky-tiger-39") => &UNLUCKY_TIGER,
+            _ => anyhow::bail!(
+                "expected --sample wet-ape-7, great-gecko-98, cuddly-zebra-68, or unlucky-tiger-39"
+            ),
         };
         command = args.next();
         sample
@@ -336,4 +411,9 @@ fn great_gecko_sample() -> anyhow::Result<()> {
 #[test]
 fn cuddly_zebra_sample() -> anyhow::Result<()> {
     capture(&CUDDLY_ZEBRA, None)
+}
+
+#[test]
+fn unlucky_tiger_sample() -> anyhow::Result<()> {
+    capture(&UNLUCKY_TIGER, None)
 }

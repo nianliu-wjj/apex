@@ -1038,7 +1038,8 @@ impl Ui {
     }
 
     /// Tracks the pointer and the original target of a held press. Returns whether a
-    /// hover or pressed target changed. A pressed surface appears only over its origin.
+    /// hover or pressed target changed. Browser buttons stay pressed during drag-out;
+    /// standard controls show a pressed surface only while the pointer is over them.
     pub fn pointer_style(&mut self, position: Option<Point>, capture: Option<NodeId>) -> bool {
         self.pointer.position = position;
         self.pointer.capture = capture;
@@ -1063,19 +1064,43 @@ impl Ui {
                             .is_some_and(|(_, expanded)| expanded.is_some()))
             })
         });
-        let pressed = hovered.filter(|id| self.pointer.capture == Some(*id));
+        let pressed = self.pointer.capture.filter(|&id| {
+            hovered == Some(id)
+                || self
+                    .nodes
+                    .get(&id)
+                    .is_some_and(|node| node.browser_button_keys && !node.disabled)
+        });
         if (self.pointer.hovered, self.pointer.pressed) == (hovered, pressed) {
             return false;
         }
         self.paint_dirty.extend(
-            [self.pointer.hovered, self.pointer.pressed, hovered, pressed]
+            [self.pointer.hovered, hovered]
                 .into_iter()
                 .flatten()
                 .filter(|id| self.nodes.contains_key(id)),
         );
+        if self.pointer.pressed != pressed {
+            for id in [self.pointer.pressed, pressed].into_iter().flatten() {
+                self.invalidate_press(id);
+            }
+            self.pointer.pressed = pressed;
+        }
         self.pointer.hovered = hovered;
-        self.pointer.pressed = pressed;
         true
+    }
+
+    pub(crate) fn invalidate_press(&mut self, id: NodeId) {
+        if let Some(node) = self.nodes.get(&id) {
+            self.paint_dirty.insert(id);
+            if node.browser_button_keys && node.paint.press_travel != [0.0; 2] {
+                self.transform_dirty.insert(id);
+            }
+        }
+    }
+
+    pub(crate) fn is_pressed(&self, id: NodeId) -> bool {
+        self.pointer.pressed == Some(id) || self.keyboard_pressed == Some(id)
     }
 
     fn cursor_for_hit(&self, mut hit: Option<NodeId>) -> CursorStyle {
