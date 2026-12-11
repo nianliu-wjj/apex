@@ -15,5 +15,6 @@ pub use perf_v5::{
     SegmentedDocumentShaper,
 };
 pub use shape::{
-    MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError, TextStyle, TextSystem,
+    MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError, TextLineHeight,
+    TextStyle, TextSystem,
 };

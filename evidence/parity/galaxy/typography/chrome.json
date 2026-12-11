@@ -1,0 +1,41 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "dpr": 1,
+  "absolute": {
+    "computed": "30px",
+    "width": 68,
+    "height": 76,
+    "lines": [
+      {
+        "x": 13.25,
+        "y": 13,
+        "width": 41.5
+      },
+      {
+        "x": 24.796875,
+        "y": 43,
+        "width": 18.390625
+      }
+    ]
+  },
+  "proportional": {
+    "computed": "24px",
+    "width": 68,
+    "height": 64,
+    "lines": [
+      {
+        "x": 13.25,
+        "y": 10,
+        "width": 41.5
+      },
+      {
+        "x": 24.796875,
+        "y": 34,
+        "width": 18.390625
+      }
+    ]
+  },
+  "childFromPercent": "24px",
+  "childFromUnitless": "30px",
+  "fontSha256": "4b3c5e4dbc6437f04fea1fd3c45f96746c8851b4ebb09881b47cc4e44c5ecfa4"
+}

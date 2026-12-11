@@ -7,6 +7,7 @@ use apex_core::{Color, Rgba};
 use apex_macros::{AllArgsConstructor, Getter};
 use thiserror::Error;
 
+use crate::TextLineHeight;
 use crate::config::Direction;
 use crate::css::animation::{CssAnimationSpec, KeyframeStop, KeyframesRule};
 use crate::css::media::{MediaEnv, MediaQuery};
@@ -115,6 +116,17 @@ impl ComputedStyle {
         self.length_prop("font-size")
     }
 
+    /// Resolved line height; inherited unitless values still scale with the local font size.
+    #[must_use]
+    pub fn line_height(&self) -> Option<TextLineHeight> {
+        match self.properties.get("line-height")? {
+            CssValue::Length(px) => Some(TextLineHeight::absolute(*px)),
+            CssValue::Number(ratio) => Some(TextLineHeight::relative(*ratio)),
+            CssValue::Keyword(word) if word == "normal" => Some(TextLineHeight::Normal),
+            _ => None,
+        }
+    }
+
     /// Resolved `background-color`.
     #[must_use]
     pub fn background_color(&self) -> Option<Rgba> {
@@ -147,6 +159,9 @@ impl ComputedStyle {
         }
         if let Some(fs) = self.font_size() {
             el = el.font_size(fs);
+        }
+        if let Some(height) = self.line_height() {
+            el = el.line_height(height);
         }
         if let Some(bg) = self.background_color() {
             el = el.background(bg);
@@ -221,7 +236,13 @@ impl StyleSheet {
             for (k, v) in &parent.custom_vars {
                 computed.custom_vars.insert(k.clone(), v.clone());
             }
-            for prop in ["color", "font-size", "font-family", "direction"] {
+            for prop in [
+                "color",
+                "font-size",
+                "font-family",
+                "line-height",
+                "direction",
+            ] {
                 if let Some(val) = parent.properties.get(prop) {
                     computed.properties.insert(prop.to_owned(), val.clone());
                 }
@@ -280,7 +301,52 @@ impl StyleSheet {
             }
         }
 
+        if let Some(height) = computed.properties.get("line-height") {
+            let inherited = || {
+                parent_style
+                    .and_then(|p| p.property("line-height"))
+                    .cloned()
+            };
+            let value = match height {
+                CssValue::Keyword(word) if word.eq_ignore_ascii_case("initial") => None,
+                CssValue::Keyword(word)
+                    if word.eq_ignore_ascii_case("inherit")
+                        || word.eq_ignore_ascii_case("unset") =>
+                {
+                    inherited()
+                }
+                _ => compute_line_height(height, computed.font_size().unwrap_or(16.0))
+                    .or_else(inherited),
+            };
+            computed.properties.insert(
+                "line-height".to_owned(),
+                value.unwrap_or_else(|| CssValue::Keyword("normal".to_owned())),
+            );
+        }
         computed
+    }
+}
+
+// shortcut: handle the line-height units used by the stylesheet adapter; extend when CSS math and other relative lengths are supported.
+fn compute_line_height(value: &CssValue, font_size: f32) -> Option<CssValue> {
+    let nonnegative = |v: f32| (v.is_finite() && v >= 0.0).then_some(v);
+    match value {
+        CssValue::Length(px) => nonnegative(*px).map(CssValue::Length),
+        CssValue::Number(ratio) => nonnegative(*ratio).map(CssValue::Number),
+        CssValue::Keyword(word) if word.eq_ignore_ascii_case("normal") => {
+            Some(CssValue::Keyword("normal".to_owned()))
+        }
+        CssValue::Keyword(word) => {
+            let word = word.to_ascii_lowercase();
+            let (number, basis) = if let Some(number) = word.strip_suffix('%') {
+                (number, font_size / 100.0)
+            } else {
+                (word.strip_suffix("em")?, font_size)
+            };
+            let ratio = nonnegative(number.parse::<f32>().ok()?)?;
+            nonnegative(ratio * basis).map(CssValue::Length)
+        }
+        _ => None,
     }
 }
 
@@ -450,7 +516,17 @@ fn parse_declarations(body: &str) -> Vec<Declaration> {
         } else {
             false
         };
-        out.push(Declaration::with_all(prop, parse_value(val_str), important));
+        let value = parse_value(val_str);
+        if prop == "line-height"
+            && compute_line_height(&value, 1.0).is_none()
+            && !val_str.starts_with("var(")
+            && !["initial", "inherit", "unset"]
+                .iter()
+                .any(|word| val_str.eq_ignore_ascii_case(word))
+        {
+            continue;
+        }
+        out.push(Declaration::with_all(prop, value, important));
     }
     out
 }

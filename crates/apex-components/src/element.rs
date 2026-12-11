@@ -6,6 +6,7 @@ use apex_layout::style_helpers::{length, line};
 use apex_layout::{Size, Style};
 use apex_reactive::Owner;
 use apex_scene::{Bitmap, BlendMode, LayerSpec};
+use apex_text::TextLineHeight;
 
 use crate::component::{Build, ComponentFailure};
 use crate::config::Direction;
@@ -162,6 +163,7 @@ pub struct Element {
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
     pub(crate) italic: bool,
+    pub(crate) line_height: TextLineHeight,
     pub(crate) classes: Option<Rc<str>>,
 }
 
@@ -289,7 +291,6 @@ impl Element {
     pub fn browser_button(label: impl Into<Rc<str>>, activate: impl Fn() + 'static) -> Self {
         let mut button = Self::button(label, activate);
         button.browser_button_keys = true;
-        // shortcut: center the label without wrapping until wrapped text alignment is supported.
         button.paint.center_text = true;
         button
     }
@@ -433,6 +434,7 @@ impl Element {
             font_family: None,
             tabular_numbers: false,
             italic: false,
+            line_height: TextLineHeight::Normal,
             classes: None,
         }
     }
@@ -475,6 +477,9 @@ impl Element {
         }
         if let Some(fs) = base.font_size() {
             self.font_size = fs.clamp(0.5, 128.0);
+        }
+        if let Some(height) = base.line_height() {
+            self.line_height = TextLineHeight::absolute(height);
         }
         self.classes = Some(rc);
         self
@@ -714,6 +719,12 @@ impl Element {
     /// Sets the font size in logical pixels. The shaping backend accepts `0.5..=128.0`.
     pub const fn font_size(mut self, size: f32) -> Self {
         self.font_size = size;
+        self
+    }
+
+    /// Sets the measured and painted line-box height without scaling the glyphs.
+    pub const fn line_height(mut self, height: TextLineHeight) -> Self {
+        self.line_height = height;
         self
     }
 

@@ -496,7 +496,13 @@ fn measure(
     let [width, height] = shaped.size();
     let final_w = known.width.unwrap_or(width);
     let final_h = known.height.unwrap_or(height);
-    let baseline = shaped.first_baseline();
+    let baseline = shaped.first_baseline().map(|baseline| {
+        if node.paint.center_text {
+            baseline + (final_h - height) * 0.5
+        } else {
+            baseline
+        }
+    });
     measure_cache.insert(
         cache_key,
         CachedMeasurement::new(final_w, final_h, baseline),
@@ -767,16 +773,18 @@ fn paint(
                 display.visual_byte(range.start)..display.visual_byte(range.end),
             )
         } else {
-            let wrap = (!node.paint.center_text).then_some(width);
+            let wrap = (!(node.paint.center_text && node.paint.fixed_text)).then_some(width);
             (text.shape(label, style(node), wrap)?, None, 0..0)
         };
         if node.paint.center_text {
             let [ink_w, ink_h] = shaped.size();
             let [w, h] = content.size();
-            origin = Point::new(
-                f64::from(left + (w - ink_w) * 0.5),
-                f64::from(top + (h - ink_h) * 0.5),
-            );
+            let x = if node.paint.fixed_text {
+                left + (w - ink_w) * 0.5
+            } else {
+                left
+            };
+            origin = Point::new(f64::from(x), f64::from(top + (h - ink_h) * 0.5));
         }
         let clip = if node.edit.is_some() || node.paint.fixed_text {
             Some(content)
@@ -1125,4 +1133,6 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_family(node.font_family.as_deref())
         .with_tabular_numbers(node.tabular_numbers)
         .with_italic(node.italic)
+        .with_line_height(node.line_height)
+        .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
 }

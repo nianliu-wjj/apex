@@ -8,8 +8,8 @@ use apex_scene::{BitmapError, ImageQuad};
 use lru::LruCache;
 use parley::fontique::{Blob, Collection, CollectionOptions};
 use parley::{
-    Affinity, Cursor, FontContext, FontFamily, FontFeatures, FontStyle, FontWeight, Layout,
-    LayoutContext, Selection, StyleProperty,
+    Affinity, Alignment, AlignmentOptions, Cursor, FontContext, FontFamily, FontFeatures,
+    FontStyle, FontWeight, Layout, LayoutContext, LineHeight, Selection, StyleProperty,
 };
 use thiserror::Error;
 
@@ -20,9 +20,54 @@ use crate::kinsoku::AtlasDirtyRect;
 pub const MAX_TEXT_BYTES: usize = 16 * 1024;
 const MAX_FAMILY_BYTES: usize = 512;
 const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
+const MAX_LINE_HEIGHT: f32 = 1_048_576.0;
 const SHORT_TEXT_BYTES: usize = 128;
 const SHORT_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(2047);
 const LONG_SHAPE_CAPACITY: NonZeroUsize = NonZeroUsize::MIN.saturating_add(127);
+
+/// Line-box height for a shaped paragraph.
+#[derive(Debug, Default, Clone, Copy, Hash, PartialEq, Eq)]
+pub enum TextLineHeight {
+    /// Use the font metrics.
+    #[default]
+    Normal,
+    /// Multiple of the font size, encoded as `f32` bits.
+    Relative(u32),
+    /// Logical pixels, encoded as `f32` bits.
+    Absolute(u32),
+}
+
+impl TextLineHeight {
+    /// Sets a font-size multiplier. The resolved height is checked during shaping.
+    #[must_use]
+    pub fn relative(multiplier: f32) -> Self {
+        Self::Relative((multiplier + 0.0).to_bits())
+    }
+
+    /// Sets a height in logical pixels. The value is checked during shaping.
+    #[must_use]
+    pub fn absolute(pixels: f32) -> Self {
+        Self::Absolute((pixels + 0.0).to_bits())
+    }
+
+    fn to_parley(self, font_size: f32) -> Result<Option<LineHeight>, TextError> {
+        let (height, value) = match self {
+            Self::Normal => return Ok(None),
+            Self::Relative(bits) => {
+                let ratio = f32::from_bits(bits);
+                (ratio * font_size, LineHeight::FontSizeRelative(ratio))
+            }
+            Self::Absolute(bits) => {
+                let px = f32::from_bits(bits);
+                (px, LineHeight::Absolute(px))
+            }
+        };
+        if !(0.0..=MAX_LINE_HEIGHT).contains(&height) {
+            return Err(TextError::LineHeight(height));
+        }
+        Ok(Some(value))
+    }
+}
 
 /// Uniform paragraph styling. Paint color does not affect logical shaping.
 #[derive(Debug, Clone, Copy, PartialEq, apex_macros::Getter, apex_macros::Setter)]
@@ -32,6 +77,8 @@ pub struct TextStyle<'a> {
     weight: u16,
     tabular_numbers: bool,
     italic: bool,
+    line_height: TextLineHeight,
+    centered_lines: bool,
 }
 
 impl<'a> TextStyle<'a> {
@@ -44,6 +91,8 @@ impl<'a> TextStyle<'a> {
             weight,
             tabular_numbers: false,
             italic: false,
+            line_height: TextLineHeight::Normal,
+            centered_lines: false,
         }
     }
 
@@ -58,6 +107,20 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_italic(mut self, enabled: bool) -> Self {
         self.italic = enabled;
+        self
+    }
+
+    /// Sets the line-box height without changing the glyph size.
+    #[must_use]
+    pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
+        self.line_height = line_height;
+        self
+    }
+
+    /// Centers each line within the wrap width, or the longest line if unconstrained.
+    #[must_use]
+    pub const fn with_centered_lines(mut self, enabled: bool) -> Self {
+        self.centered_lines = enabled;
         self
     }
 
@@ -85,13 +148,7 @@ impl<'a> TextStyle<'a> {
 
 impl Default for TextStyle<'_> {
     fn default() -> Self {
-        Self {
-            family: None,
-            size: 16.0,
-            weight: 400,
-            tabular_numbers: false,
-            italic: false,
-        }
+        Self::with_all(None, 16.0, 400)
     }
 }
 
@@ -114,6 +171,9 @@ pub enum TextError {
     /// Font weight is outside the CSS-defined range.
     #[error("Invalid font weight: {0}.")]
     FontWeight(u16),
+    /// Resolved line height must be within `0..=1_048_576` logical pixels.
+    #[error("Invalid paragraph line height: {0}.")]
+    LineHeight(f32),
     /// The optional wrap width must be finite and non-negative.
     #[error("Invalid paragraph wrap width: {0}.")]
     WrapWidth(f32),
@@ -265,6 +325,8 @@ struct ShapeKey {
     weight: u16,
     tabular_numbers: bool,
     italic: bool,
+    line_height: TextLineHeight,
+    centered_lines: bool,
     wrap: Option<u32>,
 }
 
@@ -436,6 +498,7 @@ impl TextSystem {
         {
             return Err(TextError::WrapWidth(width));
         }
+        let line_height = style.line_height.to_parley(style.size)?;
         self.lookup.text.clear();
         self.lookup.text.push_str(text);
         self.lookup.family.clear();
@@ -444,6 +507,8 @@ impl TextSystem {
         self.lookup.weight = style.weight;
         self.lookup.tabular_numbers = style.tabular_numbers;
         self.lookup.italic = style.italic;
+        self.lookup.line_height = style.line_height;
+        self.lookup.centered_lines = style.centered_lines;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -468,7 +533,19 @@ impl TextSystem {
         if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
+        if let Some(height) = line_height {
+            builder.push_default(StyleProperty::LineHeight(height));
+        }
         let mut layout = builder.build(text);
+        if style.centered_lines {
+            layout.set_alignment(
+                Alignment::Center,
+                AlignmentOptions {
+                    align_when_overflowing: true,
+                    ..AlignmentOptions::default()
+                },
+            );
+        }
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
         partition.put(self.lookup.clone(), Arc::clone(&shaped));
@@ -561,6 +638,7 @@ impl TextSystem {
         {
             return Err(TextError::WrapWidth(width));
         }
+        let line_height = style.line_height.to_parley(style.size)?;
         let shapes = if text.len() <= SHORT_TEXT_BYTES {
             &mut self.short_shapes
         } else {
@@ -575,6 +653,8 @@ impl TextSystem {
             self.lookup.weight = style.weight;
             self.lookup.tabular_numbers = style.tabular_numbers;
             self.lookup.italic = style.italic;
+            self.lookup.line_height = style.line_height;
+            self.lookup.centered_lines = style.centered_lines;
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -595,7 +675,19 @@ impl TextSystem {
         if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
+        if let Some(height) = line_height {
+            builder.push_default(StyleProperty::LineHeight(height));
+        }
         let mut layout = builder.build(text);
+        if style.centered_lines {
+            layout.set_alignment(
+                Alignment::Center,
+                AlignmentOptions {
+                    align_when_overflowing: true,
+                    ..AlignmentOptions::default()
+                },
+            );
+        }
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
         if cache {

@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use apex_components::{Element, Role, TextDecoration, Ui, UiError};
+use apex_components::{Element, Role, TextDecoration, TextLineHeight, Ui, UiError};
 use apex_core::{Color, PhysicalSize, Point};
 use apex_layout::style_helpers::length;
 use apex_layout::{Size, Style};
@@ -217,6 +217,71 @@ fn browser_button_centers_its_label_within_asymmetric_padding() -> anyhow::Resul
     let [cx, cy, ..] = paint_label(Element::browser_button("fill", || {}))?;
     assert!((cx - x - (64.0 - width) * 0.5).abs() <= 1.0);
     assert!((cy - y - (32.0 - height) * 0.5).abs() <= 1.0);
+    Ok(())
+}
+
+#[test]
+fn browser_button_wraps_and_centers_each_line_at_its_explicit_line_height() -> anyhow::Result<()> {
+    let mut fonts = test_fonts()?;
+    let style = TextStyle::with_all(Some("Cantarell"), 16.0, 400);
+    let [two_words, _] = fonts.shape("fill fill", style, None)?.size();
+    let content_width = two_words.ceil() + 2.0;
+    let mut scene = Scene::default();
+    let mut ui = Ui::new(&mut scene, fonts)?;
+    let button = || {
+        Element::browser_button("fill fill fill", || {})
+            .key("wrapped")
+            .font_family("Cantarell")
+            .width(content_width + 16.0)
+            .text_decoration(TextDecoration::Underline)
+    };
+    let sync = |ui: &mut Ui, scene: &mut Scene, view| -> anyhow::Result<f32> {
+        ui.set_view(scene, Element::column([view]))?;
+        ui.sync(scene, VIEWPORT, 1.0)?;
+        let id = ui
+            .find_by_key("wrapped")
+            .ok_or_else(|| anyhow::anyhow!("missing button"))?;
+        Ok(ui
+            .visible_bounds(id)
+            .ok_or_else(|| anyhow::anyhow!("missing button box"))?
+            .size()[1])
+    };
+    // Tailwind's 24 px base leading must reach layout; the CSS adapter's 30 px replaces it.
+    let utility_height = sync(&mut ui, &mut scene, button().classes("text-base"))?;
+    assert!((utility_height - 64.0).abs() < 0.01, "{utility_height}");
+    use apex_components::css::{MediaEnv, StyleNode, StyleSheet};
+    let sheet = StyleSheet::parse("button { line-height: 30px; }")?;
+    let computed = sheet.compute_style(
+        &StyleNode::new("button"),
+        &[],
+        None,
+        &MediaEnv::default(),
+        None,
+        0.0,
+    );
+    let explicit_height = sync(&mut ui, &mut scene, computed.apply_to(button()))?;
+    assert!((explicit_height - 76.0).abs() < 0.01, "{explicit_height}");
+    let lines: Vec<_> = scene
+        .paint_items()
+        .iter()
+        .filter_map(|item| match item.draw() {
+            Primitive::Quad(quad) if quad.bounds().size()[1] < 4.0 => Some(quad.bounds().edges()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[1][0] > lines[0][0]);
+    assert!((lines[1][1] - lines[0][1] - 30.0).abs() < 0.01);
+    for [l, _, r, _] in lines {
+        assert!((l + r - content_width - 16.0).abs() < 0.01);
+    }
+    let layouts = *ui.stats().layouts();
+    let _ = sync(
+        &mut ui,
+        &mut scene,
+        button().line_height(TextLineHeight::absolute(30.0)),
+    )?;
+    assert_eq!(*ui.stats().layouts(), layouts);
     Ok(())
 }
 

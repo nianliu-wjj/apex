@@ -10,7 +10,7 @@ use apex_layout::{
 };
 use apex_reactive::{Owner, Reactive};
 use apex_scene::{Bitmap, DirtyBoundary, Node, Scene};
-use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextSystem};
+use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextLineHeight, TextSystem};
 
 use crate::component::{Scope, Updates};
 use crate::config::Direction;
@@ -219,6 +219,7 @@ pub(crate) struct Mounted {
     pub(crate) font_family: Option<Rc<str>>,
     pub(crate) tabular_numbers: bool,
     pub(crate) italic: bool,
+    pub(crate) line_height: TextLineHeight,
     pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
@@ -1002,13 +1003,15 @@ impl Ui {
             }
             self.layout_dirty = true;
         }
-        let intrinsic_changed = node.paint.fixed_text != element.paint.fixed_text;
+        let intrinsic_changed = node.paint.fixed_text != element.paint.fixed_text
+            || (!element.paint.fixed_text && node.paint.center_text != element.paint.center_text);
         if intrinsic_changed
             || node.label != element.label
             || node.font_size != element.font_size
             || node.font_family != element.font_family
             || node.tabular_numbers != element.tabular_numbers
             || node.italic != element.italic
+            || node.line_height != element.line_height
         {
             node.content_rev = node.content_rev.wrapping_add(1);
             self.measure_cache.invalidate_node(id);
@@ -1021,6 +1024,7 @@ impl Ui {
             node.font_family = element.font_family;
             node.tabular_numbers = element.tabular_numbers;
             node.italic = element.italic;
+            node.line_height = element.line_height;
             self.paint_dirty.insert(id);
         }
         if node.paint != element.paint || node.classes != element.classes {
@@ -1262,6 +1266,7 @@ impl Mounted {
             font_family: element.font_family,
             tabular_numbers: element.tabular_numbers,
             italic: element.italic,
+            line_height: element.line_height,
             classes: element.classes,
             ink: Vec::new(),
             geometry: Geometry::default(),

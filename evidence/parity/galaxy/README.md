@@ -35,3 +35,5 @@ ZIP SHA-256：`4fad5b896f0b03f59c54667b3b6cec2ee8a7481e4e4e0350c9674f41ab87a321`
 - [`Buttons/danilppzz_wet-ape-7.html`](danilppzz-wet-ape-7/README.md)：已有可运行原生候选和四态像素对照；圆角描边和键盘可见焦点已修复，已补 Windows 原生光标和 Enter/Space 事件证据，仍有字体、边缘像素及跨后端验收缺口。
 - [`Buttons/AhSiber_great-gecko-98.html`](AhSiber-great-gecko-98/README.md)：已有原生斜体、悬停换色、五态截图与对应的点击/键盘离屏验证；字体位置、边缘像素及其他后端仍未验收。
 - [`Buttons/mrhyddenn_cuddly-zebra-68.html`](mrhyddenn-cuddly-zebra-68/README.md)：已验证两态 sRGB 渐变、任意焦点模态的外描边和五态截图；亮字包围盒已对齐，字形与圆角的像素差异及原生后端仍待验收。
+
+公共能力：[行高作用域与多行标签居中夹具](typography/README.md)，不计入样例通过数。

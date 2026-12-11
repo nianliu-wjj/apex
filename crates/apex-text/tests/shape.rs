@@ -1,7 +1,7 @@
 //! Font registration, cache invalidation and wrapping cache keys.
 
 use apex_core::Point;
-use apex_text::{TextError, TextStyle, TextSystem};
+use apex_text::{TextDecoration, TextError, TextLineHeight, TextStyle, TextSystem};
 use std::sync::Arc;
 
 #[test]
@@ -43,5 +43,89 @@ fn password_reveal_shapes_do_not_read_or_populate_the_text_layout_cache() -> Res
     let fresh_again = system.shape_uncached(synthetic, style, None)?;
     assert!(!Arc::ptr_eq(&fresh_again, &cached));
     assert!(Arc::ptr_eq(&cached, &system.shape(synthetic, style, None)?));
+    Ok(())
+}
+
+#[test]
+fn line_height_and_alignment_are_part_of_both_shape_caches() -> Result<(), TextError> {
+    let mut fonts = TextSystem::without_system_fonts();
+    fonts.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let base = TextStyle::with_all(Some("Cantarell"), 16.0, 400);
+    let tall = base.with_line_height(TextLineHeight::relative(1.5));
+    let centered = tall.with_centered_lines(true);
+    let label = "fill fill\nfill";
+    let wrap = Some(104.0);
+    for viewport in [false, true] {
+        let mut shape = |style| {
+            if viewport {
+                fonts.shape_for_viewport(3, label, style, wrap)
+            } else {
+                fonts.shape(label, style, wrap)
+            }
+        };
+        let normal = shape(base)?;
+        let start = shape(tall)?;
+        let center = shape(centered)?;
+        assert_ne!(normal.first_baseline(), start.first_baseline());
+        assert!(!Arc::ptr_eq(&start, &center));
+        assert!(Arc::ptr_eq(&center, &shape(centered)?));
+        assert_eq!(center.line_ranges().count(), 2);
+        assert!((center.size()[1] - 48.0).abs() <= f32::EPSILON);
+        let rects: Vec<_> = center.decoration_rects(TextDecoration::Underline).collect();
+        assert_eq!(rects.len(), 2);
+        assert!(rects[1].edges()[0] > rects[0].edges()[0]);
+        for rect in &rects {
+            let [l, _, r, _] = rect.edges();
+            assert!((l + r - 104.0).abs() < 0.001);
+        }
+        assert!((rects[1].edges()[1] - rects[0].edges()[1] - 24.0).abs() < 0.001);
+    }
+    let absolute = fonts.shape_uncached(
+        label,
+        base.with_line_height(TextLineHeight::absolute(24.0))
+            .with_centered_lines(true),
+        wrap,
+    )?;
+    let relative = fonts.shape(label, centered, wrap)?;
+    assert_eq!(absolute.size(), relative.size());
+    assert_eq!(absolute.first_baseline(), relative.first_baseline());
+    assert_eq!(
+        absolute
+            .decoration_rects(TextDecoration::Underline)
+            .collect::<Vec<_>>(),
+        relative
+            .decoration_rects(TextDecoration::Underline)
+            .collect::<Vec<_>>()
+    );
+    Ok(())
+}
+
+#[test]
+fn invalid_line_heights_do_not_enter_any_shape_cache() -> Result<(), TextError> {
+    let mut text = TextSystem::without_system_fonts();
+    for height in [
+        TextLineHeight::relative(-1.0),
+        TextLineHeight::relative(f32::MAX),
+        TextLineHeight::absolute(f32::NAN),
+        TextLineHeight::absolute(1_048_577.0),
+    ] {
+        let style = TextStyle::default().with_line_height(height);
+        assert!(matches!(
+            text.shape("fill", style, None),
+            Err(TextError::LineHeight(_))
+        ));
+        assert!(matches!(
+            text.shape_uncached("fill", style, None),
+            Err(TextError::LineHeight(_))
+        ));
+        assert!(matches!(
+            text.shape_for_viewport(9, "fill", style, None),
+            Err(TextError::LineHeight(_))
+        ));
+    }
+    text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
+    let zero = TextStyle::with_all(Some("Cantarell"), 16.0, 400)
+        .with_line_height(TextLineHeight::absolute(0.0));
+    assert!(text.shape("fill", zero, None)?.size()[1].abs() <= f32::EPSILON);
     Ok(())
 }

@@ -41,7 +41,7 @@ mod tests;
 #[doc(hidden)]
 pub use apex_macros::{__style, __view};
 pub use apex_macros::{Props, component};
-pub use apex_text::TextDecoration;
+pub use apex_text::{TextDecoration, TextLineHeight};
 pub use authoring::{
     Binding, ContentPresenter, ControlTemplate, Property, PropertyKey, PropertySlot,
     ResourceDictionary, ResourceKey, ResourceValue, TemplatePart,

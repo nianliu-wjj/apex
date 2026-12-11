@@ -53,11 +53,11 @@ pub use apex_components::{
     PressableState, Property, PropertyKey, PropertySlot, Props, RepeatClickDirective,
     ResourceDictionary, ResourceKey, ResourceValue, Role, RovingFocus, RovingOrientation,
     ScrollStep, ScrollbarGeometry, SectionList, SectionListEvent, Slot, SortOrder,
-    SystemPreferences, TableColumn, TableQuery, TemplatePart, TextCommand, TextDecoration, Theme,
-    ThemeMetrics, TouchPhase, TrapFocusDirective, TreeEntry, TreeStep, TreeView, TreeViewEvent, Ui,
-    UiConfig, UiError, UiStats, ValidationIssue, ValidationSeverity, ValidationTrigger,
-    VirtualTree, WidgetSize, component, compute_overlay_rect, contrast_ratio, css, form_item,
-    meets_wcag_aa, meets_wcag_aaa, overlay_surface, style, view, widgets,
+    SystemPreferences, TableColumn, TableQuery, TemplatePart, TextCommand, TextDecoration,
+    TextLineHeight, Theme, ThemeMetrics, TouchPhase, TrapFocusDirective, TreeEntry, TreeStep,
+    TreeView, TreeViewEvent, Ui, UiConfig, UiError, UiStats, ValidationIssue, ValidationSeverity,
+    ValidationTrigger, VirtualTree, WidgetSize, component, compute_overlay_rect, contrast_ratio,
+    css, form_item, meets_wcag_aa, meets_wcag_aaa, overlay_surface, style, view, widgets,
 };
 pub use apex_core::{Color, CursorStyle, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{

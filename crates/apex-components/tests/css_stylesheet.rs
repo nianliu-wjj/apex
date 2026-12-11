@@ -134,3 +134,51 @@ fn malformed_blocks_keyframe_offsets_and_media_queries_are_rejected() {
         assert!(StyleSheet::parse(css).is_err(), "{css}");
     }
 }
+
+#[test]
+fn line_height_preserves_inherited_multipliers_but_resolves_relative_lengths_on_the_parent()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_components::TextLineHeight;
+    let env = MediaEnv::default();
+    let root = StyleNode::new("root");
+    for (declaration, expected) in [
+        ("1.5", TextLineHeight::relative(1.5)),
+        ("1.5em", TextLineHeight::absolute(24.0)),
+        ("150%", TextLineHeight::absolute(24.0)),
+        ("24px", TextLineHeight::absolute(24.0)),
+        ("1.5rem", TextLineHeight::absolute(24.0)),
+        ("NORMAL", TextLineHeight::Normal),
+        ("var(--height)", TextLineHeight::relative(1.5)),
+    ] {
+        let sheet = StyleSheet::parse(&format!(
+            "root {{ --height: 1.5; line-height: {declaration}; font-size: 16px; line-height: -1 !important; }}
+             child {{ font-size: 32px; }}
+             reset {{ line-height: initial; }}
+             invalid {{ line-height: 2; line-height: var(--missing); }}"
+        ))?;
+        let parent = sheet.compute_style(&root, &[], None, &env, None, 0.0);
+        let child = |tag| {
+            sheet.compute_style(
+                &StyleNode::new(tag),
+                &[&root],
+                None,
+                &env,
+                Some(&parent),
+                0.0,
+            )
+        };
+        assert_eq!(parent.line_height(), Some(expected), "{declaration}");
+        assert_eq!(
+            child("child").line_height(),
+            Some(expected),
+            "{declaration}"
+        );
+        assert_eq!(
+            child("invalid").line_height(),
+            Some(expected),
+            "{declaration}"
+        );
+        assert_eq!(child("reset").line_height(), Some(TextLineHeight::Normal));
+    }
+    Ok(())
+}
