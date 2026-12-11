@@ -68,3 +68,8 @@
 /scripts/audit-mirui.py text eol=lf
 /scripts/audit-mirui-review.py text eol=lf
 /scripts/audit-mirui-selftest.py text eol=lf
+/scripts/audit-fluent-qt.py text eol=lf
+/scripts/audit-fluent-qt-docs.py text eol=lf
+/scripts/audit-fluent-qt-contracts.py text eol=lf
+/scripts/audit-fluent-qt-review.py text eol=lf
+/scripts/audit-fluent-qt-artifacts.py text eol=lf

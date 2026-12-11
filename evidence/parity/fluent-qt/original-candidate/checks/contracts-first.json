@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\fluent-qt-inventory-proposed\\audit-fluent-qt-contracts.py",
+    "--write"
+  ],
+  "script_sha256": "d9c37acc20d2297eb0116c31c0064573ab8ea175d02e52417111b19a4004ad84",
+  "exit_code": 0,
+  "stdout_bytes": 2197,
+  "stdout_sha256": "7b5d1b53ad92d188b75368b279ed3770d882eed08d920449f96ddae939af215e",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "upstream_executed": false,
+  "network": false
+}

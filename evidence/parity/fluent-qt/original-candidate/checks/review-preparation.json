@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\fluent-qt-inventory-proposed\\prepare-review.py"
+  ],
+  "script_sha256": "8393cf657f137c4667c8d64b2818d2da26abbde5b0e4c1881888871e8336066b",
+  "exit_code": 1,
+  "stdout_bytes": 0,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_bytes": 366,
+  "stderr_sha256": "3126a97feef0ea91ccb63f878e1b5c48b0c7210b37781736e54ec1b06ccbbce8",
+  "upstream_executed": false,
+  "network": false
+}

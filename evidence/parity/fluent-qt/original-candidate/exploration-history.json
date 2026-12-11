@@ -1,0 +1,39 @@
+{
+  "web_tool_requests": [
+    {
+      "url": "https://github.com/calvinhxx/Fluent-Qt/tree/33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+      "tool": "web.run.open",
+      "reported_content": "",
+      "http_status_observed": false
+    },
+    {
+      "url": "https://github.com/calvinhxx/Fluent-Qt",
+      "tool": "web.run.open",
+      "reported_content": "",
+      "http_status_observed": false
+    }
+  ],
+  "web_tool_content_was_insufficient": true,
+  "authoritative_identity": "retained official release JSON/tag list plus raw official Git objects and complete codeload archive",
+  "manual_exploratory_failures": [
+    {
+      "description": "Some old guessed Apex/FluentQt document paths returned not found; existing implementation searches used actual rg --files paths",
+      "original_shell_stream_not_persisted": true
+    },
+    {
+      "description": "Exploratory JSON shape summary assumed dict for playground root; AttributeError list.items; corrected to preserve dict/list shapes",
+      "original_shell_stream_not_persisted": true
+    }
+  ],
+  "scanner_failed_runs": [
+    {
+      "name": "review-preparation",
+      "original_streams": "checks/review-preparation.*",
+      "original_script": "historical-scripts/prepare-review-first-failed.py",
+      "cause": "Nested optional_modules repeated classes anchors; changed to unique api_version source locator",
+      "fixed_log": "checks/review-preparation-corrected.*"
+    }
+  ],
+  "original_failed_streams_never_refreshed": true,
+  "upstream_executed": false
+}

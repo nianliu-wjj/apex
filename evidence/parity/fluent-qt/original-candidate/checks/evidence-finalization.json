@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\fluent-qt-inventory-proposed\\finalize-evidence.py"
+  ],
+  "script_sha256": "bdb0417f805bae86739faf6a4ae771290e60cd5ffa9b2aace8e0b71c7dcc0c78",
+  "exit_code": 0,
+  "stdout_bytes": 456,
+  "stdout_sha256": "f5ce3edb7f911a07d46af3f321ad7ed74a2f8599f117e81fb3a66b7e55238953",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "upstream_executed": false,
+  "network": false
+}

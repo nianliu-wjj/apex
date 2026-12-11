@@ -1,0 +1,30 @@
+{
+  "status": "original_and_formal_stored_bytes_actual_logs_and_manifest_verified_not_parity",
+  "read_mode": "working_tree",
+  "original_locked_artifact_count": 129,
+  "original_extra_record_count": 7,
+  "original_lock_sha256": "3006473c07e1314f2718b274ce46e47477329128235aea7632a0b45354bce148",
+  "formal_artifact_count": 219,
+  "original_failed_runs_preserved": [
+    "review-preparation"
+  ],
+  "formal_lock_sha256": "18cc0e7607aa64401577478f95934e9033648014b64cff2bed74e27de71e48a3",
+  "source_review_sha256": "bafa3dab7f3cf839c99a6e5f3d4872391a1482aeaf6ae8df36dde4eecb0fc420",
+  "immutable_apex_raw_snapshot_count": 16,
+  "source_review_file_count": 30,
+  "source_review_site_count": 41,
+  "official_declared_source_count": 12,
+  "whole_repository_blob_count": 2255,
+  "whole_repository_tree_object_count": 350,
+  "formal_whole_docs_contracts_review_exit_codes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "git_manifest_itself_read": false,
+  "complete_zip_source_bytes_reverified_by_this_script": false,
+  "complete_zip_source_proof": "locked raw successful whole logs; rerun audit-fluent-qt.py for complete cached bytes",
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified"
+}

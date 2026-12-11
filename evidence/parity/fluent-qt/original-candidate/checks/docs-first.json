@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\fluent-qt-inventory-proposed\\audit-fluent-qt-docs.py",
+    "--write"
+  ],
+  "script_sha256": "4d61f955b0d857a649af25e60685e22575fa26076d92d5760d70bada4f0ad61b",
+  "exit_code": 0,
+  "stdout_bytes": 733,
+  "stdout_sha256": "b85f52e398b2c5120004371a4b544f5a07082da6345914b719843bd436f5b80c",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "upstream_executed": false,
+  "network": false
+}

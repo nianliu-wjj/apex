@@ -1,0 +1,74 @@
+{
+  "repository": "calvinhxx/Fluent-Qt",
+  "version": "1.13.2",
+  "tag": "v1.13.2",
+  "commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "git_tree": "6450a0977fcf03e44636f7e80bf2611c232ac3e9",
+  "annotated_tag": {
+    "object_sha1": "908e001616696405e215fcc1bc336433c1cfa1f5",
+    "bytes": 145,
+    "sha256": "7fe31484e82bf9ce73bb739b1fd0a58c63b7bb1b0b1c2fd4f957e97b6c100eef",
+    "points_to_commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+    "git_object_sha1_verified": true
+  },
+  "commit_raw": {
+    "bytes": 448,
+    "sha256": "d4aa33bd316fb0a27f62e91ebc5c44d8394c72674d2ab3eab8227762b22d280e",
+    "git_object_sha1_verified": true
+  },
+  "all_tree_objects": {
+    "count": 350,
+    "bytes": 136051,
+    "sha256": "c5043155473141cda69ffd0bef73ffe889046534ea60f226f200a6ccbfbe8fda",
+    "every_git_sha1_verified": true
+  },
+  "recursive_listing_raw": {
+    "bytes": 219316,
+    "sha256": "7b3c3cbb1beed001cc5b94821b4d2fde81e52272378422dc5ab5df24cf55eae5"
+  },
+  "blob_count": 2255,
+  "archive_file": "fluent-qt-33ab5725a2dfbf78f75971d55b6495f8491afd5c.zip",
+  "archive_bytes": 18297203,
+  "archive_sha256": "ed2f2840f49f413b14ca184b9fc314569f6e1f6d22e68efb371ae7254a4c54db",
+  "archive_prefix": "Fluent-Qt-33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "scanner_sha256_lf": "e749fcb0516b00465324940a380843c8539cb5355125ea64636e7aff28d0319d",
+  "source_navigation_sha256": "e081475521a8e58c43c97a843991ad7d5de0cf49675b4ddec03a612a3e7ce31f",
+  "frozen_version_identity_sha256": "cf0f3d6ec8edfb1d6c10f1318dd72c7cfb4d39e64d25d81dc9e66365e77d6be6",
+  "raw_inputs": {
+    "official-tag.raw": {
+      "bytes": 145,
+      "sha256": "7fe31484e82bf9ce73bb739b1fd0a58c63b7bb1b0b1c2fd4f957e97b6c100eef"
+    },
+    "official-commit.raw": {
+      "bytes": 448,
+      "sha256": "d4aa33bd316fb0a27f62e91ebc5c44d8394c72674d2ab3eab8227762b22d280e"
+    },
+    "official-root-tree.raw": {
+      "bytes": 1787,
+      "sha256": "e203834bbca4f17f91bba9f2fb452169c27d2144bbd6185f9f19bda3ae3aad5d"
+    },
+    "official-git-trees.batch": {
+      "bytes": 136051,
+      "sha256": "c5043155473141cda69ffd0bef73ffe889046534ea60f226f200a6ccbfbe8fda"
+    },
+    "official-ls-tree.raw": {
+      "bytes": 219316,
+      "sha256": "7b3c3cbb1beed001cc5b94821b4d2fde81e52272378422dc5ab5df24cf55eae5"
+    },
+    "official-full-tree.json": {
+      "bytes": 397615,
+      "sha256": "e402bf269a38d5cae2be2a631ed962640c1173a8676a8b871359bcf682c09c39"
+    },
+    "repository-tree-identity.json": {
+      "bytes": 5896,
+      "sha256": "4b44d1200e4cde52df2591246c8c8a9f5e9ebd9ecd3bd542e8028253db7f72cc"
+    },
+    "archive-receipt.json": {
+      "bytes": 1761,
+      "sha256": "4dbf1a2be2ebf16b716348d451a7950396b5b4fe6f325cc87804f70203255a9e"
+    }
+  },
+  "source_identity_only": true,
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified"
+}

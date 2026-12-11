@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\fluent-qt-inventory-proposed\\prepare-inventory.py"
+  ],
+  "script_sha256": "bc51a4d58ef1ec5ee084a3fa7a652555f0d21b553cdf196b4ed1926c47e1cc9b",
+  "exit_code": 0,
+  "stdout_bytes": 381,
+  "stdout_sha256": "f89b5cff0fb2479ef53d2c62ef1fc230c2a660260eee0a983e1ee8db6cb6eda1",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "upstream_executed": false,
+  "network": false
+}

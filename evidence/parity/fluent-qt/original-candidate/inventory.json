@@ -1,0 +1,123 @@
+{
+  "repository": "calvinhxx/Fluent-Qt",
+  "version": "1.13.2",
+  "tag": "v1.13.2",
+  "commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "git_tree": "6450a0977fcf03e44636f7e80bf2611c232ac3e9",
+  "repository_file_count": 2255,
+  "repository_source_bytes": 44469928,
+  "tree_object_count": 350,
+  "archive_bytes": 18297203,
+  "archive_sha256": "ed2f2840f49f413b14ca184b9fc314569f6e1f6d22e68efb371ae7254a4c54db",
+  "public_api_candidate_count": 43653,
+  "candidate_count_not_functional_denominator": true,
+  "source_classification_counts": {
+    "cpp-or-objective-c-source": 1041,
+    "javascript-or-typescript-source": 21,
+    "python-source": 442,
+    "qml-source": 12,
+    "qt_designer": 5,
+    "qt_resource": 8,
+    "shader-binary-source": 2,
+    "shader-text-source": 2,
+    "shiboken_typesystem": 1,
+    "xml_source": 5
+  },
+  "markdown_count": 173,
+  "markdown_template_count": 6,
+  "cmake_file_count": 66,
+  "cargo_manifest_count": 0,
+  "package_manifest_count": 1,
+  "qml_source_count": 12,
+  "qt_xml_count": 19,
+  "declared_contract_source_count": 12,
+  "declared_contract_source_bytes": 1954231,
+  "source_review_file_count": 30,
+  "source_review_site_count": 41,
+  "apex_snapshot_file_count": 16,
+  "apex_git_head_at_capture": "44ff12b4c43e632ab09d993e9a28355ce00c9b3d",
+  "apex_source_is_dirty_snapshot": true,
+  "artifact_identities": {
+    "repository-audit-inputs.json": {
+      "bytes": 2836,
+      "sha256": "49000e22ebe6be454af1565600bb2a8dc1407c3afe7195cf24e3cf3c1db01b6d"
+    },
+    "repository-manifest.sha256": {
+      "bytes": 248631,
+      "sha256": "fc297a893e28f323fbb484348e34880df0ac3114b6c4ad704746bea638469db0"
+    },
+    "repository-git-blobs.tsv": {
+      "bytes": 366368,
+      "sha256": "63459f310719133abe2d2f729219bc60cddc133e19f767018f7bf24cdcf84bce"
+    },
+    "public-api-candidates.tsv": {
+      "bytes": 9411816,
+      "sha256": "f49651408df8c6ed7c6040c0b27c3779caefd1a13492aea53fa3e8a2e593de84"
+    },
+    "repository-metadata.json": {
+      "bytes": 3545851,
+      "sha256": "060333443a61acab2767bdd5cba607e9feceffc04b7001b6688bce7a7ad590fd"
+    },
+    "documentation-contract-navigation.json": {
+      "bytes": 956015,
+      "sha256": "0d2d054f585b267768852d5010f317bcbebd883c33a52ecb9137365da5240312"
+    },
+    "build-domain-navigation.json": {
+      "bytes": 1533563,
+      "sha256": "b8f84a75d38f6ebae23970690e01915f3d070a1aab919a2ede81f7aa5ad4152c"
+    },
+    "official-declared-contracts.json": {
+      "bytes": 11211,
+      "sha256": "b104f0ac9b4c2f21f6955fe9f74b4a607cd011fa49b65e412b0b1723fce833c6"
+    },
+    "source-review.json": {
+      "bytes": 118258,
+      "sha256": "bafa3dab7f3cf839c99a6e5f3d4872391a1482aeaf6ae8df36dde4eecb0fc420"
+    },
+    "frozen-version-identity.json": {
+      "bytes": 3575,
+      "sha256": "cf0f3d6ec8edfb1d6c10f1318dd72c7cfb4d39e64d25d81dc9e66365e77d6be6"
+    },
+    "repository-tree-identity.json": {
+      "bytes": 5896,
+      "sha256": "4b44d1200e4cde52df2591246c8c8a9f5e9ebd9ecd3bd542e8028253db7f72cc"
+    },
+    "archive-receipt.json": {
+      "bytes": 1761,
+      "sha256": "4dbf1a2be2ebf16b716348d451a7950396b5b4fe6f325cc87804f70203255a9e"
+    },
+    "source-navigation.py": {
+      "bytes": 8675,
+      "sha256": "e081475521a8e58c43c97a843991ad7d5de0cf49675b4ddec03a612a3e7ce31f"
+    },
+    "audit-fluent-qt.py": {
+      "bytes": 20330,
+      "sha256": "f66da5184edc238310c931bfb569bcc13aa1120b68ee49b22b05a086afab52f5"
+    },
+    "audit-fluent-qt-docs.py": {
+      "bytes": 6918,
+      "sha256": "4d61f955b0d857a649af25e60685e22575fa26076d92d5760d70bada4f0ad61b"
+    },
+    "audit-fluent-qt-contracts.py": {
+      "bytes": 4494,
+      "sha256": "d9c37acc20d2297eb0116c31c0064573ab8ea175d02e52417111b19a4004ad84"
+    },
+    "audit-fluent-qt-review.py": {
+      "bytes": 10206,
+      "sha256": "d72b32eb7f51cbf3275f199a3ca0ecc6e3b01f5c9ef74939b5ae8684be0fdd80"
+    },
+    "audit-fluent-qt-artifacts.py": {
+      "bytes": 7388,
+      "sha256": "9327c8eb26b28350b607d8b5b60b1059cad2d4ac3a96dd6d5541738f6f978d85"
+    }
+  },
+  "source_subset_exclusions": [],
+  "old_rea_version": "1.13.0",
+  "old_13_qml_exclusions_inherited": false,
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified",
+  "performance": "not_measured",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false
+}

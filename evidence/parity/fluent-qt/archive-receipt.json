@@ -1,0 +1,78 @@
+{
+  "url": "https://codeload.github.com/calvinhxx/Fluent-Qt/zip/33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "downloaded_at_utc": "2026-12-11T15:39:30.808575+00:00",
+  "file": "fluent-qt-33ab5725a2dfbf78f75971d55b6495f8491afd5c.zip",
+  "archive_bytes": 18297203,
+  "archive_sha256": "ed2f2840f49f413b14ca184b9fc314569f6e1f6d22e68efb371ae7254a4c54db",
+  "headers": [
+    [
+      "Access-Control-Allow-Origin",
+      "https://render.githubusercontent.com"
+    ],
+    [
+      "content-disposition",
+      "attachment; filename=Fluent-Qt-33ab5725a2dfbf78f75971d55b6495f8491afd5c.zip"
+    ],
+    [
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    ],
+    [
+      "Content-Type",
+      "application/zip"
+    ],
+    [
+      "cross-origin-resource-policy",
+      "cross-origin"
+    ],
+    [
+      "ETag",
+      "\"bc8d77d63ad84f0c9f07727adee99e4df51c2d2b647ea7cce78df0feff61e4c0\""
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000"
+    ],
+    [
+      "Vary",
+      "Authorization,Accept-Encoding"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "X-Frame-Options",
+      "deny"
+    ],
+    [
+      "X-XSS-Protection",
+      "1; mode=block"
+    ],
+    [
+      "Date",
+      "Fri, 11 Dec 2026 15:37:24 GMT"
+    ],
+    [
+      "Transfer-Encoding",
+      "chunked"
+    ],
+    [
+      "X-GitHub-Request-Id",
+      "BE6A:1AE894:60D38:C9CD8:6B1C18B4"
+    ],
+    [
+      "x-github-edge-region",
+      "westus3"
+    ],
+    [
+      "connection",
+      "close"
+    ]
+  ],
+  "status": "complete_archive_download_blob_verification_pending",
+  "upstream_executed": false,
+  "cmake_executed": false,
+  "qt_executed": false
+}

@@ -1,0 +1,679 @@
+{
+  "created_at_utc": "2026-12-11T15:55:40.316161+00:00",
+  "fluent_qt_commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "fluent_qt_source_manifest_sha256": "fc297a893e28f323fbb484348e34880df0ac3114b6c4ad704746bea638469db0",
+  "apex_git_head": "44ff12b4c43e632ab09d993e9a28355ce00c9b3d",
+  "apex_source_is_dirty_snapshot": true,
+  "apex_git_status_at_capture": " M .gitignore\n M crates/apex-platform/src/dispatcher.rs\n M crates/apex-platform/src/multi_window.rs\n M crates/apex-platform/src/multi_window_tests.rs\n",
+  "source_files": [
+    {
+      "project": "fluent-qt",
+      "path": "docs/architecture/qml-bridge.md",
+      "bytes": 21085,
+      "sha256": "40791e2d0b49e8d2844fbbcd336ea0d91ad312e0176c83cfad33f553accb9e58",
+      "canonical_lf_sha256": "40791e2d0b49e8d2844fbbcd336ea0d91ad312e0176c83cfad33f553accb9e58"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/qmlbridge/QmlSession.h",
+      "bytes": 3158,
+      "sha256": "353a24ed9f1e37a24a317dcb02c3422dcf11fe6d9ac313c3e5571ca9db698ad8",
+      "canonical_lf_sha256": "353a24ed9f1e37a24a317dcb02c3422dcf11fe6d9ac313c3e5571ca9db698ad8"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/qmlbridge/QmlView.h",
+      "bytes": 6667,
+      "sha256": "4cc94abd034c97640cc2ffe8462c784e49dbeca1af3b24fc11e0b8330b16c54c",
+      "canonical_lf_sha256": "4cc94abd034c97640cc2ffe8462c784e49dbeca1af3b24fc11e0b8330b16c54c"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "bytes": 12579,
+      "sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51",
+      "canonical_lf_sha256": "56499e730608d9b0d6fd3d9abdbb9247064906a2729b6fcbfc1ae8b00f94ac51"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 23661,
+      "sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "canonical_lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "docs/architecture/window-chrome.md",
+      "bytes": 22854,
+      "sha256": "f4e6500add7d060c5f17fa2088b93bc3e2074ecdce6b11ccfe1f231bb442210f",
+      "canonical_lf_sha256": "f4e6500add7d060c5f17fa2088b93bc3e2074ecdce6b11ccfe1f231bb442210f"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/compatibility/platform/WindowChromeCompat_win.cpp",
+      "bytes": 39537,
+      "sha256": "bcf9d41d120a34f23d726c73ba3fb9451d668ffe5ee39aad1e8e14169093c146",
+      "canonical_lf_sha256": "bcf9d41d120a34f23d726c73ba3fb9451d668ffe5ee39aad1e8e14169093c146"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "bytes": 18900,
+      "sha256": "18f3d266df362af01e568ae82cda225ea30dbb59343c5bda36af60db883408af",
+      "canonical_lf_sha256": "18f3d266df362af01e568ae82cda225ea30dbb59343c5bda36af60db883408af"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/window.rs",
+      "bytes": 10304,
+      "sha256": "d9b659c05c19f574f229d603ef740de497f0b90ab8a7999e8b4b290fbae832e8",
+      "canonical_lf_sha256": "d9b659c05c19f574f229d603ef740de497f0b90ab8a7999e8b4b290fbae832e8"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-platform/src/desktop.rs",
+      "bytes": 7926,
+      "sha256": "cb10e82ef59ef0d8dfa25d836b8d2bffbe2ba11e988c319f75ce67450e96a988",
+      "canonical_lf_sha256": "22c148b4ea4657e3d87c6c7ebbfb701d44c9108cdf0b01ea2d70b6230a52d599"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/windowing/Window.cpp",
+      "bytes": 53407,
+      "sha256": "e3bed975ad8dd81216ac579c8611677f1d69bd39cee8b3f4bb590c2384a405b8",
+      "canonical_lf_sha256": "e3bed975ad8dd81216ac579c8611677f1d69bd39cee8b3f4bb590c2384a405b8"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/compatibility/WindowBackdropTypes.h",
+      "bytes": 3828,
+      "sha256": "efc3e1a3461fd57ccca67a7a3f5714dcfbf2ef960c537e2ed752acb3a5213904",
+      "canonical_lf_sha256": "efc3e1a3461fd57ccca67a7a3f5714dcfbf2ef960c537e2ed752acb3a5213904"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/foundation/MotionPolicy.h",
+      "bytes": 2444,
+      "sha256": "e2959b676ba6a821b10ed35bceb950063b2c7e158f8312ea825cf5716b821f77",
+      "canonical_lf_sha256": "e2959b676ba6a821b10ed35bceb950063b2c7e158f8312ea825cf5716b821f77"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/foundation/MotionPolicy.cpp",
+      "bytes": 1049,
+      "sha256": "0e017b2ab1534ea0dbea585c05527c8e7885eef03e2e2324ab1a895e0b6f0e47",
+      "canonical_lf_sha256": "0e017b2ab1534ea0dbea585c05527c8e7885eef03e2e2324ab1a895e0b6f0e47"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/motion.rs",
+      "bytes": 17552,
+      "sha256": "bbb40ad1aaefe04414a7c300ed4839fb649300a5d41ffc61c04ca9b1877eea58",
+      "canonical_lf_sha256": "bbb40ad1aaefe04414a7c300ed4839fb649300a5d41ffc61c04ca9b1877eea58"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/config.rs",
+      "bytes": 16805,
+      "sha256": "d950f7a0aae885c92d0748ed0354a3b08a866413e2e46b56fb941392474eb7d3",
+      "canonical_lf_sha256": "d950f7a0aae885c92d0748ed0354a3b08a866413e2e46b56fb941392474eb7d3"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/particle_system.rs",
+      "bytes": 5421,
+      "sha256": "333c125449847613e1c4513328bcaff65c396ec1c359fe02f1bf7f0fc6fbc25b",
+      "canonical_lf_sha256": "333c125449847613e1c4513328bcaff65c396ec1c359fe02f1bf7f0fc6fbc25b"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "docs/development/accessibility-contract.md",
+      "bytes": 20427,
+      "sha256": "8ad32a2982e6c519ae8895912fad9a5b0c1511bc8200f74875af44ba8c2c5482",
+      "canonical_lf_sha256": "8ad32a2982e6c519ae8895912fad9a5b0c1511bc8200f74875af44ba8c2c5482"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "src/components/navigation/TabView.h",
+      "bytes": 20278,
+      "sha256": "c4ef71761e2fca4a631b640143df658bb2f012b9a7fd9a1aeb8cb32ca7054219",
+      "canonical_lf_sha256": "c4ef71761e2fca4a631b640143df658bb2f012b9a7fd9a1aeb8cb32ca7054219"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/inputs.rs",
+      "bytes": 44023,
+      "sha256": "218002f54e37765616f089b16c71e969156c25db209b6e53b875fa16ace3435f",
+      "canonical_lf_sha256": "218002f54e37765616f089b16c71e969156c25db209b6e53b875fa16ace3435f"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/navigation.rs",
+      "bytes": 4187,
+      "sha256": "444550aff618b178e30f47cc947f3f0d03bc4b1f13bab9909351fa85f5aa01d9",
+      "canonical_lf_sha256": "444550aff618b178e30f47cc947f3f0d03bc4b1f13bab9909351fa85f5aa01d9"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "bytes": 20025,
+      "sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148",
+      "canonical_lf_sha256": "23ece2f485fb1d86ee35941cc9ccc93bf94d53f51e43054371d3aae3809d6148"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-runtime/src/a11y_peer.rs",
+      "bytes": 12813,
+      "sha256": "783502005bef210023e2fe4c43b3ae2227b4320a83a2792244be711c10368052",
+      "canonical_lf_sha256": "783502005bef210023e2fe4c43b3ae2227b4320a83a2792244be711c10368052"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "bindings/pyside6/README.md",
+      "bytes": 16358,
+      "sha256": "2fc842320708a6cafbe19cc137f626f8ca83384e90bf21833a138d7e96ab9e94",
+      "canonical_lf_sha256": "2fc842320708a6cafbe19cc137f626f8ca83384e90bf21833a138d7e96ab9e94"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "bindings/pyside6/api-manifest.json",
+      "bytes": 59492,
+      "sha256": "28e277743fa49d45ffbd4d5ac6009aae6394fafa2975edfd5f6d5c49e63153db",
+      "canonical_lf_sha256": "28e277743fa49d45ffbd4d5ac6009aae6394fafa2975edfd5f6d5c49e63153db"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "bytes": 7053,
+      "sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3",
+      "canonical_lf_sha256": "f2b7e2b5ed17db44e7207ede46da038a07bf2ed3c7c0fe900b1c225e4b0584d3"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "bytes": 8272,
+      "sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd",
+      "canonical_lf_sha256": "ad9b364c23ed69abe9edd79fd4c1db800cbc16cf7b7fe31ebb60e444ffa803bd"
+    },
+    {
+      "project": "fluent-qt",
+      "path": "docs/development/webassembly-workflow.md",
+      "bytes": 35354,
+      "sha256": "80c3a780737c0751eee2c0fa78a4a1d0a971a33fe3d0686173383257604a6ec7",
+      "canonical_lf_sha256": "80c3a780737c0751eee2c0fa78a4a1d0a971a33fe3d0686173383257604a6ec7"
+    },
+    {
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "bytes": 5642,
+      "sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58",
+      "canonical_lf_sha256": "d5a20eef3a7194fe68795630a19952a4d2b66895a4f7ebdc48a596346eb37b58"
+    },
+    {
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "bytes": 665557,
+      "sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af",
+      "canonical_lf_sha256": "96965115460427d1ff9b7588d8387195f14e2e85428b4900095f75f26c43f7af"
+    }
+  ],
+  "sites": [
+    {
+      "group": "F01",
+      "project": "fluent-qt",
+      "path": "docs/architecture/qml-bridge.md",
+      "anchor": "## Application setup",
+      "anchor_line": 163,
+      "start_line": 163,
+      "end_line": 239,
+      "excerpt_canonical_lf_sha256": "7422e1874278d6e6adb3fd2eff69c5547850d8364e37ffa0de690a1d2c7294fa",
+      "excerpt": "## Application setup\n\n1. Choose a graphics API before creating the first Qt Quick widget or window.\n   For an OpenGL host, `QmlSession::prepareApplication()` retains its existing\n   OpenGL selection. The overload accepts `QmlSession::GraphicsApi::Direct3D11`\n   or `Metal` for a matching native host; `Automatic` restores Qt's platform\n   and environment selection. Qt 5 retains its OpenGL/software backend.\n   `isGraphicsApiCompatible()` checks the current selection without changing it.\n   A `QApplication` may already exist, but no Quick surface may have been created.\n   This is application-wide policy; session activation never selects a backend.\n2. Construct `QmlSession(host, parent)` on the GUI thread and check `activate()`.\n   `QmlSession` does not take ownership of `host`; the `parent` argument owns\n   the session itself. Activation alone does not load a QML page.\n3. Check `createView(parent)` for null, or check `attachView(existingView)` for\n   failure. The application owns the QWidget through its usual parent or local\n   lifetime. A view can join only one plugin scope at a time.\n4. Before loading, bind each application model with\n   `setContextObject(name, object)`. Check its result. Names must be QML\n   identifiers, and `fluentTheme` is reserved for the view's theme object.\n5. Connect `statusChanged` and `errorOccurred`, then call `load()` with an absolute\n   URL, such as `QUrl::fromLocalFile(path)` or `QUrl(\"qrc:/Main.qml\")`. Check the\n   immediate result and observe the final status when loading is asynchronous.\n\nKeep ordinary application content available if activation, attachment, or\ncreation fails. A successful `load()` means Ready or an accepted asynchronous\nload; wait for Ready before replacing content that must remain usable on an\nasynchronous failure. `status()` distinguishes Unloaded, Loading, Ready, and\nError. `errors()` and `lastError()` expose diagnostics without Qt Quick types\nin the public API.\n\n`rootObject()` returns a non-owning pointer that becomes invalid when the page\nis unloaded or replaced; keep a `QPointer` instead of using it across lifecycle\nchanges. Calling `load()` with the same Ready URL does nothing—call `unload()`\nfirst to reload that file.\n\n## Composition and Gallery mode\n\nQmlView clears to transparent in both native and texture presentation. Paint the\npage background in QML with `fluentTheme.surface` and `fluentTheme.cornerRadius`;\nuse `antialiasing: true` for smooth rounded edges. Unpainted pixels remain\ntransparent in the QML texture. Native Quick retains Qt's QWidget stacking\nrules; transparency can expose the window background rather than a painted\nparent surface, and does not expose arbitrary Widgets stacked underneath.\n\nQt's native widget compositor clears the backing store beneath each Quick\nrectangle. For a rounded page inside a Gallery card, the examples paint\n`fluentTheme.surfaceAlt` behind that page to match the card's inset surface.\nThis keeps the corners correct when the preview and application use different\nthemes. The QML backdrop is part of those examples; QmlView's clear color and\nGPU texture alpha remain transparent for pages that do not paint a backdrop.\n\nA visible QQuickWidget requires direct composition outside ancestor\n`QGraphicsEffect` captures. Qt applies a widget's graphics effect to its\ndescendants and does not support these effects for QQuickWidget or QOpenGLWidget.\nSee the\n[Qt 6.9.3 QWidget contract](https://github.com/qt/qtbase/blob/v6.9.3/src/widgets/kernel/qwidget.cpp).\nSelecting a compatible graphics backend does not remove this restriction.\n\n`fluent::qmlbridge::QmlTextureLayer` (Python:\n`fluentqt.qmlbridge.QmlTextureLayer`) lets an OpenGL compositor include QML without capturing a\nvisible QQuickWidget. It redirects the existing QML root to an offscreen\nQQuickRenderControl scene, hides the native Quick child, and composes its GPU\ntexture into the Widgets panel before that panel is projected. The QML scene\nitself uses ordinary Qt Quick 2D items. Rendering does not use Qt Quick 3D or\nper-frame framebuffer readback. Source, models, and QML state survive the\npresentation change; unloading still follows the lifecycle below.\n\nGallery uses this layer for supported OpenGL composition, so QML and the\nsurrounding Widgets follow **Settings → 3D Gallery** together. Unsupported\ncomposition or a texture failure retains the native 2D path without changing\nthe requested preference. Cached hidden pages do not prevent the visible page\nfrom using 3D. Motion and contrast policy still govern the effective mode.\n\nThe layer belongs to `FluentQt::QmlBridge` and the matched Python\n`fluentqt.qmlbridge` module. It borrows its root QWidget and operates on the GUI\nthread. Set the selected page with `setRootWidget()` and call `synchronize()`\nbefore installing capture effects. Already delegated cached views retain their\n"
+    },
+    {
+      "group": "F01",
+      "project": "fluent-qt",
+      "path": "src/components/qmlbridge/QmlSession.h",
+      "anchor": "class QmlSession",
+      "anchor_line": 16,
+      "start_line": 12,
+      "end_line": 61,
+      "excerpt_canonical_lf_sha256": "47f17b0db55f2cceaa7d032fce86e3106d8c9b16c09821331914853066a123cd",
+      "excerpt": " * @brief Session for starting and stopping QmlBridge (C++, PySide6, and WASM).\n * Deactivating or destroying unloads QML scenes; clean up on the GUI thread before tearing down the host.\n * zh_CN: 用于启停 QmlBridge 的会话类（兼容 C++/PySide6/WASM），停用或销毁会卸载 QML 场景，须在宿主销毁前清理（仅限 GUI 线程）。\n */\nclass QmlSession : public QObject {\n    Q_OBJECT\n    Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)\npublic:\n    /** @brief Graphics API shared between Qt Quick and widget hosts. zh_CN: Qt Quick 与控件宿主共用的图形后端。 */\n    enum class GraphicsApi { Automatic, OpenGL, Direct3D11, Metal };\n    Q_ENUM(GraphicsApi)\n\n    explicit QmlSession(QObject* host = nullptr, QObject* parent = nullptr);\n    ~QmlSession() override;\n    /**\n     * @brief Selects OpenGL for Qt Quick before the first Quick view is created.\n     * Call before Quick initializes when sharing a window with SpatialView or QOpenGLWidget.\n     * zh_CN: 与 SpatialView 或 QOpenGLWidget 共用窗口时，在创建首个 Qt Quick 视图前将渲染后端设为 OpenGL。\n     */\n    static void prepareApplication();\n    /**\n     * @brief Selects the Qt Quick graphics API before the first Quick view is created.\n     * Automatic restores Qt's default backend; has no effect on Spatial settings.\n     * zh_CN: 与 SpatialView 或 QOpenGLWidget 共用窗口时，在创建首个 Qt Quick 视图前指定渲染后端（Automatic 恢复默认设置）。\n     */\n    static void prepareApplication(GraphicsApi api);\n    /**\n     * @brief Checks whether Qt Quick's current backend can share a window with the given API.\n     * zh_CN: 检查当前 Qt Quick 后端是否能与指定图形后端共用窗口（软件渲染与 Automatic 始终兼容）。\n     */\n    static bool isGraphicsApiCompatible(GraphicsApi api);\n    /** @brief Registers and activates QmlPlugin; returns true if already active. zh_CN: 注册并激活 QML 插件；已激活时直接返回 true。 */\n    bool activate(QString* error = nullptr);\n    /** @brief Unloads all attached QML scenes while keeping views and external models. zh_CN: 卸载所有已关联视图的 QML 场景，保留控件与外部模型。 */\n    bool deactivate(QString* error = nullptr);\n    bool isActive() const;\n    /** @brief Creates and attaches a QmlView while active; returns nullptr when inactive. zh_CN: 激活时创建并关联 QmlView（由 parent 或调用方管理）；未激活时返回 nullptr。 */\n    QmlView* createView(QWidget* parent = nullptr);\n    /** @brief Attaches an existing QmlView while active (caller retains ownership). zh_CN: 激活状态下关联已有的 QmlView（仍由应用管理，不会随会话销毁）。 */\n    bool attachView(QmlView* view);\n\nsignals:\n    void activeChanged(bool active);\n\nprivate:\n    struct Private;\n    std::shared_ptr<Private> d;\n};\n} // namespace fluent::qmlbridge\n#endif // FLUENTQT_QMLBRIDGE_QMLSESSION_H\n"
+    },
+    {
+      "group": "F01",
+      "project": "fluent-qt",
+      "path": "src/components/qmlbridge/QmlView.h",
+      "anchor": "bool setContextObject(",
+      "anchor_line": 56,
+      "start_line": 50,
+      "end_line": 109,
+      "excerpt_canonical_lf_sha256": "26b5dfbcd032df0687e2cfeaa1451dfaa7c75666bb99d63be257900159051802",
+      "excerpt": "    /**\n     * @brief Registers a GUI-thread QObject under name before loading (pass nullptr to remove; \"fluentTheme\" is reserved).\n     * Caller retains object lifetime; bindings persist across unload() and destroying a bound object unloads the scene.\n     * zh_CN: 在加载前将 GUI 线程上的 QObject 绑定为 QML 上下文对象（传入 nullptr 移除，fluentTheme 为保留名称）。\n     * 对象仍由应用管理，绑定在卸载后保留，但对象销毁时会自动卸载当前场景。\n     */\n    bool setContextObject(const QString& name, QObject* object);\n    /**\n     * @brief Loads an absolute QML URL; returns true when ready or async loading starts.\n     * Watch statusChanged() and errorOccurred() for async errors; call unload() first to reload the same URL.\n     * zh_CN: 加载绝对路径 QML URL，就绪或开始异步加载时返回 true；可通过 statusChanged() 与 errorOccurred() 监听错误，重新加载同一 URL 须先调用 unload()。\n     */\n    bool load(const QUrl& source, QString* error = nullptr);\n    /**\n     * @brief Unloads the QML scene and resets status while keeping external context bindings intact.\n     * Safe to call from QML callbacks (teardown is deferred until callbacks unwind).\n     * zh_CN: 卸载 QML 场景并重置状态，保留外部上下文绑定；内部延迟清理，可在 QML 回调中安全调用。\n     */\n    void unload();\n    /**\n     * @brief Toggles offscreen OpenGL texture rendering without reloading the QML scene.\n     * When enabled, the caller must invoke renderTexture() and draw the texture; may be set before load().\n     * zh_CN: 切换离屏 OpenGL 纹理渲染模式而不重新加载场景（可在 load() 前设置）；启用后须由调用方调用 renderTexture() 并绘制纹理。\n     */\n    bool setTextureRenderingEnabled(bool enabled);\n    /** @brief Whether offscreen texture rendering is enabled. zh_CN: 是否启用离屏纹理渲染模式。 */\n    bool isTextureRenderingEnabled() const;\n    /**\n     * @brief Renders the QML scene into a texture using the caller's current OpenGL context (GUI thread only).\n     * devicePixelRatio must be in (0, 4]; maximumBytes caps color/depth buffers.\n     * zh_CN: 在当前 OpenGL 上下文中将 QML 场景渲染为纹理（仅限 GUI 线程，缩放倍率须在 (0, 4] 内，maximumBytes 限制帧缓冲显存）。\n     */\n    bool renderTexture(QOpenGLContext* context, qreal devicePixelRatio, quint64 maximumBytes = 67108864);\n    /**\n     * @brief Returns the premultiplied RGBA OpenGL texture (bottom-left origin), or 0 if unavailable.\n     * Invalidated on releaseTexture(), unload(), resize, or context change.\n     * zh_CN: 返回预乘 RGBA OpenGL 纹理（左下角原点），未就绪时返回 0；释放、卸载、尺寸或上下文变化后失效。\n     */\n    unsigned int textureId() const;\n    /** @brief Texture dimensions in device pixels. zh_CN: 纹理的设备像素尺寸。 */\n    QSize textureSize() const;\n    /** @brief Frame revision counter incremented on each rendered frame. zh_CN: 每次成功渲染后递增的帧版本号。 */\n    quint64 textureRevision() const;\n    /** @brief Diagnostics map with texture memory usage, frame count, and last error. zh_CN: 包含显存占用、帧数与最近错误信息的诊断字典。 */\n    QVariantMap textureStatistics() const;\n    /** @brief Frees GPU render targets while keeping the QML scene and texture-mode setting intact. zh_CN: 释放 GPU 渲染目标，保留 QML 场景与纹理模式设置。 */\n    void releaseTexture();\n    void onThemeUpdated() override;\n    QSize sizeHint() const override;\n\nsignals:\n    void sourceChanged(const QUrl& source);\n    void statusChanged(Status status);\n    void activeChanged(bool active);\n    void errorsChanged();\n    void errorOccurred(const QString& message);\n    void textureRenderingEnabledChanged(bool enabled);\n    void textureUpdateRequested();\n    void textureRenderingFailed(const QString& message);\n\n"
+    },
+    {
+      "group": "F01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/native_view.rs",
+      "anchor": "pub trait NativeChild {",
+      "anchor_line": 40,
+      "start_line": 36,
+      "end_line": 72,
+      "excerpt_canonical_lf_sha256": "1de4d560ac93b98c951a1b2494feb659ddf7f5122be75c32cf733ac141c592e8",
+      "excerpt": "}\n\n/// A UI-thread adapter for a child of the provided native window, not a separate top-level window.\n/// The adapter must destroy its child when dropped. Factory-created children start hidden.\npub trait NativeChild {\n    /// Diagnostic from the backing platform.\n    type Error: Display;\n\n    /// Positions and shows the child, or hides it without discarding state on `None`.\n    /// A placement update must not grab keyboard focus from another control.\n    ///\n    /// # Errors\n    /// Returns the native adapter failure. The host drops the child and shows fallback on error.\n    fn place(&mut self, placement: Option<NativePlacement>) -> Result<(), Self::Error>;\n}\n\n/// A named, keyed slot for a native child, with a live Apex view when no native child is visible.\n/// Use a single host per slot, with the same graph as the containing [`crate::ViewHost`].\n#[derive(Clone)]\npub struct NativeView {\n    key: Rc<str>,\n    name: Rc<str>,\n    size: [f32; 2],\n    status: Signal<NativeViewStatus>,\n}\n\nimpl NativeView {\n    /// Creates a stable slot at the given logical size. The key must be unique within the window.\n    /// Invalid extents result in an empty slot rather than a native mount.\n    pub fn new(\n        graph: &Reactive,\n        key: impl Into<Rc<str>>,\n        name: impl Into<Rc<str>>,\n        size: [f32; 2],\n    ) -> Self {\n        Self {\n            key: key.into(),\n"
+    },
+    {
+      "group": "F01",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/view.rs",
+      "anchor": "pub struct ViewHost {",
+      "anchor_line": 22,
+      "start_line": 17,
+      "end_line": 83,
+      "excerpt_canonical_lf_sha256": "ba6b4dd286efa5602b8c321727a15b510a9fbf4cf14b3ee05716178fd8cdc777",
+      "excerpt": "/// 每帧响应式续跑时间片上限（4ms），避免长耗时 Effect 阻塞交互帧（见 docs/APEX.md FR-L-05）。\nconst FRAME_REACTIVE_BUDGET: Duration = Duration::from_millis(4);\n\n/// Drives a reactive view against a retained scene on the application's UI thread.\n/// The build function tracks its reads in `reactive`. Render the same scene each turn.\npub struct ViewHost {\n    graph: Reactive,\n    owner: apex_reactive::Owner,\n    pending: Rc<RefCell<Option<Element>>>,\n    mounted: Option<Ui>,\n    keymap: Keymap,\n    last_sync: ViewSyncTiming,\n    pending_sync: ViewSyncTiming,\n}\n\nimpl ViewHost {\n    /// Schedules a first view build. Subsequent builds run only when a tracked read changes.\n    pub fn new(graph: Reactive, build: impl Fn() -> Element + 'static) -> Self {\n        let owner = apex_reactive::Owner::default();\n        let pending = Rc::new(RefCell::new(None));\n        graph.effect(&owner, {\n            let pending = Rc::clone(&pending);\n            move || {\n                let element = build();\n                let previous = pending.replace(Some(element));\n                drop(previous);\n            }\n        });\n        Self {\n            graph,\n            owner,\n            pending,\n            mounted: None,\n            keymap: Keymap::default(),\n            last_sync: ViewSyncTiming::default(),\n            pending_sync: ViewSyncTiming::default(),\n        }\n    }\n\n    /// Registers the application's window commands and bindings for [`run_view`].\n    #[must_use]\n    pub fn with_keymap(mut self, keymap: Keymap) -> Self {\n        self.keymap = keymap;\n        self\n    }\n\n    /// Flushes dependent callbacks, reconciles the newest view and updates scene geometry.\n    /// # Errors\n    /// Returns an error if callbacks exceed the turn budget or the view cannot be laid out or painted.\n    pub fn sync(\n        &mut self,\n        scene: &mut Scene,\n        size: PhysicalSize,\n        scale: f64,\n    ) -> Result<(), UiError> {\n        self.sync_at(scene, size, scale, Instant::now())\n    }\n\n    /// Like [`Self::sync`], with an explicit monotonic timestamp for animations.\n    /// # Errors\n    /// Returns an error if callbacks exceed the turn budget or the view cannot be laid out or painted.\n    pub fn sync_at(\n        &mut self,\n        scene: &mut Scene,\n        size: PhysicalSize,\n        scale: f64,\n        now: Instant,\n"
+    },
+    {
+      "group": "F02",
+      "project": "fluent-qt",
+      "path": "docs/architecture/window-chrome.md",
+      "anchor": "## Native maximize-button integration",
+      "anchor_line": 42,
+      "start_line": 42,
+      "end_line": 77,
+      "excerpt_canonical_lf_sha256": "2daee0608f9d7ceab582a122ac642545cb8b79c0b09b61298b9e74958f45f27b",
+      "excerpt": "## Native maximize-button integration\n\n`Window` publishes its existing maximize/restore button through the borrowed\n`WindowChromeOptions::maximizeButton` reference. The Windows adapter supplies\nthe Win11 Snap Layouts hit target using `HTMAXBUTTON`, following Microsoft's\n[desktop Snap Layouts guidance](https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-snap-layout-menu).\nIt translates non-client pointer input back to the same Qt button, so ordinary\nclicks and accessibility actions retain the existing maximize/restore commands.\nThe adapter owns native mouse capture, hover, cancellation and physical-to-logical\ncoordinate conversion; components contain no Windows-version or message logic.\n\nThe hit target follows the live button geometry and is unavailable while the\nbutton is hidden, disabled, covered by another widget, or chrome is locked. A\nfull-screen or fixed-size window does not advertise the target. Native resize\nedges retain precedence on resizable normal windows; maximized and full-screen\nwindows zero the resize border so the top edge stays draggable (`HTCAPTION`) and\ncaption controls reach the screen edge. Losing capture, hiding/deactivating the\nwindow or destroying it clears the pressed state without invoking a second action.\n\nWindows 10 and other platforms retain ordinary Qt button handling. Windows\nchooses the available layouts and controls whether the hover flyout is enabled;\nFluentQt does not draw a substitute menu or change system settings. Application\nminimum sizes still constrain which snap zones can contain the window.\n\n`WindowsSnapLayoutTest` covers native-message hit testing, geometry, modal\nocclusion, one-click commands, drag cancellation and destruction. Those tests do\nnot prove that the shell flyout appeared; native desktop review must separately\ncheck hovering, selecting a layout and restoring the window.\n\n## Typed backdrop state\n\n`BackdropState` deliberately separates intent from what is actually visible:\n\n| Field | Meaning |\n| --- | --- |\n| `requestedEffect` | Caller intent: `Solid`, `Mica`, or `Acrylic`. |\n"
+    },
+    {
+      "group": "F02",
+      "project": "fluent-qt",
+      "path": "src/compatibility/platform/WindowChromeCompat_win.cpp",
+      "anchor": "int toNativeHitTest(",
+      "anchor_line": 242,
+      "start_line": 237,
+      "end_line": 304,
+      "excerpt_canonical_lf_sha256": "4084f10fd5ddb5565d4c49800b0e60f84d21ed1e0c802de380d322276cca72bc",
+      "excerpt": "\n    *result = static_cast<FluentNativeEventResult>(dwmResult);\n    return true;\n}\n\nint toNativeHitTest(WindowChromeCompat::HitTest hitTest)\n{\n    switch (hitTest) {\n    case WindowChromeCompat::HitTest::Caption:\n        return HTCAPTION;\n    case WindowChromeCompat::HitTest::Left:\n        return HTLEFT;\n    case WindowChromeCompat::HitTest::Right:\n        return HTRIGHT;\n    case WindowChromeCompat::HitTest::Top:\n        return HTTOP;\n    case WindowChromeCompat::HitTest::Bottom:\n        return HTBOTTOM;\n    case WindowChromeCompat::HitTest::TopLeft:\n        return HTTOPLEFT;\n    case WindowChromeCompat::HitTest::TopRight:\n        return HTTOPRIGHT;\n    case WindowChromeCompat::HitTest::BottomLeft:\n        return HTBOTTOMLEFT;\n    case WindowChromeCompat::HitTest::BottomRight:\n        return HTBOTTOMRIGHT;\n    case WindowChromeCompat::HitTest::Client:\n    default:\n        return HTCLIENT;\n    }\n}\n\nWindowChromeCompat::HitTest\nclassifyWinHitTest(const WindowChromeOptions& options, const QWidget* window, HWND hwnd, const QPoint& localPos)\n{\n    const QSize size = window ? window->size() : QSize();\n    if (options.resizeBorderWidth > 0\n        && ((window && (window->isMaximized() || window->isFullScreen()))\n            || (hwnd && IsZoomed(hwnd) && !IsIconic(hwnd)))) {\n        WindowChromeOptions effective = options;\n        effective.resizeBorderWidth = 0;\n        return WindowChromeCompat::classifyHitTest(effective, size, localPos);\n    }\n    return WindowChromeCompat::classifyHitTest(options, size, localPos);\n}\n\nQPoint logicalClientPointForNativeScreenPoint(QWidget* window, HWND hwnd, const QPoint& nativeScreenPoint)\n{\n    if (!window || !hwnd)\n        return {};\n\n    POINT nativeClientPoint = {nativeScreenPoint.x(), nativeScreenPoint.y()};\n    RECT nativeClientRect = {};\n    if (!ScreenToClient(hwnd, &nativeClientPoint) || !GetClientRect(hwnd, &nativeClientRect)) {\n        return window->mapFromGlobal(nativeScreenPoint);\n    }\n\n    const int nativeWidth = nativeClientRect.right - nativeClientRect.left;\n    const int nativeHeight = nativeClientRect.bottom - nativeClientRect.top;\n    const QSize logicalSize = window->size();\n    if (nativeWidth <= 0 || nativeHeight <= 0 || logicalSize.isEmpty())\n        return window->mapFromGlobal(nativeScreenPoint);\n\n    // WM_NCHITTEST uses physical screen pixels while QWidget uses Qt logical pixels (which diverge\n    // under QT_SCALE_FACTOR even at 100% OS DPI); scale through the live HWND client rect instead of mapFromGlobal().\n    // zh_CN: WM_NCHITTEST 为物理像素，而 QWidget 为逻辑像素（QT_SCALE_FACTOR 下两者不等），须按原生客户区比例换算。\n    return QPoint(qFloor(static_cast<qreal>(nativeClientPoint.x) * logicalSize.width() / nativeWidth),\n        qFloor(static_cast<qreal>(nativeClientPoint.y) * logicalSize.height() / nativeHeight));\n"
+    },
+    {
+      "group": "F02",
+      "project": "fluent-qt",
+      "path": "src/compatibility/platform/WindowChromeCompat_win.cpp",
+      "anchor": "// Forward HTMAXBUTTON input to the Qt maximize button",
+      "anchor_line": 307,
+      "start_line": 307,
+      "end_line": 452,
+      "excerpt_canonical_lf_sha256": "064fd60a13f966e1f6288ef5089850f7111770b933ad7305b9493b93dfd34645",
+      "excerpt": "// Forward HTMAXBUTTON input to the Qt maximize button while keeping non-client hover\n// messages native so Windows 11 Snap Layouts still appear.\n// zh_CN: 将 HTMAXBUTTON 点击转发给 Qt 最大化按钮，同时保留原生悬停消息以触发 Windows 11 Snap Layouts。\nclass WindowsCaptionButtonState final : public QObject {\npublic:\n    explicit WindowsCaptionButtonState(QWidget* window) : QObject(window), m_window(window)\n    {\n        window->installEventFilter(this);\n    }\n\n    ~WindowsCaptionButtonState() override\n    {\n        const HWND capture = m_capture;\n        m_capture = nullptr;\n        m_pressed = false;\n        m_button.clear();\n        m_window.clear();\n        if (capture && GetCapture() == capture)\n            ReleaseCapture();\n    }\n\n    static WindowsCaptionButtonState* find(QWidget* window)\n    {\n        for (QObject* child : window->children()) {\n            if (auto* state = dynamic_cast<WindowsCaptionButtonState*>(child))\n                return state;\n        }\n        return nullptr;\n    }\n\n    static bool supported()\n    {\n        static const auto version = currentWindowsVersion();\n        return platformProvidesHwnd() && version.valid\n            && (version.major > 10 || (version.major == 10 && version.build >= 22000));\n    }\n\n    void configure(const WindowChromeOptions& options)\n    {\n        const QPointer<WindowsCaptionButtonState> guard(this);\n        if (m_button != options.maximizeButton) {\n            cancel();\n            if (!guard)\n                return;\n            if (m_button)\n                m_button->removeEventFilter(this);\n            QObject::disconnect(m_buttonDestroyed);\n            m_button = options.maximizeButton;\n            if (m_button) {\n                m_button->installEventFilter(this);\n                m_buttonDestroyed = connect(m_button, &QObject::destroyed, this, [this] { cancel(); });\n            }\n        }\n        m_interactive = options.useCustomWindowChrome && options.chromeInteractive;\n        if (!eligible())\n            cancel();\n    }\n\n    bool contains(const QPoint& point) const\n    {\n        if (!eligible() || !QRect(m_button->mapTo(m_window, QPoint()), m_button->size()).contains(point))\n            return false;\n        const auto* target = m_window->childAt(point);\n        return target == m_button || (target && m_button->isAncestorOf(target));\n    }\n\n    bool handle(MSG* message, FluentNativeEventResult* result)\n    {\n        const UINT type = message->message;\n        if (type == WM_CANCELMODE || type == WM_NCDESTROY || (type == WM_CAPTURECHANGED && m_pressed)) {\n            cancel();\n            return false;\n        }\n        if (type == WM_NCMOUSELEAVE && !m_pressed) {\n            const QPointer<WindowsCaptionButtonState> guard(this);\n            setHovered(false, QPoint());\n            return !guard;\n        }\n        const bool clientMove = type == WM_MOUSEMOVE && m_pressed;\n        const bool clientRelease = type == WM_LBUTTONUP && m_pressed;\n        if (type != WM_NCMOUSEMOVE && type != WM_NCLBUTTONDOWN && type != WM_NCLBUTTONDBLCLK && type != WM_NCLBUTTONUP\n            && !clientMove && !clientRelease)\n            return false;\n\n        POINT position = {GET_X_LPARAM(message->lParam), GET_Y_LPARAM(message->lParam)};\n        if (clientMove || clientRelease)\n            ClientToScreen(message->hwnd, &position);\n        const QPoint local = logicalClientPointForNativeScreenPoint(m_window, message->hwnd,\n            QPoint(position.x, position.y));\n        const bool inside = contains(local)\n            && (clientMove || clientRelease || m_pressed || message->wParam == HTMAXBUTTON);\n        const QPointer<WindowsCaptionButtonState> guard(this);\n        *result = 0;\n        if (type == WM_NCMOUSEMOVE || clientMove) {\n            setHovered(inside, local);\n            if (!guard)\n                return true;\n            if (m_pressed) {\n                sendMouse(QEvent::MouseMove, local, Qt::NoButton, Qt::LeftButton, message->time);\n                return true;\n            }\n            if (inside) {\n                TRACKMOUSEEVENT tracking = {sizeof(TRACKMOUSEEVENT), TME_LEAVE | TME_NONCLIENT, message->hwnd, 0};\n                TrackMouseEvent(&tracking);\n            }\n            return false;\n        }\n        if ((type == WM_NCLBUTTONDOWN || type == WM_NCLBUTTONDBLCLK) && message->wParam == HTMAXBUTTON && inside) {\n            m_pressed = true;\n            m_capture = message->hwnd;\n            SetCapture(m_capture);\n            if (!guard)\n                return true;\n            setHovered(true, local);\n            if (guard)\n                sendMouse(QEvent::MouseButtonPress, local, Qt::LeftButton, Qt::LeftButton, message->time);\n            return true;\n        }\n        if ((type == WM_NCLBUTTONUP || clientRelease) && m_pressed) {\n            m_pressed = false;\n            const HWND capture = m_capture;\n            m_capture = nullptr;\n            if (GetCapture() == capture)\n                ReleaseCapture();\n            if (!guard)\n                return true;\n            setHovered(inside, local);\n            if (guard && m_button) {\n                if (!inside)\n                    m_button->setDown(false);\n                sendMouse(QEvent::MouseButtonRelease, local, Qt::LeftButton, Qt::NoButton, message->time);\n            }\n            return true;\n        }\n        return false;\n    }\n\nprotected:\n    bool eventFilter(QObject* object, QEvent* event) override\n    {\n        if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate\n            || (event->type() == QEvent::EnabledChange && !eligible())\n            || (object == m_window && event->type() == QEvent::WindowStateChange)) {\n            const QPointer<QObject> guard(object);\n            cancel();\n            return !guard;\n"
+    },
+    {
+      "group": "F02",
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "anchor": "pub struct TitleBarHitRegion {",
+      "anchor_line": 160,
+      "start_line": 155,
+      "end_line": 246,
+      "excerpt_canonical_lf_sha256": "f43b2a714cd31996e79779dcd69a7ce58857c6d6994aca6125c784c84e15b39b",
+      "excerpt": "}\n\n/// Declarative custom titlebar hit-test geometry supporting HiDPI physical-to-logical conversion,\n/// excluded interactive controls, and Win11 Snap Layouts maximize button forwarding.\n#[derive(Debug, Clone)]\npub struct TitleBarHitRegion {\n    bar_rect: Rect,\n    minimize_button: Option<Rect>,\n    maximize_button: Option<Rect>,\n    close_button: Option<Rect>,\n    excluded_rects: Vec<Rect>,\n}\n\nimpl TitleBarHitRegion {\n    /// Creates a titlebar hit region covering `bar_rect` in logical window coordinates.\n    #[must_use]\n    pub const fn new(bar_rect: Rect) -> Self {\n        Self {\n            bar_rect,\n            minimize_button: None,\n            maximize_button: None,\n            close_button: None,\n            excluded_rects: Vec::new(),\n        }\n    }\n\n    /// Registers the logical bounds of the minimize button.\n    #[must_use]\n    pub const fn with_minimize_button(mut self, rect: Rect) -> Self {\n        self.minimize_button = Some(rect);\n        self\n    }\n\n    /// Registers the logical bounds of the maximize/restore button (Win11 `HTMAXBUTTON`).\n    #[must_use]\n    pub const fn with_maximize_button(mut self, rect: Rect) -> Self {\n        self.maximize_button = Some(rect);\n        self\n    }\n\n    /// Registers the logical bounds of the close button.\n    #[must_use]\n    pub const fn with_close_button(mut self, rect: Rect) -> Self {\n        self.close_button = Some(rect);\n        self\n    }\n\n    /// Excludes an interactive child control (e.g. search input or tab strip) from caption dragging.\n    #[must_use]\n    pub fn with_excluded_rect(mut self, rect: Rect) -> Self {\n        self.excluded_rects.push(rect);\n        self\n    }\n\n    /// Classifies a point in logical window coordinates.\n    #[must_use]\n    pub fn hit_test_logical(&self, point: Point) -> ChromeHitResult {\n        if !self.bar_rect.contains(point) {\n            return ChromeHitResult::Client;\n        }\n        if self.close_button.is_some_and(|r| r.contains(point)) {\n            return ChromeHitResult::CloseButton;\n        }\n        if self.maximize_button.is_some_and(|r| r.contains(point)) {\n            return ChromeHitResult::MaximizeButton;\n        }\n        if self.minimize_button.is_some_and(|r| r.contains(point)) {\n            return ChromeHitResult::MinimizeButton;\n        }\n        if self.excluded_rects.iter().any(|r| r.contains(point)) {\n            return ChromeHitResult::Client;\n        }\n        ChromeHitResult::Caption\n    }\n\n    /// Classifies a point in physical OS coordinates (e.g., Win32 `WM_NCHITTEST` `lParam`) at `scale`.\n    #[must_use]\n    pub fn hit_test_physical(&self, physical: Point, scale: f64) -> ChromeHitResult {\n        let s = if scale.is_finite() && scale > 0.0 {\n            scale\n        } else {\n            1.0\n        };\n        let logical = Point::new(*physical.x() / s, *physical.y() / s);\n        self.hit_test_logical(logical)\n    }\n}\n\n/// Non-rectangular click-through mask for floating/notch/cutout windows.\n#[derive(Debug, Default, Clone)]\npub struct CutoutWindowMask {\n    regions: Vec<RoundedRectHit>,\n"
+    },
+    {
+      "group": "F02",
+      "project": "apex",
+      "path": "crates/apex-platform/src/window.rs",
+      "anchor": "pub(crate) fn attributes(&self)",
+      "anchor_line": 120,
+      "start_line": 117,
+      "end_line": 149,
+      "excerpt_canonical_lf_sha256": "ab45381814eb6f41a50d7695ce61479c2ed248d33863cfe7e632380ced485216",
+      "excerpt": "        self\n    }\n\n    pub(crate) fn attributes(&self) -> WindowAttributes {\n        let mut attrs = winit::window::Window::default_attributes()\n            .with_title(&self.title)\n            .with_inner_size(self.size)\n            .with_decorations(self.style.decorations())\n            .with_transparent(self.style.transparent())\n            .with_resizable(self.style.resizable())\n            .with_window_level(to_winit_level(self.style.level()))\n            .with_visible(!self.accessibility);\n        #[cfg(target_os = \"macos\")]\n        if self.overlay_titlebar && self.style.decorations() {\n            use winit::platform::macos::WindowAttributesExtMacOS;\n            attrs = attrs\n                .with_fullsize_content_view(true)\n                .with_titlebar_transparent(true)\n                .with_title_hidden(true);\n        }\n        if let Some((x, y)) = self.position {\n            attrs = attrs.with_position(LogicalPosition::new(x, y));\n        }\n        attrs\n    }\n}\n\nconst fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {\n    match level {\n        WindowLevel::Normal => WinitWindowLevel::Normal,\n        WindowLevel::Floating | WindowLevel::Status | WindowLevel::Modal => {\n            WinitWindowLevel::AlwaysOnTop\n        }\n"
+    },
+    {
+      "group": "F02",
+      "project": "apex",
+      "path": "crates/apex-platform/src/desktop.rs",
+      "anchor": "fn window_event(",
+      "anchor_line": 196,
+      "start_line": 193,
+      "end_line": 222,
+      "excerpt_canonical_lf_sha256": "9bb3646c1ff2db998613a3380bcbb2aa927cea28e8ad57b66e5e94db94c63cc5",
+      "excerpt": "        }\n    }\n\n    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {\n        let Some(window) = self.window.as_ref().filter(|window| window.0.id() == id) else {\n            return;\n        };\n        if let Some(adapter) = &mut self.accessibility {\n            adapter.process_event(&window.0, &event);\n        }\n        if let Some(event) = normalize(event, window.scale_factor()) {\n            if matches!(event, Event::Redraw) {\n                self.retry_requested = false;\n            }\n            self.dispatch(event_loop, event);\n        }\n    }\n\n    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {\n        if event_loop.exiting() {\n            return;\n        }\n        let control = self.request_due_redraw(Instant::now());\n        event_loop.set_control_flow(control);\n    }\n}\n\n#[cfg(all(test, target_os = \"windows\"))]\n#[path = \"desktop_tests.rs\"]\nmod tests;\n"
+    },
+    {
+      "group": "F03",
+      "project": "fluent-qt",
+      "path": "docs/architecture/window-chrome.md",
+      "anchor": "## Typed backdrop state",
+      "anchor_line": 71,
+      "start_line": 71,
+      "end_line": 141,
+      "excerpt_canonical_lf_sha256": "00898459c590b466b5c9ec73dd0f8672c5213b2fb13936b1f2448cd906852d84",
+      "excerpt": "## Typed backdrop state\n\n`BackdropState` deliberately separates intent from what is actually visible:\n\n| Field | Meaning |\n| --- | --- |\n| `requestedEffect` | Caller intent: `Solid`, `Mica`, or `Acrylic`. |\n| `effectiveEffect` | Visual effect currently represented. A painted Mica/Acrylic fallback still represents the requested effect. |\n| `backend` | Producer of the visible surface: `Solid`, `PaintedMaterial`, `DwmSystemBackdrop`, `MacVibrancy`, or `LinuxCompositor`. |\n| `fidelity` | Quality tier: `Solid`, `Emulated`, `Composited`, or `Native`. |\n| `surfaceMode` | Backing-store paint contract: `SolidOpaque`, `PaintedOpaque`, or `CompositedTransparent`. |\n| `platformApplied` | Whether a native/compositor material was actually applied. |\n| `reason` | Diagnostic resolution/apply result, including fallback reasons. |\n\n`BackdropCapabilities` is a session probe, not a promise. It records alpha\nsurface availability, native Mica/Acrylic support, compositor blur support, and\nthe provider name. The authoritative transition to a transparent surface occurs\nonly after `WindowChromeCompat::applySystemBackdropDetailed()` returns a successful\n`BackdropApplyResult`.\n\nThis distinction prevents the old failure mode in which theoretical OS support\nwas treated as successful installation and Qt cleared its backing store over no\nreal system material.\n\nThe normal resolution flow is:\n\n```text\nrequested Solid\n  -> Solid / Solid / SolidOpaque\n\nrequested Mica or Acrylic\n  -> native or compositor capability advertised\n     -> apply succeeds\n        -> platform backend / Native or Composited / CompositedTransparent\n     -> apply fails\n        -> PaintedMaterial / Emulated / PaintedOpaque\n  -> no transparent-material capability\n     -> PaintedMaterial / Emulated / PaintedOpaque\n```\n\nBefore a native window is ready, the state remains safely opaque. A later show or\nexplicit reapply may promote it to `CompositedTransparent` only after a successful\nplatform call. Runtime loss/failure similarly resolves back to `PaintedOpaque`.\n\nFirst exposure and material removal share a private surface-preparation protocol.\n`Window` seeds Qt's window palette before native-handle creation. Solid uses its\nactive/inactive theme colors; material fallbacks use the same guaranteed-opaque\nbase and options as `WindowBackdropMaterial`. Active and Inactive palette groups\nare prepared together, with Disabled using the inactive base. Activation selects\nthe current native base without broadcasting a new palette to descendants.\nPreparation and state publication discard superseded synchronous callbacks.\nThe platform adapter prepares an opaque native base for opaque modes;\nonly a successfully resolved `CompositedTransparent` state may clear that base.\nCocoa prepares both `NSWindow.backgroundColor` and Qt's existing content layer;\nWindows uses the prepared current base for native background erasure before the first\nreal paint, and consumes later erase requests without overwriting the existing\nclient pixels. Cache renders cannot mark a native surface painted, and handle\nreplacement resets that record. X11 prepares its\nnative background pixel through an application-owned optional XCB connection.\nChecked requests return protocol errors locally. Preparation caches each native\nsurface's effective background and orders creation once; unchanged activation\ndoes not open connections or issue server requests. Wayland maps the surface\nthrough Qt's first buffer commit. Preparation must not hide, resize, or recreate\nan existing window.\n\nWhen a native material changes to Solid or a painted fallback, publish the opaque state so descendants\nand cached/GL content can repaint, but retain the old native material until the\nreplacement has been painted into the real Qt backing store and submitted.\n`QWidget::render()` cache captures do not satisfy this commit. Suspended updates\nretain the material; a superseding effect request cancels the pending removal.\nPainting is requested with `update()` so an input handler cannot synchronously\n"
+    },
+    {
+      "group": "F03",
+      "project": "fluent-qt",
+      "path": "src/components/windowing/Window.cpp",
+      "anchor": "BackdropState Window::paintedFallbackState(",
+      "anchor_line": 281,
+      "start_line": 279,
+      "end_line": 305,
+      "excerpt_canonical_lf_sha256": "bed03811373d5dd92467c1f3e7380c77e7f07eec50d798715f77389428709411",
+      "excerpt": "}\n\nBackdropState Window::paintedFallbackState(const QString& reason) const\n{\n    BackdropState state;\n    state.requestedEffect = m_backdropEffect;\n    state.effectiveEffect = m_backdropEffect;\n    state.reason = reason;\n\n    if (m_backdropEffect == BackdropEffect::Solid) {\n        state.backend = BackdropBackend::Solid;\n        state.fidelity = BackdropFidelity::Solid;\n        state.surfaceMode = BackdropSurfaceMode::SolidOpaque;\n        return state;\n    }\n\n    state.backend = BackdropBackend::PaintedMaterial;\n    state.fidelity = BackdropFidelity::Emulated;\n    state.surfaceMode = BackdropSurfaceMode::PaintedOpaque;\n    return state;\n}\n\nvoid Window::setEffectiveBackdropState(const BackdropState& state)\n{\n    QPointer<Window> guard(this);\n    const quint64 revision = ++m_backdropStateRevision;\n    const auto current = [&] { return guard && guard->m_backdropStateRevision == revision; };\n"
+    },
+    {
+      "group": "F03",
+      "project": "fluent-qt",
+      "path": "src/components/windowing/Window.cpp",
+      "anchor": "void Window::resolveBackdropState(",
+      "anchor_line": 401,
+      "start_line": 399,
+      "end_line": 447,
+      "excerpt_canonical_lf_sha256": "8111b06ace45c972af87bcf0ba9643b80799e5ae42d03f9a2bbafc3c125efb38",
+      "excerpt": "}\n\nvoid Window::resolveBackdropState(bool applyPlatform, bool forceRecomposite)\n{\n    BackdropState next = paintedFallbackState(m_backdropEffect == BackdropEffect::Solid\n            ? QStringLiteral(\"solid-requested\")\n            : QStringLiteral(\"painted-fallback\"));\n\n    const bool canUsePlatform = m_backdropCapabilities.supportsTransparentMaterial(m_backdropEffect);\n    // Commit an opaque frame before tearing down an active transparent backdrop.\n    // zh_CN: 先完成不透明帧提交，再拆除当前的透明背景。\n    if (!canUsePlatform)\n        beginOpaqueBackdropCommit(next);\n    if (applyPlatform && !m_backdropDisablePending && (m_backdropEffect == BackdropEffect::Solid || canUsePlatform)) {\n        const BackdropApplyResult applied = m_chrome.applySystemBackdropDetailed(m_backdropEffect,\n            effectiveThemeUsesDarkAppearance(), forceRecomposite);\n        if (applied.applied) {\n            next.backend = applied.backend;\n            next.fidelity = applied.fidelity;\n            next.surfaceMode = applied.surfaceMode;\n            next.platformApplied = applied.surfaceMode == BackdropSurfaceMode::CompositedTransparent;\n            next.reason = applied.reason;\n        } else if (!applied.reason.isEmpty()) {\n            next.reason = applied.reason;\n        }\n    } else if (!applyPlatform && canUsePlatform) {\n        next.reason = QStringLiteral(\"platform-backdrop-pending\");\n    } else if (m_backdropEffect != BackdropEffect::Solid && !m_backdropCapabilities.provider.isEmpty()) {\n        next.reason = QStringLiteral(\"%1-fallback\").arg(m_backdropCapabilities.provider);\n    }\n\n    beginOpaqueBackdropCommit(next);\n    setEffectiveBackdropState(next);\n}\n\nvoid Window::beginOpaqueBackdropCommit(const BackdropState& next)\n{\n    if (m_backdropDisablePending\n        || !compatibility::detail::requiresOpaqueBackdropCommit(this, m_backdropState, next.surfaceMode))\n        return;\n    m_backdropDisablePending = true;\n    m_backdropOpaqueFramePainted = false;\n    m_backdropCommitWinId = internalWinId();\n}\n\nvoid Window::onThemeUpdated()\n{\n    QPointer<Window> guard(this);\n    invalidatePaintedSurfaceCache();\n"
+    },
+    {
+      "group": "F03",
+      "project": "fluent-qt",
+      "path": "src/compatibility/WindowBackdropTypes.h",
+      "anchor": "struct BackdropState {",
+      "anchor_line": 83,
+      "start_line": 76,
+      "end_line": 100,
+      "excerpt_canonical_lf_sha256": "f6bfa3390292550d3d65f544e2afa9f90318cbc696e3af352fdc232b4448732b",
+      "excerpt": "    QString reason;\n};\n\n/**\n * @brief Requested and effective backdrop state published by a Fluent window.\n * zh_CN: Fluent 窗口上记录的请求背景效果与实际生效状态。\n */\nstruct BackdropState {\n    BackdropEffect requestedEffect = BackdropEffect::Solid;\n    BackdropEffect effectiveEffect = BackdropEffect::Solid;\n    BackdropBackend backend = BackdropBackend::Solid;\n    BackdropFidelity fidelity = BackdropFidelity::Solid;\n    BackdropSurfaceMode surfaceMode = BackdropSurfaceMode::SolidOpaque;\n    bool platformApplied = false;\n    QString reason;\n\n    bool operator==(const BackdropState& other) const;\n    bool operator!=(const BackdropState& other) const { return !(*this == other); }\n};\n\n} // namespace fluent::windowing\n\nQ_DECLARE_METATYPE(fluent::windowing::BackdropEffect)\nQ_DECLARE_METATYPE(fluent::windowing::BackdropBackend)\nQ_DECLARE_METATYPE(fluent::windowing::BackdropFidelity)\n"
+    },
+    {
+      "group": "F03",
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "anchor": "pub fn resolve_surface_contract(",
+      "anchor_line": 74,
+      "start_line": 70,
+      "end_line": 137,
+      "excerpt_canonical_lf_sha256": "c5489e7a545167455822860296a716931a7acd111122e9131cea322000495896",
+      "excerpt": "\n/// Evaluates an ordered list of preferred [`Backdrop`] candidates, strictly separating capability\n/// probing (`probe`) from native application (`apply`). Any apply failure falls back immediately to\n/// [`SurfaceMode::PaintedOpaque`] with the recorded failure reason.\npub fn resolve_surface_contract(\n    candidates: &[Backdrop],\n    mut probe: impl FnMut(Backdrop) -> Option<(SurfaceBackend, SurfaceFidelity)>,\n    mut apply: impl FnMut(Backdrop) -> Result<(), String>,\n) -> SurfaceContract {\n    let requested_effect = candidates.first().copied().unwrap_or(Backdrop::None);\n    let mut last_reason = String::from(\"no native backdrop candidate supported\");\n\n    for &candidate in candidates {\n        if candidate == Backdrop::None {\n            return SurfaceContract {\n                requested_effect,\n                effective_effect: Backdrop::None,\n                backend: SurfaceBackend::SoftwareFallback,\n                fidelity: SurfaceFidelity::Fallback,\n                surface_mode: SurfaceMode::SolidOpaque,\n                platform_applied: true,\n                reason: String::from(\"solid opaque requested\"),\n            };\n        }\n        let Some((backend, fidelity)) = probe(candidate) else {\n            continue;\n        };\n        match apply(candidate) {\n            Ok(()) => {\n                #[cfg(feature = \"logging\")]\n                apex_log::info!(\n                    target: \"apex.platform\",\n                    backend = ?backend,\n                    fidelity = ?fidelity,\n                    \"native surface backdrop applied\"\n                );\n                return SurfaceContract {\n                    requested_effect,\n                    effective_effect: candidate,\n                    backend,\n                    fidelity,\n                    surface_mode: SurfaceMode::CompositedTransparent,\n                    platform_applied: true,\n                    reason: String::from(\"applied\"),\n                };\n            }\n            Err(err) => {\n                #[cfg(feature = \"logging\")]\n                apex_log::warn!(\n                    target: \"apex.platform\",\n                    backend = ?backend,\n                    error = %err,\n                    \"surface backdrop apply failed; falling back to PaintedOpaque\"\n                );\n                last_reason = err;\n            }\n        }\n    }\n\n    SurfaceContract {\n        requested_effect,\n        effective_effect: Backdrop::None,\n        backend: SurfaceBackend::SoftwareFallback,\n        fidelity: SurfaceFidelity::Fallback,\n        surface_mode: SurfaceMode::PaintedOpaque,\n        platform_applied: false,\n        reason: last_reason,\n    }\n"
+    },
+    {
+      "group": "F03",
+      "project": "apex",
+      "path": "crates/apex-platform/src/chrome.rs",
+      "anchor": "reason: String::from(\"solid opaque requested\")",
+      "anchor_line": 91,
+      "start_line": 83,
+      "end_line": 96,
+      "excerpt_canonical_lf_sha256": "e72c17773b5c8b24e260ef0f1e2a2e6e7546b94121a473596b380c3ea4d8a409",
+      "excerpt": "        if candidate == Backdrop::None {\n            return SurfaceContract {\n                requested_effect,\n                effective_effect: Backdrop::None,\n                backend: SurfaceBackend::SoftwareFallback,\n                fidelity: SurfaceFidelity::Fallback,\n                surface_mode: SurfaceMode::SolidOpaque,\n                platform_applied: true,\n                reason: String::from(\"solid opaque requested\"),\n            };\n        }\n        let Some((backend, fidelity)) = probe(candidate) else {\n            continue;\n        };\n"
+    },
+    {
+      "group": "F03",
+      "project": "apex",
+      "path": "crates/apex-platform/src/window.rs",
+      "anchor": "pub const fn with_style(",
+      "anchor_line": 89,
+      "start_line": 85,
+      "end_line": 101,
+      "excerpt_canonical_lf_sha256": "6768779d21345f2d8ffa1dd7fe5a5d58bbcce455907e7dfef340a497fef8335d",
+      "excerpt": "    }\n\n    /// Replaces the full [`WindowStyle`] descriptor (transparent, level, non-activating, etc.).\n    #[must_use]\n    pub const fn with_style(mut self, style: WindowStyle) -> Self {\n        self.style = style;\n        self\n    }\n\n    /// Sets the initial outer window position in logical desktop coordinates.\n    #[must_use]\n    pub const fn with_position(mut self, x: f64, y: f64) -> Self {\n        self.position = Some((x, y));\n        self\n    }\n\n    /// The authored window title.\n"
+    },
+    {
+      "group": "F04",
+      "project": "fluent-qt",
+      "path": "src/components/foundation/MotionPolicy.h",
+      "anchor": "class MotionPolicy final",
+      "anchor_line": 19,
+      "start_line": 7,
+      "end_line": 73,
+      "excerpt_canonical_lf_sha256": "ef70b69deeba55755ec2ca7b13c860d5c879a9add19368ebb4cc854216c07065",
+      "excerpt": "\n/**\n * @brief Application-wide policy for Fluent transition and continuous motion.\n * zh_CN: Fluent 过渡动画和持续动画的应用级策略。\n *\n * Local component switches remain authoritative: a component whose\n * animationEnabled property is false never animates regardless of this policy.\n * Reduced mode keeps short state transitions but suppresses continuous motion;\n * Disabled mode suppresses all motion.\n * zh_CN: 控件自身的 animationEnabled 开关仍具有更高优先级：关闭后不受全局策略\n * 影响。Reduced 保留缩短后的状态过渡并停止持续动画，Disabled 停止全部动画。\n */\nclass MotionPolicy final : public QObject {\n    Q_OBJECT\n    Q_PROPERTY(Mode mode READ mode WRITE setMode NOTIFY modeChanged)\n\npublic:\n    /**\n     * @brief Global motion preference.\n     * zh_CN: 全局动效偏好。\n     */\n    enum class Mode { Full = 0, Reduced = 1, Disabled = 2 };\n    Q_ENUM(Mode)\n\n    /**\n     * @brief Animation category used when deciding whether motion should run.\n     * zh_CN: 决定动画是否运行的动画类型（过渡或持续动画）。\n     */\n    enum class Kind { Transition = 0, Continuous = 1 };\n    Q_ENUM(Kind)\n\n    static MotionPolicy& instance();\n\n    Mode mode() const { return m_mode; }\n\n    /**\n     * @brief Changes the global motion mode and notifies active components once.\n     * zh_CN: 更改全局动效模式，并仅通知活动控件一次。\n     */\n    void setMode(Mode mode);\n\n    /**\n     * @brief Returns whether the requested motion may run.\n     * zh_CN: 返回请求的动效是否可以运行。\n     */\n    bool shouldAnimate(bool localAnimationEnabled = true, Kind kind = Kind::Transition) const;\n\n    /**\n     * @brief Resolves the effective transition duration (in ms) under the active policy.\n     * zh_CN: 根据当前动效策略计算实际过渡时长（毫秒）；Full 模式原样返回，Reduced 缩短，Disabled 返回 0。\n     */\n    int resolvedDuration(int fullDurationMs, bool localAnimationEnabled = true) const;\n\nsignals:\n    void modeChanged(Mode mode);\n\nprivate:\n    MotionPolicy() = default;\n\n    static constexpr int ReducedTransitionDurationMs = 50;\n\n    Mode m_mode = Mode::Full;\n};\n\n} // namespace fluent\n\n#endif // FLUENTQT_COMPONENTS_FOUNDATION_MOTIONPOLICY_H\n"
+    },
+    {
+      "group": "F04",
+      "project": "fluent-qt",
+      "path": "src/components/foundation/MotionPolicy.cpp",
+      "anchor": "void MotionPolicy::setMode(",
+      "anchor_line": 13,
+      "start_line": 10,
+      "end_line": 47,
+      "excerpt_canonical_lf_sha256": "da639ae98a40b186bd6addbd4adb478e3bfef1a05314415fd7f1301b8c0c6c0f",
+      "excerpt": "    return policy;\n}\n\nvoid MotionPolicy::setMode(Mode mode)\n{\n    switch (mode) {\n    case Mode::Full:\n    case Mode::Reduced:\n    case Mode::Disabled:\n        break;\n    default:\n        return;\n    }\n\n    if (m_mode == mode)\n        return;\n\n    m_mode = mode;\n    emit modeChanged(m_mode);\n}\n\nbool MotionPolicy::shouldAnimate(bool localAnimationEnabled, Kind kind) const\n{\n    if (!localAnimationEnabled || m_mode == Mode::Disabled)\n        return false;\n    return m_mode == Mode::Full || kind == Kind::Transition;\n}\n\nint MotionPolicy::resolvedDuration(int fullDurationMs, bool localAnimationEnabled) const\n{\n    if (!shouldAnimate(localAnimationEnabled, Kind::Transition))\n        return 0;\n\n    const int boundedDuration = qMax(0, fullDurationMs);\n    return m_mode == Mode::Reduced ? qMin(boundedDuration, ReducedTransitionDurationMs) : boundedDuration;\n}\n\n} // namespace fluent\n"
+    },
+    {
+      "group": "F04",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/motion.rs",
+      "anchor": "pub struct MotionPolicy {",
+      "anchor_line": 24,
+      "start_line": 19,
+      "end_line": 109,
+      "excerpt_canonical_lf_sha256": "20b1eb388ece853ff7a6a4aeae84144b71aed84781ef0aba538ddbd1f360e0fc",
+      "excerpt": "    Disabled,\n}\n\n/// Application-wide motion policy governing transition durations, focus gating, and continuous FPS caps.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct MotionPolicy {\n    mode: MotionMode,\n    window_focused: bool,\n    max_continuous_fps: u32,\n}\n\nimpl Default for MotionPolicy {\n    fn default() -> Self {\n        Self::new(MotionMode::Full)\n    }\n}\n\nimpl MotionPolicy {\n    /// Creates a policy with `mode`, focused window state, and a default 60fps continuous cap.\n    #[must_use]\n    pub const fn new(mode: MotionMode) -> Self {\n        Self {\n            mode,\n            window_focused: true,\n            max_continuous_fps: 60,\n        }\n    }\n\n    /// Updates whether the host window is currently focused (unfocused windows suspend continuous motion).\n    #[must_use]\n    pub const fn with_window_focused(mut self, focused: bool) -> Self {\n        self.window_focused = focused;\n        self\n    }\n\n    /// Caps continuous animation tick rate (clamped to `1..=240`).\n    #[must_use]\n    pub fn with_max_continuous_fps(mut self, fps: u32) -> Self {\n        self.max_continuous_fps = fps.clamp(1, 240);\n        self\n    }\n\n    /// Resolves effective transition duration in milliseconds under the active [`MotionMode`].\n    #[must_use]\n    pub const fn effective_duration_ms(self, requested_ms: u32) -> u32 {\n        match self.mode {\n            MotionMode::Full => requested_ms,\n            MotionMode::Reduced => {\n                if requested_ms > 50 {\n                    50\n                } else {\n                    requested_ms\n                }\n            }\n            MotionMode::Disabled => 0,\n        }\n    }\n\n    /// Resolves effective transition duration under the active [`MotionMode`]:\n    /// `Full` preserves `base`, `Reduced` caps at 50ms, and `Disabled` returns `Duration::ZERO`.\n    #[must_use]\n    pub fn duration(self, base: Duration) -> Duration {\n        match self.mode {\n            MotionMode::Full => base,\n            MotionMode::Reduced => base.min(Duration::from_millis(50)),\n            MotionMode::Disabled => Duration::ZERO,\n        }\n    }\n\n    /// Returns whether continuous animations (particles, spinners, glides) are permitted to advance.\n    #[must_use]\n    pub const fn allows_continuous_animation(self) -> bool {\n        matches!(self.mode, MotionMode::Full) && self.window_focused\n    }\n\n    /// Active [`MotionMode`].\n    #[must_use]\n    pub const fn mode(self) -> MotionMode {\n        self.mode\n    }\n\n    /// Configured maximum FPS for continuous animations.\n    #[must_use]\n    pub const fn max_continuous_fps(self) -> u32 {\n        self.max_continuous_fps\n    }\n}\n\n/// Closed-form damped harmonic spring maintaining analytical position and instantaneous velocity,\n/// supporting dual-threshold settlement and velocity-preserving mid-flight retargeting.\n#[derive(Debug, Clone, Copy, PartialEq)]\n"
+    },
+    {
+      "group": "F04",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/motion.rs",
+      "anchor": "pub fn new(policy: MotionPolicy)",
+      "anchor_line": 298,
+      "start_line": 293,
+      "end_line": 342,
+      "excerpt_canonical_lf_sha256": "e8a80f2fe8891c71779c64dde609fa83a60dd52b9eff5b1a032230d00fbdde82",
+      "excerpt": "}\n\nimpl AnimationScheduler {\n    /// Creates an animation scheduler governed by `policy`.\n    #[must_use]\n    pub fn new(policy: MotionPolicy) -> Self {\n        Self {\n            policy,\n            tracks: Vec::new(),\n            next_id: 1,\n            next_requested_delay: None,\n            reverted_values: HashMap::new(),\n        }\n    }\n\n    /// Registers a property animation track with explicit FPS cap and [`CompositionMode`].\n    pub fn register_track(\n        &mut self,\n        property: impl Into<String>,\n        from: f64,\n        to: f64,\n        duration_ms: u32,\n        fps_cap: u32,\n        mode: CompositionMode,\n    ) -> AnimTrackId {\n        let property = property.into();\n        let eff_duration = u64::from(self.policy.effective_duration_ms(duration_ms));\n        let id = AnimTrackId(self.next_id);\n        self.next_id = self.next_id.wrapping_add(1);\n        self.reverted_values.entry(property.clone()).or_insert(from);\n        self.tracks.push(ScheduledTrack {\n            id,\n            property,\n            from,\n            to,\n            duration_ms: eff_duration,\n            elapsed_ms: 0,\n            fps_cap: fps_cap.clamp(1, 240),\n            slot_accum_ms: 0,\n            mode,\n            active: true,\n        });\n        id\n    }\n\n    /// Registers a component's desired next-frame wake delay, keeping the earliest deadline so idle\n    /// scenes submit zero frames while animated widgets wake precisely on demand.\n    pub fn request_frame_in(&mut self, delay: Duration) {\n        self.next_requested_delay = Some(match self.next_requested_delay {\n            Some(existing) => existing.min(delay),\n"
+    },
+    {
+      "group": "F04",
+      "project": "apex",
+      "path": "crates/apex-components/src/config.rs",
+      "anchor": "pub const fn reduced_motion(&self)",
+      "anchor_line": 378,
+      "start_line": 373,
+      "end_line": 388,
+      "excerpt_canonical_lf_sha256": "63f451f2a8f897dfd809310122f2760a1a64843d078be2ad76954a0290d9679f",
+      "excerpt": "        self.z_index_base\n    }\n\n    /// Returns whether animations should collapse to immediate transitions.\n    #[must_use]\n    pub const fn reduced_motion(&self) -> bool {\n        self.reduced_motion\n    }\n\n    /// Returns whether translucent/vibrancy materials should degrade to solid surfaces.\n    #[must_use]\n    pub const fn reduced_transparency(&self) -> bool {\n        self.reduced_transparency\n    }\n\n    /// Whether bordered container/card/table chrome is enabled by default.\n"
+    },
+    {
+      "group": "F04",
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/particle_system.rs",
+      "anchor": "if !self.preferences.reduced_motion()",
+      "anchor_line": 155,
+      "start_line": 145,
+      "end_line": 170,
+      "excerpt_canonical_lf_sha256": "90e24f2d2b159033f09063e5339706f5b4a45833a5643553bc945c697eebbcb3",
+      "excerpt": "\n    pub(crate) fn sample_particle_systems(\n        &mut self,\n        scene: &mut Scene,\n        now: Instant,\n    ) -> Result<(), UiError> {\n        self.particle_deadline = None;\n        let mut tracks = std::mem::take(&mut self.particle_tracks);\n        let result = tracks.iter_mut().try_for_each(|(&id, track)| {\n            let projection =\n                if !self.preferences.reduced_motion() && self.visible_bounds(id).is_some() {\n                    self.bounds(id)\n                        .map(|bounds| (bounds, self.theme_for(id).color(ColorToken::Action).into()))\n                } else {\n                    None\n                };\n            if let Some(next) = track.sample(scene, id, now, projection)? {\n                self.particle_deadline =\n                    Some(self.particle_deadline.map_or(next, |at| at.min(next)));\n            }\n            Ok(())\n        });\n        self.particle_tracks = tracks;\n        result\n    }\n}\n"
+    },
+    {
+      "group": "F05",
+      "project": "fluent-qt",
+      "path": "docs/development/accessibility-contract.md",
+      "anchor": "## Logical navigation items",
+      "anchor_line": 67,
+      "start_line": 67,
+      "end_line": 97,
+      "excerpt_canonical_lf_sha256": "6e588ef5cb0d672e30d9198a6bddae0a2c421c7cf5f8403450dca3feffa1c7a6",
+      "excerpt": "## Logical navigation items\n\nBreadcrumb, Pivot, SelectorBar, TabView, and PipsPager share one private\nlogical-item pattern rather than exposing their painted hit regions as an\nopaque widget or creating a persistent widget for every item.\n\n- Breadcrumb exposes ordered path items as links. The final item is the current\n  location; earlier enabled items support the press action. Overflowed items\n  remain in logical order and report off-screen state.\n- Pivot, SelectorBar, TabView, and PipsPager expose a page-tab list with one\n  page-tab child per logical item. Exactly the observable selected item reports\n  selected state, and disabled or application-hidden items cannot be invoked.\n- Item-provided accessible names override visible text without replacing the\n  root widget's application-provided name or description.\n- TabView exposes add as a named button action. Each tab exposes close when it\n  is currently closable and previous/next move actions when reorder is enabled.\n- PipsPager exposes every logical page, including pages outside the visible pip\n  window, plus named previous/next actions. The visual window is not the\n  semantic page count.\n- Insert, remove, reorder, name, enabled/visible, selection, and logical-focus\n  notifications are emitted only after effective changes. Theme, paint, and\n  repeated no-op setters remain silent.\n\n## Composite values\n\nToggleSwitch, RatingControl, NumberBox, ProgressBar, and ProgressRing expose\ntheir application state as one semantic value instead of leaving assistive\ntechnology to infer it from custom painting or internal child widgets.\n\n- ToggleSwitch is a check box with checked state and the standard toggle\n  action. Its automatic on/off description continues to yield to an\n"
+    },
+    {
+      "group": "F05",
+      "project": "fluent-qt",
+      "path": "src/components/navigation/TabView.h",
+      "anchor": "struct TabViewItem {",
+      "anchor_line": 48,
+      "start_line": 44,
+      "end_line": 90,
+      "excerpt_canonical_lf_sha256": "49ad02faaea6dd1fdb4f9c2f2abe07c511446756356ad1f0dc7fbc3e510bece6",
+      "excerpt": "namespace detail {\nclass TabViewAccessible;\n}\n\nstruct TabViewItem {\n    QString text;\n    QString iconGlyph;\n    bool closable = true;\n    bool enabled = true;\n    QVariant data;\n    QString accessibleName;\n\n    TabViewItem() = default;\n\n    explicit TabViewItem(const QString& itemText) : text(itemText) {}\n\n    TabViewItem(const QString& itemText,\n        const QString& itemIconGlyph,\n        bool itemClosable = true,\n        bool itemEnabled = true,\n        const QVariant& itemData = QVariant(),\n        const QString& itemAccessibleName = QString())\n        : text(itemText), iconGlyph(itemIconGlyph), closable(itemClosable), enabled(itemEnabled), data(itemData),\n          accessibleName(itemAccessibleName)\n    {}\n};\n\n/**\n * @brief Internal tab strip widget that lays out and paints tabs, buttons, and selection indicators.\n * Handles hit-testing, drag reordering, and indicator animations separately from TabView's page coordination.\n * zh_CN: TabView 内部的标签栏控件，负责标签布局、按钮命中、拖拽重排与指示器动画绘制。\n */\nclass TabStrip : public QWidget, public FluentElement {\n    Q_OBJECT\n    /**\n     * @brief Current animated indicator rectangle in TabStrip coordinates.\n     * zh_CN: TabStrip 坐标系下当前动画指示器矩形。\n     */\n    Q_PROPERTY(QRect animatedIndicatorRect READ animatedIndicatorRect WRITE setAnimatedIndicatorRect)\n\npublic:\n    enum class WidthMode { Equal, SizeToContent, Compact };\n\n    enum class CloseButtonOverlayMode { Auto, OnHover, Always };\n\n    explicit TabStrip(QWidget* parent = nullptr);\n\n"
+    },
+    {
+      "group": "F05",
+      "project": "fluent-qt",
+      "path": "src/components/navigation/TabView.h",
+      "anchor": "class TabStrip : public QWidget",
+      "anchor_line": 76,
+      "start_line": 71,
+      "end_line": 169,
+      "excerpt_canonical_lf_sha256": "5819db6a0daeef8e075fde4e3dd8c42a94934988122db533e5555b75de082311",
+      "excerpt": "/**\n * @brief Internal tab strip widget that lays out and paints tabs, buttons, and selection indicators.\n * Handles hit-testing, drag reordering, and indicator animations separately from TabView's page coordination.\n * zh_CN: TabView 内部的标签栏控件，负责标签布局、按钮命中、拖拽重排与指示器动画绘制。\n */\nclass TabStrip : public QWidget, public FluentElement {\n    Q_OBJECT\n    /**\n     * @brief Current animated indicator rectangle in TabStrip coordinates.\n     * zh_CN: TabStrip 坐标系下当前动画指示器矩形。\n     */\n    Q_PROPERTY(QRect animatedIndicatorRect READ animatedIndicatorRect WRITE setAnimatedIndicatorRect)\n\npublic:\n    enum class WidthMode { Equal, SizeToContent, Compact };\n\n    enum class CloseButtonOverlayMode { Auto, OnHover, Always };\n\n    explicit TabStrip(QWidget* parent = nullptr);\n\n    void setItems(const QVector<TabViewItem>& items);\n    void revealTab(int index);\n    QVector<TabViewItem> items() const { return m_items; }\n\n    int selectedIndex() const { return m_selectedIndex; }\n    void setSelectedIndex(int index);\n\n    WidthMode widthMode() const { return m_widthMode; }\n    void setWidthMode(WidthMode mode);\n\n    CloseButtonOverlayMode closeButtonOverlayMode() const { return m_closeButtonOverlayMode; }\n    void setCloseButtonOverlayMode(CloseButtonOverlayMode mode);\n\n    bool tabsClosable() const { return m_tabsClosable; }\n    bool areTabsClosable() const { return tabsClosable(); }\n    void setTabsClosable(bool closable);\n\n    bool addButtonVisible() const { return m_addButtonVisible; }\n    bool isAddButtonVisible() const { return addButtonVisible(); }\n    void setAddButtonVisible(bool visible);\n\n    bool tabReorderEnabled() const { return m_tabReorderEnabled; }\n    bool isTabReorderEnabled() const { return tabReorderEnabled(); }\n    void setTabReorderEnabled(bool enabled);\n\n    bool keyboardAcceleratorsEnabled() const { return m_keyboardAcceleratorsEnabled; }\n    bool areKeyboardAcceleratorsEnabled() const { return keyboardAcceleratorsEnabled(); }\n    void setKeyboardAcceleratorsEnabled(bool enabled);\n\n    Typography::FontRole tabFontRole() const { return m_tabFontRole; }\n    void setTabFontRole(Typography::FontRole role);\n\n    QString iconFontFamily() const { return m_iconFontFamily; }\n    void setIconFontFamily(const QString& family);\n\n    QRect tabGeometry(int index) const;\n    QRect closeButtonGeometry(int index) const;\n    QRect addButtonGeometry() const;\n    QRect overflowBackGeometry() const;\n    QRect overflowForwardGeometry() const;\n    QVector<int> visibleTabIndexes() const;\n    int rowHeight() const;\n    bool handleForwardedMouseEvent(QMouseEvent* event);\n    bool handleForwardedKeyEvent(QKeyEvent* event);\n    bool handleForwardedWheelEvent(QWheelEvent* event);\n\n    QSize sizeHint() const override;\n    QSize minimumSizeHint() const override;\n    void onThemeUpdated() override;\n\nsignals:\n    void selectedIndexRequested(int index);\n    void tabCloseRequested(int index);\n    void addTabRequested();\n    void tabMoveRequested(int from, int to);\n\nprotected:\n    void paintEvent(QPaintEvent* event) override;\n    void resizeEvent(QResizeEvent* event) override;\n    void enterEvent(FluentEnterEvent* event) override;\n    void leaveEvent(QEvent* event) override;\n    void mousePressEvent(QMouseEvent* event) override;\n    void mouseMoveEvent(QMouseEvent* event) override;\n    void mouseReleaseEvent(QMouseEvent* event) override;\n    void wheelEvent(QWheelEvent* event) override;\n    void keyPressEvent(QKeyEvent* event) override;\n    void focusInEvent(QFocusEvent* event) override;\n    void focusOutEvent(QFocusEvent* event) override;\n    void changeEvent(QEvent* event) override;\n    bool eventFilter(QObject* watched, QEvent* event) override;\n\nprivate:\n    friend class detail::TabViewAccessible;\n\n    enum class HitKind { None, Tab, Close, Add, OverflowBack, OverflowForward };\n\n    struct Metrics {\n        int rowHeight = 40;\n        int tabHeight = 32;\n"
+    },
+    {
+      "group": "F05",
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/inputs.rs",
+      "anchor": "pub struct TabsModel {",
+      "anchor_line": 1404,
+      "start_line": 1400,
+      "end_line": 1478,
+      "excerpt_canonical_lf_sha256": "deea34063ec4ac74d400e1e045c4e4c9026334fbf136cac43e6e37da3deace80",
+      "excerpt": "}\n\n/// Base state for keyboard-navigable `Tabs`.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct TabsModel {\n    tabs: Vec<TabItem>,\n    active: usize,\n}\n\nimpl TabsModel {\n    /// Creates a tab model activating the first enabled tab at or after `active`.\n    #[must_use]\n    pub fn new(tabs: Vec<TabItem>, active: usize) -> Self {\n        let initial = tabs\n            .get(active)\n            .filter(|t| !t.disabled)\n            .map(|_| active)\n            .or_else(|| tabs.iter().position(|t| !t.disabled))\n            .unwrap_or(0);\n        Self {\n            tabs,\n            active: initial,\n        }\n    }\n\n    /// Activates tab `index` if enabled.\n    pub fn activate(&mut self, index: usize) -> bool {\n        if self.tabs.get(index).is_some_and(|t| !t.disabled) {\n            self.active = index;\n            return true;\n        }\n        false\n    }\n\n    /// Moves focus/selection to the next enabled tab (wrapping around).\n    pub fn activate_next(&mut self) {\n        let len = self.tabs.len();\n        if len == 0 {\n            return;\n        }\n        for offset in 1..=len {\n            let idx = (self.active + offset) % len;\n            if !self.tabs[idx].disabled {\n                self.active = idx;\n                return;\n            }\n        }\n    }\n\n    /// Returns the active tab index.\n    #[must_use]\n    pub const fn active(&self) -> usize {\n        self.active\n    }\n\n    /// Returns the active tab id, if any.\n    #[must_use]\n    pub fn active_id(&self) -> Option<&str> {\n        self.tabs.get(self.active).map(TabItem::id)\n    }\n}\n\n/// Renders a `Tabs` header strip paired with the active `panel` element.\npub fn tabs_view(\n    model: &TabsModel,\n    panel: Element,\n    config: &UiConfig,\n    on_activate: impl Fn(usize) + 'static,\n) -> Element {\n    crate::widgets::navigation::pivot(model, panel, config, on_activate)\n}\n\nimpl TabsModel {\n    pub(super) fn entries(&self) -> impl Iterator<Item = (usize, &TabItem, bool)> {\n        self.tabs\n            .iter()\n            .enumerate()\n            .map(|(index, tab)| (index, tab, index == self.active))\n    }\n"
+    },
+    {
+      "group": "F05",
+      "project": "apex",
+      "path": "crates/apex-components/src/widgets/navigation.rs",
+      "anchor": "pub fn pivot(",
+      "anchor_line": 19,
+      "start_line": 15,
+      "end_line": 95,
+      "excerpt_canonical_lf_sha256": "275c27e8b0fa12b533e6da79d4a0860a6eeb94f778a9a65ca0c308d2e65c3ccb",
+      "excerpt": "    flow(selection_buttons(model, config, on_activate, true), 4.0)\n}\n\n/// A horizontal selector coupled with the current content panel.\npub fn pivot(\n    model: &TabsModel,\n    panel: Element,\n    config: &UiConfig,\n    on_activate: impl Fn(usize) + 'static,\n) -> Element {\n    Element::column([selector_bar(model, config, on_activate), panel]).gap(8.0)\n}\n\n/// Side navigation coupled with the current destination panel.\npub fn navigation_view(\n    model: &TabsModel,\n    panel: Element,\n    config: &UiConfig,\n    on_activate: impl Fn(usize) + 'static,\n) -> Element {\n    Element::row([\n        Element::column(selection_buttons(model, config, on_activate, false))\n            .gap(4.0)\n            .padding(4.0)\n            .background_token(ColorToken::Sidebar)\n            .ring_token(ColorToken::SidebarBorder, 1.0),\n        panel,\n    ])\n    .gap(8.0)\n}\n\nfn selection_buttons(\n    model: &TabsModel,\n    config: &UiConfig,\n    on_activate: impl Fn(usize) + 'static,\n    underline: bool,\n) -> impl Iterator<Item = Element> {\n    let on_activate = Rc::new(on_activate);\n    let padding = WidgetSize::Sm.padding(config.density());\n    model.entries().map(move |(index, tab, selected)| {\n        let on_activate = Rc::clone(&on_activate);\n        let button = Element::button(tab.label(), move || on_activate(index))\n            .key(tab.id())\n            .padding(padding)\n            .disabled(tab.is_disabled())\n            .accessibility_state(AccessibilityState::Selected(selected));\n        if underline {\n            let mut indicator = Element::row([]).height(3.0).radius(1.5);\n            if selected {\n                indicator = indicator.background_token(ColorToken::Focus);\n            }\n            Element::column([button.quiet_button(selected), indicator])\n        } else {\n            button.sidebar_button(selected)\n        }\n    })\n}\n\n/// Stable identity and visible label for a command.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct CommandItem<'a> {\n    id: &'a str,\n    label: &'a str,\n}\n\nimpl<'a> CommandItem<'a> {\n    /// Uses a unique, stable identifier within the command surface.\n    #[must_use]\n    pub const fn new(id: &'a str, label: &'a str) -> Self {\n        Self { id, label }\n    }\n}\n\n/// Wraps commands into a toolbar. All actions use standard focusable buttons.\npub fn command_bar(commands: &[CommandItem<'_>], run: impl Fn(usize) + 'static) -> Element {\n    flow(command_buttons(commands, \"\", run), 4.0)\n}\n\n/// Builds a searchable palette. The host owns query, visibility, and shortcut handling.\n/// Results keep their original command indices. Tab and Enter use normal button navigation.\npub fn command_palette(\n"
+    },
+    {
+      "group": "F05",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "anchor": "Role::Tab => AccessRole::Tab",
+      "anchor_line": 241,
+      "start_line": 235,
+      "end_line": 258,
+      "excerpt_canonical_lf_sha256": "690a38c92ccd280437a9d2556d59e56c170810b0a3db667452f64845f53dc04c",
+      "excerpt": "        Role::Dialog => AccessRole::Dialog,\n        Role::Alert => AccessRole::Alert,\n        Role::Status => AccessRole::Status,\n        Role::ProgressBar => AccessRole::ProgressIndicator,\n        Role::Slider => AccessRole::Slider,\n        Role::SpinButton => AccessRole::SpinButton,\n        Role::Tab => AccessRole::Tab,\n        Role::TabPanel => AccessRole::TabPanel,\n        Role::Menu => AccessRole::Menu,\n        Role::MenuItem => AccessRole::MenuItem,\n        Role::MenuBar => AccessRole::MenuBar,\n        Role::Tooltip => AccessRole::Tooltip,\n        _ => AccessRole::Group,\n    });\n    if let Some(bounds) = bounds {\n        node.set_bounds(bounds);\n    }\n    if let Some(label) = ui.label(id) {\n        if role == Role::Text {\n            node.set_value(label);\n        } else {\n            node.set_label(label);\n        }\n    }\n"
+    },
+    {
+      "group": "F05",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/accessibility.rs",
+      "anchor": "node.set_live(if role",
+      "anchor_line": 269,
+      "start_line": 265,
+      "end_line": 281,
+      "excerpt_canonical_lf_sha256": "e95e20aec55692fdbabf710a51bef4ed66424211a9e0eba7e0f94c0cdf491b27",
+      "excerpt": "    if let Some(description) = ui.input_description(id) {\n        node.set_description(description);\n    }\n    if matches!(role, Role::Alert | Role::Status) {\n        node.set_live(if role == Role::Alert {\n            Live::Assertive\n        } else {\n            Live::Polite\n        });\n        node.set_live_atomic();\n    }\n    match ui.accessibility_state(id) {\n        Some(AccessibilityState::Busy) => node.set_busy(),\n        Some(AccessibilityState::Selected(selected)) => node.set_selected(selected),\n        Some(AccessibilityState::Expanded(expanded)) => node.set_expanded(expanded),\n        Some(AccessibilityState::Toggled(checked)) => node.set_toggled(match checked {\n            Some(true) => Toggled::True,\n"
+    },
+    {
+      "group": "F05",
+      "project": "apex",
+      "path": "crates/apex-runtime/src/a11y_peer.rs",
+      "anchor": "pub struct LiveRegionQueue {",
+      "anchor_line": 346,
+      "start_line": 342,
+      "end_line": 397,
+      "excerpt_canonical_lf_sha256": "cde9555629929cfa2cfcf8afdddb42c6f0a20974aac699cfe483941fc0f12edb",
+      "excerpt": "}\n\n/// Live-region announcement queue with configurable deduplication window preventing event storms.\n#[derive(Debug)]\npub struct LiveRegionQueue {\n    dedup_window: Duration,\n    last_sent: Option<(String, Politeness, Duration)>,\n    pending: Vec<LiveAnnouncement>,\n}\n\nimpl LiveRegionQueue {\n    /// Creates a live-region queue dropping duplicate `(message, politeness)` pairs within `dedup_window`.\n    #[must_use]\n    pub const fn new(dedup_window: Duration) -> Self {\n        Self {\n            dedup_window,\n            last_sent: None,\n            pending: Vec::new(),\n        }\n    }\n\n    /// Enqueues an announcement at monotonic `now`, returning `false` if suppressed or deduplicated.\n    pub fn announce(\n        &mut self,\n        message: impl Into<String>,\n        politeness: Politeness,\n        now: Duration,\n    ) -> bool {\n        if politeness == Politeness::Off {\n            return false;\n        }\n        let message = message.into();\n        if message.trim().is_empty() {\n            return false;\n        }\n        if let Some((prev_msg, prev_pol, prev_at)) = &self.last_sent\n            && prev_msg == &message\n            && *prev_pol == politeness\n            && now.saturating_sub(*prev_at) < self.dedup_window\n        {\n            return false;\n        }\n        self.last_sent = Some((message.clone(), politeness, now));\n        self.pending.push(LiveAnnouncement {\n            message,\n            politeness,\n        });\n        true\n    }\n\n    /// Drains all accepted announcements ready for platform accessibility delivery.\n    pub fn drain(&mut self) -> Vec<LiveAnnouncement> {\n        std::mem::take(&mut self.pending)\n    }\n}\n\n"
+    },
+    {
+      "group": "F06",
+      "project": "fluent-qt",
+      "path": "bindings/pyside6/README.md",
+      "anchor": "## Compatibility boundary",
+      "anchor_line": 29,
+      "start_line": 29,
+      "end_line": 59,
+      "excerpt_canonical_lf_sha256": "f19298d014a799fdbbac3e1cb8fa5f0af77305df2ba35fd7598b060e5b2762a4",
+      "excerpt": "## Compatibility boundary\n\n- The C++ library supports Qt Widgets 5.15+ and 6.2+.\n- The optional PySide6 target is Qt 6-only and disabled by default.\n- Source builds retain a CPython 3.10 plus Qt/PySide6/Shiboken6 6.2.4 minimum\n  compatibility gate.\n- PySide6, Shiboken6 runtime, Shiboken6 generator, and the C++ Qt SDK must use\n  the same version and architecture.\n- Published wheels support only the combinations declared in\n  [`wheel-matrix.json`](wheel-matrix.json). A source-compatible combination is\n  not automatically a prebuilt-wheel promise.\n- PySide2, Qt 5 Python, PyPy, and 32-bit x86 are outside the supported binding\n  contract.\n\nUse machine-readable sources for changing facts:\n\n| Fact | Canonical source |\n|---|---|\n| Public Python names and required methods | [`api-manifest.json`](api-manifest.json) |\n| CPython, platform, architecture, Qt, and wheel tags | [`wheel-matrix.json`](wheel-matrix.json) |\n| API versioning and deprecations | [API compatibility policy](API_COMPATIBILITY.md) |\n| Linux repair and audit rules | [manylinux policy](MANYLINUX.md) |\n\n## Install from PyPI\n\n```bash\npython -m pip install FluentQt\n```\n\nThe wheel installs the matching PySide6 and Shiboken6 runtime dependencies.\nFollow the [package guide](PYPI.md) for the minimal application and current\n"
+    },
+    {
+      "group": "F06",
+      "project": "fluent-qt",
+      "path": "bindings/pyside6/api-manifest.json",
+      "anchor": "\"api_version\": \"1.13\",",
+      "anchor_line": 3,
+      "start_line": 2,
+      "end_line": 31,
+      "excerpt_canonical_lf_sha256": "d7f05d72cbd0e02640ae7f203ffc00691e1580f9df41a8e8399c5478e2b1bd24",
+      "excerpt": "  \"schema_version\": 1,\n  \"api_version\": \"1.13\",\n  \"variables\": [\n    \"__api_version__\",\n    \"__version__\"\n  ],\n  \"deprecations\": [],\n  \"classes\": [\n    \"Accordion\",\n    \"AnchorLayout\",\n    \"AnchorSpec\",\n    \"AnnotatedScrollBar\",\n    \"AnnotatedScrollBarLabel\",\n    \"AreaChart\",\n    \"AutoSuggestBox\",\n    \"Avatar\",\n    \"BarChart\",\n    \"BindingHandle\",\n    \"Breadcrumb\",\n    \"BreadcrumbItem\",\n    \"Button\",\n    \"CalendarDatePicker\",\n    \"CalendarView\",\n    \"Card\",\n    \"ChartData\",\n    \"ChartModel\",\n    \"ChartView\",\n    \"CheckBox\",\n    \"CoachMark\",\n    \"CodeBlock\",\n"
+    },
+    {
+      "group": "F06",
+      "project": "apex",
+      "path": "crates/apex-app/src/plugin.rs",
+      "anchor": "pub enum PluginCapability {",
+      "anchor_line": 11,
+      "start_line": 7,
+      "end_line": 53,
+      "excerpt_canonical_lf_sha256": "74ee5985561508db583a7dd736eb312c7535bfbcf00a2cc210b61ddee7ed5d11",
+      "excerpt": "use crate::commands::{CommandEntry, CommandError, CommandRegistry};\n\n/// Explicit capability granted to a plugin (deny-by-default ACL).\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum PluginCapability {\n    /// Register commands in the unified [`CommandRegistry`].\n    RegisterCommands,\n    /// Register custom themes or design tokens.\n    RegisterThemes,\n    /// Register editor syntax/language extensions.\n    RegisterLanguages,\n    /// Register custom Inspector diagnostic panels.\n    RegisterInspectorPanels,\n}\n\n/// Errors returned during plugin installation or capability enforcement.\n#[derive(Debug, Clone, PartialEq, Eq, Error)]\n#[non_exhaustive]\npub enum PluginError {\n    /// Plugin with this id is already installed.\n    #[error(\"plugin '{0}' is already installed\")]\n    AlreadyInstalled(String),\n    /// Plugin attempted an action outside its declared capability ACL.\n    #[error(\"plugin '{plugin}' lacks required capability {capability:?}\")]\n    PermissionDenied {\n        /// Plugin identifier.\n        plugin: String,\n        /// Missing capability.\n        capability: PluginCapability,\n    },\n    /// Command registration failed.\n    #[error(\"command registration error: {0}\")]\n    Command(#[from] CommandError),\n}\n\n/// Controlled capability-checked context passed to [`Plugin::install`].\npub struct PluginContext<'a> {\n    plugin_id: String,\n    allowed: BTreeSet<PluginCapability>,\n    commands: &'a mut CommandRegistry,\n    registered_themes: &'a mut Vec<String>,\n    registered_languages: &'a mut Vec<String>,\n    registered_panels: &'a mut Vec<String>,\n}\n\nimpl<'a> PluginContext<'a> {\n    /// Registers an application command if [`PluginCapability::RegisterCommands`] was granted.\n"
+    },
+    {
+      "group": "F06",
+      "project": "apex",
+      "path": "crates/apex-cli/src/packager.rs",
+      "anchor": "pub fn package_app(config:",
+      "anchor_line": 107,
+      "start_line": 103,
+      "end_line": 161,
+      "excerpt_canonical_lf_sha256": "ae729da9bede29da456c9fccb9c0c4c45ec8b277405fb1ff6d9ea67657eb1a06",
+      "excerpt": "/// Assembles a target-specific desktop package tree from `config.binary_path`.\n///\n/// # Errors\n/// Returns [`CliError`] if the binary is missing or target files cannot be created.\npub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {\n    let binary_bytes = fs::read(&config.binary_path).map_err(|source| CliError::Io {\n        path: config.binary_path.display().to_string(),\n        source,\n    })?;\n    let mut created = Vec::new();\n\n    let root = match config.target {\n        TargetPlatform::MacOs => {\n            let app_dir = config.output_dir.join(format!(\"{}.app\", config.app_name));\n            let contents = app_dir.join(\"Contents\");\n            let macos_dir = contents.join(\"MacOS\");\n            let res_dir = contents.join(\"Resources\");\n            create_dir(&macos_dir)?;\n            create_dir(&res_dir)?;\n\n            let bin_dst = macos_dir.join(&config.app_name);\n            write_bytes(&bin_dst, &binary_bytes)?;\n            created.push(bin_dst);\n\n            let lsui_entry = if config.lsui_element {\n                \"  <key>LSUIElement</key><true/>\\n\"\n            } else {\n                \"\"\n            };\n            let plist = format!(\n                \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<!DOCTYPE plist PUBLIC \\\"-//Apple//DTD PLIST 1.0//EN\\\" \\\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\\\">\\n<plist version=\\\"1.0\\\"><dict>\\n  <key>CFBundleName</key><string>{}</string>\\n  <key>CFBundleIdentifier</key><string>{}</string>\\n  <key>CFBundleVersion</key><string>{}</string>\\n  <key>CFBundleExecutable</key><string>{}</string>\\n  <key>NSHighResolutionCapable</key><true/>\\n{}</dict></plist>\\n\",\n                config.app_name, config.bundle_id, config.version, config.app_name, lsui_entry\n            );\n            let plist_path = contents.join(\"Info.plist\");\n            write_bytes(&plist_path, plist.as_bytes())?;\n            created.push(plist_path);\n            app_dir\n        }\n        TargetPlatform::Windows => {\n            let win_dir = config\n                .output_dir\n                .join(format!(\"{}-windows\", config.app_name));\n            create_dir(&win_dir)?;\n\n            let exe_path = win_dir.join(format!(\"{}.exe\", config.app_name));\n            write_bytes(&exe_path, &binary_bytes)?;\n            created.push(exe_path);\n\n            let nsi = format!(\n                \"Name \\\"{}\\\"\\nOutFile \\\"{}-{}-setup.exe\\\"\\nInstallDir \\\"$PROGRAMFILES64\\\\{}\\\"\\nSection \\\"Install\\\"\\n  SetOutPath $INSTDIR\\n  File \\\"{}.exe\\\"\\nSectionEnd\\n\",\n                config.app_name, config.app_name, config.version, config.app_name, config.app_name\n            );\n            let nsi_path = win_dir.join(\"installer.nsi\");\n            write_bytes(&nsi_path, nsi.as_bytes())?;\n            created.push(nsi_path);\n\n            let manifest = \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\" standalone=\\\"yes\\\"?>\\n<assembly xmlns=\\\"urn:schemas-microsoft-com:asm.v1\\\" manifestVersion=\\\"1.0\\\"><application xmlns=\\\"urn:schemas-microsoft-com:asm.v3\\\"><windowsSettings><dpiAwareness xmlns=\\\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\\\">PerMonitorV2</dpiAwareness></windowsSettings></application></assembly>\\n\";\n            let manifest_path = win_dir.join(\"app.manifest\");\n            write_bytes(&manifest_path, manifest.as_bytes())?;\n"
+    },
+    {
+      "group": "F07",
+      "project": "fluent-qt",
+      "path": "docs/development/webassembly-workflow.md",
+      "anchor": "## Consumer contract",
+      "anchor_line": 558,
+      "start_line": 558,
+      "end_line": 605,
+      "excerpt_canonical_lf_sha256": "7a5fe93d7fc28518cd20684316703200f80760c623944ac136c5c316f5fb4702",
+      "excerpt": "## Consumer contract\n\n`FluentQt::FluentQt` does not propagate Emscripten-specific flags. A windowed\nbrowser consumer enables the adapter and links the runtime explicitly:\n\n```cmake\nset(FLUENT_QT_BUILD_WEBASSEMBLY_SUPPORT ON CACHE BOOL \"\" FORCE)\nadd_subdirectory(path/to/FluentQt)\ntarget_link_libraries(my_web_app PRIVATE\n    FluentQt::FluentQt\n    FluentQt::WebAssembly)\n```\n\nCall `fluent::webassembly::configureRuntime()` before constructing Fluent\nwidgets, then present each application window with\n`fluent::webassembly::showWindow()`. This keeps browser mechanics outside the\nshared component and application code.\n\n`FluentQt::WasmAsyncify` exists separately when the optional adapter is enabled\nwith an Emscripten toolchain. Link it only when an application retains nested\nmodal event loops; the Gallery and Hello World do not. Native builds define\nneither browser target. Asyncify increases output size and runtime overhead.\n\nUse `qt_add_executable()` for a WebAssembly executable. Objects that must live\nfor the browser session cannot be stack-owned by a `main()` that returns to the\nJavaScript event loop. The Gallery and example launch adapters keep the window\nand `QApplication` alive for the browser session. They also own the argument\ncount, pointers and strings because Qt can read them when a QML page opens.\n\nThe `wasm` preset also enables installation so CI can verify a consumer against\nthe exported package rather than the source tree:\n\n```bash\ncmake --install build/wasm \\\n  --prefix /tmp/fluentqt-wasm-install \\\n  --component Development\n\"$QT_WASM_ROOT/bin/qt-cmake\" \\\n  -S examples/hello_world \\\n  -B build/wasm-installed-consumer \\\n  -G Ninja \\\n  -DFluentQt_DIR=/tmp/fluentqt-wasm-install/lib/cmake/FluentQt\npython3 tools/dev/fluent_qt_build.py build/wasm-installed-consumer\n```\n\nThis is the independent UILib proof: the Gallery is one consumer, not the only\nWebAssembly output.\n\n## Gallery platform boundaries\n"
+    },
+    {
+      "group": "F07",
+      "project": "fluent-qt",
+      "path": "docs/development/webassembly-workflow.md",
+      "anchor": "## Browser smoke",
+      "anchor_line": 424,
+      "start_line": 424,
+      "end_line": 457,
+      "excerpt_canonical_lf_sha256": "fa85709b446db22e79cf99f9911be2f4316398666b3b2934b4ec10d113786305",
+      "excerpt": "## Browser smoke\n\nThe Gallery owns condition-driven browser checks selected by a query parameter:\n\n- `?wasm-smoke=fast` visits four representative routes;\n- `?wasm-smoke=full` traverses the complete route catalog;\n- both tiers verify WebLocalStorage, asynchronous dialog/menu completion, a\n  bounded secondary Fluent window, a three-action menu, the seven-action\n  PasswordBox editing menu, physical browser-key delivery into a real Fluent\n  LineEdit, opaque active client chrome, the painted-surface cache, and the\n  selected render profile;\n- both tiers verify the embedded `light` / `dark` / `high-contrast` query and\n  message contract, forced-colors precedence and restoration;\n- browser smoke records WebAssembly heap capacity and program-break watermarks;\n- both tiers verify the Simplified Chinese fallback, launch the staged base and\n  Spatial minimal apps, and click the Spatial Button at its projected position;\n- both tiers operate the plugin example through activation, creation,\n  deactivation, and restoration, checking retained widgets and native\n  dependency/failure probes.\n\nThe default local command runs all checks for its tier. In full CI,\n`--group interaction` runs command menus, the command palette, forms and\nDataGrid. The three groups `--group playground-1`, `playground-2` and\n`playground-3` split the component editors, keeping all checks for a component\non the same runner. Each writes its own subdirectory under\n`component-playground-validation/`. The `gallery` group runs the remaining\nchecks and the 1920×1080 `--mode viewport` pass. The wide pass exercises the\nsize-dependent Gallery and base Hello World pages.\n\nWebsite theme cycling and persistence are covered by the\n[static theme contract](../../tools/site/test_theme_browser.py) in\n[website CI](ci-workflow.md#keep-workflow-ownership-explicit), without loading\nWebAssembly.\n\n"
+    },
+    {
+      "group": "F07",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub struct HostDriver {",
+      "anchor_line": 76,
+      "start_line": 72,
+      "end_line": 140,
+      "excerpt_canonical_lf_sha256": "e07fc78bffad1611b722bcc56180c048456f1c5b9a6beafca93f4e4224468194",
+      "excerpt": "}\n\n/// Externally driven embedder host proving Apex can run without owning the OS event loop\n/// (mobile `CADisplayLink`/`Choreographer` and Web `requestAnimationFrame` model).\npub struct HostDriver {\n    kind: HostSurfaceKind,\n    size: PhysicalSize,\n    scale: f64,\n    suspended: bool,\n    host: ViewHost,\n    window: HeadlessWindow,\n}\n\nimpl HostDriver {\n    /// Creates an externally driven Apex surface for `kind`.\n    #[must_use]\n    pub fn new(\n        kind: HostSurfaceKind,\n        size: PhysicalSize,\n        scale: f64,\n        background: Color,\n        graph: Reactive,\n        build: impl Fn() -> Element + 'static,\n    ) -> Self {\n        let mut window = HeadlessWindow::new(size, background);\n        let _ = window.set_scale_factor(scale as f32);\n        Self {\n            kind,\n            size,\n            scale,\n            suspended: false,\n            host: ViewHost::new(graph, build),\n            window,\n        }\n    }\n\n    /// Target host surface kind.\n    #[must_use]\n    pub const fn surface_kind(&self) -> HostSurfaceKind {\n        self.kind\n    }\n\n    /// Delivers a host-originated event without requiring a desktop event loop.\n    ///\n    /// # Errors\n    /// Returns [`UiError`] if input routing fails.\n    pub fn push_event(&mut self, event: HostEvent) -> Result<(), UiError> {\n        match event {\n            HostEvent::Resize { size, scale } => {\n                self.size = size;\n                self.scale = scale;\n                self.window.resize(size);\n                let _ = self.window.set_scale_factor(scale as f32);\n            }\n            HostEvent::Tap(p) => {\n                if let Some(ui) = self.host.ui_mut() {\n                    ui.pointer_input(PointerInput::Move, Some(p))?;\n                    ui.pointer_input(PointerInput::Down { extend: false }, Some(p))?;\n                    ui.pointer_input(PointerInput::Up, Some(p))?;\n                }\n            }\n            HostEvent::Scroll { origin, dy } => {\n                if let Some(ui) = self.host.ui_mut() {\n                    let _ = ui.scroll_by(origin, dy);\n                }\n            }\n            HostEvent::Suspend => self.suspended = true,\n            HostEvent::Resume => self.suspended = false,\n        }\n"
+    },
+    {
+      "group": "F07",
+      "project": "apex",
+      "path": "crates/apex-app/src/host_driver.rs",
+      "anchor": "pub fn pixels(&self)",
+      "anchor_line": 172,
+      "start_line": 168,
+      "end_line": 175,
+      "excerpt_canonical_lf_sha256": "026471ef86933f6a11a204151b20eb9f2a5e671890f4f17761f21c11f035c0d2",
+      "excerpt": "\n    /// Exposes the current software-rasterized `0x00RRGGBB` pixel buffer for host presentation\n    /// (e.g., uploading to Canvas2D `ImageData`, Metal texture, or Android `Surface`).\n    #[must_use]\n    pub fn pixels(&self) -> &[u32] {\n        self.window.pixels()\n    }\n}\n"
+    },
+    {
+      "group": "REA",
+      "project": "apex",
+      "path": "docs/ui-docs/REA-ATLAS.md",
+      "anchor": "# 01. Fluent-QT",
+      "anchor_line": 71,
+      "start_line": 71,
+      "end_line": 182,
+      "excerpt_canonical_lf_sha256": "ff01e24df9097a2916bc994c8df4a31769d3b4e1dec044eaca94c0a06c5c98a2",
+      "excerpt": "# 01. Fluent-QT\n\n> 根：`/Users/nianjiu/Worksapce/apex/rea/Fluent-QT`；只读分析，未改动仓库。\n\n## 0 快照\n- 版本 1.13.0，MIT；C++17 + Qt Widgets 5.15+/6.2+（`CMakeLists.txt:12`，`README.md:12`）。\n- 文件：520 `.cpp` + 455 `.h`，C++/QML/MD/CMake 合计 1196；12 个 `.qml` 不在 `src` 内。\n- 顶层：`src` `include` `app` `tests` `docs` `plugin` `bindings` `tools` `platforms` `examples` `packaging` `ports` `uilib` 等。\n- 组件头 133 个（非 private 命名），16 个分类目录：basicinput/collections/navigation/layout/charts/textfields/windowing 等。\n- 核心只依赖 Qt Widgets；Particles/Spatial/QmlBridge/Plugins 全部 opt-in（`CMakeLists.txt:41-53`，`README.md:54-70`）。\n\n## 1 定位与架构\n- 定位是“原生 Fluent UI 控件库”，不是渲染引擎；一套 C++17 同时供 C++、PySide6、WASM（`README.md:12,51`）。\n- 分层：design token → compatibility 适配 → components → app/tools（`src/design`、`src/compatibility`、`src/components`）。\n- `FluentElement` 以 mixin 集中提供主题 token 快照、主题切换与 PImpl 全局簿记（`src/components/foundation/FluentElement.h:32`）。\n- 窗口 chrome 将“共享协议 / 组件 / 平台后端”三分，平台代码不包含组件头（`docs/architecture/window-chrome.md:18-36`）。\n- 【推演】无场景图、无渲染线程，视觉全部走 QWidget 即时绘制；核心 2D 不存在统一帧循环。\n\n## 2 核心数据结构\n- 主题 token：Light/Dark/Contrast × Fill/Stroke/Text/System/Background/Grey/Charts（`src/design/ThemeColors.h:16-124,223-296`）。\n- 强调色 Light `#005FB8`、Dark `#60CDFF`；Contrast `#1AEBFF`（`src/design/ThemeColors.cpp:5,100,186`）。\n- 组件侧快照 `Colors/FontStyle/Radius/Spacing/Animation`（`FluentElement.h:43-134`）。\n- 材质 token：Acrylic `{tint,tintOpacity,luminosity,blur=30}`、Mica `{base,0.90}`、Smoke `{black,0.4/0.6}`（`src/design/Material.h:25-99`）。\n- 阴影 5 档 `ShadowParams`，明暗两套透明度（`src/design/Elevation.h:15-50`）；圆角 0/4/8/1.5（`src/design/CornerRadius.h:16-24`）。\n- 窗口表面 7 元组 `requestedEffect/effectiveEffect/backend/fidelity/surfaceMode/platformApplied/reason`（`src/compatibility/WindowBackdropTypes.h:83-90`）。\n\n## 3 帧循环与失效\n- 核心无帧循环，状态变更调 `QWidget::update()` 由 Qt 合并到 `paintEvent`（`src/components/basicinput/Button.cpp:79-308` 多处 update）。\n- 主题刷新“可见优先”：可见元素同步刷新，隐藏元素每 1ms 批 8 个（`src/components/foundation/private/FluentElement_p.h:76,88-100`）。\n- 粒子背景是唯一持续时钟：`Qt::PreciseTimer`，间隔 `1000/maxFPS`，默认 30fps（`src/components/particles/ParticleBackdrop.cpp:50-51,92`）。\n- 帧 delta 由 `QElapsedTimer` 提供并封顶 0.1s，防后台恢复跳帧（`ParticleBackdrop.cpp:53`）。\n- 应用失活/不可见时停表（`ParticleBackdrop.cpp:88,167`）；47 个源文件用 `QVariantAnimation` 做过渡（grep 统计）。\n\n## 4 渲染管线\n- 管线 = 每控件 `paintEvent` + `QPainter`，无统一 render pass（`Button.cpp:415-428`）。\n- 开 `Antialiasing`/`SmoothPixmapTransform`，内容透明度 `painter.setOpacity`（`Button.cpp:427-431`）。\n- DPR 适配助手：dpr<1 时预缩放，pixmap/image 按逻辑尺寸还原（`src/compatibility/PaintCompat.h:23-95`）。\n- 窗口三层 z-order：材质根 z-0 / 标题与导航 z-1 / 内容 z-2（`window-chrome.md:249-255`）。\n- 表面三模式 `SolidOpaque/PaintedOpaque/CompositedTransparent`；只有后者可 Clear 像素（`window-chrome.md:166-170,313-315`）。\n- 【推演】GPU 合成不由库承担；原生材质交给 DWM/Cocoa/compositor，库只保证不透明回退。\n\n## 5 布局\n- 基于 Qt `QLayout/QWidget` 原生布局；另提供 CSS Flexbox 子集 `FlexLayout`（`src/components/layout/FlexLayout.h:33-47`）。\n- Flex 支持 grow/shrink/basis/order/alignSelf、direction/wrap/justify/alignContent/gap（`FlexLayout.h:13-90`）。\n- 断点 640/1007/1920；最小窗 320×500；导航栏 48/320（`src/design/Breakpoints.h:22-30`）。\n- 间距统一 4px 网格（4/8/12/16/24/32/48），控件高 24/32/40（`src/design/Spacing.h:16-24,71-75`）。\n- 【推演】无约束求解器；失效由 Qt layout 事件触发，适合桌面而非声明式 UI。\n\n## 6 文本\n- 固定像素字号 9 档 12–68px，绝对行高（非倍率）（`src/design/Typography.h:31-40,56-67`）。\n- 内置 4 款 Inter 派生字体 + 简体中文 OTF，保证跨平台字形一致（`res/fonts`；`Typography.h:9-12`）。\n- 精确静态字面通过 `QFont::setStyleName` 选择（`src/compatibility/FontCompat.h:30-34`）。\n- Qt 6.8+ 可注册脚本级 fallback 字体；Qt5 路径为 no-op（`FontCompat.h:64-71`，Qt5 效果未验证）。\n- 图标使用内置 icon font 字形而非 QIcon，paintEvent 直接绘制（`Button.cpp:327`）。\n- 提供基线/视觉居中与 DPR 度量工具（`src/compatibility/TextPaintCompat.h:20-38,170-177`）。\n\n## 7 输入与无障碍\n- 标题栏自绘拖动、排除交互控件、双击最大化（`src/components/windowing/TitleBar.h:16-72`，`TitleBar.cpp:223-271`）。\n- 系统移动/缩放优先 `startSystemMove/Resize`，X11 有手动回退（`src/compatibility/WindowChromeCompat.cpp:192-203`，`Window.cpp:1220-1221`）。\n- Win11 Snap Layouts：`WM_NCHITTEST` 将 `HTMAXBUTTON` 转发到 Qt 最大化按钮，并做物理/逻辑像素换算（`WindowChromeCompat_win.cpp:231-293`）。\n- 无障碍契约 8 项：角色/名称/值/状态/焦点键盘/事件/动态内容/模型视图/高对比/RTL（`docs/development/accessibility-contract.md:18-31`）。\n- 52 个源文件涉及 `QAccessible`，10+ 控件安装访问性工厂；80 个文件处理 `keyPressEvent`（grep 统计）。\n- 播报按 Qt 6.8 `Announcement`、旧版 `Alert`，带 politeness（`src/compatibility/AccessibilityCompat.h:21-108`）；自动 accessibleName 仅在为空或仍等于上次自动值时覆盖（`accessibility-contract.md:51-57`）。\n\n## 8 主题/材质/视觉\n- 三套全量主题；Contrast 为确定性跨平台色板，不读 OS 系统色（`ThemeColors.h:220-222`）。\n- 运行时切主题 + 控件级 `themeOverride` 属性 + JSON token/强调色覆盖（`src/components/foundation/FluentElement.cpp:84-157`，`UserTheme.h:19-39`）。\n- 控件状态色全部走 token；Accent/Standard/Subtle 分支配 hover/pressed/disabled（`Button.cpp:440-470`）。\n- 材质解析严格区分“能力探测”与“施用成功”；失败同帧回退 PaintedOpaque（`window-chrome.md:83-111`）。\n- 软件材质不截屏、不 CPU 模糊：低频色场 + tint/luminosity + 96px 缓存 grain（`src/components/windowing/WindowBackdropMaterial.cpp:20-21`，`window-chrome.md:192-203`）。\n- 平台矩阵覆盖 Win11 DWM、macOS NSVisualEffectView、X11 KWin blur、其余软件绘制（`window-chrome.md:209-220`）。\n\n## 9 动画\n- 时长 150/250/400/700ms，5 种语义缓动（`src/design/Animation.h:16-33`）。\n- 缓动映射 InOutSine/InCubic/OutCubic/OutBack(幅度0.5)/InQuint（`Animation.h:39-51`）。\n- 47 个源文件用 `QVariantAnimation`，无全局时间轴（grep 统计；【推演】逐控件独立驱动）。\n- `MotionPolicy` 三档 Full/Reduced/Disabled；组件本地 `animationEnabled` 优先级更高（`src/components/foundation/MotionPolicy.h:11-58`）。\n- Reduced 将过渡压到 50ms 并停持续动画，Disabled 返回 0（`MotionPolicy.h:56,66`）。\n- 策略运行中变更通过 `modeChanged` 立即同步计时器（`ParticleBackdrop.cpp:69`）。\n\n## 10 独特能力（原生相关，可验收）\n- 单 C++17 代码库产出 C++/PySide6/WASM 原生控件 → 验收：三端同组件截图/行为一致。\n- 跨平台窗口材质 + 7 元组状态机精确表达降级 → 验收：Solid/Mica/Acrylic 三态切换无黑底、无残影。\n- Win11 Snap Layouts 原生命中区复用 Qt 按钮与 a11y 命令 → 验收：悬停弹出系统布局、单击最大化/还原各一次。\n- 无截屏的确定性 Mica/Acrylic 软件回退 → 验收：VM/远程桌面下材质帧间稳定且全不透明。\n- 可选 CPU 粒子、3D 透视 `SpatialView`、QmlBridge、插件生命周期 → 验收：关闭扩展时核心零额外依赖。\n- 诊断 `Inspector::report()` 输出带 schema 的 JSON 控件树（`src/utils/Inspector.h:29-41`）→ 验收：报告可被 CI 断言。\n\n## 11 对 Apex 的缺口与启示（可验收）\n- [缺口] 表面契约：缺 requested/effective/backend/fidelity/surfaceMode 与“仅透明合成可清像素”硬规则 → 验收：三后端各跑材质切换测试，黑底/残影为 0。\n- [缺口] 无障碍语义层：缺双环焦点 token、自动名称所有权、事件去噪、播报 politeness、逐组件清单 → 验收：清单 status=covered + `Contract_Accessibility*` 测试。\n- [缺口] 动效策略：缺全局 MotionPolicy（Reduced 50ms / Disabled 0）、失焦停帧、持续动画帧率上限 → 验收：Reduced 下无连续动画且过渡 ≤50ms。\n- [缺口] 帧调度公平性：隐藏子树每 tick 仅刷 8 个、可见优先 → 验收：1000 控件换主题的单帧预算测试。\n- [启示] 主题第三套 Contrast + 绝对行高 + 内置 CJK 字体 → 验收：三主题 × 200% DPI 视觉基线。\n- [启示] “能力探测 ≠ 施用成功”，探测返回结构化 apply result 才切换透明表面 → 验收：模拟 apply 失败必须同帧回退不透明。\n\n## 12 证据与已读文件（12）\n1. `README.md:12,51-70` — 定位与模块\n2. `CMakeLists.txt:12,41-53` — 版本与 opt-in 选项\n3. `src/design/ThemeColors.cpp:5-265` — 三套主题实际色值\n4. `src/design/Material.h:25-105` — Acrylic/Mica/Smoke token\n5. `src/design/CornerRadius.h:16-24` — 圆角档位\n6. `src/design/Elevation.h:15-90` — 阴影层级\n7. `src/design/Spacing.h:16-75` — 4px 网格与控件尺寸\n8. `src/design/Animation.h:16-51` — 时长与缓动\n9. `src/components/foundation/MotionPolicy.h:11-66` — 动效策略\n10. `src/components/foundation/private/FluentElement_p.h:76-100` — 主题批处理\n11. `src/compatibility/WindowBackdropTypes.h:15-90` — 表面状态机\n12. `docs/architecture/window-chrome.md:18-330` — 窗口材质契约\n\n---\n\n"
+    }
+  ],
+  "status": "source_identity_and_locations_reviewed_not_behavior_tested",
+  "full_parity": "not_verified",
+  "source_identity_policy": "raw SHA256 recorded; a Git checkout-only CRLF difference is accepted only if canonical LF bytes are identical; semantic changes make this immutable review stale",
+  "upstream_executed": false,
+  "cargo_executed": false,
+  "native_executed": false
+}

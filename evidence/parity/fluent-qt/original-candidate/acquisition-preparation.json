@@ -1,0 +1,13 @@
+{
+  "template": "target/reference/mygo-inventory-proposed/acquire-mygo.py",
+  "template_bytes": 10208,
+  "template_sha256": "72fd7b115771b2b16a98b569d08b5be9ec152bac2c33b12db11128c126bca506",
+  "selected_framework": "fluent-qt",
+  "repository": "https://github.com/calvinhxx/Fluent-Qt",
+  "version": "1.13.2",
+  "tag": "v1.13.2",
+  "commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+  "script_sha256": "1b6ba52e052eced19ebc98d087ed0082f60a3575ce572a2ee8ce85a979576440",
+  "network_executed": false,
+  "upstream_executed": false
+}

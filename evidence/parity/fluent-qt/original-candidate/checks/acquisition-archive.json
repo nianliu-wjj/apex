@@ -1,0 +1,21 @@
+{
+  "script": "acquire-fluent-qt.py",
+  "script_bytes": 11642,
+  "script_sha256": "1b6ba52e052eced19ebc98d087ed0082f60a3575ce572a2ee8ce85a979576440",
+  "arguments": [
+    "-B",
+    "acquire-fluent-qt.py",
+    "archive"
+  ],
+  "exit_code": 0,
+  "network_executed": true,
+  "upstream_executed": false,
+  "cmake_executed": false,
+  "qt_executed": false,
+  "stdout_path": "checks/acquisition-archive.stdout.raw",
+  "stdout_bytes": 192,
+  "stdout_sha256": "4966f60011256a488339e56abc15ad672e938aaa366e66b854dd04050e2fcfda",
+  "stderr_path": "checks/acquisition-archive.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

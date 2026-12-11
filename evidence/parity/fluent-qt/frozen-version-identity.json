@@ -1,0 +1,82 @@
+{
+  "manifest_path": "evidence/parity/framework-versions-2026-12-11.json",
+  "manifest_sha256": "0a08109d06a008eb3a4a8082e1ee23994c8b280274552642b5d5773265ea75bb",
+  "selected_framework": {
+    "id": "fluent-qt",
+    "name": "Fluent-Qt",
+    "repository": "https://github.com/calvinhxx/Fluent-Qt",
+    "version": "1.13.2",
+    "tag": "v1.13.2",
+    "source_commit": "33ab5725a2dfbf78f75971d55b6495f8491afd5c",
+    "published_at": "2026-12-08T13:00:11Z",
+    "selection_status": "verified_stable_version_and_tag",
+    "feature_coverage_status": "not_verified",
+    "source_archive_inventory_status": "pending_full_repository_inventory",
+    "selected_release": {
+      "id": 473741295,
+      "tag_name": "v1.13.2",
+      "name": "Fluent-Qt v1.13.2",
+      "draft": false,
+      "prerelease": false,
+      "published_at": "2026-12-08T13:00:11Z",
+      "created_at": "2026-12-08T12:59:04Z",
+      "target_commitish": "main",
+      "html_url": "https://github.com/calvinhxx/Fluent-Qt/releases/tag/v1.13.2",
+      "tarball_url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/tarball/v1.13.2",
+      "zipball_url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/zipball/v1.13.2"
+    },
+    "sources": [
+      {
+        "kind": "github_latest_release",
+        "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases/latest",
+        "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/latest.json",
+        "sha256": "c95265404dd1a5292c8d97ac94a9c83f2d951eac723d87cea74ee43fca7dcc72",
+        "bytes": 48384
+      },
+      {
+        "kind": "github_releases",
+        "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases?per_page=100",
+        "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/releases.json",
+        "sha256": "d9173253995064b29171569a036ce1858cf657855ca35840d90a6752e15b284e",
+        "bytes": 1162291
+      },
+      {
+        "kind": "git_tags",
+        "url": "https://github.com/calvinhxx/Fluent-Qt.git",
+        "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/tags.txt",
+        "sha256": "d730af9b17ac57822b0e6a7b2164b3fca49b29dc767c6adfbd3411618c6d7aa5",
+        "bytes": 5600
+      }
+    ],
+    "notes": [],
+    "published_at_kind": "github_release_publish_time",
+    "stable_version_candidates_checked": 46
+  },
+  "selected_release_raw_sources": [
+    {
+      "kind": "github_latest_release",
+      "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases/latest",
+      "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/latest.json",
+      "sha256": "c95265404dd1a5292c8d97ac94a9c83f2d951eac723d87cea74ee43fca7dcc72",
+      "bytes": 48384,
+      "copied_as": "frozen-latest-release.raw.json"
+    },
+    {
+      "kind": "github_releases",
+      "url": "https://api.github.com/repos/calvinhxx/Fluent-Qt/releases?per_page=100",
+      "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/releases.json",
+      "sha256": "d9173253995064b29171569a036ce1858cf657855ca35840d90a6752e15b284e",
+      "bytes": 1162291,
+      "copied_as": "frozen-releases-all.raw.json"
+    },
+    {
+      "kind": "git_tags",
+      "url": "https://github.com/calvinhxx/Fluent-Qt.git",
+      "observed_file": "target/reference/latest-2026-12-11/ui-frameworks/fluent-qt/tags.txt",
+      "sha256": "d730af9b17ac57822b0e6a7b2164b3fca49b29dc767c6adfbd3411618c6d7aa5",
+      "bytes": 5600,
+      "copied_as": "frozen-git-tags.raw.txt"
+    }
+  ],
+  "annotated_tag_object": "908e001616696405e215fcc1bc336433c1cfa1f5"
+}

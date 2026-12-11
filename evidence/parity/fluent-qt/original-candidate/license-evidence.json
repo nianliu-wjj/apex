@@ -1,0 +1,77 @@
+{
+  "project_root_license": "LICENSE",
+  "declared_project_license": "MIT",
+  "sources": [
+    {
+      "path": ".agents/skills/build-fluentqt-gui/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/.agents/skills/build-fluentqt-gui/LICENSE.txt",
+      "bytes": 1066,
+      "sha256": "81e8ae5ef0e5cfe1d9b31d6b31899515994dbb3a8f4f5fd03bcae461e63204d9",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "LICENSE",
+      "archived_raw_path": "official-license-sources/LICENSE",
+      "bytes": 1066,
+      "sha256": "81e8ae5ef0e5cfe1d9b31d6b31899515994dbb3a8f4f5fd03bcae461e63204d9",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "app/platform/wasm/licenses.html.in",
+      "archived_raw_path": "official-license-sources/app/platform/wasm/licenses.html.in",
+      "bytes": 2204,
+      "sha256": "9b21bbd3ae4177b7157a7b044082256cd5b8d1968b055e627d6b6bfbe4b205a8",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "cmake/GalleryInstallerLicense.txt.in",
+      "archived_raw_path": "official-license-sources/cmake/GalleryInstallerLicense.txt.in",
+      "bytes": 961,
+      "sha256": "d82c6ad9b0ed512a3e26812524b95d2c97fdedf1bb3fe77c11ae349848281913",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/fonts/inter/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/fonts/inter/LICENSE.txt",
+      "bytes": 4380,
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/fonts/noto-sans-sc/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/fonts/noto-sans-sc/LICENSE.txt",
+      "bytes": 4301,
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/icons/fluentui-system-icons/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/icons/fluentui-system-icons/LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/runtime/fmt/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/runtime/fmt/LICENSE.txt",
+      "bytes": 1431,
+      "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/runtime/qt/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/runtime/qt/LICENSE.txt",
+      "bytes": 44737,
+      "sha256": "ea4192f346a2cb2c345f8a13c0af1e4ed48bda689e18c2f2bba6038bb9993b6c",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    },
+    {
+      "path": "third_party/runtime/spdlog/LICENSE.txt",
+      "archived_raw_path": "official-license-sources/third_party/runtime/spdlog/LICENSE.txt",
+      "bytes": 1323,
+      "sha256": "d678c20826e1392578508e1c78649a1e3c31bda05ef4388d967dbd654461b140",
+      "license_text_preserved_no_automatic_legal_conclusion": true
+    }
+  ],
+  "source_count": 10
+}

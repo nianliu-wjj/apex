@@ -1,0 +1,21 @@
+{
+  "script": "acquire-fluent-qt.py",
+  "script_bytes": 11642,
+  "script_sha256": "1b6ba52e052eced19ebc98d087ed0082f60a3575ce572a2ee8ce85a979576440",
+  "arguments": [
+    "-B",
+    "acquire-fluent-qt.py",
+    "freeze"
+  ],
+  "exit_code": 0,
+  "network_executed": false,
+  "upstream_executed": false,
+  "cmake_executed": false,
+  "qt_executed": false,
+  "stdout_path": "checks/acquisition-freeze.stdout.raw",
+  "stdout_bytes": 335,
+  "stdout_sha256": "964d8185e2babb30836a359beeadeb550130bb504a582309913a4ebbdf94a1f0",
+  "stderr_path": "checks/acquisition-freeze.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

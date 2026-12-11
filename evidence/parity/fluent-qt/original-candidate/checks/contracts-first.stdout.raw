@@ -1,0 +1,79 @@
+{
+  "source_count": 12,
+  "source_total_bytes": 1954231,
+  "declared_contract_navigation_sha256": "b104f0ac9b4c2f21f6955fe9f74b4a607cd011fa49b65e412b0b1723fce833c6",
+  "source_collection_counts": {
+    "bindings/pyside6/api-manifest.json": {
+      "variables": 2,
+      "deprecations": 0,
+      "classes": 131,
+      "enums": 13,
+      "functions": 27,
+      "methods": 97,
+      "optional_modules": 4
+    },
+    "bindings/pyside6/wheel-matrix.json": {
+      "manylinux": 3,
+      "scenarios": 8
+    },
+    "docs/development/accessibility-inventory.json": {
+      "components": 104
+    },
+    "docs/development/component-api-policy.json": {
+      "exception_categories": 2,
+      "exceptions": 2
+    },
+    "docs/development/visual-evidence-inventory.json": {
+      "evidence_status_model": 5,
+      "risk_families": 6,
+      "standard_risk_components": 3,
+      "components": 52,
+      "approval_host": 9,
+      "future_bundle_policy": 5,
+      "platform_boundary": 5,
+      "representative_pixel_gates": 3,
+      "open_gaps": 6
+    },
+    "site/api/catalog.json": {
+      "project": 9,
+      "generated_from": 2,
+      "summary": 3,
+      "categories": 16,
+      "components": 104,
+      "public_headers": 186
+    },
+    "docs/ai/generated/fluentqt-ai-catalog.json": {
+      "project": 9,
+      "canonical_sources": 8,
+      "integration_patterns": 6,
+      "application_patterns": 17,
+      "selection_guides": 15,
+      "categories": 16,
+      "components": 104,
+      "routes": 130,
+      "binding_support_types": 31,
+      "summary": 7
+    },
+    "docs/ai/fluentqt-ai-catalog.schema.json": {
+      "required": 11,
+      "properties": 11,
+      "$defs": 17
+    },
+    "app/assets/playgrounds/components.json": {
+      "root_array": 103
+    },
+    "tools/onboarding/blocks/manifest.json": {
+      "blocks": 6
+    },
+    "tools/onboarding/starters/manifest.json": {
+      "templates": 6
+    },
+    "docs/architecture/inspector-report.schema.json": {
+      "required": 5,
+      "properties": 5
+    }
+  },
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified",
+  "upstream_executed": false
+}
