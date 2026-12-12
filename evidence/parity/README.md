@@ -2,7 +2,7 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
-[Watermark Windows 两轮原生](watermark/native-windows/README.md)已保留全部原始截图、RGBA 图集、窗口与点击记录、失败日志和固定 677 文件源码身份。第二轮六案例 × GPU/软件全部 12 次有效并完成 clicks 0→1，但八个文字案例仍有严格 frame/tile 像素差异；四个 empty/alpha0 案例通过。第一轮 GPU default 被遮挡而拒绝，其余 11 次有效。完整原严格比较结果均为 false；新只读审计通过只表示归档与独立重算一致。字体文件等价、完整 Watermark 属性、其他原生 DPI、物理显示及性能仍待验收。
+[Watermark Windows 两轮原生](watermark/native-windows/README.md)已保留全部原始截图、RGBA 图集、窗口与点击记录、失败日志和固定 677 文件源码身份。第二轮六案例 × GPU/软件全部 12 次有效并完成 clicks 0→1，但八个文字案例仍有严格 frame/tile 像素差异；四个 empty/alpha0 案例通过。第一轮 GPU default 被遮挡而拒绝，其余 11 次有效。完整原严格比较结果均为 false；新只读审计通过只表示归档与独立重算一致。[后续进程观察](../validation/windows-2026-12-12-process-observation/README.md)澄清 Chromium 窗口信息不足以认定遮挡者为 Chrome 浏览器，历史完整身份仍未证实。字体文件等价、完整 Watermark 属性、其他原生 DPI、物理显示及性能仍待验收。
 
 [Windows 窗口 ID 边界](../validation/windows-2026-12-12-window-ids/README.md)已接入检查式分配、排队/存活 ID 预留、关闭后复用和清理。676 路径稳定源码下，最终三 crate 回归为 339 通过、3 已有忽略，Clippy、格式和构建通过；另有隐藏窗口 1 组、GPU/软件动态双窗 8 组及共享 Fluent 双窗 2 组原生通过。首轮 rustc 访问违例与归档准备失败完整保留。该阶段不证明全部多窗口行为、像素或性能达标。
 

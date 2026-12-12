@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\evidence\\validation\\windows-2026-12-12-process-observation\\observe-processes.py"
+  ],
+  "started_utc": "2026-12-12T02:03:43.933101+00:00",
+  "ended_utc": "2026-12-12T02:03:44.064275+00:00",
+  "exit_code": 0,
+  "script_sha256": "815fe7fb2e19c1871960aeca544fcee3e601790c89fe4fe9537a941454a5402a",
+  "stdout_sha256": "e0714f13601b6d9b3a048fef9bf7aeca886791fc97683183077aa32b4ef87e94",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "historical_native_occluder_identity_proved": false,
+  "performance_acceptance": false
+}
