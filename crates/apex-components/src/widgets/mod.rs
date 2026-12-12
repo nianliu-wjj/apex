@@ -12,6 +12,8 @@ pub mod catalog_v2;
 pub(crate) mod code_editor;
 pub use code_editor::{CodeEditor, CodeEditorStatus};
 mod date_time;
+mod dock;
+pub use dock::DockView;
 pub mod display;
 pub mod inputs;
 mod large_code_editor;
@@ -41,7 +43,9 @@ mod surface;
 pub use surface::Surface;
 pub mod views_v2;
 pub(crate) mod watermark;
-pub use watermark::{WatermarkSpec, watermark_view};
+pub use watermark::{
+    WatermarkSpec, WatermarkTextAlign, watermark_view, watermark_view_with_content,
+};
 pub mod window;
 
 use apex_core::Rgba;

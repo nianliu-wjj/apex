@@ -80,6 +80,7 @@ pub struct LayoutTree {
     root: taffy::NodeId,
     computed_space: Option<Size<AvailableSpace>>,
     relayout_boundaries: HashSet<NodeId>,
+    fixed_roots: HashSet<NodeId>,
     dirty_boundaries: HashSet<NodeId>,
     boundary_locations: HashMap<taffy::NodeId, taffy::Point<f32>>,
     needs_full_layout: bool,
@@ -101,6 +102,7 @@ impl LayoutTree {
             root,
             computed_space: None,
             relayout_boundaries: HashSet::new(),
+            fixed_roots: HashSet::new(),
             dirty_boundaries: HashSet::new(),
             boundary_locations: HashMap::new(),
             needs_full_layout: true,
@@ -139,6 +141,66 @@ impl LayoutTree {
         Ok(())
     }
 
+    /// Registers a viewport root without changing its logical/Taffy parent.
+    /// Its authored style must use `Position::Fixed` and viewport-sized dimensions.
+    /// # Errors
+    /// Returns an error if `id` is absent.
+    pub fn set_fixed_root(&mut self, id: NodeId, enabled: bool) -> Result<(), LayoutError> {
+        let raw = self.raw(id)?;
+        let changed = if enabled {
+            self.fixed_roots.insert(id)
+        } else {
+            self.fixed_roots.remove(&id)
+        };
+        if changed {
+            self.tree.mark_dirty(raw)?;
+            self.needs_full_layout = true;
+            self.computed_space = None;
+        }
+        Ok(())
+    }
+
+    /// Computes an attached fixed subtree against the actual viewport.
+    /// # Errors
+    /// Returns an error for an absent node or invalid available space.
+    pub fn compute_fixed(
+        &mut self,
+        id: NodeId,
+        viewport: Size<AvailableSpace>,
+        mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
+    ) -> Result<(), LayoutError> {
+        validate_space(viewport)?;
+        let raw = self.raw(id)?;
+        self.tree
+            .compute_layout_with_measure(raw, viewport, |input, _, id, style| {
+                measure_leaf(input, id, style, &mut measure)
+            })?;
+        self.boundary_locations.remove(&raw);
+        Ok(())
+    }
+
+    fn compute_fixed_roots(
+        &mut self,
+        viewport: Size<AvailableSpace>,
+        measure: &mut impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
+    ) -> Result<(), LayoutError> {
+        // Parent fixed roots first; a nested root's viewport solution must be last.
+        let mut roots: Vec<_> = self.fixed_roots.iter().copied().collect();
+        roots.sort_by_key(|id| {
+            let mut depth = 0;
+            let mut parent = self.nodes.get(id).and_then(|raw| self.tree.parent(*raw));
+            while let Some(raw) = parent {
+                depth += 1;
+                parent = self.tree.parent(raw);
+            }
+            depth
+        });
+        for id in roots {
+            self.compute_fixed(id, viewport, &mut *measure)?;
+        }
+        Ok(())
+    }
+
     /// Returns whether `id` is registered as an isolated relayout boundary.
     #[must_use]
     pub fn is_relayout_boundary(&self, id: NodeId) -> bool {
@@ -155,6 +217,7 @@ impl LayoutTree {
         }
         self.tree.remove(node)?;
         self.nodes.remove(&id);
+        self.fixed_roots.remove(&id);
         self.relayout_boundaries.remove(&id);
         self.dirty_boundaries.remove(&id);
         self.computed_space = None;
@@ -236,6 +299,7 @@ impl LayoutTree {
         self.needs_full_layout = false;
         self.dirty_boundaries.clear();
         self.boundary_locations.clear();
+        self.compute_fixed_roots(space, &mut measure)?;
         self.last_pass_nodes = self.nodes.len();
         Ok(())
     }
@@ -277,6 +341,7 @@ impl LayoutTree {
                 self.boundary_locations.insert(raw_boundary, saved_location);
                 visited += self.subtree_node_count(raw_boundary);
             }
+            self.compute_fixed_roots(space, &mut measure)?;
             self.last_pass_nodes = visited;
             return Ok(visited);
         }
@@ -369,7 +434,9 @@ impl LayoutTree {
             .copied()
             .unwrap_or(layout.location);
         let (mut x, mut y) = (loc.x, loc.y);
-        let mut parent = self.tree.parent(node);
+        let mut parent = (!self.fixed_roots.contains(&id))
+            .then(|| self.tree.parent(node))
+            .flatten();
         while let Some(id) = parent {
             let layout = self.tree.layout(id).ok()?;
             let ploc = self
@@ -379,7 +446,11 @@ impl LayoutTree {
                 .unwrap_or(layout.location);
             x += ploc.x;
             y += ploc.y;
-            parent = self.tree.parent(id);
+            let fixed = self
+                .tree
+                .get_node_context(id)
+                .is_some_and(|id| self.fixed_roots.contains(id));
+            parent = if fixed { None } else { self.tree.parent(id) };
         }
         Rect::from_xywh(x, y, layout.size.width, layout.size.height)
     }

@@ -59,6 +59,42 @@ impl Ui {
         self.stats.set_last_paint_time(Duration::ZERO);
         self.stats.set_last_geometry_nodes(0);
         if !size.is_drawable() {
+            // No drawable viewport: remove every fixed visual and keep its
+            // logical owner dirty for the first subsequent drawable frame.
+            let fixed: Vec<_> = self
+                .nodes
+                .iter()
+                .filter_map(|(&id, node)| node.fixed_portal.map(|_| id))
+                .collect();
+            let mut descendants = std::collections::BTreeSet::new();
+            let mut stack = fixed.clone();
+            while let Some(id) = stack.pop() {
+                if descendants.insert(id) {
+                    stack.extend(self.nodes[&id].children.iter().copied());
+                }
+            }
+            for id in fixed {
+                self.remove_fixed_portal(scene, id)?;
+            }
+            // Keep real slot identities mounted while clearing their unavailable frame.
+            for id in descendants {
+                let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+                for ink in node.ink.drain(..) {
+                    scene.remove(ink)?;
+                }
+                node.watermark_cache = None;
+                scene.update(id, Node::default())?;
+                self.paint_dirty.insert(id);
+            }
+            for (&id, node) in &mut self.nodes {
+                if let Some(portal) = node.watermark_portal.take() {
+                    scene.remove(portal.id)?;
+                    node.watermark_cache = None;
+                    self.paint_dirty.insert(id);
+                }
+            }
+            self.watermark_portal_count = 0;
+            self.order_watermark_portals(scene)?;
             self.viewport = None;
             self.shimmer_times = None;
             self.shared_deadline = None;
@@ -73,6 +109,21 @@ impl Ui {
         let previous = self.viewport;
         let resized = previous.is_none_or(|(size, scale)| logical_size(size, scale) != extent);
         let scaled = previous.is_none_or(|(_, old_scale)| old_scale != scale);
+        let viewport_bounds =
+            Rect::from_xywh(0.0, 0.0, extent.width, extent.height).ok_or(UiError::Scale(scale))?;
+        if resized || scaled {
+            for (&id, node) in &self.nodes {
+                if node
+                    .paint
+                    .watermark
+                    .as_ref()
+                    .is_some_and(|spec| spec.is_fullscreen() || spec.has_global_rotate())
+                {
+                    self.paint_dirty.insert(id);
+                }
+            }
+        }
+        self.sync_fixed_portals(scene, viewport_bounds)?;
         self.sample_shared_elements(now)?;
         let completions = self.sample_number_animations(now)?;
         let finished_containers = self.sample_animated_containers(now)?;
@@ -86,6 +137,8 @@ impl Ui {
         }
         if full_geometry {
             self.layout_virtual_lists(scene, extent, reflow)?;
+            // Virtual reconciliation may mount new fixed wrappers during this frame.
+            self.sync_fixed_portals(scene, viewport_bounds)?;
             self.retarget_layout_animations(
                 now,
                 previous.is_some() && !self.preferences.reduced_motion(),
@@ -121,6 +174,7 @@ impl Ui {
         }
         let shimmer_progress = self.sample_shimmer(now);
         let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
+        let mut painted_watermark = full_geometry && self.watermark_portal_count != 0;
         while let Some(id) = self.paint_dirty.first().copied() {
             let focused = self.window_active && self.focused == Some(id);
             let appearance = Appearance {
@@ -141,9 +195,35 @@ impl Ui {
                 shimmer_progress,
             };
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
-            paint(scene, &mut self.text, id, node, scale, appearance)?;
+            painted_watermark |= node.watermark_portal.is_some()
+                || node
+                    .paint
+                    .watermark
+                    .as_ref()
+                    .is_some_and(|spec| spec.is_fullscreen());
+            let had_portal = node.watermark_portal.is_some();
+            let result = paint(
+                scene,
+                &mut self.text,
+                id,
+                node,
+                scale,
+                appearance,
+                (self.root, viewport_bounds),
+            );
+            if node.watermark_portal.is_some() != had_portal {
+                if had_portal {
+                    self.watermark_portal_count -= 1;
+                } else {
+                    self.watermark_portal_count += 1;
+                }
+            }
+            result?;
             self.paint_dirty.remove(&id);
             self.stats.set_painted(*self.stats.painted() + 1);
+        }
+        if painted_watermark || self.fixed_portal_count != 0 || self.watermark_portal_count != 0 {
+            self.order_watermark_portals(scene)?;
         }
         self.sample_particle_systems(scene, now)?;
         if let Some(started) = paint_started {
@@ -238,6 +318,10 @@ impl Ui {
             let mut projection = Projection::default();
             for &(id, child) in ancestors.iter().rev() {
                 let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
+                if node.paint.fixed_watermark_container.is_some() {
+                    hidden = false;
+                    projection = Projection::default();
+                }
                 hidden |= node.clips_children() && node.geometry.bounds.is_none();
                 let flip = self.layout_flips.get(&id);
                 let rect = if flip.is_some() {
@@ -272,9 +356,15 @@ impl Ui {
             count += 1;
             let pressed = self.is_pressed(id);
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
+            let (hidden, projection) = if node.paint.fixed_watermark_container.is_some() {
+                (false, Projection::default())
+            } else {
+                (hidden, projection)
+            };
             let rect = (!hidden).then(|| self.layout.rect(id)).flatten();
             let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect), pressed);
-            let bounds = rect.and_then(|rect| projection.bounds(rect, Some(scale)));
+            let snap_scale = (!projection.subpixel).then_some(scale);
+            let bounds = rect.and_then(|rect| projection.bounds(rect, snap_scale));
             let content = if bounds.is_some()
                 && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
             {
@@ -291,6 +381,7 @@ impl Ui {
             let geometry = Geometry { bounds, content };
             let visual = node.label.is_some()
                 || node.paint.watermark.is_some()
+                || node.paint.fixed_watermark_container.is_some()
                 || node.paint.background.is_some()
                 || node.paint.material.is_some()
                 || node.paint.elevation.is_some()
@@ -370,11 +461,13 @@ impl Ui {
     }
 }
 
-// Composes inherited FLIP scale and scroll/visual translation: axes * point - offset.
+// Composes inherited FLIP scale, scroll/visual translation and subpixel-layout mode: axes * point - offset.
 #[derive(Clone, Copy)]
 struct Projection {
     axes: [f32; 2],
     offset: [f32; 2],
+    /// 当为 `true` 时，跳过 `bounds` 的物理像素吸附，避免分数 DPI 下 1px 逻辑间隔被放大。
+    subpixel: bool,
 }
 
 impl Default for Projection {
@@ -382,12 +475,14 @@ impl Default for Projection {
         Self {
             axes: [1.0; 2],
             offset: [0.0; 2],
+            subpixel: false,
         }
     }
 }
 
 impl Projection {
     fn visual(mut self, node: &Mounted, flip: Option<(&LayoutFlip, Rect)>, pressed: bool) -> Self {
+        self.subpixel |= node.paint.subpixel_layout;
         let press = if pressed && node.browser_button_keys && !node.disabled {
             node.paint.press_travel
         } else {
@@ -406,7 +501,11 @@ impl Projection {
             if axes.iter().all(|v| *v > 0.0 && v.is_normal())
                 && offset.iter().all(|v| v.is_finite())
             {
-                return Self { axes, offset };
+                return Self {
+                    axes,
+                    offset,
+                    subpixel: self.subpixel,
+                };
             }
         }
         self
@@ -643,7 +742,10 @@ fn paint(
     node: &mut Mounted,
     scale: f64,
     appearance: Appearance,
+    fixed: (NodeId, Rect),
 ) -> Result<(), UiError> {
+    let (root, viewport) = fixed;
+    paint_watermark_portal(scene, text, node, root, viewport, scale)?;
     let geometry = node.geometry;
     // 若节点声明了 Tailwind/UnoCSS 原子类，结合实时交互态/主题/方向/视口宽求值并合并到当前绘制状态。
     let utility_style = node.classes.as_deref().map(|classes| {
@@ -705,7 +807,13 @@ fn paint(
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
     let mut ink = Vec::new();
     let mut has_outer_shadow = false;
-    if geometry.bounds.is_none() {
+    if geometry.bounds.is_none()
+        && !node
+            .paint
+            .watermark
+            .as_ref()
+            .is_some_and(|spec| spec.is_fullscreen())
+    {
         node.watermark_cache = None;
     }
     if let Some(bounds) = geometry.bounds {
@@ -817,10 +925,22 @@ fn paint(
         ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
     }
     if let Some(spec) = &node.paint.watermark
+        && !spec.is_fullscreen()
         && let Some(bounds) = geometry.bounds
     {
-        for image in spec.paint(text, &mut node.watermark_cache, bounds, scale)? {
-            ink.push(visual(image, Some(bounds)));
+        let images = match spec.paint_at(text, &mut node.watermark_cache, bounds, viewport, scale) {
+            Ok(images) => images,
+            Err(error) => {
+                node.watermark_cache = None;
+                for item in node.ink.drain(..) {
+                    scene.remove(item)?;
+                }
+                scene.update(id, Node::default().with_clip(Some(bounds)))?;
+                return Err(error.into());
+            }
+        };
+        for image in images {
+            ink.push(visual(image, Some(bounds)).with_layer(spec.z_index()));
         }
     }
     if let Some(line) = &mut node.editor_line {
@@ -1043,6 +1163,83 @@ fn paint(
         }
     }
     Ok(())
+}
+
+fn paint_watermark_portal(
+    scene: &mut Scene,
+    text: &mut TextSystem,
+    node: &mut Mounted,
+    root: NodeId,
+    viewport: Rect,
+    scale: f64,
+) -> Result<(), UiError> {
+    let spec = node
+        .paint
+        .watermark
+        .clone()
+        .filter(|spec| spec.is_fullscreen());
+    let Some(spec) = spec else {
+        if let Some(portal) = node.watermark_portal.take() {
+            scene.remove(portal.id)?;
+        }
+        return Ok(());
+    };
+    let result = spec.paint_at(text, &mut node.watermark_cache, viewport, viewport, scale);
+    let images = match result {
+        Ok(images) => images,
+        Err(error) => {
+            node.watermark_cache = None;
+            if let Some(portal) = node.watermark_portal.take() {
+                scene.remove(portal.id)?;
+            }
+            return Err(error.into());
+        }
+    };
+    if images.is_empty() {
+        if let Some(portal) = node.watermark_portal.take() {
+            scene.remove(portal.id)?;
+        }
+        return Ok(());
+    }
+    // Allocate only after complete raster/budget validation. The logical leaf
+    // remains under its real parent; this visual is always owned by Ui.root.
+    if node.watermark_portal.is_none() {
+        let id = scene.insert(Some(root), Node::default().with_clip(Some(viewport)))?;
+        node.watermark_portal = Some(Box::new(crate::widgets::watermark::WatermarkPortal {
+            id,
+            ink: Vec::new(),
+        }));
+    }
+    let result: Result<(), UiError> = (|| {
+        let portal = node
+            .watermark_portal
+            .as_mut()
+            .ok_or(UiError::Missing(root))?;
+        scene.update(portal.id, Node::default().with_clip(Some(viewport)))?;
+        while portal.ink.len() > images.len() {
+            if let Some(id) = portal.ink.pop() {
+                scene.remove(id)?;
+            }
+        }
+        for (index, image) in images.into_iter().enumerate() {
+            let visual = Node::default()
+                .with_draw(Some(image.into()))
+                .with_clip(Some(viewport))
+                .with_layer(spec.z_index());
+            if let Some(&id) = portal.ink.get(index) {
+                scene.update(id, visual)?;
+            } else {
+                portal.ink.push(scene.insert(Some(portal.id), visual)?);
+            }
+        }
+        Ok(())
+    })();
+    if result.is_err()
+        && let Some(portal) = node.watermark_portal.take()
+    {
+        scene.remove(portal.id)?;
+    }
+    result
 }
 
 fn paint_editor_line(

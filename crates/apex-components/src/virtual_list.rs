@@ -42,6 +42,8 @@ pub(crate) struct Rows {
     height: f32,
     dynamic: bool,
     columns: Option<Columns>,
+    // Static cells created per row by a projection that owns horizontal windowing.
+    pub(crate) mounted_columns: usize,
     sizes: Option<SizeTable>,
     build: Rc<BuildRow>,
     range: Option<Range<usize>>,
@@ -343,6 +345,7 @@ impl Element {
             height: row_height,
             dynamic,
             columns,
+            mounted_columns: 0,
             sizes: None,
             build: Rc::new(row),
             range: None,
@@ -509,7 +512,10 @@ impl Ui {
         }
         let extra = usize::from(pinned.is_some_and(|row| !range.contains(&row)));
         if range.len() + extra > MAX_MOUNTED
-            || range.len().saturating_mul(columns.len()) > MAX_CELLS
+            || range
+                .len()
+                .saturating_mul(columns.len().max(rows.mounted_columns))
+                > MAX_CELLS
         {
             return Err(UiError::VirtualWindowLimit);
         }

@@ -238,10 +238,19 @@ pub struct ShapedText {
 }
 
 impl ShapedText {
-    /// Occupied width and height, in logical pixels, excluding trailing inline whitespace.
+    /// Logical layout width and height, excluding hanging whitespace.
+    /// Preserved trailing whitespace that fits within its line remains included.
     #[must_use]
     pub fn size(&self) -> [f32; 2] {
         [self.layout.width(), self.layout.height()]
+    }
+
+    /// Logical advance width including trailing whitespace.
+    ///
+    /// Use this for line measurement; [`Self::size`] keeps its layout-width contract.
+    #[must_use]
+    pub fn advance_width(&self) -> f32 {
+        self.layout.full_width()
     }
 
     /// First baseline, in logical pixels relative to the paragraph origin.

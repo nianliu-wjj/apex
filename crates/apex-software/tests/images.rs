@@ -109,3 +109,74 @@ fn cropped_mask_rows_match_the_independent_rgba_sampler() -> Result<(), Box<dyn 
     }
     Ok(())
 }
+
+#[test]
+fn inherited_compositing_reaches_images_masks_and_paths_in_real_pixels()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_scene::{BlendMode, Fill, LayerSpec, PathPrim, Primitive, Quad};
+    let bounds = Rect::from_xywh(0.0, 0.0, 8.0, 8.0).ok_or("bounds")?;
+    let clip = Rect::from_xywh(1.0, 1.0, 6.0, 6.0).ok_or("clip")?;
+    let color = Color::rgb(200, 100, 50);
+    let clear = Color::rgb(80, 130, 210);
+    let tint = Rgba::new(color, 128);
+    let rgba = Bitmap::new(
+        PhysicalSize::new(1, 1),
+        BitmapFormat::Rgba8Srgb,
+        vec![200, 100, 50, 128],
+    )?;
+    let mask = Bitmap::new(PhysicalSize::new(1, 1), BitmapFormat::Mask8, vec![128])?;
+    let path =
+        PathPrim::new(vec![[0.0, 0.0], [8.0, 0.0], [8.0, 8.0], [0.0, 8.0]], tint).ok_or("path")?;
+    let variants = [
+        Primitive::Image(ImageQuad::new(rgba, bounds)),
+        Primitive::Image(ImageQuad::new(mask, bounds).tinted(color.into())),
+        Primitive::Path(path),
+    ];
+    for mode in [
+        BlendMode::Normal,
+        BlendMode::Multiply,
+        BlendMode::Screen,
+        BlendMode::Hue,
+    ] {
+        for opacity in [0.0, 0.25, 1.0] {
+            let spec = LayerSpec::new().with_opacity(opacity).with_blend(mode);
+            let mut expected_scene = Scene::default();
+            expected_scene.insert(
+                None,
+                Node::default()
+                    .with_draw(Some(Quad::new(bounds, Fill::Solid(tint)).into()))
+                    .with_clip(Some(clip))
+                    .with_layer_spec(Some(spec)),
+            )?;
+            let mut expected = Framebuffer::default();
+            expected.draw(
+                PhysicalSize::new(8, 8),
+                clear,
+                1.0,
+                &expected_scene.paint_items(),
+            )?;
+            for primitive in &variants {
+                let mut scene = Scene::default();
+                let parent = scene.insert(None, Node::default().with_layer_spec(Some(spec)))?;
+                scene.insert(
+                    Some(parent),
+                    Node::default()
+                        .with_draw(Some(primitive.clone()))
+                        .with_clip(Some(clip)),
+                )?;
+                let mut actual = Framebuffer::default();
+                actual.draw(PhysicalSize::new(8, 8), clear, 1.0, &scene.paint_items())?;
+                assert_eq!(
+                    actual.pixels(),
+                    expected.pixels(),
+                    "mode={mode:?}, opacity={opacity}, primitive={primitive:?}"
+                );
+                assert_eq!(actual.pixels()[0], clear.rgb32());
+                if opacity > 0.0 {
+                    assert_ne!(actual.pixels()[4 * 8 + 4], clear.rgb32());
+                }
+            }
+        }
+    }
+    Ok(())
+}

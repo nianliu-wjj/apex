@@ -15,6 +15,7 @@ pub struct Node {
     clip: Option<Rect>,
     layer: i32,
     layer_spec: Option<LayerSpec>,
+    stacking_scope: bool,
 }
 
 impl Node {
@@ -26,6 +27,7 @@ impl Node {
             clip,
             layer,
             layer_spec: None,
+            stacking_scope: false,
         }
     }
 
@@ -47,6 +49,14 @@ impl Node {
     #[must_use]
     pub const fn with_layer(mut self, layer: i32) -> Self {
         self.layer = layer;
+        self
+    }
+
+    /// Keeps all descendant paint layers inside one atomic external layer group.
+    /// The group's external order is this node's `layer`; descendant layers remain local.
+    #[must_use]
+    pub const fn with_stacking_scope(mut self, enabled: bool) -> Self {
+        self.stacking_scope = enabled;
         self
     }
 
@@ -205,6 +215,7 @@ struct Entry {
     node: Node,
     parent: Option<NodeId>,
     children: Vec<NodeId>,
+    source_order: Option<(NodeId, u64)>,
 }
 
 #[derive(Debug)]
@@ -233,6 +244,8 @@ pub struct Scene {
     revision: u64,
     damage: DamageTracker,
     quad_batches: HashMap<NodeId, QuadBatch>,
+    stacking_scopes: HashSet<NodeId>,
+    source_orders: HashSet<NodeId>,
 }
 
 impl Scene {
@@ -242,11 +255,17 @@ impl Scene {
     pub fn insert(&mut self, parent: Option<NodeId>, node: Node) -> Result<NodeId, SceneError> {
         self.siblings(parent)?;
         record_damage(&mut self.damage, node.draw());
+        let scope = node.stacking_scope;
         let id = self.entries.insert(Entry {
             node,
             parent,
             children: Vec::new(),
+            source_order: None,
         });
+        if scope {
+            self.stacking_scopes.insert(id);
+            self.damage.mark_full();
+        }
         self.siblings_mut(parent)?.push(id);
         self.record(SceneChange::Insert { id, parent });
         Ok(id)
@@ -269,13 +288,56 @@ impl Scene {
         self.entries.get(id).map(|entry| &entry.node)
     }
 
+    /// Returns the actual retained parent of a live node (or None for a root/absent node).
+    #[must_use]
+    pub fn parent(&self, id: NodeId) -> Option<NodeId> {
+        self.entries.get(id).and_then(|entry| entry.parent)
+    }
+
+    /// Sets a logical source position within `anchor` while retaining the actual visual parent.
+    /// Scope collection consumes this position; ordinary scenes keep their existing tree order.
+    /// # Errors
+    /// Returns an error for absent `id` or `anchor`.
+    pub fn set_source_order(
+        &mut self,
+        id: NodeId,
+        order: Option<(NodeId, u64)>,
+    ) -> Result<(), SceneError> {
+        if let Some((anchor, _)) = order {
+            self.entry(anchor)?;
+        }
+        let entry = self.entries.get_mut(id).ok_or(SceneError::Missing(id))?;
+        if entry.source_order != order {
+            entry.source_order = order;
+            if order.is_some() {
+                self.source_orders.insert(id);
+            } else {
+                self.source_orders.remove(&id);
+            }
+            self.damage.mark_full();
+            self.record(SceneChange::Update(id));
+        }
+        Ok(())
+    }
+
     /// Changes a live node's paint properties in place, ignoring equal replacements.
     /// # Errors
     /// Returns [`SceneError::Missing`] if `id` is stale.
     pub fn update(&mut self, id: NodeId, node: Node) -> Result<(), SceneError> {
         let entry = self.entries.get_mut(id).ok_or(SceneError::Missing(id))?;
         if entry.node != node {
-            if entry.node.clip != node.clip {
+            if entry.node.stacking_scope != node.stacking_scope {
+                if node.stacking_scope {
+                    self.stacking_scopes.insert(id);
+                } else {
+                    self.stacking_scopes.remove(&id);
+                }
+            }
+            if entry.node.clip != node.clip
+                || entry.node.layer_spec != node.layer_spec
+                || entry.node.stacking_scope != node.stacking_scope
+                || (node.stacking_scope && entry.node.layer != node.layer)
+            {
                 self.damage.mark_full();
             } else {
                 record_damage(&mut self.damage, entry.node.draw());
@@ -400,6 +462,10 @@ impl Scene {
             index += 1;
         }
         for current in preorder.into_iter().rev() {
+            self.source_orders.remove(&current);
+            if self.stacking_scopes.remove(&current) {
+                self.damage.mark_full();
+            }
             if let Some(entry) = self.entries.remove(current) {
                 record_damage(&mut self.damage, entry.node.draw());
             }
@@ -437,13 +503,29 @@ impl Scene {
     }
 
     /// Replaces `items` with the scene's painter-ordered primitives while reusing BOTH `items` and
-    /// `scratch` traversal buffers (zero heap allocation on steady frames).
+    /// `scratch` traversal buffers (zero heap allocation on steady frames without stacking scopes or explicit source ordering).
+    /// Scope scenes allocate temporary ordered groups for atomic subtree ordering.
     pub fn collect_paint_items_with_scratch(
         &self,
         items: &mut Vec<PaintItem>,
         scratch: &mut PaintScratch,
     ) {
         items.clear();
+        if !self.stacking_scopes.is_empty() || !self.source_orders.is_empty() {
+            let mut culled = 0;
+            let positions = self.scene_positions();
+            items.extend(self.collect_stacking_context(
+                &self.roots,
+                None,
+                None,
+                None,
+                None,
+                None,
+                &positions,
+                &mut culled,
+            ));
+            return;
+        }
         scratch.stack.clear();
         scratch
             .stack
@@ -488,6 +570,20 @@ impl Scene {
     pub fn collect_paint_items_culled(&self, viewport: Rect, items: &mut Vec<PaintItem>) -> usize {
         items.clear();
         let mut culled = 0usize;
+        if !self.stacking_scopes.is_empty() || !self.source_orders.is_empty() {
+            let positions = self.scene_positions();
+            items.extend(self.collect_stacking_context(
+                &self.roots,
+                None,
+                None,
+                Some(viewport),
+                None,
+                None,
+                &positions,
+                &mut culled,
+            ));
+            return culled;
+        }
         let mut stack: Vec<_> = self
             .roots
             .iter()
@@ -552,6 +648,132 @@ impl Scene {
         }
         items.sort_by_key(|item| item.layer);
         culled
+    }
+
+    // A stacking context is a list of atomic units. Ordinary nodes contribute
+    // their local-layer primitive units; nested scopes contribute one complete
+    // internally ordered unit at their external layer. Stable sorting preserves
+    // source order at equal z. Neither a large local z nor negative z escapes.
+    fn scene_positions(&self) -> HashMap<NodeId, usize> {
+        let mut positions = HashMap::with_capacity(self.entries.len());
+        let mut stack: Vec<_> = self.roots.iter().rev().copied().collect();
+        while let Some(id) = stack.pop() {
+            positions.insert(id, positions.len());
+            if let Some(entry) = self.entries.get(id) {
+                stack.extend(entry.children.iter().rev().copied());
+            }
+        }
+        positions
+    }
+
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one traversal carries visual and logical ordering contexts"
+    )]
+    fn collect_stacking_context(
+        &self,
+        roots: &[NodeId],
+        inherited_clip: Option<Rect>,
+        inherited_layer: Option<LayerSpec>,
+        viewport: Option<Rect>,
+        scope_root: Option<NodeId>,
+        inherited_source: Option<(NodeId, u64)>,
+        positions: &HashMap<NodeId, usize>,
+        culled: &mut usize,
+    ) -> Vec<PaintItem> {
+        let mut units = Vec::new();
+        let mut stack: Vec<_> = roots
+            .iter()
+            .rev()
+            .map(|id| (*id, inherited_clip, inherited_layer, inherited_source))
+            .collect();
+        while let Some((id, inherited, inherited_layer, inherited_source)) = stack.pop() {
+            let Some(entry) = self.entries.get(id) else {
+                continue;
+            };
+            let source = entry.source_order.or(inherited_source);
+            let visual_position = positions[&id];
+            let source_key =
+                source.map_or((visual_position, 0, visual_position), |(anchor, order)| {
+                    (
+                        positions.get(&anchor).copied().unwrap_or(visual_position),
+                        order,
+                        visual_position,
+                    )
+                });
+            if entry.node.stacking_scope && Some(id) != scope_root {
+                let group = self.collect_stacking_context(
+                    &[id],
+                    inherited,
+                    inherited_layer,
+                    viewport,
+                    Some(id),
+                    source,
+                    positions,
+                    culled,
+                );
+                if !group.is_empty() {
+                    units.push((entry.node.layer, source_key, group));
+                }
+                continue;
+            }
+            let clip = match (inherited, entry.node.clip) {
+                (Some(parent), Some(local)) => {
+                    let Some(clip) = parent.intersect(local) else {
+                        continue;
+                    };
+                    Some(clip)
+                }
+                (parent, local) => local.or(parent),
+            };
+            let layer_spec = compose_layer_spec(inherited_layer, entry.node.layer_spec);
+            if let Some(viewport) = viewport
+                && clip.is_some_and(|clip| clip.intersect(viewport).is_none())
+            {
+                *culled += usize::from(entry.node.draw.is_some())
+                    + self
+                        .quad_batches
+                        .get(&id)
+                        .map_or(0, |batch| batch.quads.len());
+                continue;
+            }
+            let layer = if Some(id) == scope_root {
+                0
+            } else {
+                entry.node.layer
+            };
+            let mut local = Vec::new();
+            if let Some(draw) = &entry.node.draw {
+                let visible = viewport.is_none_or(|viewport| {
+                    clip.map_or(Some(viewport), |clip| clip.intersect(viewport))
+                        .is_some_and(|clip| primitive_intersects(draw, clip))
+                });
+                if visible {
+                    local.push(PaintItem {
+                        id,
+                        layer,
+                        clip,
+                        draw: draw.clone(),
+                        layer_spec,
+                    });
+                } else {
+                    *culled += 1;
+                }
+            }
+            *culled += self.collect_quads(id, clip, layer_spec, layer, viewport, &mut local);
+            if !local.is_empty() {
+                units.push((layer, source_key, local));
+            }
+            stack.extend(
+                entry
+                    .children
+                    .iter()
+                    .rev()
+                    .map(|id| (*id, clip, layer_spec, source)),
+            );
+        }
+        units.sort_by_key(|unit| (unit.0, unit.1));
+        units.into_iter().flat_map(|unit| unit.2).collect()
     }
 
     fn collect_quads(

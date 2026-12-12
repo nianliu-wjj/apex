@@ -224,6 +224,9 @@ pub(crate) struct PaintStyle {
     pub(crate) focus_ring: Option<(FocusRingSpec, bool)>,
     pub(crate) layer_spec: Option<LayerSpec>,
     pub(crate) watermark: Option<Rc<crate::widgets::WatermarkSpec>>,
+    pub(crate) fixed_watermark_container: Option<i32>,
+    /// 是否对该节点及其子树禁用物理像素网格吸附，保留精确的逻辑子像素边界。
+    pub(crate) subpixel_layout: bool,
 }
 
 impl Element {
@@ -451,6 +454,8 @@ impl Element {
                 focus_ring: None,
                 layer_spec: None,
                 watermark: None,
+                fixed_watermark_container: None,
+                subpixel_layout: false,
             },
             font_size: 16.0,
             font_weight: 400,
@@ -738,6 +743,13 @@ impl Element {
     /// Clips the element's contents (including descendants) to its border box.
     pub const fn clip(mut self, enabled: bool) -> Self {
         self.paint.clip = enabled;
+        self
+    }
+
+    /// Disables physical-pixel edge snapping for this element and its descendants during geometry
+    /// projection so fractional DPI scales (such as 125% or 150%) preserve exact logical coordinates.
+    pub const fn subpixel_layout(mut self, enabled: bool) -> Self {
+        self.paint.subpixel_layout = enabled;
         self
     }
 

@@ -71,3 +71,122 @@ fn layout_errors_and_equal_mutations_preserve_retained_results()
     ));
     Ok(())
 }
+
+#[test]
+fn fixed_attached_subtree_uses_viewport_and_stops_logical_offsets()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_layout::style::Position;
+    use apex_layout::style_helpers::percent;
+    let mut scene = Scene::default();
+    let root = scene.insert(None, Node::default())?;
+    let ancestor = scene.insert(Some(root), Node::default())?;
+    let fixed = scene.insert(Some(ancestor), Node::default())?;
+    let slot = scene.insert(Some(fixed), Node::default())?;
+    let mut tree = LayoutTree::new(root, Style::default())?;
+    let mut hidden = Style {
+        position: Position::Absolute,
+        size: Size {
+            width: length(0.0),
+            height: length(0.0),
+        },
+        ..Style::default()
+    };
+    hidden.inset.left = length(37.0);
+    hidden.inset.top = length(29.0);
+    tree.append(root, ancestor, hidden)?;
+    let mut style = Style {
+        position: Position::Fixed,
+        size: Size {
+            width: percent(1.0),
+            height: percent(1.0),
+        },
+        ..Style::default()
+    };
+    style.inset.left = length(0.0);
+    style.inset.top = length(0.0);
+    tree.append(ancestor, fixed, style.clone())?;
+    tree.append(
+        fixed,
+        slot,
+        Style {
+            size: Size {
+                width: percent(0.5),
+                height: length(30.0),
+            },
+            ..Style::default()
+        },
+    )?;
+    tree.set_fixed_root(fixed, true)?;
+    for (w, h) in [(200.0, 120.0), (120.0, 80.0)] {
+        tree.compute_incremental(
+            Size {
+                width: AvailableSpace::Definite(w),
+                height: AvailableSpace::Definite(h),
+            },
+            |_, _, _| None,
+        )?;
+        assert_eq!(
+            tree.rect(fixed).ok_or("fixed rect")?.edges(),
+            [0.0, 0.0, w, h]
+        );
+        assert_eq!(
+            tree.rect(slot).ok_or("slot rect")?.edges(),
+            [0.0, 0.0, w / 2.0, 30.0]
+        );
+        assert_eq!(tree.content_rect(slot), tree.rect(slot));
+        tree.invalidate(slot)?;
+    }
+    tree.set_fixed_root(fixed, false)?;
+    style.position = Position::Absolute;
+    tree.set_style(fixed, style)?;
+    tree.compute(
+        Size {
+            width: AvailableSpace::Definite(120.0),
+            height: AvailableSpace::Definite(80.0),
+        },
+        |_, _, _| None,
+    )?;
+    assert!(tree.rect(fixed).is_none());
+    tree.remove_leaf(slot)?;
+    tree.remove_leaf(fixed)?;
+    Ok(())
+}
+
+#[test]
+fn nested_fixed_roots_recompute_after_their_fixed_parent() -> Result<(), Box<dyn std::error::Error>>
+{
+    use apex_layout::style::Position;
+    use apex_layout::style_helpers::percent;
+    let mut scene = Scene::default();
+    let root = scene.insert(None, Node::default())?;
+    let outer = scene.insert(Some(root), Node::default())?;
+    let inner = scene.insert(Some(outer), Node::default())?;
+    let mut tree = LayoutTree::new(root, Style::default())?;
+    let mut style = Style {
+        position: Position::Fixed,
+        size: Size {
+            width: percent(1.0),
+            height: percent(1.0),
+        },
+        ..Style::default()
+    };
+    style.inset.left = length(0.0);
+    style.inset.top = length(0.0);
+    tree.append(root, outer, style.clone())?;
+    tree.append(outer, inner, style)?;
+    tree.set_fixed_root(inner, true)?;
+    tree.set_fixed_root(outer, true)?;
+    tree.compute(
+        Size {
+            width: AvailableSpace::Definite(97.5),
+            height: AvailableSpace::Definite(61.25),
+        },
+        |_, _, _| None,
+    )?;
+    assert_eq!(tree.rect(inner), tree.rect(outer));
+    assert_eq!(
+        tree.rect(inner).ok_or("inner")?.edges(),
+        [0.0, 0.0, 97.5, 61.25]
+    );
+    Ok(())
+}

@@ -9,7 +9,7 @@ use apex_layout::{
     LayoutDomainKind, LayoutDomainManager, LayoutTree, Size, Style, has_definite_box,
 };
 use apex_reactive::{Owner, Reactive};
-use apex_scene::{Bitmap, DirtyBoundary, Node, Scene};
+use apex_scene::{Bitmap, BlendMode, DirtyBoundary, LayerSpec, Node, Scene};
 use apex_text::{MAX_TEXT_BYTES, MeasurementCache, TextLineHeight, TextSystem};
 
 use crate::component::{Scope, Updates};
@@ -165,6 +165,10 @@ pub struct Ui {
     pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
     pub(crate) shared_deadline: Option<Instant>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
+    pub(crate) watermark_portal_count: usize,
+    pub(crate) fixed_portal_count: usize,
+    pub(crate) fixed_container_count: usize,
+    pub(crate) portal_source_ordered: bool,
     pub(crate) stats: UiStats,
     pub(crate) focused: Option<NodeId>,
     pub(crate) keyboard_pressed: Option<NodeId>,
@@ -194,6 +198,8 @@ pub(crate) struct Mounted {
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
     pub(crate) watermark_cache: Option<Box<crate::widgets::watermark::CachedTile>>,
+    pub(crate) watermark_portal: Option<Box<crate::widgets::watermark::WatermarkPortal>>,
+    pub(crate) fixed_portal: Option<NodeId>,
     pub(crate) handlers: Handlers,
     pub(crate) browser_button_keys: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
@@ -325,6 +331,10 @@ impl Ui {
             shared_tracks: BTreeMap::new(),
             shared_deadline: None,
             viewport: None,
+            watermark_portal_count: 0,
+            fixed_portal_count: 0,
+            fixed_container_count: 0,
+            portal_source_ordered: false,
             stats: UiStats::default(),
             focused: None,
             keyboard_pressed: None,
@@ -351,7 +361,8 @@ impl Ui {
     /// Returns an error on duplicate sibling keys, excessive depth or unmanaged scene edits.
     pub fn set_view(&mut self, scene: &mut Scene, view: Element) -> Result<(), UiError> {
         validate(&view, 1)?;
-        self.reconcile(scene, self.root, vec![view])
+        self.reconcile(scene, self.root, vec![view])?;
+        self.order_watermark_portals(scene)
     }
 
     /// Applies queued component descriptions in ancestor order. Returns whether any
@@ -373,6 +384,9 @@ impl Ui {
                 self.reconcile(scene, id, vec![view])?;
                 applied = true;
             }
+        }
+        if applied {
+            self.order_watermark_portals(scene)?;
         }
         Ok(applied)
     }
@@ -550,6 +564,9 @@ impl Ui {
 
     fn hit_subtree(&self, id: NodeId, point: Point) -> Option<NodeId> {
         let node = self.nodes.get(&id)?;
+        if node.paint.fixed_watermark_container.is_some() {
+            return None;
+        }
         let inside = self.bounds(id).is_some_and(|rect| rect.contains(point));
         if node.clips_children() && !inside {
             return None;
@@ -812,7 +829,7 @@ impl Ui {
             order.push(id);
         }
         for id in previous.iter().copied().filter(|id| !used.contains(id)) {
-            self.forget(id)?;
+            self.forget(scene, id)?;
             scene.remove(id)?;
         }
         let append_order = previous
@@ -821,7 +838,7 @@ impl Ui {
             .chain(appended);
         if !append_order.eq(order.iter().copied()) {
             self.layout.reorder_children(parent, &order)?;
-            scene.reorder_children(Some(parent), &order)?;
+            self.order_scene_children(scene, parent, &order)?;
             self.layout_dirty = true;
         }
         self.nodes
@@ -885,6 +902,8 @@ impl Ui {
         if let Some(animation) = element.number_animation.take() {
             self.number_tracks.insert(id, NumberTrack::new(*animation));
         }
+        self.layout
+            .set_fixed_root(id, element.paint.fixed_watermark_container.is_some())?;
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
@@ -904,6 +923,8 @@ impl Ui {
         if mounted.paint.shimmer_phase.is_some() {
             self.shimmers.insert(id);
         }
+        self.fixed_container_count +=
+            usize::from(mounted.paint.fixed_watermark_container.is_some());
         self.nodes.insert(id, mounted);
         if let Some(track) = shared_track {
             self.shared_tracks.insert(id, track);
@@ -961,6 +982,8 @@ impl Ui {
         if element.particle_system.is_some() || !self.particle_tracks.is_empty() {
             self.set_particle_system(scene, id, element.particle_system.take().map(|spec| *spec))?;
         }
+        self.layout
+            .set_fixed_root(id, element.paint.fixed_watermark_container.is_some())?;
         let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
         if let Some(animation) = element.number_animation.take() {
             match self.number_tracks.entry(id) {
@@ -1041,7 +1064,20 @@ impl Ui {
             self.transform_dirty.insert(id);
         }
         if node.paint != element.paint || node.classes != element.classes {
-            self.geometry_dirty |= node.paint.clip != element.paint.clip;
+            if node.paint.fixed_watermark_container.is_some()
+                != element.paint.fixed_watermark_container.is_some()
+            {
+                if element.paint.fixed_watermark_container.is_some() {
+                    self.fixed_container_count += 1;
+                } else {
+                    self.fixed_container_count -= 1;
+                }
+            }
+            self.geometry_dirty |= node.paint.clip != element.paint.clip
+                || node.paint.subpixel_layout != element.paint.subpixel_layout
+                || node.paint.fixed_watermark_container != element.paint.fixed_watermark_container;
+            self.layout_dirty |= node.paint.fixed_watermark_container.is_some()
+                != element.paint.fixed_watermark_container.is_some();
             if node.paint.shimmer_phase.is_some() != element.paint.shimmer_phase.is_some() {
                 if element.paint.shimmer_phase.is_some() {
                     self.shimmers.insert(id);
@@ -1151,14 +1187,220 @@ impl Ui {
         Ok(())
     }
 
-    fn forget(&mut self, id: NodeId) -> Result<(), UiError> {
+    pub(crate) fn allows_pointer(&self, id: NodeId) -> bool {
+        let mut next = Some(id);
+        while let Some(id) = next {
+            let Some(node) = self.nodes.get(&id) else {
+                return false;
+            };
+            if node.paint.fixed_watermark_container.is_some() {
+                return false;
+            }
+            next = node.parent;
+        }
+        self.allows_input(id)
+    }
+
+    fn order_scene_children(
+        &self,
+        scene: &mut Scene,
+        parent: NodeId,
+        order: &[NodeId],
+    ) -> Result<(), UiError> {
+        let mut after = None;
+        for &child in order {
+            if self
+                .nodes
+                .get(&child)
+                .is_some_and(|node| node.fixed_portal.is_some())
+            {
+                continue;
+            }
+            scene.move_after(child, Some(parent), after)?;
+            after = Some(child);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn remove_fixed_portal(
+        &mut self,
+        scene: &mut Scene,
+        id: NodeId,
+    ) -> Result<(), UiError> {
+        let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
+        if let Some(portal) = node.fixed_portal {
+            let parent = node.parent;
+            // Nested fixed visuals retain their identities until their own logical cleanup.
+            let children: Vec<_> = self
+                .nodes
+                .values()
+                .flat_map(|node| {
+                    node.fixed_portal
+                        .into_iter()
+                        .chain(node.watermark_portal.as_ref().map(|p| p.id))
+                })
+                .filter(|child| scene.parent(*child) == Some(portal))
+                .collect();
+            for child in children {
+                scene.move_after(child, Some(self.root), None)?;
+            }
+            scene.move_after(id, parent, None)?;
+            scene.remove(portal)?;
+            self.nodes
+                .get_mut(&id)
+                .ok_or(UiError::Missing(id))?
+                .fixed_portal = None;
+            self.fixed_portal_count -= 1;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn sync_fixed_portals(
+        &mut self,
+        scene: &mut Scene,
+        viewport: Rect,
+    ) -> Result<(), UiError> {
+        if self.fixed_container_count == 0 && self.fixed_portal_count == 0 {
+            return Ok(());
+        }
+        let ids: Vec<_> = self
+            .nodes
+            .iter()
+            .filter_map(|(&id, node)| {
+                (node.paint.fixed_watermark_container.is_some() || node.fixed_portal.is_some())
+                    .then_some(id)
+            })
+            .collect();
+        for id in ids {
+            let layer = self.nodes[&id].paint.fixed_watermark_container;
+            let Some(layer) = layer else {
+                self.remove_fixed_portal(scene, id)?;
+                if let Some(parent) = self.nodes[&id].parent {
+                    self.order_scene_children(scene, parent, &self.nodes[&parent].children)?;
+                }
+                continue;
+            };
+            let descriptor = Node::default()
+                .with_clip(Some(viewport))
+                .with_layer(layer)
+                .with_stacking_scope(true);
+            if let Some(portal) = self.nodes[&id].fixed_portal {
+                let layer_spec = *scene
+                    .get(portal)
+                    .ok_or(UiError::Missing(portal))?
+                    .layer_spec();
+                scene.update(portal, descriptor.with_layer_spec(layer_spec))?;
+            } else {
+                let portal = scene.insert(Some(self.root), descriptor)?;
+                if let Err(error) = scene.move_after(id, Some(portal), None) {
+                    scene.remove(portal)?;
+                    return Err(error.into());
+                }
+                self.nodes
+                    .get_mut(&id)
+                    .ok_or(UiError::Missing(id))?
+                    .fixed_portal = Some(portal);
+                self.fixed_portal_count += 1;
+            }
+        }
+        self.order_watermark_portals(scene)
+    }
+
+    pub(crate) fn order_watermark_portals(&mut self, scene: &mut Scene) -> Result<(), UiError> {
+        if self.watermark_portal_count == 0 && self.fixed_portal_count == 0 {
+            if self.portal_source_ordered {
+                for (&id, node) in &self.nodes {
+                    scene.set_source_order(id, None)?;
+                    for &ink in &node.ink {
+                        scene.set_source_order(ink, None)?;
+                    }
+                }
+                self.portal_source_ordered = false;
+            }
+            return Ok(());
+        }
+        self.portal_source_ordered = true;
+        self.order_scene_children(scene, self.root, &self.nodes[&self.root].children)?;
+        let root_after = self.nodes[&self.root]
+            .children
+            .iter()
+            .rev()
+            .copied()
+            .find(|id| self.nodes[id].fixed_portal.is_none());
+        let mut after = HashMap::from([(self.root, root_after)]);
+        let mut stack = vec![(self.root, self.root, None, false)];
+        let mut ordinal = 0_u64;
+        while let Some((id, visual_parent, mut omitted_layer, exiting)) = stack.pop() {
+            let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
+            if exiting {
+                // Ordinary Scene ink is appended after logical children.
+                for &ink in &node.ink {
+                    scene.set_source_order(ink, Some((self.root, ordinal)))?;
+                }
+                ordinal += 1;
+                continue;
+            }
+            scene.set_source_order(id, Some((self.root, ordinal)))?;
+            let mut owner = visual_parent;
+            if let Some(portal) = node.fixed_portal {
+                let descriptor = scene
+                    .get(portal)
+                    .ok_or(UiError::Missing(portal))?
+                    .clone()
+                    .with_layer_spec(omitted_layer);
+                scene.update(portal, descriptor)?;
+                scene.move_after(portal, Some(owner), after.get(&owner).copied().flatten())?;
+                scene.set_source_order(portal, Some((self.root, ordinal)))?;
+                after.insert(owner, Some(portal));
+                after.insert(portal, Some(id));
+                owner = portal;
+                // The outer portal already supplies the omitted ancestors to this scope.
+                // A nested portal only needs effects below that visual owner.
+                omitted_layer = None;
+            }
+            if id != self.root {
+                omitted_layer = portal_layer_spec(
+                    omitted_layer,
+                    *scene.get(id).ok_or(UiError::Missing(id))?.layer_spec(),
+                );
+            }
+            if let Some(portal) = &node.watermark_portal {
+                let descriptor = scene
+                    .get(portal.id)
+                    .ok_or(UiError::Missing(portal.id))?
+                    .clone()
+                    .with_layer_spec(omitted_layer);
+                scene.update(portal.id, descriptor)?;
+                scene.move_after(portal.id, Some(owner), after.get(&owner).copied().flatten())?;
+                scene.set_source_order(portal.id, Some((self.root, ordinal)))?;
+                after.insert(owner, Some(portal.id));
+            }
+            ordinal += 1;
+            stack.push((id, owner, omitted_layer, true));
+            stack.extend(
+                node.children
+                    .iter()
+                    .rev()
+                    .map(|&id| (id, owner, omitted_layer, false)),
+            );
+        }
+        Ok(())
+    }
+
+    fn forget(&mut self, scene: &mut Scene, id: NodeId) -> Result<(), UiError> {
         if self.focused == Some(id) {
             self.focus(
                 self.tree_viewport(id)
                     .filter(|&parent| parent != id && self.can_focus(parent)),
             );
         }
+        self.remove_fixed_portal(scene, id)?;
         let node = self.nodes.remove(&id).ok_or(UiError::Missing(id))?;
+        self.fixed_container_count -= usize::from(node.paint.fixed_watermark_container.is_some());
+        if let Some(portal) = &node.watermark_portal {
+            self.watermark_portal_count -= 1;
+            scene.remove(portal.id)?;
+        }
         self.shared_tracks.remove(&id);
         self.number_tracks.remove(&id);
         self.container_tracks.remove(&id);
@@ -1174,7 +1416,7 @@ impl Ui {
             self.shimmers.remove(&id);
         }
         for child in node.children {
-            self.forget(child)?;
+            self.forget(scene, child)?;
         }
         node.owner.dispose();
         self.measure_cache.invalidate_node(id);
@@ -1257,6 +1499,8 @@ impl Mounted {
             editor_line: element.editor_line,
             bitmap: element.bitmap,
             watermark_cache: None,
+            watermark_portal: None,
+            fixed_portal: None,
             handlers: element.handlers,
             browser_button_keys: element.browser_button_keys,
             activate: element.activate,
@@ -1317,4 +1561,24 @@ pub(crate) fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
         }
     }
     Ok(())
+}
+
+// Mirrors Scene's current inherited compositing contract for logical ancestors
+// bypassed by a visual portal. Geometry clips stay on the real fixed container;
+// opacity, nearest non-normal blend, and backdrop blur retain their rendered values.
+fn portal_layer_spec(parent: Option<LayerSpec>, local: Option<LayerSpec>) -> Option<LayerSpec> {
+    match (parent, local) {
+        (None, None) => None,
+        (Some(spec), None) | (None, Some(spec)) => Some(spec.with_clip(None)),
+        (Some(parent), Some(local)) => Some(
+            LayerSpec::new()
+                .with_opacity(parent.opacity() * local.opacity())
+                .with_blend(if local.blend() == BlendMode::Normal {
+                    parent.blend()
+                } else {
+                    local.blend()
+                })
+                .with_backdrop_blur(parent.backdrop_blur().max(local.backdrop_blur())),
+        ),
+    }
 }

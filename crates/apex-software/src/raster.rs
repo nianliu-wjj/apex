@@ -659,6 +659,9 @@ fn draw_image(
     let bitmap = image.bitmap();
     let texture_stride = *bitmap.size().width() as usize;
     let tint = image.tint().linear_premultiplied();
+    let layer = *item.layer_spec();
+    let opacity = layer.map_or(1.0, LayerSpec::opacity);
+    let mode = layer.map_or(BlendMode::Normal, LayerSpec::blend);
     for y in span(t, b, 1) {
         let sy = image_texel(y, scale, top, height, st, sb);
         let row = pixels.row(y, *size.width() as usize);
@@ -679,7 +682,11 @@ fn draw_image(
             };
             if coverage > 0.0 {
                 let dst = &mut row[x];
-                *dst = blend(*dst, src, coverage);
+                *dst = if mode == BlendMode::Normal {
+                    blend(*dst, src, coverage * opacity)
+                } else {
+                    blend_with_mode(*dst, src, coverage * opacity, mode)
+                };
             }
         }
     }
@@ -729,6 +736,9 @@ fn draw_path(
     let y0 = ((t - pad).max(ct) * scale).floor().clamp(0.0, extent[1]) as usize;
     let y1 = ((b + pad).min(cb) * scale).ceil().clamp(0.0, extent[1]) as usize;
     let fill = path.fill().linear_premultiplied();
+    let layer = *item.layer_spec();
+    let opacity = layer.map_or(1.0, LayerSpec::opacity);
+    let mode = layer.map_or(BlendMode::Normal, LayerSpec::blend);
     for y in y0.max(region[1])..y1.min(region[3]) {
         let py = (y as f32 + 0.5) / scale;
         if !(ct..cb).contains(&py) {
@@ -746,7 +756,11 @@ fn draw_path(
                 continue;
             }
             if path.contains(Point::new(f64::from(px), f64::from(py))) {
-                *pixel = blend(*pixel, fill, 1.0);
+                *pixel = if mode == BlendMode::Normal {
+                    blend(*pixel, fill, opacity)
+                } else {
+                    blend_with_mode(*pixel, fill, opacity, mode)
+                };
             }
         }
     }

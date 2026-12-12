@@ -12,6 +12,9 @@ use crate::{ColorToken, Theme};
 /// Fixed text color from Naive UI 2.45.3's Watermark contract.
 pub(crate) const WATERMARK_TEXT_COLOR: Color = Color::rgb(128, 128, 128);
 
+/// CSS `green` used by Naive UI 2.45.3's text-only Watermark debug outline.
+pub(crate) const WATERMARK_DEBUG_COLOR: Color = Color::rgb(0, 128, 0);
+
 /// Parametric shadow token defining one elevation tier.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShadowSpec {

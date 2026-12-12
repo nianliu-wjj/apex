@@ -279,7 +279,7 @@ impl Ui {
     pub(crate) fn reset_outside_press(&mut self) {
         if self
             .press
-            .is_some_and(|press| !self.allows_input(press.target))
+            .is_some_and(|press| !self.allows_pointer(press.target))
         {
             self.clear_press();
         }

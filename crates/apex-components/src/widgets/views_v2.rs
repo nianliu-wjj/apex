@@ -1,12 +1,13 @@
 //! Visual Element projections for enterprise DataGrid, DockWorkspace, cascading MenuBarModel,
 //! and developer inspector widgets (PropertyGrid, JsonTreeViewer, HexView, DiffView).
 
+mod datagrid_windowed;
+pub use datagrid_windowed::DataGridViewport;
+
 use std::collections::HashSet;
 use std::ops::Range;
 
-use crate::{
-    ColorToken, DataGridModel, DockWorkspace, Element, KeyedRow, MenuBarModel, Role, UiConfig,
-};
+use crate::{ColorToken, DataGridModel, Element, KeyedRow, MenuBarModel, Role, UiConfig};
 
 /// Column header specification for [`DataGridView`].
 #[derive(Debug, Clone)]
@@ -89,43 +90,8 @@ where
     }
 }
 
-/// Visual Element wrapper projecting [`DockWorkspace`] into dock regions and floating tabs.
-#[derive(Debug, Clone)]
-pub struct DockView {
-    workspace: DockWorkspace,
-}
-
-impl DockView {
-    /// Creates a visual DockView from `workspace`.
-    #[must_use]
-    pub const fn new(workspace: DockWorkspace) -> Self {
-        Self { workspace }
-    }
-
-    /// Renders all persisted dock panels in a structured split workbench frame.
-    pub fn view(&self, _config: &UiConfig) -> Element {
-        let layout_str = self.workspace.serialize_layout();
-        let panels: Vec<Element> = layout_str
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .map(|line| {
-                let mut parts = line.split('|');
-                let _id = parts.next().unwrap_or("");
-                let title = parts.next().unwrap_or("Panel");
-                let area = parts.next().unwrap_or("left");
-                Element::column([Element::text(format!("{title} [{area}]"))
-                    .with_role(Role::Tab)
-                    .padding(6.0)
-                    .background_token(ColorToken::Layer)])
-                .padding(4.0)
-                .background_token(ColorToken::Surface)
-            })
-            .collect();
-        Element::row(panels)
-            .gap(4.0)
-            .background_token(ColorToken::Canvas)
-    }
-}
+/// Compatibility export of the edge-aware workspace view.
+pub use super::dock::DockView;
 
 /// Renders a cascading desktop [`MenuBarModel`] with MenuBar/Menu/MenuItem accessibility roles.
 pub fn menu_bar_model_view(model: &MenuBarModel, _config: &UiConfig) -> Element {

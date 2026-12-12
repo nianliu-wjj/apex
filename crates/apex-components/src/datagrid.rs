@@ -248,6 +248,7 @@ pub struct DockPanel {
     title: String,
     area: DockArea,
     extent: f32,
+    fit: crate::DockFit,
 }
 
 impl DockPanel {
@@ -268,7 +269,26 @@ impl DockPanel {
             } else {
                 200.0
             },
+            fit: crate::DockFit::default(),
         }
+    }
+
+    /// Sets fitting constraints without changing the preferred extent or docking area.
+    #[must_use]
+    pub const fn with_fit(mut self, fit: crate::DockFit) -> Self {
+        self.fit = fit;
+        self
+    }
+
+    /// Uses a finite positive logical extent, including sizes below the legacy constructor's
+    /// 64-pixel floor. Invalid values leave the existing extent unchanged. Extended persistence
+    /// keeps this precise value; old four-field records retain their previous constructor behavior.
+    #[must_use]
+    pub fn with_preferred_extent(mut self, extent: f32) -> Self {
+        if extent.is_finite() && extent > 0.0 {
+            self.extent = extent;
+        }
+        self
     }
 }
 
@@ -309,18 +329,39 @@ impl DockWorkspace {
         self.panels.iter().find(|p| p.id == id)
     }
 
-    /// Serializes all panel dock placements into a deterministic line-based text format.
+    /// All panel descriptors in stable registration order.
+    #[must_use]
+    pub fn panels(&self) -> &[DockPanel] {
+        &self.panels
+    }
+
+    /// Serializes placements deterministically. Legacy panels keep their original four fields;
+    /// nondefault fit policies or extents below 64 use eight fields with lossless float values.
     #[must_use]
     pub fn serialize_layout(&self) -> String {
         let mut out = String::new();
         for p in &self.panels {
-            out.push_str(&format!(
-                "{}|{}|{}|{:.2}\n",
-                p.id,
-                p.title,
-                p.area.as_str(),
-                p.extent
-            ));
+            if p.fit == crate::DockFit::default() && p.extent >= 64.0 {
+                out.push_str(&format!(
+                    "{}|{}|{}|{:.2}\n",
+                    p.id,
+                    p.title,
+                    p.area.as_str(),
+                    p.extent
+                ));
+            } else {
+                out.push_str(&format!(
+                    "{}|{}|{}|{}|{}|{}|{}|{}\n",
+                    p.id,
+                    p.title,
+                    p.area.as_str(),
+                    p.extent,
+                    p.fit.minimum(),
+                    p.fit.span(),
+                    p.fit.keep(),
+                    p.fit.rank()
+                ));
+            }
         }
         out
     }
@@ -337,7 +378,7 @@ impl DockWorkspace {
                 continue;
             }
             let parts: Vec<&str> = trimmed.split('|').collect();
-            if parts.len() != 4 {
+            if parts.len() != 4 && parts.len() != 8 {
                 return Err(format!("invalid dock layout line {}", idx + 1));
             }
             let area = DockArea::parse(parts[2])
@@ -345,7 +386,28 @@ impl DockWorkspace {
             let extent: f32 = parts[3]
                 .parse()
                 .map_err(|_| format!("invalid dock extent '{}' at line {}", parts[3], idx + 1))?;
-            ws.add_panel(DockPanel::new(parts[0], parts[1], area, extent));
+            if parts.len() == 8 && (!extent.is_finite() || extent <= 0.0) {
+                return Err(format!("invalid extended dock extent at line {}", idx + 1));
+            }
+            let fit = if parts.len() == 8 {
+                let parse = |field: usize| {
+                    parts[field].parse::<f32>().map_err(|_| {
+                        format!("invalid dock fit field {} at line {}", field, idx + 1)
+                    })
+                };
+                let rank = parts[7]
+                    .parse::<u8>()
+                    .map_err(|_| format!("invalid dock rank at line {}", idx + 1))?;
+                crate::DockFit::new(parse(4)?, parse(5)?, parse(6)?, rank)
+            } else {
+                crate::DockFit::default()
+            };
+            let panel = DockPanel::new(parts[0], parts[1], area, extent).with_fit(fit);
+            ws.add_panel(if parts.len() == 8 {
+                panel.with_preferred_extent(extent)
+            } else {
+                panel
+            });
         }
         Ok(ws)
     }

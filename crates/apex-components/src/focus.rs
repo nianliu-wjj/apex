@@ -714,11 +714,17 @@ impl Ui {
     #[must_use]
     pub fn visible_bounds(&self, id: NodeId) -> Option<Rect> {
         let mut bounds = self.bounds(id)?.intersect(self.bounds(self.root)?)?;
-        let mut parent = self.nodes.get(&id)?.parent;
+        let node = self.nodes.get(&id)?;
+        let mut parent = node
+            .parent
+            .filter(|_| node.paint.fixed_watermark_container.is_none());
         while let Some(id) = parent {
             let node = self.nodes.get(&id)?;
             if node.clips_children() {
                 bounds = bounds.intersect(node.geometry.bounds?)?;
+            }
+            if node.paint.fixed_watermark_container.is_some() {
+                break;
             }
             parent = node.parent;
         }

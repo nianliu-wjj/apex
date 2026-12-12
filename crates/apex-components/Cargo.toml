@@ -27,5 +27,6 @@ unicode-segmentation.workspace = true
 workspace = true
 
 [dev-dependencies]
+apex-software.workspace = true
 anyhow.workspace = true
 font-test-data.workspace = true
