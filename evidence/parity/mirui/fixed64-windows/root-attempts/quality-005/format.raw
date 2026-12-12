@@ -1,0 +1,41 @@
+Diff in \\?\D:\apex\crates\apex-editor\tests\large_text_edit.rs:146:
+     assert_eq!(edit.read_utf8_at(edit.len_bytes(), &mut [0; 4])?, "");
+     assert_eq!(edit.read_utf8_at(1, &mut [])?, "");
+     assert_eq!(
+-        edit.read_utf8_at(2, &mut [0; 4]).err().map(|error| error.kind()),
++        edit.read_utf8_at(2, &mut [0; 4])
++            .err()
++            .map(|error| error.kind()),
+         Some(ErrorKind::InvalidData)
+     );
+     assert_eq!(
+Diff in \\?\D:\apex\crates\apex-editor\tests\large_text_edit.rs:153:
+-        edit.read_utf8_at(11, &mut []).err().map(|error| error.kind()),
++        edit.read_utf8_at(11, &mut [])
++            .err()
++            .map(|error| error.kind()),
+         Some(ErrorKind::InvalidInput)
+     );
+     Ok(())
+Diff in \\?\D:\apex\crates\apex-editor\tests\large_text_edit.rs:162:
+     let mut edit = LargeTextEdit::open(&broken.0)?;
+     assert_eq!(edit.read_utf8_at(0, &mut [0; 1])?, "a");
+     assert_eq!(
+-        edit.read_utf8_at(0, &mut [0; 2]).err().map(|error| error.kind()),
++        edit.read_utf8_at(0, &mut [0; 2])
++            .err()
++            .map(|error| error.kind()),
+         Some(ErrorKind::InvalidData)
+     );
+     let short = Fixture::new("utf8-eof", b"a\xf0\x9f")?;
+Diff in \\?\D:\apex\crates\apex-editor\tests\large_text_edit.rs:169:
+     let mut edit = LargeTextEdit::open(&short.0)?;
+     assert_eq!(edit.read_utf8_at(0, &mut [0; 2])?, "a");
+     assert_eq!(
+-        edit.read_utf8_at(0, &mut [0; 8]).err().map(|error| error.kind()),
++        edit.read_utf8_at(0, &mut [0; 8])
++            .err()
++            .map(|error| error.kind()),
+         Some(ErrorKind::InvalidData)
+     );
+     Ok(())

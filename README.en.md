@@ -4,6 +4,8 @@
 
 **Full functionality and performance acceptance remain incomplete; consecutive whole-scope passes: 0/3.** See the [acceptance ledger](evidence/parity/README.md) for the ten frameworks, component ecosystem, implemented subsets, raw failures and remaining gaps. Development continues to support Windows, macOS and Linux. New changes in this round are tested on Windows; other systems will be tested later. The current display is 165 Hz, so physical 180 Hz acceptance remains unpassed.
 
+MirUI Q48.16 `Fixed64` now has Windows debug/release boundary tests and a compile-fail doctest for its private field. Original proposals, independent review and actual execution records are retained in the [stage evidence](evidence/parity/mirui/fixed64-windows/README.md). Full MirUI acceptance remains incomplete.
+
 **Apex = Retained Scene Graph + Fine-Grained Reactivity + Vue-Style Declarative Authoring + Custom SDF GPU Compositor (`wgpu`) + Deterministic Software Fallback + Native Windows / Linux / macOS Desktop Integration.**
 
 Apex is neither a WebView shell nor a rebuild-every-frame immediate-mode toolkit. It is a production-oriented Rust UI framework designed for demanding desktop applications—multi-document code/Markdown editors, floating telemetry HUDs, terminal workbenches, and enterprise consoles. The workspace consists of **23 modular crates**, enforcing `#![forbid(unsafe_code)]` across all 22 core/application crates (with `unsafe_code = "deny"` restricted exclusively to the isolated platform bridge `apex-macos`), `missing_docs = "deny"`, and zero `unwrap`/`expect`/`panic`.

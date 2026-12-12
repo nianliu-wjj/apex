@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "kind": "static independent review identity seal; no Rust acceptance claim",
+  "manifest_sha256": "fd64b35c6bc94b6dad589176d14d30e5ed54775ab86e616ec7a1a04e1431d92d",
+  "frozen_files": {
+    "fixed64-independent-tests.patch": "d9054356fecc7753f3de86d265ced100991b73bf9085532ecd88ab75b49eafcb",
+    "README.md": "5c340222b15bd2481fdd4f4d6304ee5e19f36c983363ef5239ab2a889dddee78",
+    "audit.json": "6f4e1811b30350ba46296828383f4e1dba145800695f7b6b703121971cafde8e",
+    "test-manifest.json": "a7bee77698d96864458ea42644ea229da3ce1c3ad6f476180bd16d1e286b36f7",
+    "supplemental-certificates.json": "ca57eff82d60f2c5f471d58702515aa1cafd510d4e3e3cf1db9900104e85ca54",
+    "to-f32-certificates.json": "0c5a8c99b2f3052ddc05792aedb8cd3b081d930b6a71fd8fc2fa0d803dfe4e2c",
+    "verify-review.py": "62c6477972a4b7a35b5bd1807aedca08e4e2c9c279ef2a1b1b6d25f9165e76ef"
+  }
+}

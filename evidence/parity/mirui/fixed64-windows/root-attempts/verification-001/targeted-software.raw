@@ -1,0 +1,11 @@
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.06s
+     Running tests\images.rs (target\debug\deps\images-79e57543946ea9a9.exe)
+
+running 3 tests
+test image_crop_and_mask_sample_shared_bitmap_regions_in_painter_order ... ok
+test cropped_mask_rows_match_the_independent_rgba_sampler ... ok
+test inherited_compositing_reaches_images_masks_and_paths_in_real_pixels ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

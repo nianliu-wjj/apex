@@ -1,0 +1,11 @@
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+   Compiling apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 3m 08s

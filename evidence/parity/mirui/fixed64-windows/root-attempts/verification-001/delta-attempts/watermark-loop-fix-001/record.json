@@ -1,0 +1,7 @@
+{
+  "path": "crates/apex-components/src/widgets/watermark.rs",
+  "before_sha256": "77e9ba480f2376912c6cd5ac796a947cf55d8dcde9c6b862bc2ab5e5981655ae",
+  "after_sha256": "823bdc205ae8bddc97100ea108a3fbad311aae5055e24b64353360fc676f9ccd",
+  "change": "iterate the same three RGBA channels in the same order; preserve floating point expression and alpha accumulation",
+  "clippy_failure_raw_sha256": "c8d0f11253e1a6c624547fefeabe0b33530d3b3b637387ada0030f09caddf5a1"
+}

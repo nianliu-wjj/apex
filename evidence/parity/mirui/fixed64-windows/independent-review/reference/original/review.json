@@ -1,0 +1,41 @@
+{
+  "scope": "MirUI v0.61.1 public Fixed64 Q48.16 pure Rust candidate, with sqrt and rsqrt",
+  "status": "reviewable_candidate_pending_actual_rust_validation",
+  "production_git_evidence_modified": false,
+  "patch_paths": [
+    "crates/apex-core/src/lib.rs",
+    "crates/apex-core/src/fixed64.rs",
+    "crates/apex-core/tests/fixed64.rs"
+  ],
+  "existing_fixed_q24_8_modified": false,
+  "upstream_fixed64_is_public": true,
+  "source_identity_file": "proposal-identity.json",
+  "selected_source_verification": "five exact raw files: bytes, sha256, git_blob_sha1; official commit object hash",
+  "whole_upstream_repository_rebuilt_this_task": false,
+  "static_numeric_defects_found": [],
+  "independent_math_constant_checks": 55,
+  "python_helpers_exit_codes": [0, 0],
+  "rust_source_test_functions": 12,
+  "active_default_debug_tests": 12,
+  "active_default_release_tests": 12,
+  "compile_fail_doctest_source_count": 1,
+  "rust_compilation": "not_run",
+  "rust_tests": "not_run",
+  "clippy": "not_run",
+  "rustfmt": "not_run",
+  "browser_or_native_application_execution": "not_run",
+  "coverage_claim": false,
+  "performance_acceptance": null,
+  "continuous_acceptance_pass_count_increment": 0,
+  "material_limits": [
+    "Default profile overflow assumptions; custom overflow-checks/debug-assertions need a matching harness",
+    "Integer sqrt matches output but does not establish performance equivalence to the guarded float fast path",
+    "No actual Rust compilation, tests, doctests, Clippy or rustfmt in this subtask",
+    "No native macro / MRVM trap semantics implemented",
+    "No Q24.8 advanced math or private kernels / consumers implemented"
+  ],
+  "user_exclusions": ["bare-metal MCU", "NuttX", "ESP32", "MIRX format"],
+  "exclusions_apply_only_to": "features exclusively implementing those four targets/formats",
+  "shared_no_std_generic_assets_vm_language_live_functions": "remain in overall scope",
+  "apply_recommendation": "Review and verify current base identity, then use the three-path candidate for root's actual Rust validation; no compile/pass claim"
+}

@@ -1,0 +1,26 @@
+{
+  "command": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "--config",
+    "skip_children=true",
+    "crates/apex-core/src/fixed64.rs",
+    "crates/apex-core/tests/fixed64.rs"
+  ],
+  "exit_code": 0,
+  "sources": [
+    {
+      "path": "crates/apex-core/src/fixed64.rs",
+      "before_raw_sha256": "8c4692b4ef8fe3e945c0a727a249db6b121827561cb85009cdab580edc21925a",
+      "after_raw_sha256": "c10aa93acaa82fe851f31ae74625a769576f10cdca60edb350915b6f7761a15a"
+    },
+    {
+      "path": "crates/apex-core/tests/fixed64.rs",
+      "before_raw_sha256": "81dcad6abbf90c94d7401d035cded3d6ccb7ce9f9d4f4684062c5a0c29243f51",
+      "after_raw_sha256": "fd0c75fb79af4ab9abc32bcd94917821097a0fa1528973a0df258375aa239782"
+    }
+  ],
+  "prior_attempt": "workspace-001 formatter exit1; no Cargo command executed.",
+  "actual_rust_tests": "pending"
+}

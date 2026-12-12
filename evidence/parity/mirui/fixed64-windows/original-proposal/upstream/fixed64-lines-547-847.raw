@@ -1,0 +1,301 @@
+547: /// Q48.16 fixed-point (i64 raw, 16 fractional bits). Used for intermediate
+548: /// values that need more precision or range than [`Fixed`] can provide —
+549: /// e.g. 3×3 homography matrix elements, distance-squared in quad rasterization.
+550: ///
+551: /// ```compile_fail
+552: /// use mirui::types::Fixed64;
+553: /// let value = Fixed64(65_536);
+554: /// ```
+555: ///
+556: /// ```compile_fail
+557: /// use mirui::types::Fixed64;
+558: /// let value = Fixed64::from_raw(65_536);
+559: /// ```
+560: ///
+561: /// ```compile_fail
+562: /// use mirui::types::Fixed64;
+563: /// let value = Fixed64::ONE.raw();
+564: /// ```
+565: #[mirui::native]
+566: #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+567: #[repr(transparent)]
+568: pub struct Fixed64(i64);
+569: 
+570: const FRAC_BITS_64: i64 = 16;
+571: const SCALE_64: i64 = 1 << FRAC_BITS_64;
+572: 
+573: #[mirui::native]
+574: impl Fixed64 {
+575:     /// Construct from the raw Q48.16 representation.
+576:     pub const fn from_bits(bits: i64) -> Self {
+577:         Self(bits)
+578:     }
+579: 
+580:     /// Return the raw Q48.16 representation.
+581:     pub const fn to_bits(self) -> i64 {
+582:         self.0
+583:     }
+584: 
+585:     pub const ZERO: Self = Self(0);
+586:     pub const ONE: Self = Self(SCALE_64);
+587: 
+588:     #[inline]
+589:     pub const fn from_int(v: i64) -> Self {
+590:         Self(v << FRAC_BITS_64)
+591:     }
+592: 
+593:     /// Constructs `numerator / denominator` with Q48.16 truncation toward zero.
+594:     ///
+595:     /// # Panics
+596:     ///
+597:     /// Panics when `denominator` is zero or the scaled result exceeds Q48.16.
+598:     #[inline]
+599:     #[native(check = "denominator != 0", trap = DivideByZero)]
+600:     #[native(
+601:         check = "{ let raw = (numerator as i128 * SCALE_64 as i128) / denominator as i128; raw >= i64::MIN as i128 && raw <= i64::MAX as i128 }",
+602:         trap = Overflow
+603:     )]
+604:     pub const fn from_ratio(numerator: i64, denominator: i64) -> Self {
+605:         assert!(denominator != 0, "fixed-point denominator must not be zero");
+606:         let raw = (numerator as i128 * SCALE_64 as i128) / denominator as i128;
+607:         assert!(
+608:             raw >= i64::MIN as i128 && raw <= i64::MAX as i128,
+609:             "fixed-point ratio is out of range"
+610:         );
+611:         Self(raw as i64)
+612:     }
+613: 
+614:     #[inline]
+615:     pub const fn to_int(self) -> i64 {
+616:         self.0 >> FRAC_BITS_64
+617:     }
+618: 
+619:     #[inline]
+620:     pub const fn is_zero(self) -> bool {
+621:         self.0 == 0
+622:     }
+623: 
+624:     #[inline]
+625:     pub const fn is_positive(self) -> bool {
+626:         self.0 > 0
+627:     }
+628: 
+629:     #[inline]
+630:     pub const fn is_negative(self) -> bool {
+631:         self.0 < 0
+632:     }
+633: 
+634:     /// Absolute value, matching `i64::abs`: panics on `i64::MIN` bits in debug
+635:     /// builds, wraps in release builds, and traps with overflow in dynamic
+636:     /// modules.
+637:     #[inline]
+638:     #[native(check = "self.0 != i64::MIN", trap = Overflow)]
+639:     pub const fn abs(self) -> Self {
+640:         if self.0 < 0 { Self(-self.0) } else { self }
+641:     }
+642: 
+643:     /// Lift a Q24.8 Fixed to Q48.16 Fixed64 (shift left by 8).
+644:     #[inline]
+645:     pub const fn from_fixed(f: Fixed) -> Self {
+646:         Self((f.0 as i64) << 8)
+647:     }
+648: 
+649:     /// Narrow back to Q24.8 Fixed, saturating on overflow.
+650:     #[inline]
+651:     pub fn to_fixed(self) -> Fixed {
+652:         let shifted = self.0 >> 8;
+653:         let clamped = shifted.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+654:         Fixed(clamped)
+655:     }
+656: 
+657:     #[inline]
+658:     pub const fn from_f32(v: f32) -> Self {
+659:         Self((v * SCALE_64 as f32) as i64)
+660:     }
+661: 
+662:     #[inline]
+663:     #[native(no_panic = "float division")]
+664:     pub const fn to_f32(self) -> f32 {
+665:         self.0 as f32 / SCALE_64 as f32
+666:     }
+667: 
+668:     pub fn sqrt(self) -> Self {
+669:         if self.0 <= 0 {
+670:             return Self::ZERO;
+671:         }
+672:         let n = (self.0 as u128) << FRAC_BITS_64;
+673:         #[cfg(feature = "std")]
+674:         {
+675:             let candidate = ((self.0 as f64 * SCALE_64 as f64).sqrt()) as u64;
+676:             let low = u128::from(candidate);
+677:             let high = low + 1;
+678:             // The input bounds the candidate below 2^40, so both squares fit.
+679:             if low * low <= n && high * high > n {
+680:                 return Self(candidate as i64);
+681:             }
+682:         }
+683:         Self(n.isqrt() as i64)
+684:     }
+685: 
+686:     /// Inverse square root: `1 / sqrt(self)`.
+687:     #[native(no_panic = "the divisor is checked non-zero first")]
+688:     pub fn rsqrt(self) -> Self {
+689:         if self.0 <= 0 {
+690:             return Self(i64::MAX);
+691:         }
+692:         let s = self.sqrt();
+693:         if s.0 == 0 {
+694:             return Self(i64::MAX);
+695:         }
+696:         Self::ONE / s
+697:     }
+698: }
+699: 
+700: #[mirui::native]
+701: impl Add for Fixed64 {
+702:     type Output = Self;
+703:     #[inline]
+704:     #[native(check = "self.0.checked_add(rhs.0).is_some()", trap = Overflow)]
+705:     fn add(self, rhs: Self) -> Self {
+706:         Self(self.0 + rhs.0)
+707:     }
+708: }
+709: 
+710: #[mirui::native]
+711: impl AddAssign for Fixed64 {
+712:     #[inline]
+713:     #[native(check = "self.0.checked_add(rhs.0).is_some()", trap = Overflow)]
+714:     fn add_assign(&mut self, rhs: Self) {
+715:         self.0 += rhs.0;
+716:     }
+717: }
+718: 
+719: #[mirui::native]
+720: impl Sub for Fixed64 {
+721:     type Output = Self;
+722:     #[inline]
+723:     #[native(check = "self.0.checked_sub(rhs.0).is_some()", trap = Overflow)]
+724:     fn sub(self, rhs: Self) -> Self {
+725:         Self(self.0 - rhs.0)
+726:     }
+727: }
+728: 
+729: #[mirui::native]
+730: impl SubAssign for Fixed64 {
+731:     #[inline]
+732:     #[native(check = "self.0.checked_sub(rhs.0).is_some()", trap = Overflow)]
+733:     fn sub_assign(&mut self, rhs: Self) {
+734:         self.0 -= rhs.0;
+735:     }
+736: }
+737: 
+738: #[mirui::native]
+739: impl Mul for Fixed64 {
+740:     type Output = Self;
+741:     #[inline]
+742:     #[native(check = "self.0.checked_mul(rhs.0).is_some()", trap = Overflow)]
+743:     fn mul(self, rhs: Self) -> Self {
+744:         // Plain i64 multiply, matching the pre-Fixed64 `q_mul`. Two Q48.16
+745:         // raws squared fit i64 as long as each side stays under ±2^31,
+746:         // which covers screen-scale matrices; callers that need the wider
+747:         // margin use `mul_wide`.
+748:         Self((self.0 * rhs.0) >> FRAC_BITS_64)
+749:     }
+750: }
+751: 
+752: #[mirui::native(name = "Fixed64_wide")]
+753: impl Fixed64 {
+754:     /// Q48.16 multiply with i128 intermediate. Pays the software-i128 cost
+755:     /// on 32-bit targets but survives values past ±2^31.
+756:     #[inline]
+757:     pub fn mul_wide(self, rhs: Self) -> Self {
+758:         Self((((self.0 as i128) * (rhs.0 as i128)) >> FRAC_BITS_64) as i64)
+759:     }
+760: 
+761:     /// Q48.16 divide with i128 intermediate, matching `mul_wide`.
+762:     #[inline]
+763:     #[native(check = "rhs.0 != 0", trap = DivideByZero)]
+764:     pub fn div_wide(self, rhs: Self) -> Self {
+765:         Self((((self.0 as i128) << FRAC_BITS_64) / (rhs.0 as i128)) as i64)
+766:     }
+767: 
+768:     /// Divide a nonnegative numerator strictly inside a positive unit interval.
+769:     pub(crate) fn div_unit_interval(self, rhs: Self) -> Self {
+770:         debug_assert!(self >= Self::ZERO && self < rhs && rhs <= Self::ONE);
+771:         // The strict endpoint bounds the shifted numerator below 2^32.
+772:         Self(i64::from(((self.0 as u32) << FRAC_BITS_64) / rhs.0 as u32))
+773:     }
+774: 
+775:     /// Preserve the low word of an integer product, as in `mul_wide`.
+776:     pub(crate) fn wrapping_mul_int(self, rhs: i32) -> Self {
+777:         Self(self.0.wrapping_mul(i64::from(rhs)))
+778:     }
+779: }
+780: 
+781: #[mirui::native]
+782: impl Div for Fixed64 {
+783:     type Output = Self;
+784:     #[inline]
+785:     #[native(check = "rhs.0 != 0", trap = DivideByZero)]
+786:     #[native(check = "(self.0 << FRAC_BITS_64) != i64::MIN || rhs.0 != -1", trap = Overflow)]
+787:     fn div(self, rhs: Self) -> Self {
+788:         // i64 intermediate same as Fixed::Div: `(self.0 << 16) / rhs.0`
+789:         // overflows when |self.0| > 2^47, well past typical screen values.
+790:         // Use `div_wide` if you hit the ceiling.
+791:         Self((self.0 << FRAC_BITS_64) / rhs.0)
+792:     }
+793: }
+794: 
+795: #[mirui::native]
+796: impl Neg for Fixed64 {
+797:     type Output = Self;
+798:     #[inline]
+799:     #[native(check = "self.0.checked_neg().is_some()", trap = Overflow)]
+800:     fn neg(self) -> Self {
+801:         Self(-self.0)
+802:     }
+803: }
+804: 
+805: #[mirui::native(name = "Mul_i64_for_Fixed64")]
+806: impl Mul<i64> for Fixed64 {
+807:     type Output = Self;
+808:     #[inline]
+809:     #[native(check = "self.0.checked_mul(rhs).is_some()", trap = Overflow)]
+810:     fn mul(self, rhs: i64) -> Self {
+811:         Self(self.0 * rhs)
+812:     }
+813: }
+814: 
+815: #[mirui::native(name = "Div_i64_for_Fixed64")]
+816: impl Div<i64> for Fixed64 {
+817:     type Output = Self;
+818:     #[inline]
+819:     #[native(check = "rhs != 0", trap = DivideByZero)]
+820:     #[native(check = "self.0 != i64::MIN || rhs != -1", trap = Overflow)]
+821:     fn div(self, rhs: i64) -> Self {
+822:         Self(self.0 / rhs)
+823:     }
+824: }
+825: 
+826: #[mirui::native(name = "From_Fixed_for_Fixed64")]
+827: impl From<Fixed> for Fixed64 {
+828:     #[inline]
+829:     fn from(f: Fixed) -> Self {
+830:         Self::from_fixed(f)
+831:     }
+832: }
+833: 
+834: #[mirui::native(name = "From_Fixed64_for_Fixed")]
+835: impl From<Fixed64> for Fixed {
+836:     #[inline]
+837:     fn from(f: Fixed64) -> Self {
+838:         f.to_fixed()
+839:     }
+840: }
+841: 
+842: #[mirui::native]
+843: impl fmt::Debug for Fixed64 {
+844:     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+845:         write!(f, "Fixed64({})", self.to_f32())
+846:     }
+847: }

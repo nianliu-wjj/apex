@@ -103,3 +103,9 @@
 /crates/apex-core/src/geometry.rs text eol=lf
 /crates/apex-core/src/fixed.rs text eol=lf
 /crates/apex-core/tests/fixed_point.rs text eol=lf
+/crates/apex-core/src/fixed64.rs text eol=lf
+/crates/apex-core/tests/fixed64.rs text eol=lf
+/crates/apex-core/tests/fixed64_independent.rs text eol=lf
+/crates/apex-editor/tests/large_text_edit.rs text eol=lf
+/evidence/parity/mirui/fixed64-windows/** -text
+/evidence/parity/ui-features/windows/** -text

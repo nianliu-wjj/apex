@@ -1,0 +1,604 @@
+{
+  "kind": "independent mathematical certificates for literal test vectors; no Rust execution",
+  "count": 45,
+  "cases": [
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "140737488355327",
+        "1",
+        "9223372036854710272"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "9223372036854710272"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "-140737488355328",
+        "1",
+        "-9223372036854775808"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775808"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "140737488355328",
+        "-1",
+        "-9223372036854775808"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775808"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "9223372036854775807",
+        "9223372036854775807",
+        "65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "65536"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "-9223372036854775808",
+        "-9223372036854775808",
+        "65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "65536"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "9223372036854775807",
+        "-9223372036854775808",
+        "-65535"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775807/140737488355328"
+      }
+    },
+    {
+      "kind": "ratio truncation interval",
+      "values": [
+        "-9223372036854775808",
+        "9223372036854775807",
+        "-65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-604462909807314587353088/9223372036854775807"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "281474976710656",
+        "4294967296",
+        "1"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "18446744073709551616",
+        "low_square": "18446744073709551616",
+        "high_square": "18446744082299486209",
+        "low_quotient_product": "4294967296",
+        "high_quotient_product": "8589934592"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "281474976841728",
+        "4294967296",
+        "1"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "18446744082299486208",
+        "low_square": "18446744073709551616",
+        "high_square": "18446744082299486209",
+        "low_quotient_product": "4294967296",
+        "high_quotient_product": "8589934592"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "281474976841729",
+        "4294967297",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "18446744082299551744",
+        "low_square": "18446744082299486209",
+        "high_square": "18446744090889420804",
+        "low_quotient_product": "0",
+        "high_quotient_product": "4294967297"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "4611686018427387903",
+        "549755813887",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "302231454903657293611008",
+        "low_square": "302231454902557782048769",
+        "high_square": "302231454903657293676544",
+        "low_quotient_product": "0",
+        "high_quotient_product": "549755813887"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "4611686018427387904",
+        "549755813888",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "302231454903657293676544",
+        "low_square": "302231454903657293676544",
+        "high_square": "302231454904756805304321",
+        "low_quotient_product": "0",
+        "high_quotient_product": "549755813888"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "4611686018427387905",
+        "549755813888",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "302231454903657293742080",
+        "low_square": "302231454903657293676544",
+        "high_square": "302231454904756805304321",
+        "low_quotient_product": "0",
+        "high_quotient_product": "549755813888"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "4611686018444165120",
+        "549755813888",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "302231454904756805304320",
+        "low_square": "302231454903657293676544",
+        "high_square": "302231454904756805304321",
+        "low_quotient_product": "0",
+        "high_quotient_product": "549755813888"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "4611686018444165121",
+        "549755813889",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "302231454904756805369856",
+        "low_square": "302231454904756805304321",
+        "high_square": "302231454905856316932100",
+        "low_quotient_product": "0",
+        "high_quotient_product": "549755813889"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "9223372030926249000",
+        "777472127743",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "604462909418782654464000",
+        "low_square": "604462909417227710274049",
+        "high_square": "604462909418782654529536",
+        "low_quotient_product": "0",
+        "high_quotient_product": "777472127743"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "9223372030926249001",
+        "777472127744",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "604462909418782654529536",
+        "low_square": "604462909418782654529536",
+        "high_square": "604462909420337598785025",
+        "low_quotient_product": "0",
+        "high_quotient_product": "777472127744"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "9223372030926249002",
+        "777472127744",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "604462909418782654595072",
+        "low_square": "604462909418782654529536",
+        "high_square": "604462909420337598785025",
+        "low_quotient_product": "0",
+        "high_quotient_product": "777472127744"
+      }
+    },
+    {
+      "kind": "sqrt and rsqrt integer inequalities",
+      "values": [
+        "9223372036854775807",
+        "777472127993",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "n": "604462909807314587287552",
+        "low_square": "604462909805963774208049",
+        "high_square": "604462909807518718464036",
+        "low_quotient_product": "0",
+        "high_quotient_product": "777472127993"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "1",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "1/10889035741470030830827987437816582766592"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "8388607",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "8388607/10889035741470030830827987437816582766592"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "931135487",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "16777215/16777216"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "931135488",
+        "1"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "1"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "3078619135",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "-16777215/16777216"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "3078619136",
+        "-1"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "-1"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "1459617791",
+        "9223371487098961920"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "9223371487098961920"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "1459617792",
+        "9223372036854775807"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "9223372036854775808"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "1459617793",
+        "9223372036854775807"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "9223373136366403584"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "3607101439",
+        "-9223371487098961920"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "-9223371487098961920"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "3607101440",
+        "-9223372036854775808"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "-9223372036854775808"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "3607101441",
+        "-9223372036854775808"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "-9223373136366403584"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "2143289344",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "non-finite IEEE encoding"
+      }
+    },
+    {
+      "kind": "from_f32 exact binary rational",
+      "values": [
+        "4290772992",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_scaled_value": "non-finite IEEE encoding"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "-9223372036854775808",
+        "140737488355328"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-1298074214633706906991886593949696",
+        "unbounded_rescaled_word": "-1298074214633706906991886593949696",
+        "wrapped_word": "140737488355328"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "9223372036854775807",
+        "140737488355328"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-1298074214633706906991886593949696",
+        "unbounded_rescaled_word": "-1298074214633706906991886593949696",
+        "wrapped_word": "140737488355328"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "-1",
+        "-140737488355328"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775807/65536",
+        "unbounded_rescaled_word": "-140737488355328",
+        "wrapped_word": "-140737488355328"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "-1",
+        "140737488355328"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "140737488355328",
+        "unbounded_rescaled_word": "140737488355328",
+        "wrapped_word": "140737488355328"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "65536",
+        "9223372036854775807"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "9223372036854775807",
+        "unbounded_rescaled_word": "9223372036854775807",
+        "wrapped_word": "9223372036854775807"
+      }
+    },
+    {
+      "kind": "wide multiply independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "65536",
+        "-9223372036854775808"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775808",
+        "unbounded_rescaled_word": "-9223372036854775808",
+        "wrapped_word": "-9223372036854775808"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "1",
+        "-65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "604462909807314587287552",
+        "unbounded_rescaled_word": "604462909807314587287552",
+        "wrapped_word": "-65536"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "-1",
+        "65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-604462909807314587287552",
+        "unbounded_rescaled_word": "-604462909807314587287552",
+        "wrapped_word": "65536"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "1",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-604462909807314587353088",
+        "unbounded_rescaled_word": "-604462909807314587353088",
+        "wrapped_word": "0"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "-1",
+        "0"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "604462909807314587353088",
+        "unbounded_rescaled_word": "604462909807314587353088",
+        "wrapped_word": "0"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "9223372036854775807",
+        "-9223372036854775808",
+        "-65535"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-9223372036854775807/140737488355328",
+        "unbounded_rescaled_word": "-65535",
+        "wrapped_word": "-65535"
+      }
+    },
+    {
+      "kind": "wide divide independent unbounded rational and low word",
+      "values": [
+        "-9223372036854775808",
+        "9223372036854775807",
+        "-65536"
+      ],
+      "passed": true,
+      "detail": {
+        "exact_fraction": "-604462909807314587353088/9223372036854775807",
+        "unbounded_rescaled_word": "-65536",
+        "wrapped_word": "-65536"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "path": "crates/apex-editor/tests/large_text_edit.rs",
+  "before_sha256": "7fbdf303e05cd976203e33d444a5edf57e865d8865a4a006d2df85a53f72a553",
+  "after_sha256": "f814339822735be523ee475cc8084507cb434dab60ce0fd91965825053316151",
+  "change": "preserve four exact Err-kind expectations; unexpected Ok continues to fail instead of using forbidden unwrap_err",
+  "clippy_failure_raw_sha256": "d25a27091c066a552bb3abe8a9a371450a3992c8f57ba2a4dbf09830f4a9ba22"
+}

@@ -1,0 +1,9 @@
+{
+  "exit_code": 0,
+  "source_count": 695,
+  "source_unchanged": true,
+  "actual_checks": 9,
+  "current_full_workspace_regression_repeated": false,
+  "whole_scope_acceptance": false,
+  "whole_scope_passes": "0/3"
+}

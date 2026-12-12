@@ -1,0 +1,27 @@
+[
+  {
+    "name": "dock-native-build",
+    "command": [
+      "cargo",
+      "build",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-runtime",
+      "--example",
+      "viva_dock"
+    ],
+    "exit_code": 0,
+    "source_count": 695,
+    "source_unchanged": true,
+    "raw_bytes": 693,
+    "raw_sha256": "d14824efdb32fdd05cfdf7d8eccdd33c3346a9194325a1f4396202eafa45d2ed",
+    "environment_override": {
+      "CARGO_INCREMENTAL": "0"
+    },
+    "previous_incremental": null,
+    "prior_failure_raw_sha256": "010fbc90a403d2a0515a152a110f9f96dfae962c1a5b3caad3d40b6c94288608",
+    "compiler_failure_cause_established": false
+  }
+]

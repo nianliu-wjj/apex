@@ -1,0 +1,281 @@
+{
+  "oracle": "Python unbounded integers / math.isqrt / IEEE754 f32 pack",
+  "rust_execution": "not_run",
+  "cases": [
+    {
+      "label": "ratio 1/3",
+      "independent_actual": 21845,
+      "hand_written_expected": 21845
+    },
+    {
+      "label": "ratio -1/3",
+      "independent_actual": -21845,
+      "hand_written_expected": -21845
+    },
+    {
+      "label": "ratio 1/-3",
+      "independent_actual": -21845,
+      "hand_written_expected": -21845
+    },
+    {
+      "label": "ratio -1/-3",
+      "independent_actual": 21845,
+      "hand_written_expected": 21845
+    },
+    {
+      "label": "ratio 9223372036854775807/65536",
+      "independent_actual": 9223372036854775807,
+      "hand_written_expected": 9223372036854775807
+    },
+    {
+      "label": "ratio -9223372036854775808/65536",
+      "independent_actual": -9223372036854775808,
+      "hand_written_expected": -9223372036854775808
+    },
+    {
+      "label": "ordinary raw 140737488355327/ONE",
+      "independent_actual": 140737488355327,
+      "hand_written_expected": 140737488355327
+    },
+    {
+      "label": "ordinary raw 140737488355328/ONE",
+      "independent_actual": -140737488355328,
+      "hand_written_expected": -140737488355328
+    },
+    {
+      "label": "ordinary raw 281474976710656/ONE",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "ordinary raw 9223372036854775807/ONE",
+      "independent_actual": -1,
+      "hand_written_expected": -1
+    },
+    {
+      "label": "ordinary raw -9223372036854775808/ONE",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "sqrt raw -9223372036854775808",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "sqrt raw -1",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "sqrt raw 0",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "sqrt raw 1",
+      "independent_actual": 256,
+      "hand_written_expected": 256
+    },
+    {
+      "label": "sqrt raw 2",
+      "independent_actual": 362,
+      "hand_written_expected": 362
+    },
+    {
+      "label": "sqrt raw 65535",
+      "independent_actual": 65535,
+      "hand_written_expected": 65535
+    },
+    {
+      "label": "sqrt raw 65536",
+      "independent_actual": 65536,
+      "hand_written_expected": 65536
+    },
+    {
+      "label": "sqrt raw 65537",
+      "independent_actual": 65536,
+      "hand_written_expected": 65536
+    },
+    {
+      "label": "sqrt raw 131072",
+      "independent_actual": 92681,
+      "hand_written_expected": 92681
+    },
+    {
+      "label": "sqrt raw 262144",
+      "independent_actual": 131072,
+      "hand_written_expected": 131072
+    },
+    {
+      "label": "sqrt raw 4611686018427387903",
+      "independent_actual": 549755813887,
+      "hand_written_expected": 549755813887
+    },
+    {
+      "label": "sqrt raw 9223372036854775807",
+      "independent_actual": 777472127993,
+      "hand_written_expected": 777472127993
+    },
+    {
+      "label": "rsqrt raw -9223372036854775808",
+      "independent_actual": 9223372036854775807,
+      "hand_written_expected": 9223372036854775807
+    },
+    {
+      "label": "rsqrt raw -1",
+      "independent_actual": 9223372036854775807,
+      "hand_written_expected": 9223372036854775807
+    },
+    {
+      "label": "rsqrt raw 0",
+      "independent_actual": 9223372036854775807,
+      "hand_written_expected": 9223372036854775807
+    },
+    {
+      "label": "rsqrt raw 1",
+      "independent_actual": 16777216,
+      "hand_written_expected": 16777216
+    },
+    {
+      "label": "rsqrt raw 65536",
+      "independent_actual": 65536,
+      "hand_written_expected": 65536
+    },
+    {
+      "label": "rsqrt raw 262144",
+      "independent_actual": 32768,
+      "hand_written_expected": 32768
+    },
+    {
+      "label": "rsqrt raw 9223372036854775807",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "wide mul raw 4294967296*4294967296",
+      "independent_actual": 281474976710656,
+      "hand_written_expected": 281474976710656
+    },
+    {
+      "label": "wide mul raw 9223372036854775807*9223372036854775807",
+      "independent_actual": -281474976710656,
+      "hand_written_expected": -281474976710656
+    },
+    {
+      "label": "wide mul raw -9223372036854775808*-9223372036854775808",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "wide mul raw -1*32768",
+      "independent_actual": -1,
+      "hand_written_expected": -1
+    },
+    {
+      "label": "wide div raw -9223372036854775808/-1",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "wide div raw 140737488355328/-1",
+      "independent_actual": -9223372036854775808,
+      "hand_written_expected": -9223372036854775808
+    },
+    {
+      "label": "wide div raw -1/32768",
+      "independent_actual": -2,
+      "hand_written_expected": -2
+    },
+    {
+      "label": "narrow raw 255",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "narrow raw -1",
+      "independent_actual": -1,
+      "hand_written_expected": -1
+    },
+    {
+      "label": "narrow raw -255",
+      "independent_actual": -1,
+      "hand_written_expected": -1
+    },
+    {
+      "label": "narrow raw -256",
+      "independent_actual": -1,
+      "hand_written_expected": -1
+    },
+    {
+      "label": "narrow raw -257",
+      "independent_actual": -2,
+      "hand_written_expected": -2
+    },
+    {
+      "label": "narrow raw 549755813887",
+      "independent_actual": 2147483647,
+      "hand_written_expected": 2147483647
+    },
+    {
+      "label": "narrow raw 549755813888",
+      "independent_actual": 2147483647,
+      "hand_written_expected": 2147483647
+    },
+    {
+      "label": "narrow raw -549755813889",
+      "independent_actual": -2147483648,
+      "hand_written_expected": -2147483648
+    },
+    {
+      "label": "narrow raw 9223372036854775807",
+      "independent_actual": 2147483647,
+      "hand_written_expected": 2147483647
+    },
+    {
+      "label": "narrow raw -9223372036854775808",
+      "independent_actual": -2147483648,
+      "hand_written_expected": -2147483648
+    },
+    {
+      "label": "from_int 42",
+      "independent_actual": 2752512,
+      "hand_written_expected": 2752512
+    },
+    {
+      "label": "from_int 9223372036854775807",
+      "independent_actual": -65536,
+      "hand_written_expected": -65536
+    },
+    {
+      "label": "from_int -9223372036854775808",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "from_int 281474976710656",
+      "independent_actual": 0,
+      "hand_written_expected": 0
+    },
+    {
+      "label": "from_int 140737488355328",
+      "independent_actual": -9223372036854775808,
+      "hand_written_expected": -9223372036854775808
+    },
+    {
+      "label": "ordinary product fits signed i64 before rescaling",
+      "independent_actual": 70368744177664,
+      "hand_written_expected": 70368744177664
+    },
+    {
+      "label": "MAX to f32",
+      "independent_actual": 140737488355328.0,
+      "hand_written_expected": 140737488355328.0
+    },
+    {
+      "label": "MIN to f32",
+      "independent_actual": -140737488355328.0,
+      "hand_written_expected": -140737488355328.0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+--- before/crates/apex-components/src/widgets/watermark.rs
++++ after/crates/apex-components/src/widgets/watermark.rs
+@@ -729,8 +729,8 @@
+             let py = (iy + dy).rem_euclid(height) as usize;
+             let at = (py * width as usize + px) * 4;
+             let alpha = f64::from(tile.bitmap.bytes()[at + 3]) / 255.0;
+-            for channel in 0..3 {
+-                rgba[channel] +=
++            for (channel, value) in rgba.iter_mut().enumerate().take(3) {
++                *value +=
+                     f64::from(tile.bitmap.bytes()[at + channel]) / 255.0 * alpha * wx * wy;
+             }
+             rgba[3] += alpha * wx * wy;

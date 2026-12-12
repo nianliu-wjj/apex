@@ -1,0 +1,16 @@
+{
+  "path": "crates/apex-editor/tests/large_text_edit.rs",
+  "command": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "--config",
+    "skip_children=true",
+    "crates/apex-editor/tests/large_text_edit.rs"
+  ],
+  "before_sha256": "f814339822735be523ee475cc8084507cb434dab60ce0fd91965825053316151",
+  "after_sha256": "a36fa46d4ae59fb9ec0efb0793fc382c936056831390561f0c3f11969a33bf04",
+  "exit_code": 0,
+  "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prior_failure_raw_sha256": "4f39745dd4e349913af0540bc72fb7c29783be3c4ce4ea3d5517a5525e2d99c8"
+}

@@ -1,0 +1,7 @@
+{
+  "path": "crates/apex-components/src/widgets/watermark/tests.rs",
+  "before_sha256": "0fec1d34a928a06e3f2b47a65dfbea4b1714757c293198b5e179ce16192cbc55",
+  "after_sha256": "4cae7c3d2dab0d83eca6847629890c26e2408ed9212f734c017692eeeaea1ea7",
+  "change": "propagate the same image fixture error from the closure; preserve all assertions and input cases",
+  "clippy_failure_raw_sha256": "818754da3efaf6e21111adc38bd61455f380eceffd26e0d4f016a8fc49d276fd"
+}

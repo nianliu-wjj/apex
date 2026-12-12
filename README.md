@@ -4,6 +4,8 @@
 
 **当前完整功能与性能验收未通过，连续全面复检为 0/3。** 十个框架与全部组件生态的范围、已实现子项、失败原始记录和剩余缺口见 [全量对标验收](evidence/parity/README.md)。当前开发继续支持 Windows、macOS 和 Linux；本轮新增实现仅在 Windows 实测，其他系统后续逐项测试。当前显示器为 165 Hz，180 Hz 物理显示验收仍未通过。
 
+已补充 MirUI Q48.16 `Fixed64`，完成 Windows debug/release 边界测试及私有字段编译失败文档测试；原始候选、独立审查和实际执行记录见 [阶段证据](evidence/parity/mirui/fixed64-windows/README.md)。这项实现不代表完整 MirUI 验收通过。
+
 **Apex = 保留式场景图 + 细粒度响应式 + Vue 风格声明式作者层 + 自研 SDF 合成器（wgpu）+ 确定性软件后备 + Windows / Linux / macOS 原生桌面集成。**
 
 Apex 不是 WebView 套壳，也不是每帧重建整棵树的立即模式 UI，而是面向桌面生产应用（代码/Markdown 编辑器、系统监控浮层、终端工作台与企业级管理台）构建的高确定性 Rust UI 工程体系。全工作区包含 **23 个高内聚 crate**，除独立平台桥白名单 crate（`apex-macos`）外全部严格执行 `#![forbid(unsafe_code)]`、`missing_docs = "deny"` 及零 `unwrap`/`expect`/`panic` 规范。

@@ -1,0 +1,314 @@
+{
+  "kind": "independent static review; no Rust compilation/test/native execution",
+  "passed": true,
+  "checks": [
+    {
+      "check": "pinned original manifest SHA",
+      "passed": true
+    },
+    {
+      "check": "original exact 47 artifacts unchanged",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference apex-fixed64.patch",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/.cargo/config.toml",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/Cargo.toml",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/crates/apex-core/Cargo.toml",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/crates/apex-core/src/fixed.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/crates/apex-core/src/lib.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference base/crates/apex-core/tests/fixed_point.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference candidate/crates/apex-core/src/fixed64.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference candidate/crates/apex-core/src/lib.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference candidate/crates/apex-core/tests/fixed64.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/independent-agent-review.md",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/independent-constant-checks.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/prepare.run.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/prepare.stderr.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/prepare.stdout.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/static-review.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/verify-static.run.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/verify-static.stderr.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference checks/verify-static.stdout.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference docs/qt-excerpt.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference docs/README.original.md",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference docs/search-run.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference docs/search.stderr.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference docs/search.stdout.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference freeze-manifest.py",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference prepare.py",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference proposal-identity.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference README.md",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference review.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference run-checks.py",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-002.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-002.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-005.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-005.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-007.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/http-007.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/discovery/selection.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/acquisition/objects/official-commit.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/fixed64-lines-547-847.raw",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/selected-source-manifest.json",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/source/Cargo.toml",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/source/LICENSE",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/source/rust-toolchain.toml",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/source/src/types/fixed.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference upstream/source/src/types/mod.rs",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference verify-artifacts.py",
+      "passed": true
+    },
+    {
+      "check": "original and frozen reference verify-static.py",
+      "passed": true
+    },
+    {
+      "check": "independent 136 raw/source/mathematical checks",
+      "passed": true
+    },
+    {
+      "check": "pinned original three-path patch SHA",
+      "passed": true
+    },
+    {
+      "check": "exact original three-path patch count",
+      "passed": true
+    },
+    {
+      "check": "strict original reconstruction crates/apex-core/src/lib.rs",
+      "passed": true
+    },
+    {
+      "check": "strict original reconstruction crates/apex-core/src/fixed64.rs",
+      "passed": true
+    },
+    {
+      "check": "strict original reconstruction crates/apex-core/tests/fixed64.rs",
+      "passed": true
+    },
+    {
+      "check": "exact one new independent test path",
+      "passed": true
+    },
+    {
+      "check": "strict empty-file reconstruction of new test source",
+      "passed": true
+    },
+    {
+      "check": "4 new tests, 16 combined source functions, none executed",
+      "passed": true
+    },
+    {
+      "check": "test source and patch frozen identity",
+      "passed": true
+    },
+    {
+      "check": "45 independent rational/square/quotient/word certificates",
+      "passed": true
+    },
+    {
+      "check": "12 exact integer nearest-even f32 certificates",
+      "passed": true
+    },
+    {
+      "check": "11 independent sqrt decimal certificates",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=2147483648, raw=v^2-1",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=2147483648, raw=v^2",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=2147483648, raw=v^2+1",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=3037000499, raw=v^2-1",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=3037000499, raw=v^2",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds v=3037000499, raw=v^2+1",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds raw=2^62+16777216, next square minus one",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds raw=2^62+16777217, first representable raw beyond next square",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds raw=2^48+131072, next square minus one",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds raw=2^48+131073, rsqrt integer cutoff",
+      "passed": true
+    },
+    {
+      "check": "independent decimal bounds i64 maximum",
+      "passed": true
+    },
+    {
+      "check": "new Rust source format check passed",
+      "passed": true
+    },
+    {
+      "check": "initial format failure retained",
+      "passed": true
+    },
+    {
+      "check": "strict parser rejects created-file old hunk count corruption",
+      "passed": true
+    },
+    {
+      "check": "strict parser rejects original old byte corruption",
+      "passed": true
+    }
+  ]
+}

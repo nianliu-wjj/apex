@@ -1,0 +1,45 @@
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+    Finished `release` profile [optimized] target(s) in 19.09s
+     Running tests\fixed64.rs (target\release\deps\fixed64-b3eb22ca27c1bfa2.exe)
+
+running 12 tests
+test debug_and_derived_traits_use_the_fixed_value ... ok
+test float_conversion_truncates_saturates_and_loses_large_resolution ... ok
+test inverse_square_root_preserves_nonpositive_sentinel_and_truncation ... ok
+test ordinary_arithmetic_rescales_with_signed_rounding ... ok
+test ordinary_division_discards_shifted_high_bits_in_every_profile ... ok
+test ordinary_overflow_matches_default_debug_and_release_profiles ... ok
+test ratios_truncate_and_check_the_final_range ... ok
+test representation_and_integer_shifts ... ok
+test square_root_has_independent_integer_boundary_expectations ... ok
+test fixed_lift_roundtrips_and_narrowing_floors_before_saturation ... ok
+test wide_intermediates_retain_the_low_word_instead_of_saturating ... ok
+test division_errors_panic_in_every_profile ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fixed64_independent.rs (target\release\deps\fixed64_independent-d11c68cccca461a7.exe)
+
+running 4 tests
+test independent_f32_lsb_and_saturation_neighbours ... ok
+test independent_sqrt_square_neighbours_and_reciprocal_cutoff ... ok
+test independent_ratio_range_endpoints_and_signed_wide_words ... ok
+test independent_to_f32_rounds_ties_to_even ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fixed_point.rs (target\release\deps\fixed_point-da28fd99bfb4a4cf.exe)
+
+running 9 tests
+test bits_and_integer_conversions_preserve_the_declared_representation ... ok
+test floating_inputs_keep_cast_semantics ... ok
+test negative_floor_truncation_fraction_and_half_rounding_are_distinct ... ok
+test integer_comparisons_do_not_wrap_the_integer_operand ... ok
+test wide_rescaling_and_narrowing_are_observable ... ok
+test fixed_coordinates_use_existing_half_open_hit_geometry ... ok
+test debug_output_preserves_the_upstream_prefix_and_float_precision ... ok
+test checked_ratios_reject_errors_and_truncate_toward_zero ... ok
+test unchecked_builds_preserve_integer_wrap_results ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

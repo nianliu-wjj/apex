@@ -1,0 +1,14 @@
+   Compiling apex-virtual v0.1.0 (D:\apex\crates\apex-virtual)
+   Compiling apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+    Finished `test` profile [optimized + debuginfo] target(s) in 8.42s
+     Running tests\large_text_edit.rs (target\debug\deps\large_text_edit-f130c96cedddf447.exe)
+
+running 5 tests
+test utf8_windows_reject_malformed_bytes_and_an_incomplete_final_scalar ... ok
+test short_source_or_writer_is_not_a_successful_export ... ok
+test bounded_utf8_windows_cross_pieces_without_replacement_or_normalization ... ok
+test preserves_unedited_bytes_and_rejects_split_codepoints ... ok
+test subranges_track_current_coordinates_across_many_edits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

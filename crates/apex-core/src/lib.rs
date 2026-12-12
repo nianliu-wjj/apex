@@ -3,6 +3,7 @@
 mod color;
 mod cursor;
 mod fixed;
+mod fixed64;
 mod geometry;
 mod id;
 mod spatial;
@@ -10,6 +11,7 @@ mod spatial;
 pub use color::{Color, OklabColor, Rgba, SeedPalette};
 pub use cursor::CursorStyle;
 pub use fixed::Fixed;
+pub use fixed64::Fixed64;
 pub use geometry::{PhysicalSize, Point, Rect, RoundedRectHit};
 pub use id::NodeId;
 pub use spatial::Camera3D;

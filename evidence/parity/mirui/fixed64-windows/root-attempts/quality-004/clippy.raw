@@ -1,0 +1,52 @@
+    Checking apex-text v0.1.0 (D:\apex\crates\apex-text)
+    Checking apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Checking apex-render v0.1.0 (D:\apex\crates\apex-render)
+    Checking apex-markdown v0.1.0 (D:\apex\crates\apex-markdown)
+    Checking apex-canvas v0.1.0 (D:\apex\crates\apex-canvas)
+    Checking apex-test v0.1.0 (D:\apex\crates\apex-test)
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-cli v0.1.0 (D:\apex\crates\apex-cli)
+    Checking apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+    Checking apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+    Checking apex-assets v0.1.0 (D:\apex\crates\apex-assets)
+    Checking apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+    Checking apex-editor v0.1.0 (D:\apex\crates\apex-editor)
+error: used `unwrap_err()` on a `Result` value
+   --> crates\apex-editor\tests\large_text_edit.rs:149:9
+    |
+149 |         edit.read_utf8_at(2, &mut [0; 4]).unwrap_err().kind(),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Ok`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#unwrap_used
+    = note: requested on the command line with `-D clippy::unwrap-used`
+
+error: used `unwrap_err()` on a `Result` value
+   --> crates\apex-editor\tests\large_text_edit.rs:153:9
+    |
+153 |         edit.read_utf8_at(11, &mut []).unwrap_err().kind(),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Ok`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#unwrap_used
+
+error: used `unwrap_err()` on a `Result` value
+   --> crates\apex-editor\tests\large_text_edit.rs:165:9
+    |
+165 |         edit.read_utf8_at(0, &mut [0; 2]).unwrap_err().kind(),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Ok`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#unwrap_used
+
+error: used `unwrap_err()` on a `Result` value
+   --> crates\apex-editor\tests\large_text_edit.rs:172:9
+    |
+172 |         edit.read_utf8_at(0, &mut [0; 8]).unwrap_err().kind(),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Ok`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#unwrap_used
+
+error: could not compile `apex-editor` (test "large_text_edit") due to 4 previous errors

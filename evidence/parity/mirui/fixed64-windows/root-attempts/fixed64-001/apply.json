@@ -1,0 +1,51 @@
+{
+  "kind": "fixed64",
+  "proposal_manifest_sha256": "a25dafb10d6eea961dfeaae3ff97aafb54f4d904db31ce27db790bc0d6976b1b",
+  "artifact_count": 47,
+  "verify_exit_code": 0,
+  "patch_sha256": "8867f3afb056f6f399a40e6085d13c0008a817c679a61648713de5a13e1091b2",
+  "commands": [
+    {
+      "name": "apply-check",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=nowarn",
+        "D:\\apex\\target\\reference\\mirui-fixed64-proposed\\apex-fixed64.patch"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "apply",
+      "command": [
+        "git",
+        "apply",
+        "--whitespace=nowarn",
+        "D:\\apex\\target\\reference\\mirui-fixed64-proposed\\apex-fixed64.patch"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "sources": [
+    {
+      "path": "crates/apex-core/src/lib.rs",
+      "before_raw_sha256": "f4c9e4e2aa9a555350e889995aa21a432404eff8b663b4ad5b5af1b96d708068",
+      "after_raw_sha256": "c31214237ef81085017a93bae6241a60600a988c1e571a8ae86af5e4e5d271f7",
+      "after_lf_sha256": "c31214237ef81085017a93bae6241a60600a988c1e571a8ae86af5e4e5d271f7"
+    },
+    {
+      "path": "crates/apex-core/src/fixed64.rs",
+      "before_raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_raw_sha256": "8c4692b4ef8fe3e945c0a727a249db6b121827561cb85009cdab580edc21925a",
+      "after_lf_sha256": "b7e7f51dd622f825c5ef438f391e58155e3710e5181a5f0f26f844fab0d8466e"
+    },
+    {
+      "path": "crates/apex-core/tests/fixed64.rs",
+      "before_raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_raw_sha256": "81dcad6abbf90c94d7401d035cded3d6ccb7ce9f9d4f4684062c5a0c29243f51",
+      "after_lf_sha256": "d146eb6693ca0f65385d0d7e15676a95b1f7eb00b9f6357a582a7aa8334eaab6"
+    }
+  ],
+  "acceptance": "Applied source only; actual Rust/native/performance verification pending."
+}

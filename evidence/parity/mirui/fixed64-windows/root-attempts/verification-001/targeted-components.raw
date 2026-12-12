@@ -1,0 +1,147 @@
+    Blocking waiting for file lock on build directory
+   Compiling apex-core v0.1.0 (D:\apex\crates\apex-core)
+   Compiling apex-scene v0.1.0 (D:\apex\crates\apex-scene)
+   Compiling apex-text v0.1.0 (D:\apex\crates\apex-text)
+   Compiling apex-layout v0.1.0 (D:\apex\crates\apex-layout)
+   Compiling apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+   Compiling apex-software v0.1.0 (D:\apex\crates\apex-software)
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 39s
+     Running unittests src\lib.rs (target\debug\deps\apex_components-b8008f0f1bcf1afe.exe)
+
+running 101 tests
+test tests::theme::materials_honor_reduced_transparency_for_every_intent ... ok
+test tests::component::into_view_keeps_success_and_typed_failures ... ok
+test tests::edit::controlled_refresh_resets_history_and_preserves_utf8_boundaries ... ok
+test tests::edit::grapheme_navigation_selection_deletion_and_history ... ok
+test tests::edit::selected_backspace_and_previous_collapse_preserve_single_change_notifications ... ok
+test tests::edit::text_validation_and_history_limits_reject_invalid_or_overlong_values ... ok
+test tests::element::authoring_properties_preserve_values_and_background_material_exclusivity ... ok
+test tests::element::invalid_dimensions_are_sanitized_without_losing_children ... ok
+test tests::primitives::empty_and_non_wrapping_roving_groups_keep_valid_tab_stops ... ok
+test tests::edit::oversized_grapheme_geometry_uses_scalar_slots_and_preserves_committed_ime_cache ... ok
+test tests::tree::tiny_or_invalid_scrollbars_are_rejected_and_full_track_thumb_cannot_drag ... ok
+test tests::primitives::long_press_fires_once_at_exact_threshold_and_reset_cancels ... ok
+test tests::props::cloned_event_and_slot_keep_captured_parent_state ... ok
+test tests::theme::metrics_and_system_preferences_preserve_authored_settings ... ok
+test tests::tree::validates_depth_duplicate_keys_and_text_controls_before_mounting ... ok
+test tests::edit::composition_gates_edits_validates_cursor_and_commits_atomically ... ok
+test tests::edit::geometry_without_glyph_rectangles_retains_finite_zero_width_slots ... ok
+test form::tests::stale_async_generation_does_not_publish_outdated_diagnostics ... ok
+test tests::tree::scrollbar_tracks_proportional_offsets_and_translates_drag_in_both_directions ... ok
+test tests::tree::scrollbar_geometry_rejects_non_scrolling_content ... ok
+test tests::edit::password_mask_maps_graphemes_and_never_shapes_preedit_plaintext ... ok
+test form::tests::panicking_async_validator_blocks_submission_and_preserves_other_diagnostics ... ok
+test tests::component::changed_hook_type_is_reported_without_replacing_valid_view ... ok
+test tests::component::lifecycle_hooks_and_retained_computed_state_follow_successful_renders ... ok
+test tests::component::config_provider_resolves_default_local_and_ancestor_values ... ok
+test tests::component::adding_or_removing_hooks_after_first_render_is_rejected ... ok
+test tests::component::error_boundaries_keep_success_and_capture_errors_and_all_panic_payloads ... ok
+test tests::widgets::recipes_apply_disabled_invalid_press_hover_selected_priority ... ok
+test widgets::code_editor::tests::rust_spans_are_clipped_to_the_window_and_skip_uncommitted_ime ... ok
+test widgets::date_time::tests::date_time_picker_validates_clock_format_offsets_and_civil_boundaries ... ok
+test widgets::code_editor::tests::rust_coloring_does_not_read_or_color_a_partial_line_at_the_prefix_limit ... ok
+test widgets::watermark::tests::debug_image_zero_alpha_keeps_grey_and_image_is_painted_after_it ... ok
+test widgets::qr_code::tests::render_extent_quiet_zone_and_colors_preserve_allowed_low_contrast ... ok
+test widgets::qr_code::tests::bounded_cache_reuses_identity_and_evicts_previous_configuration ... ok
+test widgets::watermark::tests::debug_cross_repeats_the_same_real_outlined_tile_in_two_layers ... ok
+test widgets::watermark::tests::cross_layer_phase_uses_nominal_dimensions_and_full_coverage ... ok
+test widgets::qr_code::tests::mounted_view_is_one_accessible_image_and_repeated_builds_keep_scene_stable ... ok
+test widgets::watermark::tests::debug_rotate_changes_green_ring_but_keeps_grey_before_rotation ... ok
+test widgets::watermark::tests::defaults_and_finite_normalization_keep_explicit_alpha ... ok
+test widgets::watermark::tests::debug_stroke_width_stays_one_physical_pixel_across_dpi ... ok
+test widgets::watermark::tests::debug_empty_content_clears_old_outlines_and_retained_cache ... ok
+test widgets::watermark::tests::empty_debug_rotation_clears_transformed_canvas_area_not_the_entire_tile ... ok
+test widgets::watermark::tests::debug_text_has_two_opaque_strokes_in_correct_source_over_order ... ok
+test widgets::watermark::tests::decoded_image_wins_over_text_and_uses_intrinsic_aspect_without_fonts ... ok
+test widgets::qr_code::tests::official_four_complete_rgba_images ... ok
+test widgets::qr_code::tests::concurrent_cache_requests_share_one_asset ... ok
+test widgets::watermark::tests::cross_covers_4k_8k_and_combined_budget_fails_without_partial_return ... ok
+test widgets::watermark::tests::failed_global_output_budget_removes_old_portal_without_allocating_new_visual ... ok
+test widgets::watermark::tests::exceeded_image_group_or_bitmap_extent_returns_budget_error ... ok
+test widgets::watermark::tests::fixed_slot_ignores_nonzero_outer_scroll_and_preserves_real_inner_scroll ... ok
+test widgets::large_code_editor::tests::pending_ime_cannot_be_discarded_by_page_switch_or_written_out ... ok
+test widgets::watermark::tests::fixed_slot_inherits_omitted_compositing_in_real_software_pixels ... ok
+test widgets::watermark::tests::fixed_slot_component_update_reorders_portals_and_runs_real_cleanup ... ok
+test widgets::watermark::tests::fixed_slot_failed_global_budget_clears_old_image_without_deleting_slot ... ok
+test widgets::watermark::tests::fixed_slot_pointer_subtree_passes_body_and_tab_keyboard_still_activate ... ok
+test widgets::watermark::tests::fixed_slot_same_z_uses_logical_source_order_against_external_siblings ... ok
+test widgets::watermark::tests::fixed_slot_keyed_reorder_downgrade_nested_removal_minimize_and_unmount ... ok
+test widgets::watermark::tests::fullscreen_leaf_does_not_capture_underlying_body_pointer ... ok
+test widgets::watermark::tests::fixed_slot_zero_nonzero_zero_removes_slot_focus_and_owned_portal ... ok
+test widgets::watermark::tests::alignment_keeps_longest_line_and_moves_only_shorter_authored_line ... ok
+test widgets::watermark::tests::fixed_slot_scope_respects_container_z_and_external_layers ... ok
+test widgets::watermark::tests::empty_zero_opacity_and_removed_spec_clear_retained_ink ... ok
+test widgets::watermark::tests::fullscreen_portals_keep_keyed_root_order_and_stable_steady_scene ... ok
+test widgets::watermark::tests::fullscreen_to_local_removes_root_visual_and_restores_leaf_clip ... ok
+test widgets::watermark::tests::global_finite_square_uses_viewport_size_and_container_top_left_origin ... ok
+test widgets::watermark::tests::fullscreen_zero_global_discards_default_slot_before_mount ... ok
+test widgets::watermark::tests::dpi_change_without_logical_resize_regenerates_only_that_ui_tile ... ok
+test widgets::watermark::tests::fixed_slot_escapes_zero_clip_scroll_and_translation_but_keeps_inner_clip ... ok
+test widgets::watermark::tests::global_cross_changes_phase_without_regenerating_or_rotating_the_local_cell ... ok
+test widgets::watermark::tests::lattice_bilinear_sampling_premultiplies_transparent_color ... ok
+test widgets::watermark::tests::fixed_slot_matrix_mounts_real_content_and_preserves_branch_contracts ... ok
+test widgets::watermark::tests::global_output_cache_reuses_cell_but_tracks_viewport_and_fractional_bounds ... ok
+test widgets::watermark::tests::global_rotation_transforms_the_lattice_instead_of_adding_local_angles ... ok
+test widgets::watermark::tests::local_global_repaints_for_viewport_resize_even_with_unchanged_leaf_bounds ... ok
+test widgets::watermark::tests::fullscreen_visual_escapes_zero_ancestor_and_tracks_resize_dpi_and_minimize ... ok
+test widgets::watermark::tests::image_rotation_uses_canvas_origin_and_preserves_source_color ... ok
+test widgets::watermark::tests::alignment_measures_trailing_space_when_it_fits_or_hangs ... ok
+test widgets::watermark::tests::fixed_slot_virtual_first_frame_and_scroll_remove_portals_with_rows ... ok
+test widgets::watermark::tests::global_output_partitions_at_texture_limit_without_missing_seam_pixels ... ok
+test widgets::watermark::tests::local_to_fixed_cancels_existing_slot_pointer_press_without_losing_keyboard_focus ... ok
+test widgets::watermark::tests::nested_fullscreen_replacement_and_unmount_remove_only_owned_visuals ... ok
+test widgets::watermark::tests::nested_fixed_slot_compositing_uses_each_omitted_ancestor_once ... ok
+test widgets::watermark::tests::rotation_uses_the_tile_origin_and_preserves_transparency ... ok
+test widgets::watermark::tests::mounted_debug_dpi_change_updates_actual_source_with_same_logical_bounds ... ok
+test widgets::watermark::tests::normal_default_slot_drives_height_and_preserves_actual_body_button_input ... ok
+test widgets::watermark::tests::mounted_debug_toggle_and_empty_clear_real_scene_without_capturing_button ... ok
+test widgets::watermark::tests::nested_fixed_slot_keeps_outer_scope_and_restores_children_before_remove ... ok
+test widgets::watermark::tests::portal_source_order_preserves_parent_focus_ink_after_opaque_child ... ok
+test widgets::watermark::tests::image_dpi_change_and_source_removal_clear_real_retained_ink ... ok
+test widgets::watermark::tests::watermark_leaf_passes_buttons_and_preserves_child_hit_testing ... ok
+test widgets::large_code_editor::tests::seek_can_repopulate_a_deleted_page_without_losing_following_bytes ... ok
+test widgets::watermark::tests::mounted_watermark_covers_4k_and_8k_and_reuses_resize_cache ... ok
+test tests::tree::direction_changes_reach_retained_virtual_rows_and_respect_explicit_overrides ... ok
+test widgets::watermark::tests::fractional_canvas_uses_width_and_auto_height_at_each_dpi ... ok
+test widgets::watermark::tests::real_text_angle_alpha_gaps_and_blank_lines_reach_tile_pixels ... ok
+test widgets::large_code_editor::tests::seeks_do_not_split_multibyte_scalars_or_crlf_inside_long_rows ... ok
+test widgets::large_code_editor::tests::refuses_mixed_line_endings_and_keeps_current_page_if_the_next_cannot_be_edited ... ok
+test widgets::large_code_editor::tests::byte_jumps_revisit_and_edit_both_ends_without_changing_source ... ok
+test widgets::large_code_editor::tests::preserves_utf8_bom_crlf_and_untouched_tail_across_edited_pages ... ok
+test widgets::qr_code::tests::fixed_and_automatic_public_encoding_rejects_invalid_sizes_and_capacity ... ok
+test widgets::qr_code::tests::official_105_full_matrices_and_failures ... ok
+
+test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests\datagrid_windowed.rs (target\debug\deps\datagrid_windowed-bfc3b115328698b0.exe)
+
+running 9 tests
+test invalid_viewports_and_nonleading_flags_are_rejected_before_cells_build ... ok
+test actual_ui_counts_visible_columns_of_a_large_two_axis_source ... ok
+test model_frozen_count_pins_leading_display_columns_after_reorder ... ok
+test sorting_and_column_reorder_keep_business_and_source_column_nodes ... ok
+test horizontal_offset_clips_cells_at_actual_frozen_edge_with_fractional_dpi ... ok
+test mounts_only_fixed_visible_rows_and_real_declared_columns ... ok
+test actual_ui_checks_the_resulting_height_after_projection_is_resized ... ok
+test actual_ui_rechecks_fractional_scroll_overscan_before_new_cells_build ... ok
+test actual_ui_accepts_8192_cells_and_rejects_1024_times_nine_before_building ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\dock_layout.rs (target\debug\deps\dock_layout-c798c5a8f213b64e.exe)
+
+running 10 tests
+test apex_top_floating_and_safe_storage_extend_the_viva_three_edges ... ok
+test varied_finite_geometry_stays_inside_and_preserves_content_without_overlap ... ok
+test persistence_keeps_old_bytes_and_roundtrips_new_constraints_and_small_extents ... ok
+test viva_full_height_sides_and_center_column_have_fixed_coordinates ... ok
+test viva_half_open_drop_edges_corner_ties_and_preview_are_fixed ... ok
+test viva_keep_and_bottom_span_contracts_use_independent_numeric_results ... ok
+test viva_rank_shrinks_to_248_then_drops_below_150_and_preserves_source_order ... ok
+test nested_static_parent_keeps_dock_bounds_clicks_and_drag_in_local_coordinates ... ok
+test mounted_dock_cancel_and_outside_release_remove_preview_without_a_drop ... ok
+test mounted_dock_places_content_and_reactive_preview_then_commits_one_header_drop ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

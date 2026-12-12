@@ -1,0 +1,11 @@
+{
+  "length": 64,
+  "memory_load": 55,
+  "total_physical": 34124718080,
+  "available_physical": 15126917120,
+  "total_page_file": 60968263680,
+  "available_page_file": 29001547776,
+  "total_virtual": 140737488224256,
+  "available_virtual": 140733063024640,
+  "available_extended_virtual": 0
+}

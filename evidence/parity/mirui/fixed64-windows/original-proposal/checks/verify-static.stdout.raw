@@ -1,0 +1,8 @@
+{
+  "patch_reconstruction_paths": 3,
+  "production_base_files_unchanged": 6,
+  "independent_math_constant_checks": 55,
+  "rust_source_test_functions": 12,
+  "active_default_debug_and_release_each": 12,
+  "rust_execution": "not_run"
+}

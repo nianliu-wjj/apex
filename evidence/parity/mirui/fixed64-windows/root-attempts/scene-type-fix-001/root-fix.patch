@@ -1,0 +1,11 @@
+--- before/crates/apex-scene/src/graph.rs
++++ after/crates/apex-scene/src/graph.rs
+@@ -681,7 +681,7 @@
+         positions: &HashMap<NodeId, usize>,
+         culled: &mut usize,
+     ) -> Vec<PaintItem> {
+-        let mut units: Vec<(i32, (usize, u64, usize), Vec<PaintItem>)> = Vec::new();
++        let mut units = Vec::new();
+         let mut stack: Vec<_> = roots
+             .iter()
+             .rev()
