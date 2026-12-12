@@ -6,7 +6,7 @@ use apex_platform::Window;
 use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
 use apex_scene::{DamageTracker, MultiBufferDamage, PaintItem};
 use apex_software::{Framebuffer, FramebufferError};
-use softbuffer::{Context, SoftBufferError, Surface};
+use softbuffer::{Context, Rect as SoftbufferRect, SoftBufferError, Surface};
 use thiserror::Error;
 
 use crate::benchmark_sample::SoftwarePrepareTiming;
@@ -265,8 +265,13 @@ impl SoftwarePresenter {
             })?;
             let prepared = Instant::now();
             window.pre_present_notify();
-            // Native partial presentation remains separate from CPU partial rasterization.
-            buffer.present()?;
+            // 当本帧确有局部脏区且总面积小于全屏时走原生局部 BitBlt/损伤提交；
+            // OS expose（空脏区）或全量重绘始终走整帧 present，确保被遮挡恢复区不留残影。
+            if let Some(damage_rects) = physical_present_damage(repaint.as_ref(), size, scale) {
+                buffer.present_with_damage(&damage_rects)?;
+            } else {
+                buffer.present()?;
+            }
             let present = prepared.elapsed();
             if self.sample_stages {
                 self.sampled_prepare = resized.zip(acquired).zip(raster_started).and_then(
@@ -285,6 +290,56 @@ impl SoftwarePresenter {
         })();
         self.damage.finish(state, damage, result)
     }
+}
+
+/// 将 `DamageTracker` 的逻辑脏区换算为与 `Framebuffer::draw_to` 严格一致的物理像素矩形，
+/// 供 `softbuffer::Buffer::present_with_damage` 在 Windows（局部 `BitBlt`）/macOS/Linux 上提交。
+///
+/// 返回 `None` 表示应当回退到整帧 `present()`（全量重绘、无效缩放、空脏区 expose 或脏区覆盖整屏）。
+pub(crate) fn physical_present_damage(
+    damage: &DamageTracker,
+    size: PhysicalSize,
+    scale: f32,
+) -> Option<Vec<SoftbufferRect>> {
+    if damage.is_full_redraw() || !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let width = *size.width();
+    let height = *size.height();
+    let surface_area = u64::from(width).checked_mul(u64::from(height))?;
+    if surface_area == 0 || damage.rects().is_empty() {
+        return None;
+    }
+    let pixel = |edge: f32, round: fn(f32) -> f32, pad: f32, limit: u32| -> u32 {
+        (round(edge * scale) + pad).clamp(0.0, limit as f32) as u32
+    };
+    let mut out = Vec::with_capacity(damage.rects().len());
+    let mut covered_area: u64 = 0;
+    for rect in damage.rects() {
+        let [l, t, r, b] = rect.edges();
+        // 与 Framebuffer::draw_to 保持完全相同的 ±1 物理像素抗锯齿外扩边界。
+        let x0 = pixel(l, f32::floor, -1.0, width);
+        let y0 = pixel(t, f32::floor, -1.0, height);
+        let x1 = pixel(r, f32::ceil, 1.0, width);
+        let y1 = pixel(b, f32::ceil, 1.0, height);
+        let Some(w) = NonZeroU32::new(x1.saturating_sub(x0)) else {
+            continue;
+        };
+        let Some(h) = NonZeroU32::new(y1.saturating_sub(y0)) else {
+            continue;
+        };
+        covered_area = covered_area.saturating_add(u64::from(w.get()) * u64::from(h.get()));
+        out.push(SoftbufferRect {
+            x: x0,
+            y: y0,
+            width: w,
+            height: h,
+        });
+    }
+    if out.is_empty() || covered_area >= surface_area {
+        return None;
+    }
+    Some(out)
 }
 
 #[cfg(test)]

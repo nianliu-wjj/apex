@@ -305,3 +305,39 @@ fn rotating_buffers_with_empty_frames_failures_and_state_changes_match_full_pixe
     }
     Ok(())
 }
+
+#[test]
+fn physical_present_damage_matches_aa_bounds_and_falls_back_safely()
+-> Result<(), Box<dyn std::error::Error>> {
+    let size = PhysicalSize::new(300, 200);
+
+    // 1. 空脏区（例如 OS expose 重绘）与全量重绘必须回退到整帧 present。
+    let empty = DamageTracker::default();
+    assert!(physical_present_damage(&empty, size, 1.5).is_none());
+    let mut full = DamageTracker::default();
+    full.mark_full();
+    assert!(physical_present_damage(&full, size, 1.5).is_none());
+
+    // 2. 非法缩放因子必须安全回退。
+    let partial = dirty(16.0)?;
+    assert!(physical_present_damage(&partial, size, 0.0).is_none());
+    assert!(physical_present_damage(&partial, size, f32::NAN).is_none());
+
+    // 3. 1.5x 分数 DPI 下脏区 [16, 0, 32, 16] 逻辑像素映射到 [24, 0, 48, 24] 再外扩 ±1 物理像素并裁剪。
+    let rects = physical_present_damage(&partial, size, 1.5).ok_or("expected partial rects")?;
+    assert_eq!(rects.len(), 1);
+    assert_eq!(rects[0].x, 23);
+    assert_eq!(rects[0].y, 0);
+    assert_eq!(rects[0].width.get(), 26);
+    assert_eq!(rects[0].height.get(), 25);
+
+    // 4. 覆盖全屏的脏区应回退到单次整帧 present，避免多余分块。
+    let mut cover = DamageTracker::default();
+    cover.record_change(
+        Some(Rect::from_xywh(0.0, 0.0, 300.0, 200.0).ok_or("cover rect")?),
+        None,
+        0.0,
+    );
+    assert!(physical_present_damage(&cover, size, 1.0).is_none());
+    Ok(())
+}
