@@ -520,7 +520,7 @@ fn view_callback<O: ViewObserver + 'static>(
                     window.request_close()?;
                     return Ok(());
                 }
-                let reactive_deadline = if host.has_pending_work() {
+                let reactive_deadline = if host.has_pending_work() || input.has_pending_pointer() {
                     Some(now)
                 } else {
                     host.ui().and_then(|ui| {

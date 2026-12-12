@@ -6,11 +6,11 @@ use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use apex_runtime::FrameStats;
+use apex_runtime::{BenchmarkFrameSample, FrameStats, benchmark_frame_sample};
 
 const CAPACITY: usize = 24_000;
 
-#[derive(Clone, Copy)]
+#[derive(Default, Clone, Copy)]
 struct Sample {
     sequence: usize,
     window_sequence: u64,
@@ -20,6 +20,9 @@ struct Sample {
     prepare: Duration,
     present: Duration,
     sync: Duration,
+    frame: Duration,
+    paint_list: Duration,
+    native_stages: Option<BenchmarkFrameSample>,
 }
 
 pub(super) struct BenchmarkFrames {
@@ -69,6 +72,9 @@ impl BenchmarkFrames {
             prepare: stats.prepare(),
             present: stats.present(),
             sync: stats.view_sync().total(),
+            frame: stats.last_frame_time(),
+            paint_list: stats.paint_list(),
+            native_stages: benchmark_frame_sample(stats),
         });
     }
 
@@ -155,6 +161,89 @@ impl BenchmarkFrames {
         Ok(())
     }
 
+    fn write_stages_to(&self, writer: &mut impl Write, metadata: &Metadata<'_>) -> io::Result<()> {
+        let complete = self.complete(metadata)
+            && self
+                .samples
+                .iter()
+                .all(|sample| sample.native_stages.is_some());
+        writeln!(writer, "# schema=apex.benchmark.stages.v1")?;
+        writeln!(
+            writer,
+            "# coverage={}",
+            if complete {
+                "whole60"
+            } else {
+                "incomplete_prefix"
+            }
+        )?;
+        writeln!(writer, "# complete={complete}")?;
+        writeln!(writer, "# scenario={}", metadata.scenario)?;
+        writeln!(writer, "# backend={}", metadata.backend)?;
+        writeln!(writer, "# effective_hz={}", metadata.effective_hz)?;
+        writeln!(writer, "# seconds={}", metadata.elapsed.as_secs_f64())?;
+        writeln!(writer, "# elapsed_ns={}", metadata.elapsed.as_nanos())?;
+        writeln!(writer, "# observed_frames={}", metadata.observed_frames)?;
+        writeln!(writer, "# retained_frames={}", self.samples.len())?;
+        writeln!(writer, "# discarded_frames={}", self.discarded)?;
+        writeln!(
+            writer,
+            "# source=real monotonic software boundaries and single-window pre-request/winit wait-wake/redraw observations"
+        )?;
+        writeln!(
+            writer,
+            "# missing=physical_scanout,input_to_pixel,immediate_native_requests,multi_window_scheduled_requests"
+        )?;
+        writeln!(
+            writer,
+            "sequence,window_sequence,elapsed_ns,frame_ns,paint_list_ns,native_sample_present,resize_ns,buffer_acquire_ns,damage_ns,raster_ns,deadline_to_request_ns,request_to_redraw_ns,wake_to_request_ns,wait_to_deadline_ns,wait_to_wake_ns"
+        )?;
+        for sample in &self.samples {
+            write!(
+                writer,
+                "{},{},{},{},{},{}",
+                sample.sequence,
+                sample.window_sequence,
+                sample.elapsed.as_nanos(),
+                sample.frame.as_nanos(),
+                sample.paint_list.as_nanos(),
+                u8::from(sample.native_stages.is_some())
+            )?;
+            let parts = sample
+                .native_stages
+                .and_then(BenchmarkFrameSample::software_prepare_parts);
+            let optional = [
+                parts.map(|parts| parts[0]),
+                parts.map(|parts| parts[1]),
+                parts.map(|parts| parts[2]),
+                parts.map(|parts| parts[3]),
+                sample
+                    .native_stages
+                    .and_then(BenchmarkFrameSample::deadline_to_request),
+                sample
+                    .native_stages
+                    .and_then(BenchmarkFrameSample::request_to_redraw),
+                sample
+                    .native_stages
+                    .and_then(BenchmarkFrameSample::wake_to_request),
+                sample
+                    .native_stages
+                    .and_then(BenchmarkFrameSample::wait_to_deadline),
+                sample
+                    .native_stages
+                    .and_then(BenchmarkFrameSample::wait_to_wake),
+            ];
+            for value in optional {
+                write!(writer, ",")?;
+                if let Some(value) = value {
+                    write!(writer, "{}", value.as_nanos())?;
+                }
+            }
+            writeln!(writer)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn export(&self, metadata: Metadata<'_>) -> io::Result<()> {
         // A caller must choose a new output path; prior evidence is never overwritten.
         let file = OpenOptions::new()
@@ -163,7 +252,14 @@ impl BenchmarkFrames {
             .open(&self.path)?;
         let mut writer = BufWriter::new(file);
         self.write_to(&mut writer, &metadata)?;
-        writer.flush()
+        writer.flush()?;
+        let stages = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(self.path.with_extension("stages.csv"))?;
+        let mut stages = BufWriter::new(stages);
+        self.write_stages_to(&mut stages, &metadata)?;
+        stages.flush()
     }
 }
 
@@ -202,6 +298,7 @@ mod tests {
             prepare: Duration::from_nanos(12),
             present: Duration::from_nanos(13),
             sync: Duration::from_nanos(14),
+            ..Sample::default()
         });
         frames.samples.push(Sample {
             sequence: 2,
@@ -212,6 +309,7 @@ mod tests {
             prepare: Duration::from_nanos(22),
             present: Duration::from_nanos(23),
             sync: Duration::from_nanos(24),
+            ..Sample::default()
         });
         let mut bytes = Vec::new();
         frames.write_to(&mut bytes, &metadata(2))?;
@@ -268,5 +366,30 @@ mod tests {
         let mut missing_tail = metadata(2);
         missing_tail.elapsed = Duration::from_millis(60_001);
         assert!(!frames.complete(&missing_tail));
+    }
+
+    #[test]
+    fn stage_export_preserves_alignment_and_rejects_missing_native_observations()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut frames = fixture(2);
+        frames.samples.push(Sample {
+            sequence: 1,
+            window_sequence: 242,
+            ..Sample::default()
+        });
+        frames.samples.push(Sample {
+            sequence: 2,
+            window_sequence: 243,
+            elapsed: Duration::from_secs(60),
+            interval: Some(Duration::from_secs(60)),
+            ..Sample::default()
+        });
+        assert!(frames.complete(&metadata(2)));
+        let mut bytes = Vec::new();
+        frames.write_stages_to(&mut bytes, &metadata(2))?;
+        let csv = String::from_utf8(bytes)?;
+        assert!(csv.contains("# coverage=incomplete_prefix\n# complete=false\n"));
+        assert!(csv.ends_with("1,242,0,0,0,0,,,,,,,,,\n2,243,60000000000,0,0,0,,,,,,,,,\n"));
+        Ok(())
     }
 }

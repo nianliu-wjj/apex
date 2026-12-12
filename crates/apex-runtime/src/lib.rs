@@ -6,6 +6,7 @@ mod a11y_peer;
 mod accessibility;
 mod animation;
 mod animation_v2;
+mod benchmark_sample;
 mod clipboard;
 mod desktop;
 pub mod dnd;
@@ -83,6 +84,7 @@ pub use apex_scene::{
     ImageQuad, LineCap, LineJoin, Node, NodeId, PathPrim, PathStroke, Primitive, Quad, Scene,
     SceneError,
 };
+pub use benchmark_sample::{BenchmarkFrameSample, benchmark_frame_sample};
 pub use desktop::{AppEvent, FrameRequester, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
 pub use headless::HeadlessWindow;

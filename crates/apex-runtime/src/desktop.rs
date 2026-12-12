@@ -11,6 +11,7 @@ use apex_scene::{PaintItem, PaintScratch, Scene};
 
 use apex_platform::accesskit::TreeUpdate;
 
+use crate::benchmark_sample::{BenchmarkFrameSample, FrameSampleScope, ScheduledRedrawSample};
 use crate::presenter::{Draw, Presenter};
 use crate::{
     Backend, Clock, Color, Dispatcher, Event, FrameStats, RealClock, RenderError, Window,
@@ -202,6 +203,10 @@ pub(crate) struct App<F> {
     stats: FrameStats,
     window_scope: Option<(u64, MultiWindowControl)>,
     stats_sink: Option<Rc<Cell<FrameStats>>>,
+    sample_stages: bool,
+    sampled_wait_started: Option<Instant>,
+    sampled_wake: Option<Instant>,
+    sampled_request: Option<ScheduledRedrawSample>,
 }
 
 impl<F> App<F> {
@@ -225,6 +230,10 @@ impl<F> App<F> {
             stats: FrameStats::default(),
             window_scope: None,
             stats_sink: None,
+            sample_stages: std::env::var_os("APEX_BENCHMARK_FRAMES_CSV").is_some(),
+            sampled_wait_started: None,
+            sampled_wake: None,
+            sampled_request: None,
         }
     }
 
@@ -255,8 +264,26 @@ impl<F> Drop for App<F> {
 impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> DesktopApp for App<F> {
     type Error = RenderError;
 
+    fn benchmark_frame_sampling(&self) -> bool {
+        self.sample_stages
+    }
+
+    fn benchmark_wake_observed(&mut self, wait_started: Option<Instant>, wake: Option<Instant>) {
+        self.sampled_wait_started = wait_started;
+        self.sampled_wake = wake;
+    }
+
+    fn benchmark_redraw_requested(&mut self, deadline: Instant, requested: Instant) {
+        self.sampled_request = Some(ScheduledRedrawSample {
+            deadline,
+            requested,
+            wait_started: self.sampled_wait_started,
+            wake: self.sampled_wake,
+        });
+    }
+
     fn ready(&mut self, window: &Window, dispatcher: &Dispatcher) -> Result<(), Self::Error> {
-        let presenter = Presenter::new(window, self.backend, self.vsync)?;
+        let presenter = Presenter::new(window, self.backend, self.vsync, self.sample_stages)?;
         let requests = self.frame_requests.insert(Arc::new(FrameRequestState {
             window: window.clone(),
             pending: AtomicBool::new(false),
@@ -319,6 +346,11 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
         self.drawable = window.physical_size().is_drawable();
         match event {
             Event::Redraw => {
+                let sampled_request = if self.sample_stages {
+                    self.sampled_request.take()
+                } else {
+                    None
+                };
                 let now = RealClock.now();
                 if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {
                     return Ok(());
@@ -360,6 +392,16 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                         let finished = Instant::now();
                         self.stats.record(gpu, finished - now, finished - started);
                         self.stats.set_render_stages(paint_list, prepare, present);
+                        let _sample_scope = self.sample_stages.then(|| {
+                            FrameSampleScope::new(
+                                self.stats,
+                                BenchmarkFrameSample::new(
+                                    presenter.sampled_prepare(),
+                                    sampled_request,
+                                    now,
+                                ),
+                            )
+                        });
                         (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
                     }
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),

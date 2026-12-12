@@ -9,6 +9,7 @@ use apex_software::{Framebuffer, FramebufferError};
 use softbuffer::{Context, SoftBufferError, Surface};
 use thiserror::Error;
 
+use crate::benchmark_sample::SoftwarePrepareTiming;
 use crate::{Color, PhysicalSize};
 
 /// Preferred renderer for a native window.
@@ -64,7 +65,12 @@ pub(crate) enum Draw {
 }
 
 impl Presenter {
-    pub(crate) fn new(window: &Window, backend: Backend, vsync: bool) -> Result<Self, RenderError> {
+    pub(crate) fn new(
+        window: &Window,
+        backend: Backend,
+        vsync: bool,
+        sample_stages: bool,
+    ) -> Result<Self, RenderError> {
         if backend == Backend::Gpu {
             let options = SurfaceOptions::default().with_vsync(vsync);
             let surface =
@@ -73,10 +79,10 @@ impl Presenter {
             apex_log::info!(target: "apex.render", "GPU presenter initialized");
             return Ok(Self::Gpu(Box::new(surface)));
         }
-        Self::software(window)
+        Self::software(window, sample_stages)
     }
 
-    fn software(window: &Window) -> Result<Self, RenderError> {
+    fn software(window: &Window, sample_stages: bool) -> Result<Self, RenderError> {
         let context = Context::new(window.clone())?;
         let surface = Surface::new(&context, window.clone())?;
         #[cfg(feature = "logging")]
@@ -84,7 +90,16 @@ impl Presenter {
         Ok(Self::Software(SoftwarePresenter {
             surface,
             damage: SoftwareDamageState::default(),
+            sample_stages,
+            sampled_prepare: None,
         }))
+    }
+
+    pub(crate) fn sampled_prepare(&self) -> Option<SoftwarePrepareTiming> {
+        match self {
+            Self::Gpu(_) => None,
+            Self::Software(presenter) => presenter.sampled_prepare,
+        }
     }
 
     pub(crate) fn draw(
@@ -139,6 +154,8 @@ impl Presenter {
 pub(crate) struct SoftwarePresenter {
     surface: Surface<Window, Window>,
     damage: SoftwareDamageState,
+    sample_stages: bool,
+    sampled_prepare: Option<SoftwarePrepareTiming>,
 }
 
 type SoftwareFrameState = (PhysicalSize, Color, f32);
@@ -210,6 +227,7 @@ impl SoftwarePresenter {
         items: &[PaintItem],
         damage: &DamageTracker,
     ) -> Result<Option<(Duration, Duration)>, RenderError> {
+        self.sampled_prepare = None;
         let size = window.physical_size();
         let scale = window.scale_factor() as f32;
         let state = (size, color, scale);
@@ -224,10 +242,13 @@ impl SoftwarePresenter {
             let started = Instant::now();
             Framebuffer::pixel_count(size)?;
             self.surface.resize(width, height)?;
+            let resized = self.sample_stages.then(Instant::now);
             let mut buffer = self.surface.buffer_mut()?;
+            let acquired = self.sample_stages.then(Instant::now);
             let repaint = self
                 .damage
                 .for_buffer(state, damage, usize::from(buffer.age()));
+            let raster_started = self.sample_stages.then(Instant::now);
             Framebuffer::draw_to(
                 &mut buffer,
                 size,
@@ -246,7 +267,21 @@ impl SoftwarePresenter {
             window.pre_present_notify();
             // Native partial presentation remains separate from CPU partial rasterization.
             buffer.present()?;
-            Ok(Some((prepared - started, prepared.elapsed())))
+            let present = prepared.elapsed();
+            if self.sample_stages {
+                self.sampled_prepare = resized.zip(acquired).zip(raster_started).and_then(
+                    |((resized, acquired), raster_started)| {
+                        SoftwarePrepareTiming::measured(
+                            started,
+                            resized,
+                            acquired,
+                            raster_started,
+                            prepared,
+                        )
+                    },
+                );
+            }
+            Ok(Some((prepared - started, present)))
         })();
         self.damage.finish(state, damage, result)
     }

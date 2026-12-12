@@ -39,6 +39,18 @@ pub trait DesktopApp {
     fn retry_redraw_at(&self) -> Option<Instant> {
         None
     }
+
+    /// Enables the narrow opt-in native benchmark observations below.
+    #[must_use]
+    fn benchmark_frame_sampling(&self) -> bool {
+        false
+    }
+
+    /// Observes winit entering a turn after a timer or cancelled wait. Poll/initial turns are absent.
+    fn benchmark_wake_observed(&mut self, _wait_started: Option<Instant>, _wake: Option<Instant>) {}
+
+    /// Observes a due single-window timer request, using the existing pre-request monotonic time.
+    fn benchmark_redraw_requested(&mut self, _deadline: Instant, _requested: Instant) {}
 }
 
 /// Why the desktop event loop was unable to run.
@@ -123,6 +135,9 @@ impl<A: DesktopApp> Handler<'_, A> {
         {
             if at <= now {
                 self.retry_requested = true;
+                if self.app.benchmark_frame_sampling() {
+                    self.app.benchmark_redraw_requested(at, now);
+                }
                 window.request_redraw();
             } else {
                 control = ControlFlow::WaitUntil(at);
@@ -133,9 +148,18 @@ impl<A: DesktopApp> Handler<'_, A> {
 }
 
 impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, _cause: StartCause) {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
         if !event_loop.exiting() {
-            self.request_due_redraw(Instant::now());
+            let now = Instant::now();
+            if self.app.benchmark_frame_sampling() {
+                let (wait_started, wake) = match cause {
+                    StartCause::ResumeTimeReached { start, .. }
+                    | StartCause::WaitCancelled { start, .. } => (Some(start), Some(now)),
+                    _ => (None, None),
+                };
+                self.app.benchmark_wake_observed(wait_started, wake);
+            }
+            self.request_due_redraw(now);
         }
     }
 
