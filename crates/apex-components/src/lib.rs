@@ -15,6 +15,7 @@ mod element;
 mod error;
 mod focus;
 mod form;
+mod jalium_xaml;
 mod log;
 mod macros;
 mod overlay;
@@ -65,6 +66,11 @@ pub use error::UiError;
 pub use form::{
     AsyncFieldRule, FieldRule, FieldState, FormModel, FormValidationReport, ValidationIssue,
     ValidationSeverity, ValidationTrigger, form_item,
+};
+pub use jalium_xaml::{
+    CoerceCallback, DependencyPropertyError, DependencyPropertyMetadata, ManagedPropertySlot,
+    PropertyChangedCallback, PropertyInvalidation, XamlError, XamlMarkupExtension, XamlNode,
+    XamlPatchOp, apply_xaml_patch, compile_xaml_to_element, diff_xaml_trees, parse_jalxaml,
 };
 pub use log::{Log, LogEntry, LogEvent, LogLevel};
 pub use overlay::{
