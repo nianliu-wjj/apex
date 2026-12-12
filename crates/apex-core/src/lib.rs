@@ -4,6 +4,7 @@ mod color;
 mod cursor;
 mod fixed;
 mod fixed64;
+mod fixed_math;
 mod geometry;
 mod id;
 mod spatial;
