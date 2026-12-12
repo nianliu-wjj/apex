@@ -1,0 +1,16 @@
+{
+  "command": [
+    "netstat",
+    "-ano",
+    "-p",
+    "TCP"
+  ],
+  "exit_code": 0,
+  "host": "127.0.0.1",
+  "port": 18774,
+  "matched_local_port_rows": 0,
+  "listening_rows": 0,
+  "tcp_listening_absent": true,
+  "full_stdout_sha256": "903ecc3e79fd87ffe676296fc17e9727e3aa3d5a372c1213bae3031e0a3ca313",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

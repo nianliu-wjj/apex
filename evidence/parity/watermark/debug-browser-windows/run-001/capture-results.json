@@ -1,0 +1,830 @@
+{
+  "captures": [
+    {
+      "case": "empty-zero",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 0,
+      "max_alpha": 0,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "da1b97f44be22828060983c3b69f40dc76b37534e37dad158d01e78f22f2932a",
+      "rgba_sha256": "2d07a41ae992770085117e9815300bfd0730745883e60b24aaad5e69dfc087ae"
+    },
+    {
+      "case": "empty-ninety",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 127,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "c92869c024060d75501fd0e372c50d143a29e694ba91bfc4e0672870d7081f78",
+      "rgba_sha256": "ce414539f27a2cc45572d3bfd9d7030aa7c5213d8bc95929be9077746b0d67b9"
+    },
+    {
+      "case": "empty-forty-five",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 122,
+      "max_alpha": 127,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "8ef72ace404faf15cac3c5e008eabbdf9d1c1dce7c1944f91ece1b223c87faef",
+      "rgba_sha256": "4946fd564d26ec2ec79d18c47e06c9ec2a89c1e128de85f419df96a985eed159"
+    },
+    {
+      "case": "empty-negative-ninety",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 127,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "c92869c024060d75501fd0e372c50d143a29e694ba91bfc4e0672870d7081f78",
+      "rgba_sha256": "ce414539f27a2cc45572d3bfd9d7030aa7c5213d8bc95929be9077746b0d67b9"
+    },
+    {
+      "case": "alpha-zero",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 191,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "41443c4126c5d094e0b8a8601b4e89ad71a1acb4be6bad181563c62763399fc2",
+      "rgba_sha256": "9a26722ba8f5d426acd152f5a0adcaf95f387e7cc947d747dbc2eae459e825c5"
+    },
+    {
+      "case": "alpha-ninety",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 191,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "4c6e3da072762c260614e0b0b8dc7258d109508e5b201c9734413ddc5401b8ce",
+      "rgba_sha256": "11bdcafc678e5d124a03b664e168f0b362bf94cee54e1ea942539b2051e964b6"
+    },
+    {
+      "case": "newline-zero",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 191,
+      "background_size": "32px auto",
+      "background_position": "0% 0%",
+      "png_sha256": "41443c4126c5d094e0b8a8601b4e89ad71a1acb4be6bad181563c62763399fc2",
+      "rgba_sha256": "9a26722ba8f5d426acd152f5a0adcaf95f387e7cc947d747dbc2eae459e825c5"
+    },
+    {
+      "case": "cross-empty-ninety",
+      "tile_size": [
+        48,
+        48
+      ],
+      "nonzero_alpha": 188,
+      "max_alpha": 127,
+      "background_size": "32px auto, 32px auto",
+      "background_position": "16px 16px, 0px 0px",
+      "png_sha256": "c92869c024060d75501fd0e372c50d143a29e694ba91bfc4e0672870d7081f78",
+      "rgba_sha256": "ce414539f27a2cc45572d3bfd9d7030aa7c5213d8bc95929be9077746b0d67b9"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "open",
+        "http://127.0.0.1:18774",
+        "--config=D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\config.json"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T02:59:43.163510+00:00",
+      "finished_utc": "2026-12-12T02:59:57.536526+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "291f1aabd65c73310954bc710fa1d485da3292651b21fb88a7987ddc560a5879",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T02:59:57.537273+00:00",
+      "finished_utc": "2026-12-12T02:59:58.337213+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "44e99bf7a4187139b7af494d9116b37d763bc08dd9588f954fb209e4dbbb748a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "tracing-start"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T02:59:58.338071+00:00",
+      "finished_utc": "2026-12-12T02:59:59.123427+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "a3732e1762746e9b87f511cb2b58f9ec86ac57099099c9d7128ac3df8e786056",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e7"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T02:59:59.124314+00:00",
+      "finished_utc": "2026-12-12T03:00:00.464827+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "8ff14545788231ef4b9ab30ae9c26087f168ebc11d3bbd4e69abbb1c8b189341",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:00.465177+00:00",
+      "finished_utc": "2026-12-12T03:00:01.312940+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "44f3f5aeb9199660fd8c45ed468837347c2679bfeedc10ec8ebc5e1412e4341d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:01.313446+00:00",
+      "finished_utc": "2026-12-12T03:00:02.729153+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "439150d723aaad4eefdcce433d1d07efa62a6283fe11e1a0b5d7c8f7420d66b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=empty-zero.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:02.731373+00:00",
+      "finished_utc": "2026-12-12T03:00:03.759047+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "0ec3336d837ca7bfa9294fc083b4de40f51055bf8841ff7f94a13c666b0f1d3e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e8"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:03.759525+00:00",
+      "finished_utc": "2026-12-12T03:00:05.140623+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "b1270909b81f1e3bdfc9731383ff59f2b88f776a74bf4dcb87158759410fb933",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:05.141055+00:00",
+      "finished_utc": "2026-12-12T03:00:06.019305+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "7db99209e5c40240434fd4b890d4c507abb592b82a754c678776269354211913",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:06.020218+00:00",
+      "finished_utc": "2026-12-12T03:00:07.380345+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "24f76641db409f160cb95dca8f5a50a5227d0d505cf0ee7901cb5cf3864e03e5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=empty-ninety.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:07.381813+00:00",
+      "finished_utc": "2026-12-12T03:00:08.325023+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "43a88860222638d1341b7acc0daeddbe5b50fe546467d591394889abe24d8309",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e9"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:08.325665+00:00",
+      "finished_utc": "2026-12-12T03:00:09.792682+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "5e80e95c2a12e94c7c221ac86c2c1c6e6562341aa3d520e84ad5e5849e9ad729",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:09.795687+00:00",
+      "finished_utc": "2026-12-12T03:00:10.662002+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "21019730dab77b3a2ccf29e8ddb0f0ff1d55db2841248aa74fe491ed50221f82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:10.662388+00:00",
+      "finished_utc": "2026-12-12T03:00:12.174201+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "81cdbfbe40df3cd77162369e2721d3539b7f08ee39bde274ec09cebe9f29001d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=empty-forty-five.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:12.175731+00:00",
+      "finished_utc": "2026-12-12T03:00:13.191095+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "81a4c7bb593667801f4e8898e593241436ebb6db9f7a3aca273ec113a25843fa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e10"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:13.191595+00:00",
+      "finished_utc": "2026-12-12T03:00:14.706839+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "15cfdb03a58d9b4ebc2b70215c2aa1b05302e5de799ecc9501ad69ee24afc5ed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:14.707281+00:00",
+      "finished_utc": "2026-12-12T03:00:15.616919+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "2b4c2dd6f1aeb823e9d978db5273a298bd4159868d3a6c9f560971dd75906710",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:15.617313+00:00",
+      "finished_utc": "2026-12-12T03:00:16.963949+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "bb634d19c3b664561956b9977ea68ca50b31096eec8eddf995eb353ff946306e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=empty-negative-ninety.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:16.965461+00:00",
+      "finished_utc": "2026-12-12T03:00:17.912497+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "c36d2f2edd4a47593d5b2695ba83863277e5b9f32b12768ef8006903916b912c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e11"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:17.913058+00:00",
+      "finished_utc": "2026-12-12T03:00:19.396167+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "bb1cfdc0fd784d91b0cd52770c3b762aacc12d15b0ce8fb3bece49f7549a8630",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:19.396640+00:00",
+      "finished_utc": "2026-12-12T03:00:20.270153+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "b95955e43ea67318066d722f7022cb746627202ef0252fd0a7d9c693218cb3bc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:20.270847+00:00",
+      "finished_utc": "2026-12-12T03:00:21.764321+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "8fa3c088927c42afd64b403699b2af59124d91504cefe27aa3527f624991ca44",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=alpha-zero.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:21.766456+00:00",
+      "finished_utc": "2026-12-12T03:00:22.795568+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "626faa76c37e5ffda03ec5287c618b4cc8b27d8c835e193340df86140356dcd6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e12"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:22.796078+00:00",
+      "finished_utc": "2026-12-12T03:00:24.194734+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "98fcdbd7128f292a2bf1df1abf7b83e15de4d85eee1f23054f3892ee14b2e2a2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:24.195370+00:00",
+      "finished_utc": "2026-12-12T03:00:25.020158+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "8fb13a981921da328a4feb871761c57e92e19ee28ef0d53bd77cf0c58a5d2e04",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:25.020547+00:00",
+      "finished_utc": "2026-12-12T03:00:26.439101+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "70326d986232cb51606e530ea7dc9aa191a9bf058e02e1cf324702e72d72a184",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=alpha-ninety.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:26.441577+00:00",
+      "finished_utc": "2026-12-12T03:00:27.475414+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "48c91a37493300cccc00571f60c93627ebcf759c8d7330c2f7a3c2083ea05345",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e13"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:27.475834+00:00",
+      "finished_utc": "2026-12-12T03:00:28.806703+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "af8453f57c189a463d70fc929480d9a3410eecc210aaa9b7a85c66172c568078",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:28.807376+00:00",
+      "finished_utc": "2026-12-12T03:00:29.546365+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "90bafef9081363bb0e4b3f76632982577ee5b2c3cd8684e1e0927b3ab378c9cd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:29.547265+00:00",
+      "finished_utc": "2026-12-12T03:00:30.810678+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "7d49fb4a05adb5e02a0f44e5edaf6344dc1cd91bfbb3c913ff4d9047f7f51008",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=newline-zero.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:30.812310+00:00",
+      "finished_utc": "2026-12-12T03:00:31.669530+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "9b6b5c440244af63ed0ac266f1e045454fa627e9379426d21cb83640040ee912",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "click",
+        "e14"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:31.670052+00:00",
+      "finished_utc": "2026-12-12T03:00:32.973137+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "6402e7f8e5f1a76f87f227ab100ba0395565982adfed37d8d3dc1b28f603a6eb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "snapshot"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:32.973543+00:00",
+      "finished_utc": "2026-12-12T03:00:33.833022+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "f94da1c50911ce0e7a659fcdb11a680da0cd100335663cf86db76ff3225906b4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "--raw",
+        "eval",
+        "() => window.reference.capture()"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:33.833442+00:00",
+      "finished_utc": "2026-12-12T03:00:35.160728+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "bf0942d619d1d7dfe3570dcc52de84bd1c4b30724bc01a345eb70b165fbd667d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "screenshot",
+        "e3",
+        "--filename=cross-empty-ninety.frame.png",
+        "--hires"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:35.162458+00:00",
+      "finished_utc": "2026-12-12T03:00:36.026688+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "decf5292bc8fcf683077b20cd0a887de5fcc89aeab21330466accb0c3dbd3114",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "tracing-stop"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:36.027546+00:00",
+      "finished_utc": "2026-12-12T03:00:36.865585+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "8897bf7c96c2f674cbab11561f729fddeff434ab0cf331496a699b9c7bf5ca28",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:/nodejs/node.exe",
+        "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+        "--prefix",
+        "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+        "--no-install",
+        "playwright-cli",
+        "-s=apex-wm-debug-20261212",
+        "close"
+      ],
+      "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+      "started_utc": "2026-12-12T03:00:36.865996+00:00",
+      "finished_utc": "2026-12-12T03:00:38.084229+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "31f520e24580162256096227a165d7c958b24fada51daac15c332d53c94be2c9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "complete": true,
+  "official_assets_unmodified": true,
+  "apex_pixel_parity_tested": false,
+  "native_physical_fps_acceptance": false
+}

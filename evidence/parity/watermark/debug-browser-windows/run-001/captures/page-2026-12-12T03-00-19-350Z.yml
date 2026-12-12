@@ -1,0 +1,14 @@
+- main [ref=e2]:
+  - generic "Reference frame" [ref=e3]:
+    - button "Activate background" [ref=e5]
+  - navigation "Watermark cases" [ref=e6]:
+    - button "empty-zero" [ref=e7]
+    - button "empty-ninety" [ref=e8]
+    - button "empty-forty-five" [ref=e9]
+    - button "empty-negative-ninety" [ref=e10]
+    - button "alpha-zero" [active] [ref=e11]
+    - button "alpha-ninety" [ref=e12]
+    - button "newline-zero" [ref=e13]
+    - button "cross-empty-ninety" [ref=e14]
+  - generic [ref=e15]: Arial font probe A CONFIDENTIAL
+  - status [ref=e16]: alpha-zero; changes=5; clicks=0

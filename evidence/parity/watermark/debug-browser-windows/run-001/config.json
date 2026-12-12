@@ -1,0 +1,17 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "launchOptions": {
+      "channel": "msedge",
+      "headless": true
+    },
+    "contextOptions": {
+      "viewport": {
+        "width": 560,
+        "height": 360
+      },
+      "deviceScaleFactor": 1.5
+    }
+  },
+  "outputDir": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures"
+}

@@ -1,0 +1,1088 @@
+{
+  "recorded_utc": "2026-12-11T13:36:44.523043+00:00",
+  "source_package": "naive-ui@2.45.3",
+  "vue": "3.5.34",
+  "cli": "0.1.26",
+  "cli_transitive_playwright": "1.66.0-alpha-2026-12-10",
+  "browser_channel": "installed Microsoft Edge",
+  "tarball": {
+    "path": "D:\\apex\\target\\reference\\latest-2026-12-11\\ecosystem\\naive-ui-2.45.3.tgz",
+    "bytes": 9353666,
+    "sha256": "66d5641c5a47ef3422cad2fa427f404c89392a3ea5e7184f43ebe1cf01be7709",
+    "lf_sha256": "f052dfd3307de0f5ebb37cc637b8a4b832d32ed31fcc26168882086b5043e76f"
+  },
+  "frozen_installed_members": [
+    {
+      "tar_member": "package/package.json",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\package.json",
+        "bytes": 7231,
+        "sha256": "62aa9d452d7625d5cf92e56a94ccd3516be2b756895d17fd261cfd1815e15f6c",
+        "lf_sha256": "62aa9d452d7625d5cf92e56a94ccd3516be2b756895d17fd261cfd1815e15f6c"
+      }
+    },
+    {
+      "tar_member": "package/dist/index.prod.js",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\dist\\index.prod.js",
+        "bytes": 2236743,
+        "sha256": "990226fe05d6a6e533279a7ca6dc56c814dd6e41586db2a68de85be8637534f4",
+        "lf_sha256": "990226fe05d6a6e533279a7ca6dc56c814dd6e41586db2a68de85be8637534f4"
+      }
+    },
+    {
+      "tar_member": "package/es/watermark/src/Watermark.mjs",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\es\\watermark\\src\\Watermark.mjs",
+        "bytes": 7775,
+        "sha256": "40994864091352a3d77c45542fca901ab49ce7c1b4da946c1ecda545004d5ed8",
+        "lf_sha256": "40994864091352a3d77c45542fca901ab49ce7c1b4da946c1ecda545004d5ed8"
+      }
+    },
+    {
+      "tar_member": "package/es/watermark/src/Watermark.d.ts",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\es\\watermark\\src\\Watermark.d.ts",
+        "bytes": 8613,
+        "sha256": "acda10ab0e43143f2607a8523435b8fc402190c6b515183744e789c6c101a9d3",
+        "lf_sha256": "acda10ab0e43143f2607a8523435b8fc402190c6b515183744e789c6c101a9d3"
+      }
+    },
+    {
+      "tar_member": "package/es/watermark/src/styles/index.cssr.mjs",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\es\\watermark\\src\\styles\\index.cssr.mjs",
+        "bytes": 780,
+        "sha256": "40c14464a455d48eb02423452c581234add1c43991e5a55911db9e3a76d7ce68",
+        "lf_sha256": "40c14464a455d48eb02423452c581234add1c43991e5a55911db9e3a76d7ce68"
+      }
+    },
+    {
+      "tar_member": "package/es/watermark/styles/light.mjs",
+      "installed": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\es\\watermark\\styles\\light.mjs",
+        "bytes": 383,
+        "sha256": "3ea2a9d6207a3f1a26f7d3e0887cb70b05577577f73e5b4a0bac817e27c82d2d",
+        "lf_sha256": "3ea2a9d6207a3f1a26f7d3e0887cb70b05577577f73e5b4a0bac817e27c82d2d"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\.npmrc",
+      "bytes": 84,
+      "sha256": "5520684af45bb88d195e1304fccb04c821f6b0a2cdb6ee1f1dfb738cbca65d44",
+      "lf_sha256": "4d9ee2fe429575fed9e580acdabaace40f0032c4e7575a01d1a5815902467e8d"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\package.json",
+      "bytes": 326,
+      "sha256": "33bb24f38e47ff6bb03d9b9847890c94c68bbcc9e782a022c06b087f5dec60f9",
+      "lf_sha256": "e679d0f8b0b085ff791eaaa56fd926648b43d8888d6a26e8a90427d5b5cc70e3"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\package-lock.json",
+      "bytes": 20646,
+      "sha256": "c4d5346c98d370be970c7e494187eb4769e148cc57bb0636b5fccc68acbe6241",
+      "lf_sha256": "e51355254bf50fd12beea0ab90d97fe3a71cce0e6a055cb8695cfcffb0b57a99"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\index.html",
+      "bytes": 367,
+      "sha256": "a921c8db12e44e7646a5374b50be146d915f2af0bf2f0ee365b3f764cf329c84",
+      "lf_sha256": "a921c8db12e44e7646a5374b50be146d915f2af0bf2f0ee365b3f764cf329c84"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\reference.css",
+      "bytes": 469,
+      "sha256": "f8696458d7bd23009007647475c4ac1af43a3e9e799fd1e55f107eeb72d92649",
+      "lf_sha256": "f8696458d7bd23009007647475c4ac1af43a3e9e799fd1e55f107eeb72d92649"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\reference.js",
+      "bytes": 5394,
+      "sha256": "561acea1b403b805767933c68c2e3cf0a1edf2667d4e4ce0a31e5c78a563c8b1",
+      "lf_sha256": "561acea1b403b805767933c68c2e3cf0a1edf2667d4e4ce0a31e5c78a563c8b1"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\cases.json",
+      "bytes": 1935,
+      "sha256": "f509d542eefebbc830f817b1fe0a52f95abf31e437c42f619546cc2548854088",
+      "lf_sha256": "dc91dbef995d6db760ab8d2ea1e194c41b5799a18a7a75a4e0fa5a4735a35f79"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\server.mjs",
+      "bytes": 1447,
+      "sha256": "58a01d89adb1fe5aa47ca50a608fc6d9af64afd3c9dddecd2bacf21e7adac3c5",
+      "lf_sha256": "58a01d89adb1fe5aa47ca50a608fc6d9af64afd3c9dddecd2bacf21e7adac3c5"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\capture-cases.py",
+      "bytes": 7146,
+      "sha256": "32fdfd5170384557760cc3ab45ab39dfe7c73a9db577ce5325e3a3a43ffec43d",
+      "lf_sha256": "32fdfd5170384557760cc3ab45ab39dfe7c73a9db577ce5325e3a3a43ffec43d"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\fonts.cdp.js",
+      "bytes": 451,
+      "sha256": "486c771c42061660e6aa5e5551f07c4c7da9db287fe587636712a9aca05e1ec7",
+      "lf_sha256": "0f324342ea398ca63120ab7d48d4cbb83ee50d3d47c0d5002460904149cabf72"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\run-command.py",
+      "bytes": 1305,
+      "sha256": "2f90f43cb28f89adec98e539a7dfa50a5da5f52ca74b567769d343b662aad2ed",
+      "lf_sha256": "2f90f43cb28f89adec98e539a7dfa50a5da5f52ca74b567769d343b662aad2ed"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\source-identity.py",
+      "bytes": 4375,
+      "sha256": "03b26c301609ed1f3e6a0e242c6d92f05575aaf26326bd1533144ee1583c4ea5",
+      "lf_sha256": "03b26c301609ed1f3e6a0e242c6d92f05575aaf26326bd1533144ee1583c4ea5"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vue\\dist\\vue.global.prod.js",
+      "bytes": 164101,
+      "sha256": "fc75657124c97f32cdfd94126c1c6bb71047e315f1cef52c3eec401db269e920",
+      "lf_sha256": "fc75657124c97f32cdfd94126c1c6bb71047e315f1cef52c3eec401db269e920"
+    },
+    {
+      "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@playwright\\cli\\playwright-cli.js",
+      "bytes": 4781,
+      "sha256": "a174d071b97fd0480e9ff25625d7bc2880f8a795152236360a6808e74ccaf614",
+      "lf_sha256": "a174d071b97fd0480e9ff25625d7bc2880f8a795152236360a6808e74ccaf614"
+    }
+  ],
+  "npm_lock": [
+    {
+      "path": "node_modules/@babel/helper-string-parser",
+      "version": "7.29.17",
+      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz",
+      "integrity": "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@babel\\helper-string-parser\\package.json",
+        "bytes": 759,
+        "sha256": "72747415571794e1246f80bc019aa917b51825f81ad302ca977da11493466c69",
+        "lf_sha256": "72747415571794e1246f80bc019aa917b51825f81ad302ca977da11493466c69"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@babel/helper-validator-identifier",
+      "version": "7.29.17",
+      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz",
+      "integrity": "sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@babel\\helper-validator-identifier\\package.json",
+        "bytes": 739,
+        "sha256": "abc32acbf2f09ad75a77ee44bb2f85ec99fd9f83931cc49d16662adefa165a86",
+        "lf_sha256": "abc32acbf2f09ad75a77ee44bb2f85ec99fd9f83931cc49d16662adefa165a86"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@babel/parser",
+      "version": "7.29.18",
+      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.18.tgz",
+      "integrity": "sha512-4FReFlhYgNWMP0TtJaRKdaaARKakI6Gy6j47eOX5fEqVDO3UyftaxM9vHWvGLgWcX88sYJ8w+3ofHuBTrrpXDA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@babel\\parser\\package.json",
+        "bytes": 1389,
+        "sha256": "1705abae7062c90f87dca6679e2267d0d2e1ee1f508340c1bc6e3ee5cfa0014b",
+        "lf_sha256": "1705abae7062c90f87dca6679e2267d0d2e1ee1f508340c1bc6e3ee5cfa0014b"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@babel/types",
+      "version": "7.29.18",
+      "resolved": "https://registry.npmjs.org/@babel/types/-/types-7.29.18.tgz",
+      "integrity": "sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@babel\\types\\package.json",
+        "bytes": 1071,
+        "sha256": "5890343537ede08b662b6fe72f586079f5ce8c30f513d8dcf8e93842c1040077",
+        "lf_sha256": "5890343537ede08b662b6fe72f586079f5ce8c30f513d8dcf8e93842c1040077"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@css-render/plugin-bem",
+      "version": "0.15.14",
+      "resolved": "https://registry.npmjs.org/@css-render/plugin-bem/-/plugin-bem-0.15.14.tgz",
+      "integrity": "sha512-QK513CJ7yEQxm/P3EwsI+d+ha8kSOcjGvD6SevM41neEMxdULE+18iuQK6tEChAWMOQNQPLG/Rw3Khb69r5neg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@css-render\\plugin-bem\\package.json",
+        "bytes": 1224,
+        "sha256": "8b6ccc57fb556df87935f9ebacf7a9eb2f87ee15e866e11cac035f53e10cd4f2",
+        "lf_sha256": "8b6ccc57fb556df87935f9ebacf7a9eb2f87ee15e866e11cac035f53e10cd4f2"
+      },
+      "package_scripts_declared": {
+        "lint": "eslint --fix index.ts __tests__/**/*.ts",
+        "test": "jest",
+        "build": "npm run lint && npm run test && rm -rf es lib && tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json"
+      }
+    },
+    {
+      "path": "node_modules/@css-render/vue3-ssr",
+      "version": "0.15.14",
+      "resolved": "https://registry.npmjs.org/@css-render/vue3-ssr/-/vue3-ssr-0.15.14.tgz",
+      "integrity": "sha512-//8027GSbxE9n3QlD73xFY6z4ZbHbvrOVB7AO6hsmrEzGbg+h2A09HboUyDgu+xsmj7JnvJD39Irt+2D0+iV8g==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@css-render\\vue3-ssr\\package.json",
+        "bytes": 840,
+        "sha256": "751cec9f92df6874bc049836ca45dae8b3e46278fae6c2150478bf50a0c6eb4a",
+        "lf_sha256": "751cec9f92df6874bc049836ca45dae8b3e46278fae6c2150478bf50a0c6eb4a"
+      },
+      "package_scripts_declared": {
+        "lint": "eslint --fix *.js src/**/*.ts __tests__/**/*.ts",
+        "test": "jest",
+        "build": "npm run lint && rm -rf es lib && npm run test && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json"
+      }
+    },
+    {
+      "path": "node_modules/@emotion/hash",
+      "version": "0.8.0",
+      "resolved": "https://registry.npmjs.org/@emotion/hash/-/hash-0.8.0.tgz",
+      "integrity": "sha512-kBJtf7PH6aWwZ6fka3zQ0p6SBYzx4fl1LoZXE2RrnYST9Xljm7WfKJrU4g/Xr3Beg72MLrp1AWNUmuYJTL7Cow==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@emotion\\hash\\package.json",
+        "bytes": 641,
+        "sha256": "9eef68c1aa9e8d1f1c54d4a7756125e7f71417df6102109358d956ec540cfd20",
+        "lf_sha256": "9eef68c1aa9e8d1f1c54d4a7756125e7f71417df6102109358d956ec540cfd20"
+      },
+      "package_scripts_declared": {
+        "test:typescript": "dtslint types"
+      }
+    },
+    {
+      "path": "node_modules/@jridgewell/sourcemap-codec",
+      "version": "1.6.0",
+      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+      "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@jridgewell\\sourcemap-codec\\package.json",
+        "bytes": 2185,
+        "sha256": "ac7afd57294dbee1f891ca797e19e405340f2cd6031808e6d3845fec60a5b43f",
+        "lf_sha256": "ac7afd57294dbee1f891ca797e19e405340f2cd6031808e6d3845fec60a5b43f"
+      },
+      "package_scripts_declared": {
+        "benchmark": "run-s build:code benchmark:*",
+        "benchmark:install": "cd benchmark && npm install",
+        "benchmark:only": "node --expose-gc benchmark/index.js",
+        "build": "run-s -n build:code build:types",
+        "build:code": "node ../../esbuild.mjs sourcemap-codec.ts",
+        "build:types": "run-s build:types:force build:types:emit build:types:mts",
+        "build:types:force": "rimraf tsconfig.build.tsbuildinfo",
+        "build:types:emit": "tsc --project tsconfig.build.json",
+        "build:types:mts": "node ../../mts-types.mjs",
+        "clean": "run-s -n clean:code clean:types",
+        "clean:code": "tsc --build --clean tsconfig.build.json",
+        "clean:types": "rimraf dist types",
+        "test": "run-s -n test:types test:only test:format",
+        "test:format": "prettier --check '{src,test}/**/*.ts'",
+        "test:only": "mocha",
+        "test:types": "eslint '{src,test}/**/*.ts'",
+        "test:watch": "mocha --watch",
+        "lint": "run-s -n lint:types lint:format",
+        "lint:format": "npm run test:format -- --write",
+        "lint:types": "npm run test:types -- --fix",
+        "prepublishOnly": "npm run-s -n build test"
+      }
+    },
+    {
+      "path": "node_modules/@juggle/resize-observer",
+      "version": "3.4.0",
+      "resolved": "https://registry.npmjs.org/@juggle/resize-observer/-/resize-observer-3.4.0.tgz",
+      "integrity": "sha512-dfLbk+PwWvFzSxwk3n5ySL0hfBog779o8h68wK/7/APo/7cgyWp5jcXockbxdk5kFRkbeXWm4Fbi9FrdN381sA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@juggle\\resize-observer\\package.json",
+        "bytes": 1917,
+        "sha256": "f6195fe0c26c751c57d258be2233c8f14bc3fd62ffd6a9e6789513ecd37aa32e",
+        "lf_sha256": "f6195fe0c26c751c57d258be2233c8f14bc3fd62ffd6a9e6789513ecd37aa32e"
+      },
+      "package_scripts_declared": {
+        "build": "rm -rf lib && npm run build:esm && npm run build:umd",
+        "build:esm": "tsc",
+        "build:umd": "rollup -c",
+        "build:docs": "rm -f docs/*.* && parcel build docs/src/index.html --out-dir docs --public-url ./",
+        "ci-tests": "npm test -- --ci --runInBand && cat coverage/lcov.info | coveralls",
+        "test": "npm run lint && jest --coverage",
+        "lint": "eslint '{src,test}/**/*.ts'",
+        "preVersion": "npm run build-docs",
+        "prepublishOnly": "npm run build"
+      }
+    },
+    {
+      "path": "node_modules/@playwright/cli",
+      "version": "0.1.26",
+      "resolved": "https://registry.npmjs.org/@playwright/cli/-/cli-0.1.26.tgz",
+      "integrity": "sha512-8MtcuWmPapsavTuDiT1Es1f4IQmxKPUoUIhyutUjVNfz2hSoB6xti9PV8TLqV8qw2QH0STv+4MbS75AF4shBCA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@playwright\\cli\\package.json",
+        "bytes": 693,
+        "sha256": "13a9b3e3fd4e74943542b7872be364f0a5d4deca711d3aaf5c7a86d1af7f4b6b",
+        "lf_sha256": "13a9b3e3fd4e74943542b7872be364f0a5d4deca711d3aaf5c7a86d1af7f4b6b"
+      },
+      "package_scripts_declared": {
+        "test": "playwright test"
+      }
+    },
+    {
+      "path": "node_modules/@types/lodash",
+      "version": "4.17.28",
+      "resolved": "https://registry.npmjs.org/@types/lodash/-/lodash-4.17.28.tgz",
+      "integrity": "sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@types\\lodash\\package.json",
+        "bytes": 1691,
+        "sha256": "5289ede3365045d08672c71ce0f96a4ac38ad711d8392d747065fe0b73faf381",
+        "lf_sha256": "5289ede3365045d08672c71ce0f96a4ac38ad711d8392d747065fe0b73faf381"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@types/lodash-es",
+      "version": "4.17.12",
+      "resolved": "https://registry.npmjs.org/@types/lodash-es/-/lodash-es-4.17.12.tgz",
+      "integrity": "sha512-0NgftHUcV4v34VhXm8QBSftKVXtbkBG3ViCjs6+eJ5a6y6Mi/jiFGPc1sC7QK+9BFhWrURE3EOggmWaSxL9OzQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@types\\lodash-es\\package.json",
+        "bytes": 1008,
+        "sha256": "6d8438f1cf2daf420336353e53326acc1476099dc95b4facc171a5efa9acb5dd",
+        "lf_sha256": "6d8438f1cf2daf420336353e53326acc1476099dc95b4facc171a5efa9acb5dd"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/compiler-core",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.34.tgz",
+      "integrity": "sha512-s9cLyK5mLcvZ4Agva5QgRsQyLKvts9WbU9DB6NqiZkkGEdwmcEiylj5Jbwkp680drF/NNCV8OlAJSe+yMLxaJw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\compiler-core\\package.json",
+        "bytes": 1386,
+        "sha256": "4c8a0b626bb39745915ec836f2bbe548cf9c9b5844b8309ac9c8ec8abcca8050",
+        "lf_sha256": "4c8a0b626bb39745915ec836f2bbe548cf9c9b5844b8309ac9c8ec8abcca8050"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/compiler-dom",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.34.tgz",
+      "integrity": "sha512-EbF/T++k0e2MMZlJsBhzK8Sgwt0HcIPOhzn1CTB/lv6sQcyk+OWf8YeiLxZp3ro7MbbLcAfAJ6sEvjFWuNgUCw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\compiler-dom\\package.json",
+        "bytes": 1380,
+        "sha256": "3625508a7e5b059659f97b09c93e3ee5d32dcbb25194d477c0d110b2a730e257",
+        "lf_sha256": "3625508a7e5b059659f97b09c93e3ee5d32dcbb25194d477c0d110b2a730e257"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/compiler-sfc",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.34.tgz",
+      "integrity": "sha512-D/ihr6uZeIt6r+pVZf46RWT1fAsLFMbUP7k8G1VkiiWexriED9GrX3echHd4Abbt17zjlfiFJ8z7a3BxZOPNjg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\compiler-sfc\\package.json",
+        "bytes": 1709,
+        "sha256": "2314360c3766b062ea103ef93de14be2504b31c105e91649b0041e66d8936fac",
+        "lf_sha256": "2314360c3766b062ea103ef93de14be2504b31c105e91649b0041e66d8936fac"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/compiler-ssr",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.34.tgz",
+      "integrity": "sha512-cDtTHKibkThKGHH1SP+WdccquNRYQDFH6rRjQCqT9G2ltFAfoR5pUftpab/z+aM5mW9HLLVQW7hfKKQe/1GBeQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\compiler-ssr\\package.json",
+        "bytes": 728,
+        "sha256": "11ffe700001308c9007c95fe6f8125fd34afc4c48712cddba4c629d46c881edc",
+        "lf_sha256": "11ffe700001308c9007c95fe6f8125fd34afc4c48712cddba4c629d46c881edc"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/reactivity",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.34.tgz",
+      "integrity": "sha512-y9XDjCEuBp+98k+UL5dbYkh57AHU4o6cxZedOPXw3bmrZZYLQsVHguGurq7hVrPCSrQtrnz1f9dssyFr+dMXfQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\reactivity\\package.json",
+        "bytes": 1297,
+        "sha256": "50521415b6e3561e28ff6a0284b8195435da7c37a5b750a5d6b0fbc66920f65a",
+        "lf_sha256": "50521415b6e3561e28ff6a0284b8195435da7c37a5b750a5d6b0fbc66920f65a"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/runtime-core",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.34.tgz",
+      "integrity": "sha512-mKeBYvu8tcMSLhypAHBmriUFfWXKTCF/23Z4jiCoYK3UtWepkliViNLuR90V9XOyD62mUxs9p1jsrpK3CCGIzw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\runtime-core\\package.json",
+        "bytes": 1233,
+        "sha256": "92a3767a2d4ff4c81d7432662e74891cbf72b6d3826e31da7903ee81e497709e",
+        "lf_sha256": "92a3767a2d4ff4c81d7432662e74891cbf72b6d3826e31da7903ee81e497709e"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/runtime-dom",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.34.tgz",
+      "integrity": "sha512-e8kZzERmCwUnBRVsgSQlAfrfU2rGoy0FFKPBXSlfEjc/O3KfA7QP0t1/2ZylrbchjmIKB4dPTd07A6WPr0eOrg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\runtime-dom\\package.json",
+        "bytes": 1424,
+        "sha256": "db696505a757cf7a25dc384d50df64b1e74a05a45307605b938acbd052ac763a",
+        "lf_sha256": "db696505a757cf7a25dc384d50df64b1e74a05a45307605b938acbd052ac763a"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/server-renderer",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.34.tgz",
+      "integrity": "sha512-nHxmJoTrKsmrkbILRhkC9gY1G3moZbJTqCzDd7DOOzG5KH9oeJ0Unqrff5f9v0pW//jES05ZkJcNtfE8JjOIew==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\server-renderer\\package.json",
+        "bytes": 1317,
+        "sha256": "240f535f9f9ac5d4c4c6eac7b749756feb79d2fec165ad06b88c88a1084e6d4d",
+        "lf_sha256": "240f535f9f9ac5d4c4c6eac7b749756feb79d2fec165ad06b88c88a1084e6d4d"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/@vue/shared",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.34.tgz",
+      "integrity": "sha512-24uqU4OIiX29ryC3MeWid/Xf2fa2EFRUVLb77nRhk+UrTVrh/XiGtFAFmJBAtBRbjwNdsPRP+jj/OL27Eg1NDA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\@vue\\shared\\package.json",
+        "bytes": 1082,
+        "sha256": "259dafdc9abf9cb1c6f8e4828b43cc807229f56f4db30eea9e4e025d8ec0be4c",
+        "lf_sha256": "259dafdc9abf9cb1c6f8e4828b43cc807229f56f4db30eea9e4e025d8ec0be4c"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/async-validator",
+      "version": "4.2.5",
+      "resolved": "https://registry.npmjs.org/async-validator/-/async-validator-4.2.5.tgz",
+      "integrity": "sha512-7HhHjtERjqlNbZtqNqy2rckN/SpOOlmDliet+lP7k+eKZEjPk3DgyeU9lIXLdeLz0uBbbVp+9Qdow9wJWgwwfg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\async-validator\\package.json",
+        "bytes": 1167,
+        "sha256": "3f91af4429bb8871ebd4c59dcf8b52b06fa9f4d6f6398a1d72f9258c255f40cc",
+        "lf_sha256": "3f91af4429bb8871ebd4c59dcf8b52b06fa9f4d6f6398a1d72f9258c255f40cc"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/css-render",
+      "version": "0.15.14",
+      "resolved": "https://registry.npmjs.org/css-render/-/css-render-0.15.14.tgz",
+      "integrity": "sha512-9nF4PdUle+5ta4W5SyZdLCCmFd37uVimSjg1evcTqKJCyvCEEj12WKzOSBNak6r4im4J4iYXKH1OWpUV5LBYFg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\css-render\\package.json",
+        "bytes": 1585,
+        "sha256": "4320b6090ca828eb68a5dfde7ee55b826e970c130ea8d4452e9538d0cde7811b",
+        "lf_sha256": "4320b6090ca828eb68a5dfde7ee55b826e970c130ea8d4452e9538d0cde7811b"
+      },
+      "package_scripts_declared": {
+        "lint": "eslint --fix *.js src/*.ts",
+        "lint:type": "tsc -p tsconfig.esm.json",
+        "build": "npm run lint && npm run test && rm -rf lib esm && tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "test": "rm -rf ./coverage && karma start karma.conf.js",
+        "test:cov": "npm run test && http-server ./coverage/html"
+      }
+    },
+    {
+      "path": "node_modules/css-render/node_modules/csstype",
+      "version": "3.0.11",
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.0.11.tgz",
+      "integrity": "sha512-sa6P2wJ+CAbgyy4KFssIb/JNMLxFvKF1pCYCSXS8ZMuqZnMsrxqI2E5sPyoTpxoPU/gVZMzr2zjOfg8GIZOMsw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\css-render\\node_modules\\csstype\\package.json",
+        "bytes": 2114,
+        "sha256": "bcb1c6343a6f3e5c2365497d038ab8a8801bfad52fb30143f279ec6e123f7f31",
+        "lf_sha256": "bcb1c6343a6f3e5c2365497d038ab8a8801bfad52fb30143f279ec6e123f7f31"
+      },
+      "package_scripts_declared": {
+        "prepublish": "npm install --prefix __tests__ && npm install --prefix __tests__/__fixtures__",
+        "prepublishOnly": "tsc && npm run test:src && npm run build && ts-node --files prepublish.ts",
+        "update": "ts-node --files update.ts",
+        "build": "ts-node --files build.ts --start",
+        "watch": "ts-node --files build.ts --watch",
+        "lint": "eslint . --ext .js,.jsx,.ts,.tsx --fix",
+        "pretty": "prettier --write build.ts **/*.{ts,js,json,md}",
+        "lazy": "tsc && npm run lint",
+        "test": "jest",
+        "test:src": "jest src.*.ts",
+        "test:dist": "jest dist.*.ts"
+      }
+    },
+    {
+      "path": "node_modules/csstype",
+      "version": "3.2.4",
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\csstype\\package.json",
+        "bytes": 1975,
+        "sha256": "37cc471a78ee0c3605071d308b7f124632afd134bf053d01f6151a51f2b63eb6",
+        "lf_sha256": "37cc471a78ee0c3605071d308b7f124632afd134bf053d01f6151a51f2b63eb6"
+      },
+      "package_scripts_declared": {
+        "prepublish": "npm install --no-save --prefix __tests__ && npm install --no-save --prefix __tests__/__fixtures__",
+        "release": "release-it",
+        "update": "tsx update.ts",
+        "build": "tsx --inspect build.ts --start",
+        "watch": "tsx build.ts --watch",
+        "lint": "eslint . --ext .js,.jsx,.ts,.tsx --fix",
+        "pretty": "prettier --write build.ts **/*.{ts,js,json,md}",
+        "lazy": "tsc && npm run lint",
+        "test": "jest --runInBand",
+        "test:src": "jest src.*.ts",
+        "test:dist": "jest dist.*.ts --runInBand"
+      }
+    },
+    {
+      "path": "node_modules/date-fns",
+      "version": "4.4.0",
+      "resolved": "https://registry.npmjs.org/date-fns/-/date-fns-4.4.0.tgz",
+      "integrity": "sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\date-fns\\package.json",
+        "bytes": 199018,
+        "sha256": "815ce62b8bb1c951e2d2310833c0904c987279f82d74b998f11094ec27ca0e07",
+        "lf_sha256": "815ce62b8bb1c951e2d2310833c0904c987279f82d74b998f11094ec27ca0e07"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/date-fns-tz",
+      "version": "3.2.0",
+      "resolved": "https://registry.npmjs.org/date-fns-tz/-/date-fns-tz-3.2.0.tgz",
+      "integrity": "sha512-sg8HqoTEulcbbbVXeg84u5UnlsQa8GS5QXMqjjYIhS4abEVVKIUwe0/l/UhrZdKaL/W5eWZNlbTeEIiOXTcsBQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\date-fns-tz\\package.json",
+        "bytes": 5167,
+        "sha256": "7ef599147d8240dbf9f06d9fac15fc265cdd5a8b094de6b58c54d6fe3a830b52",
+        "lf_sha256": "7ef599147d8240dbf9f06d9fac15fc265cdd5a8b094de6b58c54d6fe3a830b52"
+      },
+      "package_scripts_declared": {
+        "prepack": "npm run build",
+        "build:cjs": "tsc -p tsconfig.cjs.json",
+        "build:esm": "tsc -p tsconfig.esm.json && echo {\"type\":\"module\"} > dist/esm/package.json",
+        "build": "npm run clean && npm run build:cjs && npm run build:esm",
+        "clean": "rm -rf dist",
+        "test": "cross-env NODE_OPTIONS=\"--openssl-legacy-provider\" karma start config/karma.js",
+        "test:watch": "cross-env TEST_WATCH=true NODE_OPTIONS=\"--openssl-legacy-provider\" karma start config/karma.js",
+        "prettier": "prettier . --write",
+        "lint": "eslint ."
+      }
+    },
+    {
+      "path": "node_modules/entities",
+      "version": "7.0.1",
+      "resolved": "https://registry.npmjs.org/entities/-/entities-7.0.1.tgz",
+      "integrity": "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\entities\\package.json",
+        "bytes": 3740,
+        "sha256": "b33b5d3fd4a8e196d3245c10ebb8feb2e076fc8d392f99a1050377d6e2b8b641",
+        "lf_sha256": "b33b5d3fd4a8e196d3245c10ebb8feb2e076fc8d392f99a1050377d6e2b8b641"
+      },
+      "package_scripts_declared": {
+        "build:docs": "typedoc --hideGenerator src/index.ts",
+        "build:encode-trie": "node --import=tsx scripts/write-encode-map.ts",
+        "build:trie": "node --import=tsx scripts/write-decode-map.ts",
+        "benchmark": "node --import=tsx scripts/benchmark.ts",
+        "format": "npm run format:es && npm run format:biome",
+        "format:es": "npm run lint:es -- --fix",
+        "format:biome": "biome check --fix .",
+        "lint": "npm run lint:es && npm run lint:ts && npm run lint:biome",
+        "lint:es": "eslint . --ignore-path .gitignore",
+        "lint:biome": "biome check .",
+        "lint:ts": "tsc --noEmit",
+        "prepublishOnly": "tshy",
+        "test": "npm run test:vi && npm run lint",
+        "test:vi": "vitest run"
+      }
+    },
+    {
+      "path": "node_modules/estree-walker",
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/estree-walker/-/estree-walker-2.0.2.tgz",
+      "integrity": "sha512-Rfkk/Mp/DL7JVje3u18FxFujQlTNR2q6QfMSMB7AvCBx91NGj/ba3kCfza0f6dVDbw7YlRf/nDrn7pQrCCyQ/w==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\estree-walker\\package.json",
+        "bytes": 848,
+        "sha256": "6f08430331daeaedaa35e7a8ca347cdb7493922fe9485bf57eb4d619cfb0b3ad",
+        "lf_sha256": "6f08430331daeaedaa35e7a8ca347cdb7493922fe9485bf57eb4d619cfb0b3ad"
+      },
+      "package_scripts_declared": {
+        "prepublishOnly": "npm run build && npm test",
+        "build": "tsc && rollup -c",
+        "test": "uvu test"
+      }
+    },
+    {
+      "path": "node_modules/evtd",
+      "version": "0.2.4",
+      "resolved": "https://registry.npmjs.org/evtd/-/evtd-0.2.4.tgz",
+      "integrity": "sha512-qaeGN5bx63s/AXgQo8gj6fBkxge+OoLddLniox5qtLAEY5HSnuSlISXVPxnSae1dWblvTh4/HoMIB+mbMsvZzw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\evtd\\package.json",
+        "bytes": 1101,
+        "sha256": "a7f4a9722d7d35908a751fdcb228642c25e3a6d8936b803ddc9a031d9f97cd95",
+        "lf_sha256": "a7f4a9722d7d35908a751fdcb228642c25e3a6d8936b803ddc9a031d9f97cd95"
+      },
+      "package_scripts_declared": {
+        "test": "jest",
+        "lint": "eslint src/**/*",
+        "docs": "vitepress dev docs",
+        "build:site": "vitepress build docs",
+        "build": "tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "release": "rm -rf es lib && npm run build && npm publish"
+      }
+    },
+    {
+      "path": "node_modules/highlight.js",
+      "version": "11.12.0",
+      "resolved": "https://registry.npmjs.org/highlight.js/-/highlight.js-11.12.0.tgz",
+      "integrity": "sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\highlight.js\\package.json",
+        "bytes": 3559,
+        "sha256": "b61773a4bcf135d006cac96655c755224cbff316a3533400db5a73a45cb31801",
+        "lf_sha256": "b61773a4bcf135d006cac96655c755224cbff316a3533400db5a73a45cb31801"
+      },
+      "package_scripts_declared": {
+        "mocha": "mocha",
+        "lint": "eslint src/*.js src/lib/*.js demo/*.js tools/**/*.js --ignore-pattern vendor",
+        "lint-languages": "eslint --no-eslintrc -c .eslintrc.lang.js src/languages/**/*.js",
+        "build_and_test": "npm run build && npm run test",
+        "build_and_test_browser": "npm run build-browser && npm run test-browser",
+        "build": "node ./tools/build.js -t node",
+        "build-cdn": "node ./tools/build.js -t cdn",
+        "build-browser": "node ./tools/build.js -t browser :common",
+        "devtool": "npx http-server",
+        "test": "mocha test",
+        "test-markup": "mocha test/markup",
+        "test-detect": "mocha test/detect",
+        "test-browser": "mocha test/browser",
+        "test-parser": "mocha test/parser"
+      }
+    },
+    {
+      "path": "node_modules/lodash",
+      "version": "4.18.1",
+      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
+      "integrity": "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\lodash\\package.json",
+        "bytes": 583,
+        "sha256": "5ef0a453b679125b155af19e1477f93b577ea826a57e1545f77608d326966e6a",
+        "lf_sha256": "5ef0a453b679125b155af19e1477f93b577ea826a57e1545f77608d326966e6a"
+      },
+      "package_scripts_declared": {
+        "test": "echo \"See https://travis-ci.org/lodash-archive/lodash-cli for testing details.\""
+      }
+    },
+    {
+      "path": "node_modules/lodash-es",
+      "version": "4.18.1",
+      "resolved": "https://registry.npmjs.org/lodash-es/-/lodash-es-4.18.1.tgz",
+      "integrity": "sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\lodash-es\\package.json",
+        "bytes": 724,
+        "sha256": "83d054ea84cf0efe4db931cf24c4ca9dde533a0e49779d26176be9d43061c903",
+        "lf_sha256": "83d054ea84cf0efe4db931cf24c4ca9dde533a0e49779d26176be9d43061c903"
+      },
+      "package_scripts_declared": {
+        "test": "echo \"See https://travis-ci.org/lodash-archive/lodash-cli for testing details.\""
+      }
+    },
+    {
+      "path": "node_modules/magic-string",
+      "version": "0.30.21",
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\magic-string\\package.json",
+        "bytes": 1840,
+        "sha256": "86814aaf7dacba9d31fbf361c3285981f1cbbda0a87108caa4131d297bd9eba2",
+        "lf_sha256": "86814aaf7dacba9d31fbf361c3285981f1cbbda0a87108caa4131d297bd9eba2"
+      },
+      "package_scripts_declared": {
+        "build": "rollup -c",
+        "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
+        "format": "prettier --single-quote --print-width 100 --use-tabs --write .",
+        "lint": "eslint src test && publint",
+        "lint:fix": "eslint src test --fix",
+        "release": "bumpp -x \"pnpm run changelog\" --all",
+        "pretest": "pnpm run build",
+        "test": "vitest run",
+        "test:dev": "vitest",
+        "bench": "pnpm run build && node benchmark/index.mjs",
+        "watch": "rollup -cw"
+      }
+    },
+    {
+      "path": "node_modules/naive-ui",
+      "version": "2.45.3",
+      "resolved": "file:../latest-2026-12-11/ecosystem/naive-ui-2.45.3.tgz",
+      "integrity": "sha512-D83gJ+6zUdkQ5DuUbmlfyaM1t8pV5WMPa6KmL9mByqQuiL12qBdA0n/iEIth4dQw1x/duNGpOS2anpt5FKO1kw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\naive-ui\\package.json",
+        "bytes": 7231,
+        "sha256": "62aa9d452d7625d5cf92e56a94ccd3516be2b756895d17fd261cfd1815e15f6c",
+        "lf_sha256": "62aa9d452d7625d5cf92e56a94ccd3516be2b756895d17fd261cfd1815e15f6c"
+      },
+      "package_scripts_declared": {
+        "start": "pnpm run dev",
+        "dev": "pnpm run clean && pnpm run gen-version && pnpm run gen-volar-dts && cross-env NODE_ENV=development vite",
+        "build:package": "pnpm run gen-version && pnpm run clean && pnpm run gen-volar-dts && tsc -b --force tsconfig.esm.json && tsx scripts/pre-build/pre-cjs-build.ts && tsc -b --force tsconfig.cjs.json && pnpm run build:dist && pnpm run test:umd && pnpm run test:esm && pnpm run post-build && rimraf {es,lib}/*.tsbuildinfo",
+        "build:package:vapor": "pnpm run gen-version && pnpm run clean && pnpm run gen-volar-dts && tsc -p src/tsconfig.esm.json --noEmit && tsc -p src/tsconfig.cjs.json --noEmit && cross-env BUILD_FORMAT=esm tsdown && cross-env BUILD_FORMAT=cjs tsdown && pnpm run build:dist:vapor && pnpm run test:umd && pnpm run test:esm && pnpm run post-build && rimraf {es,lib}/*.tsbuildinfo",
+        "build:dist": "cross-env BUILD_ENV=development vite build -c vite.build.mts && cross-env BUILD_ENV=production vite build -c vite.build.mts",
+        "build:dist:vapor": "cross-env BUILD_ENV=development USE_VUE_JSX_VAPOR=true vite build -c vite.build.mts && cross-env BUILD_ENV=production USE_VUE_JSX_VAPOR=true vite build -c vite.build.mts",
+        "build:themes": "tsc -b --force themes/tusimple/tsconfig.esm.json && tsc -b --force themes/tusimple/tsconfig.cjs.json",
+        "build:site": "bash ./scripts/pre-build-site/pre-build-site.sh && cross-env NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 vite build && bash ./scripts/post-build-site/post-build-site.sh",
+        "clean": "rimraf site lib es dist node_modules/naive-ui themes/tusimple/es themes/tusimple/lib",
+        "release:package": "pnpm run test && pnpm run build:package:vapor && pnpm publish --no-git-checks",
+        "release:changelog": "tsx scripts/release-changelog.ts",
+        "lint": "pnpm run lint:code && pnpm run lint:type",
+        "lint:type": "pnpm run lint:src-type && pnpm run lint:demo-type",
+        "lint:code": "eslint \"{src,build,scripts,demo}/**/*.{ts,tsx,js,vue,md}\"",
+        "lint:fix": "eslint --fix \"{src,build,scripts,demo}/**/*.{ts,tsx,js,vue,md}\"",
+        "lint:src-type": "tsc -b --force tsconfig.esm.json",
+        "lint:demo-type": "cross-env NODE_OPTIONS=--max-old-space-size=4096 vue-tsc -p src/tsconfig.demo.json",
+        "format": "pnpm run format:code && pnpm run format:md && pnpm run lint:fix",
+        "format:code": "prettier --write \"{src,demo,scripts,build}/**/*.{vue,js,ts,tsx}\"",
+        "format:md": "prettier --write --parser markdown --prose-wrap never \"(src|demo)/**/*.md\"",
+        "test": "tsc -p tsconfig.test.json --noEmit --pretty false && vitest run",
+        "test:update": "tsc -p tsconfig.test.json --noEmit --pretty false && vitest --run --update",
+        "test:cov": "tsc -p tsconfig.test.json --noEmit --pretty false && vitest run --coverage",
+        "test:watch": "vitest --watch",
+        "test:browser": "tsc -p tsconfig.test.json --noEmit --pretty false && vitest run --config vitest.browser.config.mts",
+        "test:umd": "vitest run umd-test/index.spec.js",
+        "test:esm": "vitest run esm-test/index.spec.js",
+        "gen-version": "tsx scripts/gen-version.ts",
+        "gen-volar-dts": "tsx scripts/gen-component-declaration.ts",
+        "post-build": "tsx scripts/post-build/index.ts",
+        "build:site:ts": "bash ./scripts/pre-build-site/pre-build-site.sh && cross-env TUSIMPLE=true NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 vite build && bash ./scripts/post-build-site/post-build-site.sh",
+        "transpile-docs": "tsx scripts/md-to-vue.ts",
+        "release:site": "cross-env TUSIMPLE=true pnpm run build:site && node build-doc/generate-deploy-sh.js && sudo bash build-doc/deploy-doc.sh"
+      }
+    },
+    {
+      "path": "node_modules/nanoid",
+      "version": "3.3.20",
+      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+      "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\nanoid\\package.json",
+        "bytes": 2295,
+        "sha256": "e2a77185ded1c006171e4e2f8b316d0e3b4c51a135a190851cfc888ea428f6bf",
+        "lf_sha256": "e2a77185ded1c006171e4e2f8b316d0e3b4c51a135a190851cfc888ea428f6bf"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/picocolors",
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\picocolors\\package.json",
+        "bytes": 552,
+        "sha256": "ef2ac226c4811d312e12c64214c453878653e834482125ae475f27cea60de737",
+        "lf_sha256": "ef2ac226c4811d312e12c64214c453878653e834482125ae475f27cea60de737"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/playwright",
+      "version": "1.66.0-alpha-2026-12-10",
+      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.66.0-alpha-2026-12-10.tgz",
+      "integrity": "sha512-J//mXAazQEU+R/cloHKRHp+a+mSvwJ8NhLu27kVqi2ZIxsZhBCyqRA6zRZanecqC3jV5BMhjAkYrRA6U6V+BtQ==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\playwright\\package.json",
+        "bytes": 1253,
+        "sha256": "272f205ee5faf11000ec91ec076d6ab677c376dcb75c2e97485abbf156754be6",
+        "lf_sha256": "272f205ee5faf11000ec91ec076d6ab677c376dcb75c2e97485abbf156754be6"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/playwright-core",
+      "version": "1.66.0-alpha-2026-12-10",
+      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0-alpha-2026-12-10.tgz",
+      "integrity": "sha512-JnQGegGauejK4UDCnAP1R9VtT9Mh5Rwl9g9G1DSyAk9Q/s+eAu9I2H70NHFZJBc8Hrhy+LbDcjjJcCI97FqJEg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\playwright-core\\package.json",
+        "bytes": 893,
+        "sha256": "a4b4152f569025018e253e118859d062774a528bc67da046c6f0eb11ed20c9f4",
+        "lf_sha256": "a4b4152f569025018e253e118859d062774a528bc67da046c6f0eb11ed20c9f4"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/postcss",
+      "version": "8.5.34",
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
+      "integrity": "sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\postcss\\package.json",
+        "bytes": 2497,
+        "sha256": "1550e140aa3cdb1eec3cffb8fdf986138a93dc5a31180d0ee965e6831bd7b65e",
+        "lf_sha256": "1550e140aa3cdb1eec3cffb8fdf986138a93dc5a31180d0ee965e6831bd7b65e"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/seemly",
+      "version": "0.3.10",
+      "resolved": "https://registry.npmjs.org/seemly/-/seemly-0.3.10.tgz",
+      "integrity": "sha512-2+SMxtG1PcsL0uyhkumlOU6Qo9TAQ/WyH7tthnPIOQB05/12jz9naq6GZ6iZ6ApVsO3rr2gsnTf3++OV63kE1Q==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\seemly\\package.json",
+        "bytes": 829,
+        "sha256": "45ea4770cfa0f0b7e11e6807c59b7383029947a2037dec640e1f6fd51b38abd6",
+        "lf_sha256": "45ea4770cfa0f0b7e11e6807c59b7383029947a2037dec640e1f6fd51b38abd6"
+      },
+      "package_scripts_declared": {
+        "build": "pnpm run clean && tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "clean": "rm -rf es lib",
+        "test-dts": "tsc -p tsconfig.json",
+        "test": "pnpm run test-dts && jest src/**/*.spec.ts",
+        "release": "pnpm run build && pnpm publish"
+      }
+    },
+    {
+      "path": "node_modules/source-map-js",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\source-map-js\\package.json",
+        "bytes": 3154,
+        "sha256": "6335387d0fc7ee9c6ff33e1e10e9fff8d9add3b6f48fc4fdbe9d20ea3d368c87",
+        "lf_sha256": "6335387d0fc7ee9c6ff33e1e10e9fff8d9add3b6f48fc4fdbe9d20ea3d368c87"
+      },
+      "package_scripts_declared": {
+        "test": "node --test --test-reporter=spec 'test/test-*.js'",
+        "test:coverage": "node --experimental-config-file=node.config.json --test --test-reporter=spec --experimental-test-coverage 'test/test-*.js'",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "changeset:version": "GITHUB_TOKEN=${GITHUB_TOKEN:-$(gh auth token)} changeset version",
+        "toc": "doctoc --title '## Table of Contents' README.md && prettier --write README.md",
+        "bench": "node benchmarks/before-after.js",
+        "bench:compare": "node benchmarks/compare.js",
+        "bench:fixtures": "node benchmarks/fixtures.js"
+      }
+    },
+    {
+      "path": "node_modules/treemate",
+      "version": "0.3.11",
+      "resolved": "https://registry.npmjs.org/treemate/-/treemate-0.3.11.tgz",
+      "integrity": "sha512-M8RGFoKtZ8dF+iwJfAJTOH/SM4KluKOKRJpjCMhI8bG3qB74zrFoArKZ62ll0Fr3mqkMJiQOmWYkdYgDeITYQg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\treemate\\package.json",
+        "bytes": 1516,
+        "sha256": "5c165104f0437f5c5c331d885772f801d3979b227a4b917343e1a958b57d6bb3",
+        "lf_sha256": "5c165104f0437f5c5c331d885772f801d3979b227a4b917343e1a958b57d6bb3"
+      },
+      "package_scripts_declared": {
+        "build": "tsc --project tsconfig.build.esm.json && tsc --project tsconfig.build.cjs.json ",
+        "lint": "prettier --write src/**/* docs/* *.js && eslint --fix \"./src/**/*.ts\"",
+        "release": "npm run build && npm publish",
+        "test": "jest --coverage",
+        "docs:dev": "vitepress dev docs",
+        "docs:build": "vitepress build docs"
+      }
+    },
+    {
+      "path": "node_modules/vdirs",
+      "version": "0.1.8",
+      "resolved": "https://registry.npmjs.org/vdirs/-/vdirs-0.1.8.tgz",
+      "integrity": "sha512-H9V1zGRLQZg9b+GdMk8MXDN2Lva0zx72MPahDKc30v+DtwKjfyOSXWRIX4t2mhDubM1H09gPhWeth/BJWPHGUw==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vdirs\\package.json",
+        "bytes": 620,
+        "sha256": "b85d094321ef6404248ae11689005484fcffb646bb3b3afe1348337f98f13761",
+        "lf_sha256": "b85d094321ef6404248ae11689005484fcffb646bb3b3afe1348337f98f13761"
+      },
+      "package_scripts_declared": {
+        "build": "tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "release": "npm run build && npm publish"
+      }
+    },
+    {
+      "path": "node_modules/vooks",
+      "version": "0.2.12",
+      "resolved": "https://registry.npmjs.org/vooks/-/vooks-0.2.12.tgz",
+      "integrity": "sha512-iox0I3RZzxtKlcgYaStQYKEzWWGAduMmq+jS7OrNdQo1FgGfPMubGL3uGHOU9n97NIvfFDBGnpSvkWyb/NSn/Q==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vooks\\package.json",
+        "bytes": 1405,
+        "sha256": "e3e1b82226614d8ee1cdc7d6bf3e6c75450578ded4477e5524088c99ccfdcab5",
+        "lf_sha256": "e3e1b82226614d8ee1cdc7d6bf3e6c75450578ded4477e5524088c99ccfdcab5"
+      },
+      "package_scripts_declared": {
+        "clean": "rm -rf es lib",
+        "dev": "vite",
+        "test-dts": "tsc src/dts-test/index.spec.ts --noEmit --lib ESNext,DOM --target ESNext --moduleResolution node",
+        "test": "npm run test-dts && jest",
+        "lint": "eslint src/**/*",
+        "docs": "vitepress dev docs",
+        "build:site": "vitepress build docs",
+        "build": "npm run clean && tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "release": "rm -rf es lib && npm run build && npm publish"
+      }
+    },
+    {
+      "path": "node_modules/vue",
+      "version": "3.5.34",
+      "resolved": "https://registry.npmjs.org/vue/-/vue-3.5.34.tgz",
+      "integrity": "sha512-WdLBG9gm02OgJIG9axd5Hpx0TFLdzVgfG2evFFu8Rur5O/IoGc5cMjnjh3tPL6GnRGsYvUhBSKVPYVcxRKpMCA==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vue\\package.json",
+        "bytes": 2769,
+        "sha256": "3033fffe57ef937e80591c182de852c236f096174cd4333de4ccd51565758888",
+        "lf_sha256": "3033fffe57ef937e80591c182de852c236f096174cd4333de4ccd51565758888"
+      },
+      "package_scripts_declared": {}
+    },
+    {
+      "path": "node_modules/vueuc",
+      "version": "0.4.66",
+      "resolved": "https://registry.npmjs.org/vueuc/-/vueuc-0.4.66.tgz",
+      "integrity": "sha512-hHrZl+0AsrUvqYPBXSXQ2QaSrO3razjeUseLAhJWlOS/Hdfw/Y2MU05fOTP1qn1A3121gMxsHLaEz2V6CkWdTg==",
+      "installed": true,
+      "package_json_identity": {
+        "path": "D:\\apex\\target\\reference\\watermark-browser-reference-proposed\\node_modules\\vueuc\\package.json",
+        "bytes": 1270,
+        "sha256": "a84829865bcdf0e2f4922431b56b1d36ed75d5ce5a36cdba8a0fa4191dbc913c",
+        "lf_sha256": "a84829865bcdf0e2f4922431b56b1d36ed75d5ce5a36cdba8a0fa4191dbc913c"
+      },
+      "package_scripts_declared": {
+        "start": "vite",
+        "build:site": "vite build",
+        "build": "tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+        "clean": "rm -rf lib es site",
+        "release": "pnpm run clean && pnpm run build && pnpm publish",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:install-browsers": "playwright install chromium",
+        "lint": "oxlint src"
+      }
+    }
+  ],
+  "npm_install": {
+    "ignore_scripts": true,
+    "registry": "https://registry.npmjs.org/",
+    "execution_record": "checks/002-npm-install/result.json"
+  },
+  "browser_executable": {
+    "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "bytes": 5379952,
+    "sha256": "a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd",
+    "lf_sha256": "6f386dc0f09b9fc2b989fd0f06b76b46b40e9c07e736ea7b60a4a802bc939958"
+  },
+  "fonts": [
+    {
+      "registry_name": "Arial (TrueType)",
+      "registry_filename": "arial.ttf",
+      "registry_type": 1,
+      "font_identity": {
+        "path": "C:\\Windows\\Fonts\\arial.ttf",
+        "bytes": 1016724,
+        "sha256": "5f9f2d8104ad5e69e1be8107224063dc8c36f9e24680b2f9be324244c0b424a1",
+        "lf_sha256": "12b9859a8a85f9f5c3696d747036da0204672ca134ba37f6c1d74169b1209aeb"
+      }
+    },
+    {
+      "registry_name": "Arial Bold (TrueType)",
+      "registry_filename": "arialbd.ttf",
+      "registry_type": 1,
+      "font_identity": {
+        "path": "C:\\Windows\\Fonts\\arialbd.ttf",
+        "bytes": 960832,
+        "sha256": "3680a1bbffab914f36b27d5fd97b193de5bccfab882c41b41b5f8f99457b4820",
+        "lf_sha256": "b9c2effde15ababa8ba11abdf6e9fd34cee4ed6d0f0241c5d4cc9c77b58908bf"
+      }
+    },
+    {
+      "registry_name": "Arial Italic (TrueType)",
+      "registry_filename": "ariali.ttf",
+      "registry_type": 1,
+      "font_identity": {
+        "path": "C:\\Windows\\Fonts\\ariali.ttf",
+        "bytes": 693452,
+        "sha256": "c30c71d614e143c0d4e42aaf04d9a1f50f90b365a2654eb3f2c6598e5655af08",
+        "lf_sha256": "6ebad1063416af51c6a9fb77ce5c25c14e5e895aadff8f10c236e0b4ed952942"
+      }
+    }
+  ],
+  "font_boundary": "CDP confirms ArialMT for the actual DOM font probe. Canvas requests Arial; exact Canvas font-file selection is not independently exposed by CDP.",
+  "browser_boundary": "Installed Edge is identified by executable digest plus captured CDP Browser.getVersion; the complete browser distribution is not locked.",
+  "production_modified": false,
+  "cargo_executed": false,
+  "build_scripts_executed": false
+}

@@ -1,0 +1,12 @@
+{
+  "actual_command": [
+    "python",
+    "-B",
+    "target/reference/watermark-debug-browser-root/finalize.py"
+  ],
+  "exit_code": 1,
+  "source_sha256": "8ebfe9fa1e3035b570f73823d47c578e65d470e18851975e709acc2baab4ccb1",
+  "win32_socket_connect_ex_observed": 10035,
+  "asserted_expected": 10061,
+  "meaning": "nonblocking/timeout observation did not establish connection refusal; no cleanup acceptance assigned"
+}

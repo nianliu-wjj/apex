@@ -97,3 +97,4 @@
 /crates/apex-runtime/src/ext_event_tests.rs text eol=lf
 /crates/apex-runtime/tests/scoped_channels.rs text eol=lf
 /crates/apex-runtime/examples/scoped_multi_view.rs text eol=lf
+/evidence/parity/watermark/debug-browser-windows/** -text

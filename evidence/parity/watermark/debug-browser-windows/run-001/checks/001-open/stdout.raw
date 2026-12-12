@@ -1,0 +1,13 @@
+### Browser `apex-wm-debug-20261212` opened with pid 48388.
+### Ran Playwright code
+```js
+await page.goto('http://127.0.0.1:18774');
+```
+### Page
+- Page URL: http://127.0.0.1:18774/
+- Page Title: Frozen Naive UI 2.45.3 Watermark reference
+- Console: 1 errors, 0 warnings
+### Snapshot r1
+- [Snapshot](./page-2026-12-12T02-59-57-480Z.yml)
+### Events
+- New console entries: console-2026-12-12T02-59-56-723Z.log#L1

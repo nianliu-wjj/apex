@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:/nodejs/node.exe",
+    "C:/nodejs/node_modules/npm/bin/npx-cli.js",
+    "--prefix",
+    "D:\\apex\\target\\reference\\watermark-browser-reference-proposed",
+    "--no-install",
+    "playwright-cli",
+    "-s=apex-wm-debug-20261212",
+    "click",
+    "e9"
+  ],
+  "cwd": "D:\\apex\\target\\reference\\watermark-debug-browser-root\\run-001\\captures",
+  "started_utc": "2026-12-12T03:00:08.325665+00:00",
+  "finished_utc": "2026-12-12T03:00:09.792682+00:00",
+  "exit_code": 0,
+  "stdout_sha256": "5e80e95c2a12e94c7c221ac86c2c1c6e6562341aa3d520e84ad5e5849e9ad729",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

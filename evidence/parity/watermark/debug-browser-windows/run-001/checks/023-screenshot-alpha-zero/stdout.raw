@@ -1,0 +1,11 @@
+### Result
+- [Screenshot of element](./alpha-zero.frame.png)
+### Ran Playwright code
+```js
+// Screenshot element and save it as ./alpha-zero.frame.png
+await page.getByLabel('Reference frame').screenshot({
+  path: './alpha-zero.frame.png',
+  scale: 'device',
+  type: 'png'
+});
+```

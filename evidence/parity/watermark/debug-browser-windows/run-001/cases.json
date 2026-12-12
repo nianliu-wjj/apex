@@ -1,0 +1,194 @@
+[
+  {
+    "name": "empty-zero",
+    "text": "",
+    "angle": 0,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "empty-ninety",
+    "text": "",
+    "angle": 90,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "empty-forty-five",
+    "text": "",
+    "angle": 45,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "empty-negative-ninety",
+    "text": "",
+    "angle": -90,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "alpha-zero",
+    "text": "A",
+    "angle": 0,
+    "opacity": 0,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "alpha-ninety",
+    "text": "A",
+    "angle": 90,
+    "opacity": 0,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "newline-zero",
+    "text": "\n",
+    "angle": 0,
+    "opacity": 0,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": false
+  },
+  {
+    "name": "cross-empty-ninety",
+    "text": "",
+    "angle": 90,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial",
+    "debug": true,
+    "cross": true
+  }
+]
