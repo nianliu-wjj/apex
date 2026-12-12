@@ -1,0 +1,8 @@
+{
+  "status": "final_navigation_records_created_once",
+  "check_records": 13,
+  "byte_comparisons": 6,
+  "source_review_files": 34,
+  "source_review_sites": 44,
+  "full_parity": "not_verified"
+}

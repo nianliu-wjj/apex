@@ -1,0 +1,8 @@
+{
+  "original_formal_package_preparation_exit_code": 1,
+  "original_script_sha256": "f9b342333d93fe0b5245356f0ed2ea48cc30f3623bfd49a2290128bc5f179a79",
+  "corrected_script_sha256": "b46a0cbc3a27a7e67597ce64557f98500cada89a1a54782a955a4595ccb8e0ed",
+  "change": "lowercase source cache path moved to separately fixed complete source cache",
+  "original_source_package_logs_not_refreshed": true,
+  "full_parity": "not_verified"
+}

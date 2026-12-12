@@ -1,0 +1,73 @@
+{
+  "repository": "VeryJokerJal/Jalium.UI",
+  "version": "26.11.2",
+  "tag": "v26.11.2",
+  "commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+  "git_tree": "31da47c544453676b2a4392481ef39c105f2ab81",
+  "annotated_tag": {
+    "object_sha1": "2308c98389f629c19542af6b0fb5545fa08e917c",
+    "bytes": 150,
+    "sha256": "560abbbe50d5dd13cdaed4860bfa8d2f74f2548a3df11e0fcf5723c43ceb4f9f",
+    "points_to_commit": "73d582762a99e6eec320739b0c79d530aeab16ff"
+  },
+  "commit_raw": {
+    "bytes": 276,
+    "sha256": "9cd9e5eb083525b2579ddb561e1a50d2ee8d37f53fea7f80a1baaec690101578"
+  },
+  "all_tree_objects": {
+    "count": 348,
+    "bytes": 315467,
+    "sha256": "09c4844077165899416c677965167909c3f01872f26b5de1f98947acfd05ebc2",
+    "every_git_sha1_verified": true
+  },
+  "recursive_listing_raw": {
+    "bytes": 601048,
+    "sha256": "58c5252a96097e5d3b1bf6764becaa9729c44c07e8badf633dbdcc10b0c537f8"
+  },
+  "blob_count": 5491,
+  "archive_file": "jalium-73d582762a99e6eec320739b0c79d530aeab16ff.zip",
+  "archive_bytes": 66024555,
+  "archive_sha256": "d2561e56bdea71c7a2cfebf4c188df0cedf062409741dd184b941497b4a90ed6",
+  "archive_prefix": "Jalium.UI-73d582762a99e6eec320739b0c79d530aeab16ff",
+  "scanner_sha256_lf": "e749fcb0516b00465324940a380843c8539cb5355125ea64636e7aff28d0319d",
+  "source_navigation_sha256": "985f6f32d7a54f9e93d51ac7f98f46a831407ca8ddd1372dc164b6b39719d68f",
+  "cpp_navigation_sha256": "e081475521a8e58c43c97a843991ad7d5de0cf49675b4ddec03a612a3e7ce31f",
+  "frozen_version_identity_sha256": "5c939df508c36f862e54469259e81351ba323463aeb849a1f17c562439a47017",
+  "raw_inputs": {
+    "official-tag.raw": {
+      "bytes": 150,
+      "sha256": "560abbbe50d5dd13cdaed4860bfa8d2f74f2548a3df11e0fcf5723c43ceb4f9f"
+    },
+    "official-commit.raw": {
+      "bytes": 276,
+      "sha256": "9cd9e5eb083525b2579ddb561e1a50d2ee8d37f53fea7f80a1baaec690101578"
+    },
+    "official-root-tree.raw": {
+      "bytes": 958,
+      "sha256": "8d8e8444c946a908e7cd8ccbcabbe982f14f6c5f23599a29068211042447c78b"
+    },
+    "official-git-trees.batch": {
+      "bytes": 315467,
+      "sha256": "09c4844077165899416c677965167909c3f01872f26b5de1f98947acfd05ebc2"
+    },
+    "official-ls-tree.raw": {
+      "bytes": 601048,
+      "sha256": "58c5252a96097e5d3b1bf6764becaa9729c44c07e8badf633dbdcc10b0c537f8"
+    },
+    "official-full-tree.json": {
+      "bytes": 1034982,
+      "sha256": "826ef9cd1a9882bac38b11f7913f5d5ff3e08fe10df95cd935e036d9cf9f2885"
+    },
+    "repository-tree-identity.json": {
+      "bytes": 7306,
+      "sha256": "1db23f0b6f64435dcaf093158958805e8788c30e37e41700d8864a445843eddb"
+    },
+    "archive-receipt.json": {
+      "bytes": 1722,
+      "sha256": "7d5049b818a0c52776c17475774ceac1baa2f9c6663d2656ab0c54756700bd20"
+    }
+  },
+  "source_identity_only": true,
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified"
+}

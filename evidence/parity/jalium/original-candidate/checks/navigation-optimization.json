@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\optimize-navigation.py"
+  ],
+  "script": "optimize-navigation.py",
+  "script_sha256": "a267aee58ff0d551235bd86f2f57ab0f57cdf2c563de1b65fa179085264a60ff",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T16:51:39.983814+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 840,
+  "stdout_sha256": "09fa4ae1c501e694bd69b7410fc7a313026b30d538b886e6ca54d86a810d567e",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

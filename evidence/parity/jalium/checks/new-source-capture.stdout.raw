@@ -1,0 +1,12 @@
+{
+  "source_files": 34,
+  "apex_source_files": 17,
+  "jalium_source_files": 17,
+  "source_sites": 44,
+  "behavior_groups": 8,
+  "apex_git_head": "33120872fd15c1f430ff34d7249bcadaaf778516",
+  "apex_source_is_dirty_snapshot": true,
+  "source_review_sha256": "123bfced20d0e76d4b3a22b69b354155c517743c68cc5e075231da5ef5b4e896",
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified"
+}

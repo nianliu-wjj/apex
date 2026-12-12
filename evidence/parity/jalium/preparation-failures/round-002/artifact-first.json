@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-root-review-proposed\\candidate\\scripts\\audit-jalium-artifacts.py",
+    "--write"
+  ],
+  "script": "scripts/audit-jalium-artifacts.py",
+  "script_sha256": "336e5c59292cba51a9212bc6507a5122ffed56f9dda73116a8e96ae8b64022a6",
+  "expected_exit_code": 0,
+  "exit_code": 1,
+  "observed_at_utc": "2026-12-12T02:01:46.990826+00:00",
+  "stdout_file": "checks/artifact-first.stdout.raw",
+  "stdout_bytes": 0,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_file": "checks/artifact-first.stderr.raw",
+  "stderr_bytes": 777,
+  "stderr_sha256": "d8b9df9f7122f2ba9ded2ae39bf5a500aa69d29b4fdc4fafa252dc176e7b97a2"
+}

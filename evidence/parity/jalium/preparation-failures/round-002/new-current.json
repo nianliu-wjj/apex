@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-root-review-proposed\\candidate\\scripts\\audit-jalium-review.py",
+    "--current-snapshot"
+  ],
+  "script": "scripts/audit-jalium-review.py",
+  "script_sha256": "98fd00fdba8c8ff34247a35e6047737d173b13768cafe2e4caf85be9e46e64c2",
+  "expected_exit_code": 0,
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-12T02:01:44.875745+00:00",
+  "stdout_file": "checks/new-current.stdout.raw",
+  "stdout_bytes": 603,
+  "stdout_sha256": "4e73469c52ff3b5257a7b2d39865ad00d717d5c6ea0425badd8bc4f86f3809fb",
+  "stderr_file": "checks/new-current.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,16 @@
+{
+  "repository": "VeryJokerJal/Jalium.UI",
+  "version": "26.11.2",
+  "commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+  "markdown_count": 84,
+  "project_count": 93,
+  "csproj_count": 56,
+  "cmake_count": 32,
+  "npm_count": 2,
+  "cargo_count": 0,
+  "supplemental_vendor_count": 120,
+  "original_vendor_path_tag_count": 2,
+  "official_api_parity_readme_retired_legacy_csv_no_current_end_to_end_gate": true,
+  "functional_denominator": "not_established",
+  "full_parity": "not_verified"
+}

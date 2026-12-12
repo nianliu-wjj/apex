@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\prepare-review.py"
+  ],
+  "script": "prepare-review.py",
+  "script_sha256": "61f8f05504f8ba7fb21ba56979b1c50b429613ae571db2ed7f3f908dfce41143",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T17:04:08.245727+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 417,
+  "stdout_sha256": "f9f9f275cb86f821b0fd153afc0ed4f2ec5024f197749edf508a630caaf92fdf",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

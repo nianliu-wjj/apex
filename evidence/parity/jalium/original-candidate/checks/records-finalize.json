@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\finalize-records.py"
+  ],
+  "script": "finalize-records.py",
+  "script_sha256": "3979bba3569e63ae8d4989a969371affd10f3b15e4b2bf5a33a24123ad1f40b5",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T17:10:01.814505+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 203,
+  "stdout_sha256": "f6ae709e5bdd9ccc25eebb31d50e323bf39e8e7ce0be5eec0a9be46aca74c709",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

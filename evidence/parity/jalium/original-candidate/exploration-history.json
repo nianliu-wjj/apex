@@ -1,0 +1,12 @@
+{
+  "record_kind": "manual tool transcript method notes, not original subprocess raw streams",
+  "notes": [
+    "Exploratory rg used nonexistent apex-devtools; corrected to apex-inspector.",
+    "Exploratory table paths widgets/table.rs and data_grid.rs were nonexistent; corrected to src/table.rs, datagrid.rs and widgets/views_v2.rs.",
+    "Exploratory runtime frame_requester.rs and hot_swap.rs were nonexistent; corrected to desktop.rs and hotswap.rs.",
+    "A literal *.rs path passed to rg on Windows was invalid; subsequent searches used actual directories/globs.",
+    "Exploratory Python project display failed under GBK for a copyright symbol; subsequent display used JSON ensure_ascii. Source bytes were unchanged."
+  ],
+  "missing_process_raw_streams_not_fabricated": true,
+  "acquisition_nuget_and_audit_failures_are_separately_preserved_exact_raw": true
+}

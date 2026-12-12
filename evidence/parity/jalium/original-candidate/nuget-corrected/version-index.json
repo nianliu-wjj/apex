@@ -1,0 +1,86 @@
+{
+  "url": "https://api.nuget.org/v3-flatcontainer/jalium.ui/index.json",
+  "final_url": "https://api.nuget.org/v3-flatcontainer/jalium.ui/index.json",
+  "status": 200,
+  "headers": [
+    [
+      "Date",
+      "Fri, 11 Dec 2026 16:44:22 GMT"
+    ],
+    [
+      "Content-Type",
+      "application/json"
+    ],
+    [
+      "Content-Length",
+      "905"
+    ],
+    [
+      "Connection",
+      "close"
+    ],
+    [
+      "Cache-Control",
+      "max-age=0, no-cache"
+    ],
+    [
+      "Last-Modified",
+      "Tue, 08 Dec 2026 11:58:38 GMT"
+    ],
+    [
+      "ETag",
+      "0x8DF5522984A3369"
+    ],
+    [
+      "x-ms-request-id",
+      "f1bfaa86-d01e-005c-3c8e-89e8af000000"
+    ],
+    [
+      "x-ms-version",
+      "2009-09-19"
+    ],
+    [
+      "x-ms-lease-status",
+      "unlocked"
+    ],
+    [
+      "x-ms-blob-type",
+      "BlockBlob"
+    ],
+    [
+      "Access-Control-Expose-Headers",
+      "x-ms-request-id,Server,x-ms-version,Content-Type,Cache-Control,ETag,Last-Modified,x-ms-lease-status,x-ms-blob-type,Content-Length,Date,Transfer-Encoding"
+    ],
+    [
+      "Access-Control-Allow-Origin",
+      "*"
+    ],
+    [
+      "x-azure-ref",
+      "20261211T164422Z-r165f659488szjr8hC1SJCn2cs00000013n00000000001h2"
+    ],
+    [
+      "x-fd-int-roxy-purgeid",
+      "0"
+    ],
+    [
+      "X-Cache",
+      "TCP_MISS"
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "Accept-Ranges",
+      "bytes"
+    ]
+  ],
+  "bytes": 905,
+  "sha256": "d17d52b1772ea8a89e2699f97766dd50ebd7db0e2f9c258dea16f0a5ea8c5e75",
+  "observed_at_utc": "2026-12-11T16:44:21.054387+00:00"
+}

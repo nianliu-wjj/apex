@@ -1,0 +1,412 @@
+{
+  "repository": "VeryJokerJal/Jalium.UI",
+  "git_commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+  "package_id": "Jalium.UI",
+  "fixed_version": "26.11.2",
+  "fixed_version_listed_in_observed_index": true,
+  "package_bytes": 30960,
+  "package_sha256": "472162fdff9c1bc9c5a5a0f0b9e6246b767ede1cd20d9dc99053a9b0cc00e7b0",
+  "official_catalog_sha512_verified": true,
+  "catalog": {
+    "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json",
+    "@type": [
+      "PackageDetails",
+      "catalog:Permalink"
+    ],
+    "authors": "Supper Jal",
+    "catalog:commitId": "5907cba4-3b7c-4f96-ac9c-00edabe26bfd",
+    "catalog:commitTimeStamp": "2026-12-08T11:58:05.2024877Z",
+    "copyright": "Copyright © 2024-2026 Jialium. All rights reserved.",
+    "created": "2026-12-08T11:52:07.977Z",
+    "description": "Jalium.UI is a modern GPU-accelerated UI framework for .NET. This metapackage includes all Jalium.UI components.",
+    "id": "Jalium.UI",
+    "isPrerelease": false,
+    "lastEdited": "2026-12-08T11:57:48.023Z",
+    "licenseExpression": "MIT",
+    "licenseUrl": "https://licenses.nuget.org/MIT",
+    "listed": true,
+    "packageHash": "FU0+b07kCcqm6OcXT0tor5Ll+0kWhgek1vbsaV45Nzv6xrx0P1JRPITgKay5S2GFGOWPkKMl2FHDcWzPlqBNug==",
+    "packageHashAlgorithm": "SHA512",
+    "packageSize": 30960,
+    "projectUrl": "https://github.com/VeryJokerJal/Jalium-UI-Gallery",
+    "published": "2026-12-08T11:52:07.977Z",
+    "readmeFile": "README.md",
+    "repository": {
+      "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#repository",
+      "commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+      "type": "git",
+      "url": "https://github.com/VeryJokerJal/Jalium.UI"
+    },
+    "verbatimVersion": "26.11.2",
+    "version": "26.11.2",
+    "dependencyGroups": [
+      {
+        "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0",
+        "@type": "PackageDependencyGroup",
+        "dependencies": [
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.build",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Build",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.controls",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Controls",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.core",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Core",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.gpu",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Gpu",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.input",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Input",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.interop",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Interop",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.managed",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Managed",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.media",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Media",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.xaml.sourcegenerator",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Xaml.SourceGenerator",
+            "range": "[26.11.2, )"
+          },
+          {
+            "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#dependencygroup/net10.0/jalium.ui.xaml",
+            "@type": "PackageDependency",
+            "id": "Jalium.UI.Xaml",
+            "range": "[26.11.2, )"
+          }
+        ],
+        "targetFramework": "net10.0"
+      }
+    ],
+    "packageEntries": [
+      {
+        "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#Jalium.UI.nuspec",
+        "@type": "PackageEntry",
+        "compressedLength": 678,
+        "fullName": "Jalium.UI.nuspec",
+        "length": 1871,
+        "name": "Jalium.UI.nuspec"
+      },
+      {
+        "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#README.md",
+        "@type": "PackageEntry",
+        "compressedLength": 15571,
+        "fullName": "README.md",
+        "length": 44293,
+        "name": "README.md"
+      },
+      {
+        "@id": "https://api.nuget.org/v3/catalog0/data/2026.12.08.11.58.05/jalium.ui.26.11.2.json#.signature.p7s",
+        "@type": "PackageEntry",
+        "compressedLength": 12984,
+        "fullName": ".signature.p7s",
+        "length": 12984,
+        "name": ".signature.p7s"
+      }
+    ],
+    "tags": [
+      "jalium",
+      "ui",
+      "xaml",
+      "jalxaml",
+      "wpf",
+      "windows",
+      "directx",
+      "gpu"
+    ],
+    "@context": {
+      "@vocab": "http://schema.nuget.org/schema#",
+      "catalog": "http://schema.nuget.org/catalog#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "dependencies": {
+        "@id": "dependency",
+        "@container": "@set"
+      },
+      "dependencyGroups": {
+        "@id": "dependencyGroup",
+        "@container": "@set"
+      },
+      "packageEntries": {
+        "@id": "packageEntry",
+        "@container": "@set"
+      },
+      "packageTypes": {
+        "@id": "packageType",
+        "@container": "@set"
+      },
+      "supportedFrameworks": {
+        "@id": "supportedFramework",
+        "@container": "@set"
+      },
+      "tags": {
+        "@id": "tag",
+        "@container": "@set"
+      },
+      "vulnerabilities": {
+        "@id": "vulnerability",
+        "@container": "@set"
+      },
+      "published": {
+        "@type": "xsd:dateTime"
+      },
+      "created": {
+        "@type": "xsd:dateTime"
+      },
+      "lastEdited": {
+        "@type": "xsd:dateTime"
+      },
+      "catalog:commitTimeStamp": {
+        "@type": "xsd:dateTime"
+      },
+      "reasons": {
+        "@container": "@set"
+      }
+    }
+  },
+  "nuspec_elements_original": [
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}package",
+      "attributes": {},
+      "text": "\n  "
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}metadata",
+      "attributes": {},
+      "text": "\n    "
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}id",
+      "attributes": {},
+      "text": "Jalium.UI"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}version",
+      "attributes": {},
+      "text": "26.11.2"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}authors",
+      "attributes": {},
+      "text": "Supper Jal"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}license",
+      "attributes": {
+        "type": "expression"
+      },
+      "text": "MIT"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}licenseUrl",
+      "attributes": {},
+      "text": "https://licenses.nuget.org/MIT"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}readme",
+      "attributes": {},
+      "text": "README.md"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}projectUrl",
+      "attributes": {},
+      "text": "https://github.com/VeryJokerJal/Jalium-UI-Gallery"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}description",
+      "attributes": {},
+      "text": "Jalium.UI is a modern GPU-accelerated UI framework for .NET. This metapackage includes all Jalium.UI components."
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}copyright",
+      "attributes": {},
+      "text": "Copyright © 2024-2026 Jialium. All rights reserved."
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}tags",
+      "attributes": {},
+      "text": "jalium ui xaml jalxaml wpf windows directx gpu"
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}repository",
+      "attributes": {
+        "type": "git",
+        "url": "https://github.com/VeryJokerJal/Jalium.UI",
+        "commit": "73d582762a99e6eec320739b0c79d530aeab16ff"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependencies",
+      "attributes": {},
+      "text": "\n      "
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}group",
+      "attributes": {
+        "targetFramework": "net10.0"
+      },
+      "text": "\n        "
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Build",
+        "version": "26.11.2",
+        "include": "All"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Controls",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Core",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Gpu",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Input",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Interop",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Managed",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Media",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Xaml.SourceGenerator",
+        "version": "26.11.2",
+        "include": "All"
+      },
+      "text": null
+    },
+    {
+      "tag": "{http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd}dependency",
+      "attributes": {
+        "id": "Jalium.UI.Xaml",
+        "version": "26.11.2",
+        "exclude": "Build,Analyzers"
+      },
+      "text": null
+    }
+  ],
+  "package_members": [
+    {
+      "path": "_rels/.rels",
+      "bytes": 503,
+      "sha256": "d9c1f00efb2409d7c382a1ed45011d7a9fa78c956072ff6cb9b2e8c2a377755d"
+    },
+    {
+      "path": "Jalium.UI.nuspec",
+      "bytes": 1871,
+      "sha256": "5878a73231ad3e1715c6baa9a4515e4fe569b2b12f04585ad664b311cac9b92c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 44293,
+      "sha256": "58f84d14f860b9c2596a4651d481118e1d54572f28901b44b1b91b2f26439349"
+    },
+    {
+      "path": "[Content_Types].xml",
+      "bytes": 464,
+      "sha256": "54ec76387c591bbe128a91a1d9f1e792aaee407223321971ced69881858c0337"
+    },
+    {
+      "path": "package/services/metadata/core-properties/37c6dcf229504a23b2dd55ac685e501a.psmdcp",
+      "bytes": 756,
+      "sha256": "9e631b914feec047156ced33f1b1dbb8d59b65c1f63387433e5cb1b488e4e64a"
+    },
+    {
+      "path": ".signature.p7s",
+      "bytes": 12984,
+      "sha256": "5b4167db0858517475beee00ca62a8cab6c9c48ffb131ccd5f45201e62215631"
+    }
+  ],
+  "source_metapackage_project": {
+    "path": "src/packaging/Jalium.UI/Jalium.UI.csproj",
+    "sha256": "03d8011401008412233e2712088edb6610d1efde4450d572993745b3a6a2e493",
+    "IncludeBuildOutput": false
+  },
+  "package_is_dependency_only_metapackage_not_entire_repository": true,
+  "vcs_commit_equality_requires_explicit_nuspec_repository_commit_not_assumed": true,
+  "package_assemblies_restore_or_build_executed": false,
+  "full_parity": "not_verified"
+}

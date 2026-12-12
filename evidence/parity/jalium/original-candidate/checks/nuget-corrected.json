@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\acquire-nuget-corrected.py"
+  ],
+  "script": "acquire-nuget-corrected.py",
+  "script_sha256": "8f5fb43cf617550719aedb187b599fe71ebf8bc17696b16661ec155fb6f2f168",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T16:44:27.547992+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": true,
+  "stdout_bytes": 351,
+  "stdout_sha256": "18b2639179fb45e70e6f827c662bcc7f009d2253dbccc7aba19b79460d867697",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Jalium.UI</id>
+    <version>26.11.2</version>
+    <authors>Supper Jal</authors>
+    <license type="expression">MIT</license>
+    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/VeryJokerJal/Jalium-UI-Gallery</projectUrl>
+    <description>Jalium.UI is a modern GPU-accelerated UI framework for .NET. This metapackage includes all Jalium.UI components.</description>
+    <copyright>Copyright © 2024-2026 Jialium. All rights reserved.</copyright>
+    <tags>jalium ui xaml jalxaml wpf windows directx gpu</tags>
+    <repository type="git" url="https://github.com/VeryJokerJal/Jalium.UI" commit="73d582762a99e6eec320739b0c79d530aeab16ff" />
+    <dependencies>
+      <group targetFramework="net10.0">
+        <dependency id="Jalium.UI.Build" version="26.11.2" include="All" />
+        <dependency id="Jalium.UI.Controls" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Core" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Gpu" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Input" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Interop" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Managed" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Media" version="26.11.2" exclude="Build,Analyzers" />
+        <dependency id="Jalium.UI.Xaml.SourceGenerator" version="26.11.2" include="All" />
+        <dependency id="Jalium.UI.Xaml" version="26.11.2" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+  </metadata>
+</package>

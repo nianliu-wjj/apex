@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\prepare-notices.py"
+  ],
+  "script": "prepare-notices.py",
+  "script_sha256": "efc097d5b1a2ea635a78c87d4c9287465165a8b6a43a55a6a190a7231aa12619",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T17:10:56.161636+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 79,
+  "stdout_sha256": "72f0d076c173f04e65d9273885a006fb6eda050825997aee5d9b33c757933ed6",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-root-review-proposed\\capture-current.py"
+  ],
+  "observed_at_utc": "2026-12-12T02:00:28.017545+00:00",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "script_sha256": "0a805fcda9341178d9b351f95da2cc74ed509c1109e244de4306eb5db1d2e879",
+  "stdout_file": "new-source-capture.stdout.raw",
+  "stdout_bytes": 417,
+  "stdout_sha256": "699c0ed5d30212915a29b39d3adbf43682585fbd5b0c84ba9d43d65c6292d1c2",
+  "stderr_file": "new-source-capture.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

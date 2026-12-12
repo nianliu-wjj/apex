@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\acquire-jalium.py",
+    "freeze"
+  ],
+  "script_sha256": "14b76d7f89d6d744cf62430f1fed3f1bd1d2316f2db53ff9c70aafc01ed8357e",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T16:31:38.480224+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 287,
+  "stdout_sha256": "32a316c36c8375b42d10249d92d7b195812e21e5b88c2c2fc7132af90dfc3d8b",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

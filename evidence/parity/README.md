@@ -2,6 +2,8 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
+[Jalium.UI 26.11.2 全仓](jalium/README.md)已固定全部 5,491 个 blob、348 个官方 Git tree 和完整源码 ZIP 身份，保留官方元包、第三方与生成源码、完整导航及原始失败。旧 34 份源码审查失效的记录继续保留，新 revision2 独立捕获 34 份源码与 44 处定位。词法声明与八组选定能力不作为完整功能分母；属性 metadata/coerce、JALXAML/live 结构补丁、CSS 高级选择器、DataGrid 实际编辑和窗口化接线、LSP 进程、vertical/ruby 与全部原生、平台和性能仍待实现及验收。
+
 [Watermark Windows 两轮原生](watermark/native-windows/README.md)已保留全部原始截图、RGBA 图集、窗口与点击记录、失败日志和固定 677 文件源码身份。第二轮六案例 × GPU/软件全部 12 次有效并完成 clicks 0→1，但八个文字案例仍有严格 frame/tile 像素差异；四个 empty/alpha0 案例通过。第一轮 GPU default 被遮挡而拒绝，其余 11 次有效。完整原严格比较结果均为 false；新只读审计通过只表示归档与独立重算一致。[后续进程观察](../validation/windows-2026-12-12-process-observation/README.md)澄清 Chromium 窗口信息不足以认定遮挡者为 Chrome 浏览器，历史完整身份仍未证实。字体文件等价、完整 Watermark 属性、其他原生 DPI、物理显示及性能仍待验收。
 
 [Windows 窗口 ID 边界](../validation/windows-2026-12-12-window-ids/README.md)已接入检查式分配、排队/存活 ID 预留、关闭后复用和清理。676 路径稳定源码下，最终三 crate 回归为 339 通过、3 已有忽略，Clippy、格式和构建通过；另有隐藏窗口 1 组、GPU/软件动态双窗 8 组及共享 Fluent 双窗 2 组原生通过。首轮 rustc 访问违例与归档准备失败完整保留。该阶段不证明全部多窗口行为、像素或性能达标。
@@ -10,7 +12,7 @@
 
 [Windows 六十秒逐帧配对诊断](../performance/windows-2026-12-11-paired-frames/README.md)已冻结六次 GPU/Software 原生采集及历史 674 路径 release 身份。仅一组 Software 满足完整采集和无遮挡要求，原预算仍失败；其余五组保留遮挡、实际尺寸变化或缺少完整记录的拒绝结果。三份完整 CSV 已独立重算严格连续判据，不把被拒绝样本转换为通过。显示器 165 Hz，180 Hz 物理显示仍未通过；后续功能改动尚需新的 release 全场景实测。
 
-2026-12-11 用户确认新增 MirUI 后的[十框架完整范围](acceptance-scope-2026-12-11.md)，`ui` 指 `shadcn/ui`；对标版本继续截至 **2026-12-11 的各项目最新稳定版**。MirUI 沿用裸机 MCU、NuttX、ESP32、MIRX 格式四项旧排除，其余完整覆盖。[原九框架](framework-versions-2026-12-11.md)与[组件/生态](ecosystem-versions-2026-12-11.md)的官方版本和源码身份已核对冻结，MirUI 完整源码与契约另行补齐。Galaxy 没有稳定发布，用户明确批准 `adbd2adde0a299a3956ea288fb444ec01891ca41` 公开快照为完整基线。版本冻结不证明功能覆盖；下面收录的旧固定版本差分是独立子项证据，不能替代最新稳定版全量验收，也不缩减验收范围。
+2026-12-11 用户确认新增 MirUI 后的[十框架完整范围](acceptance-scope-2026-12-11.md)，`ui` 指 `shadcn/ui`；对标版本继续截至 **2026-12-11 的各项目最新稳定版**。MirUI 沿用裸机 MCU、NuttX、ESP32、MIRX 格式四项旧排除，其余完整覆盖。[原九框架](framework-versions-2026-12-11.md)、[MirUI](mirui/README.md)与[组件/生态](ecosystem-versions-2026-12-11.md)的官方版本和源码身份已核对冻结。Galaxy 没有稳定发布，用户明确批准 `adbd2adde0a299a3956ea288fb444ec01891ca41` 公开快照为完整基线。版本冻结不证明功能覆盖；下面收录的旧固定版本差分是独立子项证据，不能替代最新稳定版全量验收，也不缩减验收范围。
 
 - 十个框架均须完整验收：**GPUI、CPUI、Floem、Fluent-Qt、NSH、MyGo、Viva、egui、Jalium.UI、MirUI**。当前没有一个框架具有覆盖完整上游范围的验收证据。[GPUI 0.3.0 全仓](gpui/README.md)已核对 533 个文件身份与公共 API 候选，图像剪贴板已完成 Windows 原生读写及原格式恢复验收；[CPUI 0.2.1 全仓](cpui/README.md)已核对 451 个文件并确认软件多缓冲损伤追补、Fluent 国际化和触摸文本选区缺口。[Floem 0.2.0 全仓](floem/README.md)已核对全部 243 个文件与官方完整 Git tree，建立 19 行选定定位并确认 ICO、作用域跨线程唤醒、终止回调等实际边界；原生 Reopen 在冻结上游是空分支。三者仍须展开宏、检查可达性和平台条件，再逐项建立行为与 Apex 映射；词法候选不是功能分母。其他项目继续补齐完整上游清单，不得用已实现的 Atlas 子集折算全量覆盖。
 - 组件与生态：Element Plus、Naive UI、**shadcn/ui**、Pinia、mitt、Vue Router、Less、Anime.js、Galaxy。须分别补齐公开组件、变体、状态、交互及适用的辅助功能，或生态库的完整可观察行为。同一个 Apex 实现可复用，但须逐项证明各参考契约。[Crema 台账](../crema/README.md)只证明其独立范围；不替代各上游组件目录。Less 已补嵌套与局部变量，并通过 [4.9.1 父选择器与变量插值差分](less/README.md)；复杂函数、mixin、guard、import、extend 等仍未完整覆盖。[mitt 原生同步派发](mitt/README.md)已与冻结源码完成 38 行差分；TS 类型/API 和浏览器发行未覆盖。[Pinia 4.1.0 选项式 store](pinia/README.md)已通过 6 步状态与补丁通知差分、9 步同步/异步动作订阅差分；已补动态状态工厂与可重入重置，官方 22 个基本场景中原生核对 21 个投影场景，另 7 个工厂副作用场景完整核对；首次抛错后保留半成品注册实例、共享根状态、hydrate/SSR、Setup store、销毁与 Vue 集成仍未完整覆盖。[Vue Router 5.7.0](vue-router/README.md)已复跑 63 步 URL/重定向、59 步记录与嵌套别名身份、82 步斜杠/大小写选项及 44 个链接激活与 ARIA 差分，补齐 46 步动态注册、移除、替换及历史重匹配差分；完整路径语法与优先级、完整 RouterLink 与对象/函数重定向、锚点滚动与浏览器/Vue 集成仍待验收。[Anime.js 5.0.1 时间轴定位](animejs/README.md)已复跑 16 组原定位差分，补齐 80 组有符号分数定位与 28 组数值边界差分；嵌套、时间单位、属性、回调及浏览器后端等尚未完整覆盖。

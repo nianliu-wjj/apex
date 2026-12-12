@@ -1,0 +1,15 @@
+{
+  "prefixes": [
+    {
+      "from": "System.Windows",
+      "to": "Jalium.UI"
+    },
+    {
+      "from": "System.Xaml",
+      "to": "Jalium.UI.Xaml"
+    }
+  ],
+  "typeOverrides": {
+    "System.Windows.Controls.Primitives.StatusBar": "Jalium.UI.Controls.Primitives.StatusBar"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "command": [
+    "git",
+    "-C",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+    "ls-tree",
+    "-r",
+    "-z",
+    "--full-tree",
+    "73d582762a99e6eec320739b0c79d530aeab16ff"
+  ],
+  "exit_code": 0,
+  "stdout_path": "official-git-logs/007.stdout.raw",
+  "stdout_bytes": 601048,
+  "stdout_sha256": "58c5252a96097e5d3b1bf6764becaa9729c44c07e8badf633dbdcc10b0c537f8",
+  "stderr_path": "official-git-logs/007.stderr.raw",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

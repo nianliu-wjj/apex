@@ -1,0 +1,10 @@
+usage: audit-jalium.py [-h]
+
+Verify Jalium.UI's complete pinned repository offline; default mode is read-
+only. This is source identity and lexical navigation, never functional parity
+evidence. All candidate evidence and source caches are read-only; original raw
+outputs are verified. No upstream build, macro expansion, hook, script,
+example or network is executed.
+
+options:
+  -h, --help  show this help message and exit

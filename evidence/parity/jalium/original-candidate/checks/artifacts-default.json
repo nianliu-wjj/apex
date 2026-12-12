@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\jalium-inventory-proposed\\audit-jalium-artifacts.py",
+    "--include-self-checks"
+  ],
+  "script": "audit-jalium-artifacts.py",
+  "script_sha256": "d9a0c3fbdce187b84c4cba6e33736f314237df67e9d1533062c3eb957ba87067",
+  "exit_code": 0,
+  "observed_at_utc": "2026-12-11T17:11:34.577035+00:00",
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "network": false,
+  "stdout_bytes": 382,
+  "stdout_sha256": "6b407aa5283f31e2947d83b21ffc37f525c596be701d390a23e7c282025e4784",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

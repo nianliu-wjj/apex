@@ -1,0 +1,216 @@
+{
+  "repository": "VeryJokerJal/Jalium.UI",
+  "version": "26.11.2",
+  "tag": "v26.11.2",
+  "commit": "73d582762a99e6eec320739b0c79d530aeab16ff",
+  "git_tree": "31da47c544453676b2a4392481ef39c105f2ab81",
+  "annotated_tag": {
+    "object_sha1": "2308c98389f629c19542af6b0fb5545fa08e917c",
+    "bytes": 150,
+    "sha256": "560abbbe50d5dd13cdaed4860bfa8d2f74f2548a3df11e0fcf5723c43ceb4f9f",
+    "points_to_commit": "73d582762a99e6eec320739b0c79d530aeab16ff"
+  },
+  "commit_raw": {
+    "bytes": 276,
+    "sha256": "9cd9e5eb083525b2579ddb561e1a50d2ee8d37f53fea7f80a1baaec690101578"
+  },
+  "root_tree_raw": {
+    "bytes": 958,
+    "sha256": "8d8e8444c946a908e7cd8ccbcabbe982f14f6c5f23599a29068211042447c78b"
+  },
+  "recursive_listing_raw": {
+    "bytes": 601048,
+    "sha256": "58c5252a96097e5d3b1bf6764becaa9729c44c07e8badf633dbdcc10b0c537f8"
+  },
+  "all_tree_objects": {
+    "count": 348,
+    "bytes": 315467,
+    "sha256": "09c4844077165899416c677965167909c3f01872f26b5de1f98947acfd05ebc2",
+    "every_git_sha1_verified": true
+  },
+  "blob_count": 5491,
+  "submodules": [],
+  "read_commands": [
+    {
+      "command": [
+        "git",
+        "init",
+        "--bare",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/001.stdout.raw",
+      "stdout_bytes": 101,
+      "stdout_sha256": "910f6d4e80685bc93e3cdb8dcfb4327636fb4d7fffb9e01a1c8baa7b7187fdee",
+      "stderr_path": "official-git-logs/001.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "-c",
+        "core.hooksPath=NUL",
+        "-c",
+        "fetch.writeCommitGraph=false",
+        "-c",
+        "maintenance.auto=false",
+        "fetch",
+        "--no-tags",
+        "--depth=1",
+        "--filter=blob:none",
+        "--no-write-fetch-head",
+        "https://github.com/VeryJokerJal/Jalium.UI.git",
+        "73d582762a99e6eec320739b0c79d530aeab16ff"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/002.stdout.raw",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_path": "official-git-logs/002.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "-c",
+        "core.hooksPath=NUL",
+        "-c",
+        "fetch.writeCommitGraph=false",
+        "-c",
+        "maintenance.auto=false",
+        "fetch",
+        "--no-tags",
+        "--depth=1",
+        "--filter=blob:none",
+        "--no-write-fetch-head",
+        "https://github.com/VeryJokerJal/Jalium.UI.git",
+        "2308c98389f629c19542af6b0fb5545fa08e917c"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/003.stdout.raw",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_path": "official-git-logs/003.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "cat-file",
+        "tag",
+        "2308c98389f629c19542af6b0fb5545fa08e917c"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/004.stdout.raw",
+      "stdout_bytes": 150,
+      "stdout_sha256": "560abbbe50d5dd13cdaed4860bfa8d2f74f2548a3df11e0fcf5723c43ceb4f9f",
+      "stderr_path": "official-git-logs/004.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "cat-file",
+        "commit",
+        "73d582762a99e6eec320739b0c79d530aeab16ff"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/005.stdout.raw",
+      "stdout_bytes": 276,
+      "stdout_sha256": "9cd9e5eb083525b2579ddb561e1a50d2ee8d37f53fea7f80a1baaec690101578",
+      "stderr_path": "official-git-logs/005.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "cat-file",
+        "tree",
+        "31da47c544453676b2a4392481ef39c105f2ab81"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/006.stdout.raw",
+      "stdout_bytes": 958,
+      "stdout_sha256": "8d8e8444c946a908e7cd8ccbcabbe982f14f6c5f23599a29068211042447c78b",
+      "stderr_path": "official-git-logs/006.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "ls-tree",
+        "-r",
+        "-z",
+        "--full-tree",
+        "73d582762a99e6eec320739b0c79d530aeab16ff"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/007.stdout.raw",
+      "stdout_bytes": 601048,
+      "stdout_sha256": "58c5252a96097e5d3b1bf6764becaa9729c44c07e8badf633dbdcc10b0c537f8",
+      "stderr_path": "official-git-logs/007.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "ls-tree",
+        "-r",
+        "-t",
+        "-z",
+        "--full-tree",
+        "73d582762a99e6eec320739b0c79d530aeab16ff"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/008.stdout.raw",
+      "stdout_bytes": 634142,
+      "stdout_sha256": "063623a15a6005fbf56f24905f35a9127be3a34b925c1fa97b117cced7bb7bdf",
+      "stderr_path": "official-git-logs/008.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "D:\\apex\\target\\reference\\jalium-inventory-proposed\\official-git",
+        "cat-file",
+        "--batch"
+      ],
+      "exit_code": 0,
+      "stdout_path": "official-git-logs/009.stdout.raw",
+      "stdout_bytes": 315467,
+      "stdout_sha256": "09c4844077165899416c677965167909c3f01872f26b5de1f98947acfd05ebc2",
+      "stderr_path": "official-git-logs/009.stderr.raw",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "official_recursive_api_available": false,
+  "official_recursive_api_truncated": null,
+  "upstream_executed": false,
+  "dotnet_executed": false,
+  "cargo_executed": false,
+  "full_parity": "not_verified"
+}

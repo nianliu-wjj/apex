@@ -80,3 +80,8 @@
 /crates/apex-runtime/examples/watermark.rs text eol=lf
 /scripts/audit-watermark-native.py text eol=lf
 /scripts/audit-watermark-native-tests.py text eol=lf
+/scripts/audit-jalium.py text eol=lf
+/scripts/audit-jalium-package.py text eol=lf
+/scripts/audit-jalium-contracts.py text eol=lf
+/scripts/audit-jalium-review.py text eol=lf
+/scripts/audit-jalium-artifacts.py text eol=lf
