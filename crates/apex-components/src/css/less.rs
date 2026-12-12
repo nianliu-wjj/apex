@@ -140,18 +140,24 @@ impl LessDependencyGraph {
 }
 
 /// Pure-Rust Less stylesheet compiler supporting lazy variables, interpolation, nested selectors (`&`),
-/// unit arithmetic (`px`/`em`/`%`), built-in color functions (`mix`/`tint`/`shade`), `modifyVars`,
-/// structured diagnostics, and source maps.
+/// parametric mixins with guards, `@import`, `:extend()`, unit arithmetic (`px`/`em`/`%`), full HSL/RGB
+/// color & math functions, `modifyVars`, structured diagnostics, and source maps.
 #[derive(Debug, Default, Clone)]
 pub struct LessCompiler {
     modify_vars: BTreeMap<String, String>,
+    imports: BTreeMap<String, String>,
 }
 
 impl LessCompiler {
-    /// Creates a compiler with empty `modifyVars`.
+    /// Creates a compiler with empty `modifyVars` and virtual import registry.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Registers a virtual Less module resolvable via `@import "path";` / `@import (once) "path";`.
+    pub fn register_import(&mut self, path: impl Into<String>, source: impl Into<String>) {
+        self.imports.insert(path.into(), source.into());
     }
 
     /// Overrides a top-level variable (equivalent to Less `modifyVars`) for dynamic theming.
@@ -167,7 +173,23 @@ impl LessCompiler {
     /// # Errors
     /// Returns [`LessError`] with `file:line:column` on undefined/circular variables or syntax errors.
     pub fn compile(&self, file: &str, source: &str) -> Result<LessCompileOutput, LessError> {
-        let locations = Locations::new(file, source);
+        let needs_preprocess = !self.imports.is_empty()
+            || source.contains("@import")
+            || source.contains(":extend(")
+            || source.contains(") when")
+            || has_parametric_mixin_syntax(source);
+        let preprocessed = if needs_preprocess {
+            Some(super::less_ext::preprocess(
+                file,
+                source,
+                &self.imports,
+                &self.modify_vars,
+            )?)
+        } else {
+            None
+        };
+        let effective_source = preprocessed.as_ref().map_or(source, |p| p.source.as_str());
+        let locations = Locations::new(file, effective_source);
         let (text, boundaries) = scan(&locations)?;
         let mut root = parse_rules(&locations, &text, boundaries)?;
         root.variables.extend(
@@ -182,12 +204,33 @@ impl LessCompiler {
             next_line: 1,
         };
         writer.emit(&root, None, None, 0)?;
+        let css = if let Some(pre) = &preprocessed
+            && !pre.extends.is_empty()
+        {
+            super::less_ext::apply_extends(&writer.css, &pre.extends)
+        } else {
+            writer.css
+        };
         Ok(LessCompileOutput {
-            css: writer.css,
+            css,
             source_map: writer.source_map,
-            cache_key: compute_cache_key(source, &self.modify_vars),
+            cache_key: compute_cache_key(effective_source, &self.modify_vars),
         })
     }
+}
+
+fn has_parametric_mixin_syntax(source: &str) -> bool {
+    source.lines().any(|line| {
+        let t = line.trim();
+        (t.starts_with('.') || t.starts_with('#'))
+            && t.contains('(')
+            && (t.ends_with('{') || t.ends_with(';'))
+            && !t.contains(":is(")
+            && !t.contains(":not(")
+            && !t.contains(":where(")
+            && !t.contains(":has(")
+            && !t.contains(":nth-")
+    })
 }
 
 const MAX_DEPTH: usize = 128;
@@ -686,12 +729,39 @@ fn eval_value<'a>(
         return Err(locations.syntax(raw.offset.unwrap_or(0), "value expansion is too deep"));
     }
     let trimmed = raw.text;
-    // shortcut: whole color values only; use a value AST for colors embedded in CSS lists or other functions.
-    if matches!(trimmed.split_once('('), Some(("mix" | "tint" | "shade", _)))
-        && let Some(color) =
-            eval_color(locations, raw, scope, variables, &mut HashMap::new(), depth)?
+    // 1. 完整 Less 4.9.1 颜色函数求值。
+    if matches!(
+        trimmed.split_once('('),
+        Some((
+            "mix"
+                | "tint"
+                | "shade"
+                | "hsl"
+                | "hsla"
+                | "lighten"
+                | "darken"
+                | "saturate"
+                | "desaturate"
+                | "fade"
+                | "fadein"
+                | "fadeout"
+                | "spin"
+                | "greyscale"
+                | "contrast",
+            _
+        ))
+    ) && let Some(color) =
+        eval_color(locations, raw, scope, variables, &mut HashMap::new(), depth)?
     {
         return Ok(color.css());
+    }
+
+    // 2. Less 4.9.1 数学函数与颜色通道提取函数。
+    if let Some((func, args)) = function_parts(raw)
+        && let Some(evaluated) =
+            eval_builtin_scalar_fn(locations, func, &args, scope, variables, depth)?
+    {
+        return Ok(evaluated);
     }
 
     if let Some(name) = trimmed.strip_prefix('@').filter(|name| identifier(name)) {
@@ -705,18 +775,39 @@ fn eval_value<'a>(
         );
     }
 
-    // 3. 单位加减算术（如 `8px + 4px` / `2em - 0.5em`）。
-    if let Some((lhs, rhs)) = trimmed.split_once(" + ")
-        && let (Some((lv, lu)), Some((rv, ru))) = (parse_dim(lhs), parse_dim(rhs))
-        && (lu == ru || ru.is_empty())
-    {
-        return Ok(format_dim(lv + rv, lu));
-    }
-    if let Some((lhs, rhs)) = trimmed.split_once(" - ")
-        && let (Some((lv, lu)), Some((rv, ru))) = (parse_dim(lhs), parse_dim(rhs))
-        && (lu == ru || ru.is_empty())
-    {
-        return Ok(format_dim(lv - rv, lu));
+    // 3. 单位四则算术（支持变量操作数，如 `@base * 2` / `8px + 4px` / `2em - 0.5em` / `100px / 4`）。
+    for (op_str, op_kind) in [(" + ", 0u8), (" - ", 1u8), (" * ", 2u8), (" / ", 3u8)] {
+        if let Some((lhs_raw, _rhs_raw)) = trimmed.split_once(op_str) {
+            let l_span = raw.slice(0, lhs_raw.len());
+            let r_span = raw.slice(lhs_raw.len() + op_str.len(), trimmed.len());
+            let l_str = if l_span.text.starts_with('@') {
+                eval_value(locations, l_span, scope, variables, depth + 1, false)?
+            } else {
+                l_span.text.to_owned()
+            };
+            let r_str = if r_span.text.starts_with('@') {
+                eval_value(locations, r_span, scope, variables, depth + 1, false)?
+            } else {
+                r_span.text.to_owned()
+            };
+            if let (Some((lv, lu)), Some((rv, ru))) = (parse_dim(&l_str), parse_dim(&r_str)) {
+                let unit = if lu.is_empty() { ru } else { lu };
+                match op_kind {
+                    0 if lu == ru || ru.is_empty() || lu.is_empty() => {
+                        return Ok(format_dim(lv + rv, unit));
+                    }
+                    1 if lu == ru || ru.is_empty() || lu.is_empty() => {
+                        return Ok(format_dim(lv - rv, unit));
+                    }
+                    2 if ru.is_empty() || lu.is_empty() => return Ok(format_dim(lv * rv, unit)),
+                    3 if (ru.is_empty() || lu == ru) && rv.abs() > 1e-12 => {
+                        let out_unit = if lu == ru { "" } else { lu };
+                        return Ok(format_dim(lv / rv, out_unit));
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
 
     let expanded = interpolate(locations, raw, scope, variables, depth, bare)?;
@@ -1005,6 +1096,50 @@ fn eval_color<'a>(
             alpha: channels[3],
         }));
     }
+    if matches!(function, "hsl" | "hsla") {
+        if parts.len() != if function == "hsl" { 3 } else { 4 } {
+            return Ok(None);
+        }
+        let h_str = number(parts[0])?;
+        let s_str = number(parts[1])?;
+        let l_str = number(parts[2])?;
+        let (Some(h), Some(s), Some(l)) = (
+            parse_dim(&h_str).map(|(v, _)| v),
+            parse_percent(&s_str),
+            parse_percent(&l_str),
+        ) else {
+            return Ok(None);
+        };
+        let alpha = if function == "hsla" {
+            let a_str = number(parts[3])?;
+            if a_str.trim().ends_with('%') {
+                parse_percent(&a_str).unwrap_or(1.0)
+            } else {
+                parse_number(&a_str).unwrap_or(1.0)
+            }
+        } else {
+            1.0
+        };
+        return Ok(Some(LessColor {
+            rgb: super::less_ext::hsl_to_rgb(h, s, l),
+            alpha: alpha.clamp(0.0, 1.0),
+        }));
+    }
+    if matches!(
+        function,
+        "lighten"
+            | "darken"
+            | "saturate"
+            | "desaturate"
+            | "fade"
+            | "fadein"
+            | "fadeout"
+            | "spin"
+            | "greyscale"
+            | "contrast"
+    ) {
+        return eval_hsl_color_fn(locations, function, &parts, scope, variables, colors, depth);
+    }
     let (a, b, weight) = match (function, parts.as_slice()) {
         ("mix", [a, b]) => (*a, Some(*b), None),
         ("mix", [a, b, weight]) => (*a, Some(*b), Some(*weight)),
@@ -1036,6 +1171,245 @@ fn eval_color<'a>(
         .mix(a, weight)
     };
     Ok(Some(color))
+}
+
+fn eval_hsl_color_fn<'a>(
+    locations: &Locations<'_>,
+    function: &str,
+    parts: &[Span<'a>],
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    colors: &mut HashMap<&'a str, Option<LessColor>>,
+    depth: usize,
+) -> Result<Option<LessColor>, LessError> {
+    let Some(&first) = parts.first() else {
+        return Ok(None);
+    };
+    let Some(base) = eval_color(locations, first, scope, variables, colors, depth + 1)? else {
+        return Ok(None);
+    };
+    if function == "greyscale" {
+        let [h, _, l] = super::less_ext::rgb_to_hsl(base.rgb);
+        return Ok(Some(LessColor {
+            rgb: super::less_ext::hsl_to_rgb(h, 0.0, l),
+            alpha: base.alpha,
+        }));
+    }
+    if function == "contrast" {
+        let dark = if let Some(&arg) = parts.get(1) {
+            eval_color(locations, arg, scope, variables, colors, depth + 1)?.unwrap_or(LessColor {
+                rgb: [0.0; 3],
+                alpha: 1.0,
+            })
+        } else {
+            LessColor {
+                rgb: [0.0; 3],
+                alpha: 1.0,
+            }
+        };
+        let light = if let Some(&arg) = parts.get(2) {
+            eval_color(locations, arg, scope, variables, colors, depth + 1)?.unwrap_or(LessColor {
+                rgb: [255.0; 3],
+                alpha: 1.0,
+            })
+        } else {
+            LessColor {
+                rgb: [255.0; 3],
+                alpha: 1.0,
+            }
+        };
+        let threshold = if let Some(&arg) = parts.get(3) {
+            let txt = eval_value(locations, arg, scope, variables, depth + 1, false)?;
+            parse_percent(&txt).unwrap_or(0.43)
+        } else {
+            0.43
+        };
+        return Ok(Some(if super::less_ext::color_luma(base.rgb) < threshold {
+            light
+        } else {
+            dark
+        }));
+    }
+    let Some(&second) = parts.get(1) else {
+        return Ok(None);
+    };
+    let amount_str = eval_value(locations, second, scope, variables, depth + 1, false)?;
+    let [mut h, mut s, mut l] = super::less_ext::rgb_to_hsl(base.rgb);
+    let mut alpha = base.alpha;
+    match function {
+        "lighten" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            l = (l + amt).clamp(0.0, 1.0);
+        }
+        "darken" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            l = (l - amt).clamp(0.0, 1.0);
+        }
+        "saturate" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            s = (s + amt).clamp(0.0, 1.0);
+        }
+        "desaturate" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            s = (s - amt).clamp(0.0, 1.0);
+        }
+        "spin" => {
+            let Some((deg, _)) = parse_dim(&amount_str) else {
+                return Ok(None);
+            };
+            h = (h + deg).rem_euclid(360.0);
+        }
+        "fade" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            alpha = amt.clamp(0.0, 1.0);
+            return Ok(Some(LessColor {
+                rgb: base.rgb,
+                alpha,
+            }));
+        }
+        "fadein" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            alpha = (alpha + amt).clamp(0.0, 1.0);
+            return Ok(Some(LessColor {
+                rgb: base.rgb,
+                alpha,
+            }));
+        }
+        "fadeout" => {
+            let Some(amt) = parse_percent(&amount_str) else {
+                return Ok(None);
+            };
+            alpha = (alpha - amt).clamp(0.0, 1.0);
+            return Ok(Some(LessColor {
+                rgb: base.rgb,
+                alpha,
+            }));
+        }
+        _ => return Ok(None),
+    }
+    Ok(Some(LessColor {
+        rgb: super::less_ext::hsl_to_rgb(h, s, l),
+        alpha,
+    }))
+}
+
+fn eval_builtin_scalar_fn<'a>(
+    locations: &Locations<'_>,
+    func: &str,
+    args: &[Span<'a>],
+    scope: &Scope<'a>,
+    variables: &mut HashMap<&'a str, Option<String>>,
+    depth: usize,
+) -> Result<Option<String>, LessError> {
+    match func {
+        "red" | "green" | "blue" | "alpha" | "luma" => {
+            let Some(&arg) = args.first() else {
+                return Ok(None);
+            };
+            let Some(color) = eval_color(
+                locations,
+                arg,
+                scope,
+                variables,
+                &mut HashMap::new(),
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let out = match func {
+                "red" => format!("{}", color.rgb[0].round() as i64),
+                "green" => format!("{}", color.rgb[1].round() as i64),
+                "blue" => format!("{}", color.rgb[2].round() as i64),
+                "alpha" => format_dim(color.alpha, ""),
+                "luma" => format_dim(super::less_ext::color_luma(color.rgb) * 100.0, "%"),
+                _ => return Ok(None),
+            };
+            Ok(Some(out))
+        }
+        "round" | "ceil" | "floor" | "abs" | "sqrt" | "percentage" => {
+            let Some(&first) = args.first() else {
+                return Ok(None);
+            };
+            let evaluated = eval_value(locations, first, scope, variables, depth + 1, false)?;
+            let Some((val, unit)) = parse_dim(&evaluated) else {
+                return Ok(None);
+            };
+            let res = match func {
+                "round" => {
+                    let places = if let Some(&p) = args.get(1) {
+                        eval_value(locations, p, scope, variables, depth + 1, false)?
+                            .trim()
+                            .parse::<i32>()
+                            .unwrap_or(0)
+                    } else {
+                        0
+                    };
+                    let factor = 10_f64.powi(places.clamp(0, 6));
+                    return Ok(Some(format_dim((val * factor).round() / factor, unit)));
+                }
+                "ceil" => format_dim(val.ceil(), unit),
+                "floor" => format_dim(val.floor(), unit),
+                "abs" => format_dim(val.abs(), unit),
+                "sqrt" if val >= 0.0 => format_dim(val.sqrt(), unit),
+                "percentage" => format_dim(val * 100.0, "%"),
+                _ => return Ok(None),
+            };
+            Ok(Some(res))
+        }
+        "pow" | "mod" => {
+            if args.len() != 2 {
+                return Ok(None);
+            }
+            let a_str = eval_value(locations, args[0], scope, variables, depth + 1, false)?;
+            let b_str = eval_value(locations, args[1], scope, variables, depth + 1, false)?;
+            let (Some((a, ua)), Some((b, _))) = (parse_dim(&a_str), parse_dim(&b_str)) else {
+                return Ok(None);
+            };
+            let res = if func == "pow" {
+                a.powf(b)
+            } else if b.abs() > 1e-12 {
+                a % b
+            } else {
+                return Ok(None);
+            };
+            Ok(Some(format_dim(res, ua)))
+        }
+        "min" | "max" if !args.is_empty() => {
+            let mut best: Option<(f64, String)> = None;
+            for &arg in args {
+                let txt = eval_value(locations, arg, scope, variables, depth + 1, false)?;
+                let Some((val, unit)) = parse_dim(&txt) else {
+                    return Ok(None);
+                };
+                best = match best {
+                    None => Some((val, unit.to_owned())),
+                    Some((cur, cur_u)) => {
+                        let take_new = if func == "min" { val < cur } else { val > cur };
+                        if take_new {
+                            Some((val, unit.to_owned()))
+                        } else {
+                            Some((cur, cur_u))
+                        }
+                    }
+                };
+            }
+            Ok(best.map(|(v, u)| format_dim(v, &u)))
+        }
+        _ => Ok(None),
+    }
 }
 
 fn parse_number(s: &str) -> Option<f64> {

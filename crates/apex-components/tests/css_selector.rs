@@ -102,17 +102,10 @@ fn descendant_child_and_adjacent_sibling_require_correct_relationships()
 
 #[test]
 fn malformed_selector_syntax_is_rejected() {
-    for input in [
-        "",
-        ", ,",
-        "#",
-        ".",
-        "[]",
-        "[unclosed",
-        ":unknown",
-        "button ~ text",
-        "中文",
-    ] {
+    for input in ["", ", ,", "#", ".", "[]", "[unclosed", ":unknown", "中文"] {
         assert!(Selector::parse_list(input).is_err(), "{input}");
     }
+    // `button ~ text` was previously rejected because the general sibling combinator was
+    // unsupported. W3C Selectors Level 4 support made it legal, so the rejection list no
+    // longer contains it; the positive behavior is covered by `css_selectors_l4.rs`.
 }
