@@ -1,0 +1,32 @@
+{
+  "status": "passed_static_artifact_check_only",
+  "rebuilt_patch_paths": [
+    "crates/apex-core/src/lib.rs",
+    "crates/apex-core/src/geometry.rs",
+    "crates/apex-core/src/fixed.rs",
+    "crates/apex-core/tests/fixed_point.rs"
+  ],
+  "reference_anchors_verified": [
+    "pub struct Fixed(i32);",
+    "pub const fn checked_ratio(numerator: i32, denominator: i32) -> Option<Self>",
+    "Self(((i64::from(self.0) * i64::from(rhs.0)) >> FRAC_BITS) as i32)",
+    "Self((((self.0 as i64) << FRAC_BITS) / (rhs.0 as i64)) as i32)",
+    "let clamped = shifted.clamp(i32::MIN as i64, i32::MAX as i64) as i32;",
+    "impl fmt::Display for Fixed"
+  ],
+  "independent_hand_calculations": {
+    "negative_lsb_times_half": -1,
+    "max_times_max_narrowing": -16777216,
+    "min_divided_by_negative_lsb_narrowing": 0,
+    "negative_half_rounds_up": 0,
+    "negative_one_and_half_rounds_up": -256,
+    "largest_coordinate_in_f64": 8388607.99609375
+  },
+  "test_function_count_including_two_mutually_exclusive_profiles": 9,
+  "production_base_matches_frozen_raw_bytes": true,
+  "rust_syntax_typecheck_lint": "not_run",
+  "rust_tests": "not_run",
+  "upstream_code_executed": false,
+  "feature_coverage": "not_verified",
+  "performance_acceptance": null
+}

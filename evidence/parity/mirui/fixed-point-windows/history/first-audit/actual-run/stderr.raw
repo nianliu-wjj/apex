@@ -1,0 +1,4 @@
+  File "D:\apex\target\reference\mirui-fixed-formal-root\candidate\evidence\parity\mirui\fixed-point-windows\audit.py", line 55
+    check('manifest seal', seal['manifest_sha256'] == SHA(manifest_raw)
+         ^
+SyntaxError: '(' was never closed

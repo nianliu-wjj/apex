@@ -1,0 +1,8 @@
+{
+  "command": "python -B target/reference/mirui-fixed-point-proposed/prepare.py",
+  "cwd": "D:/apex",
+  "exit_code": 0,
+  "captured_exec_command_output": "{\"upstream_files_verified\": 3323, \"patch_paths\": [\"crates/apex-core/src/lib.rs\", \"crates/apex-core/src/geometry.rs\", \"crates/apex-core/src/fixed.rs\", \"crates/apex-core/tests/fixed_point.rs\"], \"rust_tests\": \"not_run\"}\r\n",
+  "full_blob_verification": true,
+  "rust_tests": "not_run"
+}

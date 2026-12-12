@@ -37,6 +37,16 @@ impl Point {
     pub const fn new(x: f64, y: f64) -> Self {
         Self { x, y }
     }
+
+    /// Creates a logical point from exact Q24.8 coordinates. Every signed
+    /// 32-bit Q24.8 value is represented exactly by this point's `f64` axes.
+    #[must_use]
+    pub fn from_fixed(x: crate::Fixed, y: crate::Fixed) -> Self {
+        Self::new(
+            f64::from(x.to_bits()) / 256.0,
+            f64::from(y.to_bits()) / 256.0,
+        )
+    }
 }
 /// A finite axis-aligned rectangle in logical pixels with strictly positive area.
 #[derive(Debug, Clone, Copy, PartialEq)]

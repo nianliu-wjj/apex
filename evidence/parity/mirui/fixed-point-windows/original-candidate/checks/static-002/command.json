@@ -1,0 +1,8 @@
+{
+  "command": "python -B target/reference/mirui-fixed-point-proposed/verify-static.py",
+  "cwd": "D:/apex",
+  "exit_code": 0,
+  "result": "result.json",
+  "scope": "source identity, LF patch rebuilding, reference anchors, hand arithmetic expectations only",
+  "rust_tests": "not_run"
+}

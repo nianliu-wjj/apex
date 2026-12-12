@@ -1,0 +1,26 @@
+[
+  {
+    "path": "crates/apex-core/src/lib.rs",
+    "artifact": "owned-final/crates/apex-core/src/lib.rs",
+    "raw_sha256": "f4c9e4e2aa9a555350e889995aa21a432404eff8b663b4ad5b5af1b96d708068",
+    "lf_sha256": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e"
+  },
+  {
+    "path": "crates/apex-core/src/geometry.rs",
+    "artifact": "owned-final/crates/apex-core/src/geometry.rs",
+    "raw_sha256": "0db677508726ba642a00839b553d11a47a955ac917500296ecb6b8e6ec9aaf22",
+    "lf_sha256": "0db677508726ba642a00839b553d11a47a955ac917500296ecb6b8e6ec9aaf22"
+  },
+  {
+    "path": "crates/apex-core/src/fixed.rs",
+    "artifact": "owned-final/crates/apex-core/src/fixed.rs",
+    "raw_sha256": "840f06d057f11802182422f10fdedc75ef2a87a7a60079abda9afc00449d86f5",
+    "lf_sha256": "840f06d057f11802182422f10fdedc75ef2a87a7a60079abda9afc00449d86f5"
+  },
+  {
+    "path": "crates/apex-core/tests/fixed_point.rs",
+    "artifact": "owned-final/crates/apex-core/tests/fixed_point.rs",
+    "raw_sha256": "8633c64176d9e5ada12b000de98b3f486166c45c921d78d13b59ff747e8fb73c",
+    "lf_sha256": "8633c64176d9e5ada12b000de98b3f486166c45c921d78d13b59ff747e8fb73c"
+  }
+]

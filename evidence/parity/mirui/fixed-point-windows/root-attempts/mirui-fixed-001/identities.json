@@ -1,0 +1,22 @@
+[
+  {
+    "path": "crates/apex-core/src/lib.rs",
+    "raw_sha256": "f4c9e4e2aa9a555350e889995aa21a432404eff8b663b4ad5b5af1b96d708068",
+    "lf_sha256": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e"
+  },
+  {
+    "path": "crates/apex-core/src/geometry.rs",
+    "raw_sha256": "69f9e27577aaa9d2ec394b021868b96e19ea9c911925871a814ad4d99ee4b43b",
+    "lf_sha256": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188"
+  },
+  {
+    "path": "crates/apex-core/src/fixed.rs",
+    "raw_sha256": "7e830444d822c3c0e0264e790ee26e8936cc7963bca98ea1bc8a148bc8d4b3da",
+    "lf_sha256": "f79c2e122bf8c125fb9d724838828a147aa9b1bb6468c8324618fdb3a3d23d5c"
+  },
+  {
+    "path": "crates/apex-core/tests/fixed_point.rs",
+    "raw_sha256": "832d33edd7c6652fe027df817090176727d4de790597003916655fdc5b0b7138",
+    "lf_sha256": "6928b3d176231441895ea80313fa12a8879e50e5778ddf5c0e65be92398dffee"
+  }
+]

@@ -1,0 +1,130 @@
+--- a/crates/apex-core/src/fixed.rs
++++ b/crates/apex-core/src/fixed.rs
+@@ -154,7 +154,11 @@
+     /// Returns the absolute value, following Rust's overflow checks at `MIN`.
+     #[must_use]
+     pub const fn abs(self) -> Self {
+-        if self.0 < 0 { Self(-self.0) } else { self }
++        if self.0 < 0 {
++            Self(-self.0)
++        } else {
++            self
++        }
+     }
+ 
+     /// Returns whether this value is an integer.
+@@ -172,20 +176,28 @@
+ 
+ impl Add for Fixed {
+     type Output = Self;
+-    fn add(self, rhs: Self) -> Self { Self(self.0 + rhs.0) }
++    fn add(self, rhs: Self) -> Self {
++        Self(self.0 + rhs.0)
++    }
+ }
+ 
+ impl AddAssign for Fixed {
+-    fn add_assign(&mut self, rhs: Self) { self.0 += rhs.0; }
++    fn add_assign(&mut self, rhs: Self) {
++        self.0 += rhs.0;
++    }
+ }
+ 
+ impl Sub for Fixed {
+     type Output = Self;
+-    fn sub(self, rhs: Self) -> Self { Self(self.0 - rhs.0) }
++    fn sub(self, rhs: Self) -> Self {
++        Self(self.0 - rhs.0)
++    }
+ }
+ 
+ impl SubAssign for Fixed {
+-    fn sub_assign(&mut self, rhs: Self) { self.0 -= rhs.0; }
++    fn sub_assign(&mut self, rhs: Self) {
++        self.0 -= rhs.0;
++    }
+ }
+ 
+ impl Mul for Fixed {
+@@ -204,33 +216,47 @@
+ 
+ impl Neg for Fixed {
+     type Output = Self;
+-    fn neg(self) -> Self { Self(-self.0) }
++    fn neg(self) -> Self {
++        Self(-self.0)
++    }
+ }
+ 
+ impl Mul<i32> for Fixed {
+     type Output = Self;
+-    fn mul(self, rhs: i32) -> Self { Self(self.0 * rhs) }
++    fn mul(self, rhs: i32) -> Self {
++        Self(self.0 * rhs)
++    }
+ }
+ 
+ impl Div<i32> for Fixed {
+     type Output = Self;
+-    fn div(self, rhs: i32) -> Self { Self(self.0 / rhs) }
++    fn div(self, rhs: i32) -> Self {
++        Self(self.0 / rhs)
++    }
+ }
+ 
+ impl From<i32> for Fixed {
+-    fn from(value: i32) -> Self { Self::from_int(value) }
++    fn from(value: i32) -> Self {
++        Self::from_int(value)
++    }
+ }
+ 
+ impl From<u16> for Fixed {
+-    fn from(value: u16) -> Self { Self::from_int(i32::from(value)) }
++    fn from(value: u16) -> Self {
++        Self::from_int(i32::from(value))
++    }
+ }
+ 
+ impl From<u32> for Fixed {
+-    fn from(value: u32) -> Self { Self::from_int(value as i32) }
++    fn from(value: u32) -> Self {
++        Self::from_int(value as i32)
++    }
+ }
+ 
+ impl From<f32> for Fixed {
+-    fn from(value: f32) -> Self { Self::from_f32(value) }
++    fn from(value: f32) -> Self {
++        Self::from_f32(value)
++    }
+ }
+ 
+ impl PartialEq<i32> for Fixed {
+@@ -240,7 +266,9 @@
+ }
+ 
+ impl PartialEq<Fixed> for i32 {
+-    fn eq(&self, other: &Fixed) -> bool { other == self }
++    fn eq(&self, other: &Fixed) -> bool {
++        other == self
++    }
+ }
+ 
+ impl PartialOrd<i32> for Fixed {
+--- a/crates/apex-core/tests/fixed_point.rs
++++ b/crates/apex-core/tests/fixed_point.rs
+@@ -139,6 +139,13 @@
+ }
+ 
+ #[test]
++fn debug_output_preserves_the_upstream_prefix_and_float_precision() {
++    assert_eq!(format!("{:?}", Fixed::ZERO), "Fixed(0)");
++    assert_eq!(format!("{:?}", Fixed::from_bits(-1)), "Fixed(-0.00390625)");
++    assert_eq!(format!("{:?}", Fixed::MAX), "Fixed(8388608)");
++}
++
++#[test]
+ fn fixed_coordinates_use_existing_half_open_hit_geometry() -> Result<(), &'static str> {
+     let bounds = Rect::from_xywh(-1.0, -1.0, 2.0, 2.0).ok_or("bounds")?;
+     let y = Fixed::from_ratio(1, 3);

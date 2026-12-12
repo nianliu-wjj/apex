@@ -1,0 +1,68 @@
+{
+  "four_paths": [
+    {
+      "path": "crates/apex-core/src/lib.rs",
+      "incremental_base": {
+        "bytes_raw": 346,
+        "sha256_raw": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e",
+        "bytes_lf": 346,
+        "sha256_lf": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e"
+      },
+      "final": {
+        "bytes_raw": 346,
+        "sha256_raw": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e",
+        "bytes_lf": 346,
+        "sha256_lf": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e"
+      }
+    },
+    {
+      "path": "crates/apex-core/src/geometry.rs",
+      "incremental_base": {
+        "bytes_raw": 6198,
+        "sha256_raw": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188",
+        "bytes_lf": 6198,
+        "sha256_lf": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188"
+      },
+      "final": {
+        "bytes_raw": 6198,
+        "sha256_raw": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188",
+        "bytes_lf": 6198,
+        "sha256_lf": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188"
+      }
+    },
+    {
+      "path": "crates/apex-core/src/fixed.rs",
+      "incremental_base": {
+        "bytes_raw": 7336,
+        "sha256_raw": "9572e6f27ba1e84f0baaf649371881cd8068476a42c0bb3c42887b7b4b6148d1",
+        "bytes_lf": 7336,
+        "sha256_lf": "9572e6f27ba1e84f0baaf649371881cd8068476a42c0bb3c42887b7b4b6148d1"
+      },
+      "final": {
+        "bytes_raw": 7520,
+        "sha256_raw": "f79c2e122bf8c125fb9d724838828a147aa9b1bb6468c8324618fdb3a3d23d5c",
+        "bytes_lf": 7520,
+        "sha256_lf": "f79c2e122bf8c125fb9d724838828a147aa9b1bb6468c8324618fdb3a3d23d5c"
+      }
+    },
+    {
+      "path": "crates/apex-core/tests/fixed_point.rs",
+      "incremental_base": {
+        "bytes_raw": 5987,
+        "sha256_raw": "d5279b558e7bde7c9c7d7ae1105ce29e96275bd9f0857ec2ed5ee0d7e2f47905",
+        "bytes_lf": 5987,
+        "sha256_lf": "d5279b558e7bde7c9c7d7ae1105ce29e96275bd9f0857ec2ed5ee0d7e2f47905"
+      },
+      "final": {
+        "bytes_raw": 6266,
+        "sha256_raw": "6928b3d176231441895ea80313fa12a8879e50e5778ddf5c0e65be92398dffee",
+        "bytes_lf": 6266,
+        "sha256_lf": "6928b3d176231441895ea80313fa12a8879e50e5778ddf5c0e65be92398dffee"
+      }
+    }
+  ],
+  "numeric_formulas_and_attributes_unchanged": true,
+  "test_functions": 10,
+  "active_tests_each_default_profile": 9,
+  "rust_tests": "not_run"
+}

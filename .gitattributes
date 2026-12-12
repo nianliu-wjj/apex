@@ -98,3 +98,8 @@
 /crates/apex-runtime/tests/scoped_channels.rs text eol=lf
 /crates/apex-runtime/examples/scoped_multi_view.rs text eol=lf
 /evidence/parity/watermark/debug-browser-windows/** -text
+/evidence/parity/mirui/fixed-point-windows/** -text
+/crates/apex-core/src/lib.rs text eol=lf
+/crates/apex-core/src/geometry.rs text eol=lf
+/crates/apex-core/src/fixed.rs text eol=lf
+/crates/apex-core/tests/fixed_point.rs text eol=lf

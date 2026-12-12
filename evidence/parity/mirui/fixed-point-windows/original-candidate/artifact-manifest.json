@@ -1,0 +1,251 @@
+{
+  "files": [
+    {
+      "path": "apex-fixed-point.patch",
+      "bytes_raw": 14878,
+      "sha256_raw": "97eadda3d5e6a5d1145f2cfd4bfc84a5abc2194c7234d44d49a5efe876fe7964",
+      "bytes_lf": 14878,
+      "sha256_lf": "97eadda3d5e6a5d1145f2cfd4bfc84a5abc2194c7234d44d49a5efe876fe7964"
+    },
+    {
+      "path": "base-source/crates/apex-core/Cargo.toml",
+      "bytes_raw": 230,
+      "sha256_raw": "4f4b7428516a95146d45304e538daad73a17a4e0a4bc86e1214154e9d24b58fc",
+      "bytes_lf": 230,
+      "sha256_lf": "4f4b7428516a95146d45304e538daad73a17a4e0a4bc86e1214154e9d24b58fc"
+    },
+    {
+      "path": "base-source/crates/apex-core/src/geometry.rs",
+      "bytes_raw": 5874,
+      "sha256_raw": "62bb37f16b40fe09841aac630675cb6e2b3371588eb9a03173ec9d375cb79f4b",
+      "bytes_lf": 5874,
+      "sha256_lf": "62bb37f16b40fe09841aac630675cb6e2b3371588eb9a03173ec9d375cb79f4b"
+    },
+    {
+      "path": "base-source/crates/apex-core/src/lib.rs",
+      "bytes_raw": 313,
+      "sha256_raw": "e7bca604f80fe3ce687165100d9de9741c731d7758863c5e27e8d6b8cc4bae2f",
+      "bytes_lf": 313,
+      "sha256_lf": "e7bca604f80fe3ce687165100d9de9741c731d7758863c5e27e8d6b8cc4bae2f"
+    },
+    {
+      "path": "checks/first-failure/command.json",
+      "bytes_raw": 237,
+      "sha256_raw": "d1352df6a8961053ed894e86a0fdb4819648768acf16cef110411b6698103252",
+      "bytes_lf": 237,
+      "sha256_lf": "d1352df6a8961053ed894e86a0fdb4819648768acf16cef110411b6698103252"
+    },
+    {
+      "path": "checks/first-failure/stderr.raw",
+      "bytes_raw": 0,
+      "sha256_raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes_lf": 0,
+      "sha256_lf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/first-failure/stdout.raw",
+      "bytes_raw": 0,
+      "sha256_raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes_lf": 0,
+      "sha256_lf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/missing-guessed-path/command.json",
+      "bytes_raw": 514,
+      "sha256_raw": "0def3b34b59e80cf44fdeb07c8224168629ec5e9e4af5d066a8e90ae07ab1a01",
+      "bytes_lf": 514,
+      "sha256_lf": "0def3b34b59e80cf44fdeb07c8224168629ec5e9e4af5d066a8e90ae07ab1a01"
+    },
+    {
+      "path": "checks/missing-guessed-path/stderr.raw",
+      "bytes_raw": 154,
+      "sha256_raw": "29f614dff46b908224fd2e0db7c3b0ed6ab64ca85919af19ddd94d0b46110b96",
+      "bytes_lf": 154,
+      "sha256_lf": "29f614dff46b908224fd2e0db7c3b0ed6ab64ca85919af19ddd94d0b46110b96"
+    },
+    {
+      "path": "checks/proposal-refresh-001/command.json",
+      "bytes_raw": 543,
+      "sha256_raw": "c1b217e99fd4b5084c2f2b8f2979422f5d5f78e27e3e0ee1d3a01a954f3141e0",
+      "bytes_lf": 543,
+      "sha256_lf": "c1b217e99fd4b5084c2f2b8f2979422f5d5f78e27e3e0ee1d3a01a954f3141e0"
+    },
+    {
+      "path": "checks/static-001/command.json",
+      "bytes_raw": 457,
+      "sha256_raw": "f3f78bd11397e5f5d8ec67f5dc37a7f5804f010f44f4e8d3c97ce4bf021b134a",
+      "bytes_lf": 457,
+      "sha256_lf": "f3f78bd11397e5f5d8ec67f5dc37a7f5804f010f44f4e8d3c97ce4bf021b134a"
+    },
+    {
+      "path": "checks/static-001/result.json",
+      "bytes_raw": 613,
+      "sha256_raw": "075cfe106ee6018e6ba9580ef506222652d5e12e0a0cd37977b482e8a5bd90a9",
+      "bytes_lf": 613,
+      "sha256_lf": "075cfe106ee6018e6ba9580ef506222652d5e12e0a0cd37977b482e8a5bd90a9"
+    },
+    {
+      "path": "checks/static-002/command.json",
+      "bytes_raw": 287,
+      "sha256_raw": "f4ce39bdbe192a8e69de63716a9277d5ec634b3965f6e913e2e8091e199c5c91",
+      "bytes_lf": 287,
+      "sha256_lf": "f4ce39bdbe192a8e69de63716a9277d5ec634b3965f6e913e2e8091e199c5c91"
+    },
+    {
+      "path": "checks/static-002/result.json",
+      "bytes_raw": 1275,
+      "sha256_raw": "a45f8b8c8e5e334e7df54b05fad0b3a43d6d606fa2a5a6e3feaf3e763aba0b18",
+      "bytes_lf": 1243,
+      "sha256_lf": "5870c86a14379c9496e7d4e46537044878e4ee4828801b2700a22ed67203890e"
+    },
+    {
+      "path": "freeze-artifacts.py",
+      "bytes_raw": 948,
+      "sha256_raw": "5fe5bb7b117b675780541811fc5ef3381e7a1756739de6ebb959064fd15218c9",
+      "bytes_lf": 948,
+      "sha256_lf": "5fe5bb7b117b675780541811fc5ef3381e7a1756739de6ebb959064fd15218c9"
+    },
+    {
+      "path": "full-upstream-source-identity.json",
+      "bytes_raw": 1221283,
+      "sha256_raw": "81ebe960920406b4bb85da719b4a880d5c1bce33dc3bc12601a8b4b34319f3f8",
+      "bytes_lf": 1221283,
+      "sha256_lf": "81ebe960920406b4bb85da719b4a880d5c1bce33dc3bc12601a8b4b34319f3f8"
+    },
+    {
+      "path": "prepare.py",
+      "bytes_raw": 8208,
+      "sha256_raw": "b9ce3bd8ffed7fad1237da0e82a204e61e46c8d12cc8e4331b03a87dbbbf176c",
+      "bytes_lf": 8208,
+      "sha256_lf": "b9ce3bd8ffed7fad1237da0e82a204e61e46c8d12cc8e4331b03a87dbbbf176c"
+    },
+    {
+      "path": "proposed/crates/apex-core/src/fixed.rs",
+      "bytes_raw": 7336,
+      "sha256_raw": "9572e6f27ba1e84f0baaf649371881cd8068476a42c0bb3c42887b7b4b6148d1",
+      "bytes_lf": 7336,
+      "sha256_lf": "9572e6f27ba1e84f0baaf649371881cd8068476a42c0bb3c42887b7b4b6148d1"
+    },
+    {
+      "path": "proposed/crates/apex-core/src/geometry.rs",
+      "bytes_raw": 6198,
+      "sha256_raw": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188",
+      "bytes_lf": 6198,
+      "sha256_lf": "7fbc1c08f7e31ddbb6e1986fddf17a6cd9b8ed02c17e15b12ee6ca1214028188"
+    },
+    {
+      "path": "proposed/crates/apex-core/src/lib.rs",
+      "bytes_raw": 346,
+      "sha256_raw": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e",
+      "bytes_lf": 346,
+      "sha256_lf": "a92f143293ab57454f0cc4e1e3bb9b60d7fcc25aaa26a668f493643c3388367e"
+    },
+    {
+      "path": "proposed/crates/apex-core/tests/fixed_point.rs",
+      "bytes_raw": 5987,
+      "sha256_raw": "d5279b558e7bde7c9c7d7ae1105ce29e96275bd9f0857ec2ed5ee0d7e2f47905",
+      "bytes_lf": 5987,
+      "sha256_lf": "d5279b558e7bde7c9c7d7ae1105ce29e96275bd9f0857ec2ed5ee0d7e2f47905"
+    },
+    {
+      "path": "README.md",
+      "bytes_raw": 6275,
+      "sha256_raw": "505bbd483b78f800acad48b77f545154af9570dbce0e9f49fd81a9848c43ec95",
+      "bytes_lf": 6275,
+      "sha256_lf": "505bbd483b78f800acad48b77f545154af9570dbce0e9f49fd81a9848c43ec95"
+    },
+    {
+      "path": "reference/source/Cargo.toml",
+      "bytes_raw": 10653,
+      "sha256_raw": "594aec61372a7a1fedca9014161b637b4eb11856c949e3efc44af9858f7f2f12",
+      "bytes_lf": 10653,
+      "sha256_lf": "594aec61372a7a1fedca9014161b637b4eb11856c949e3efc44af9858f7f2f12"
+    },
+    {
+      "path": "reference/source/extensions/live/src/device/mod.rs",
+      "bytes_raw": 54225,
+      "sha256_raw": "eb15af111732973e3964a0c04ece669dd38000e7fcdb6910d115ea80cc7d2730",
+      "bytes_lf": 54225,
+      "sha256_lf": "eb15af111732973e3964a0c04ece669dd38000e7fcdb6910d115ea80cc7d2730"
+    },
+    {
+      "path": "reference/source/extensions/live/src/wire/codec.rs",
+      "bytes_raw": 16838,
+      "sha256_raw": "574b404b5a4f81fc54c506289900fef85d16d1d1b4b14d65023b9250a98d0a45",
+      "bytes_lf": 16838,
+      "sha256_lf": "574b404b5a4f81fc54c506289900fef85d16d1d1b4b14d65023b9250a98d0a45"
+    },
+    {
+      "path": "reference/source/extensions/live/src/wire/types.rs",
+      "bytes_raw": 16548,
+      "sha256_raw": "a22568bd3fdf2eb078c2361ba5769d9c17c826818db95b8b27e3881e9efc3382",
+      "bytes_lf": 16548,
+      "sha256_lf": "a22568bd3fdf2eb078c2361ba5769d9c17c826818db95b8b27e3881e9efc3382"
+    },
+    {
+      "path": "reference/source/LICENSE",
+      "bytes_raw": 1065,
+      "sha256_raw": "2c81a6b1d72dadb9270e4d3b7b051665bc78cb496e6204c9ea654a933cec4b7e",
+      "bytes_lf": 1065,
+      "sha256_lf": "2c81a6b1d72dadb9270e4d3b7b051665bc78cb496e6204c9ea654a933cec4b7e"
+    },
+    {
+      "path": "reference/source/mirui-macros/src/native_attr.rs",
+      "bytes_raw": 192155,
+      "sha256_raw": "8d6e7f70aed6930e52e7560f7dbe63a471b9c75b3e0ef631660ade4bc4bf2c80",
+      "bytes_lf": 192155,
+      "sha256_lf": "8d6e7f70aed6930e52e7560f7dbe63a471b9c75b3e0ef631660ade4bc4bf2c80"
+    },
+    {
+      "path": "reference/source/src/lib.rs",
+      "bytes_raw": 16582,
+      "sha256_raw": "37fd085356958761935d088ff75fd7f6341cdbf0ea6567d24564a6f59baed048",
+      "bytes_lf": 16582,
+      "sha256_lf": "37fd085356958761935d088ff75fd7f6341cdbf0ea6567d24564a6f59baed048"
+    },
+    {
+      "path": "reference/source/src/types/fixed.rs",
+      "bytes_raw": 50455,
+      "sha256_raw": "6e303a2765ae50e5941b5ac33ca2073c6208cd3a3f673c06551a7cc55342548c",
+      "bytes_lf": 50455,
+      "sha256_lf": "6e303a2765ae50e5941b5ac33ca2073c6208cd3a3f673c06551a7cc55342548c"
+    },
+    {
+      "path": "reference/source/src/types/mod.rs",
+      "bytes_raw": 7770,
+      "sha256_raw": "3c31afc03ea963e12182cef2843cb8d66cea39950a8920db2feefb8266eff4a8",
+      "bytes_lf": 7770,
+      "sha256_lf": "3c31afc03ea963e12182cef2843cb8d66cea39950a8920db2feefb8266eff4a8"
+    },
+    {
+      "path": "reference/source-manifest.json",
+      "bytes_raw": 855984,
+      "sha256_raw": "72ac9ab40b8effcefe780777c0a9dfd6bdb0476d0a3d001dd4ece87758ab2dc2",
+      "bytes_lf": 855984,
+      "sha256_lf": "72ac9ab40b8effcefe780777c0a9dfd6bdb0476d0a3d001dd4ece87758ab2dc2"
+    },
+    {
+      "path": "source-identity.json",
+      "bytes_raw": 7109,
+      "sha256_raw": "cf60cdc01c7c0f862e364040fe5556701170252e817fc51ca3aff6a92e2a9627",
+      "bytes_lf": 7109,
+      "sha256_lf": "cf60cdc01c7c0f862e364040fe5556701170252e817fc51ca3aff6a92e2a9627"
+    },
+    {
+      "path": "studied-source/crates/apex-macros/src/bean.rs",
+      "bytes_raw": 15266,
+      "sha256_raw": "02185797804395c67f8d8ec5bcfbd0ede3c322a17ae3feafc7a66b01e39f83f3",
+      "bytes_lf": 15262,
+      "sha256_lf": "a5138d70126143e8896a3c7b7258b077f4ad01657fc26e26a9216898b0db33dd"
+    },
+    {
+      "path": "verify-static.py",
+      "bytes_raw": 5838,
+      "sha256_raw": "a8d1fdfe36aaa46949cc84f40b81342f68424b5a9530ac275613c728d22dad91",
+      "bytes_lf": 5838,
+      "sha256_lf": "a8d1fdfe36aaa46949cc84f40b81342f68424b5a9530ac275613c728d22dad91"
+    }
+  ],
+  "self_excluded": true,
+  "rust_tests": "not_run"
+}

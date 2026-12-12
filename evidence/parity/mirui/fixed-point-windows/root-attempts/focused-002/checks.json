@@ -1,0 +1,141 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "rustfmt",
+      "--edition",
+      "2024",
+      "--check",
+      "--config",
+      "skip_children=true",
+      "crates/apex-components/src/datagrid.rs",
+      "crates/apex-components/src/dock.rs",
+      "crates/apex-components/src/lib.rs",
+      "crates/apex-components/src/tokens.rs",
+      "crates/apex-components/src/virtual_list.rs",
+      "crates/apex-components/src/widgets/dock.rs",
+      "crates/apex-components/src/widgets/mod.rs",
+      "crates/apex-components/src/widgets/views_v2.rs",
+      "crates/apex-components/src/widgets/views_v2/datagrid_windowed.rs",
+      "crates/apex-components/src/widgets/watermark.rs",
+      "crates/apex-components/src/widgets/watermark/tests.rs",
+      "crates/apex-components/tests/datagrid_windowed.rs",
+      "crates/apex-components/tests/dock_layout.rs",
+      "crates/apex-core/src/fixed.rs",
+      "crates/apex-core/src/geometry.rs",
+      "crates/apex-core/src/lib.rs",
+      "crates/apex-core/tests/fixed_point.rs",
+      "crates/apex-platform/src/desktop.rs",
+      "crates/apex-runtime/examples/viva_dock.rs",
+      "crates/apex-runtime/src/benchmark_sample.rs",
+      "crates/apex-runtime/src/desktop.rs",
+      "crates/apex-runtime/src/lib.rs",
+      "crates/apex-runtime/src/presenter.rs",
+      "crates/apex-text/src/shape.rs",
+      "src/app/benchmark_frames.rs"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_bytes": 0,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "core-debug",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-core",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_bytes": 3097,
+    "raw_sha256": "bbce0431e119edb4fba47b2a1be45994a0043daaceeec67f01187d35add64713"
+  },
+  {
+    "name": "core-release-fixed",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-core",
+      "--release",
+      "--test",
+      "fixed_point"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_bytes": 911,
+    "raw_sha256": "970119e7a08ac851611ea9e2139e6973fd29236b27ed42f6108bfae2deddf016"
+  },
+  {
+    "name": "core-docs",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-core",
+      "--all-features",
+      "--doc"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_bytes": 342,
+    "raw_sha256": "eb3ceebffd5d659b25667cf79f3e18038f2deb838049f34a91665c89ec48b613"
+  },
+  {
+    "name": "core-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-core",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_bytes": 127,
+    "raw_sha256": "fe7616fb39cf6989673c9b2ba74d137c6bfbc9724ba54221820553876e721edb"
+  },
+  {
+    "name": "components-grid-dock",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-components",
+      "--all-features",
+      "--test",
+      "datagrid_windowed",
+      "--test",
+      "dock_layout",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_bytes": 2993,
+    "raw_sha256": "e702022dd989450e87729075dcd9897eba7f1bb283df309b26c115066787662f"
+  }
+]

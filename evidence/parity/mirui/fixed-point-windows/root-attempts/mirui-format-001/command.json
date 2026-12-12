@@ -1,0 +1,14 @@
+{
+  "command": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "--config",
+    "skip_children=true",
+    "crates/apex-core/src/fixed.rs",
+    "crates/apex-core/src/geometry.rs",
+    "crates/apex-core/src/lib.rs",
+    "crates/apex-core/tests/fixed_point.rs"
+  ],
+  "exit_code": 0
+}

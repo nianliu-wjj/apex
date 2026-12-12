@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "D:\\apex\\target\\reference\\mirui-fixed-formal-root\\candidate\\evidence\\parity\\mirui\\fixed-point-windows\\audit.py",
+    "--archive",
+    "D:\\apex\\target\\reference\\mirui-fixed-formal-root\\candidate\\evidence\\parity\\mirui\\fixed-point-windows",
+    "--storage",
+    "worktree",
+    "--expected-manifest-sha",
+    "514242120d6ae8685eb0743b1b73a40c56e59ad98eb8a39f5e11a7a7737c8a3a"
+  ],
+  "exit_code": 1,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "9f0117ee6003ff72183a945168579f5a47588c893dafe9f447f86ea4b4ff8852"
+}

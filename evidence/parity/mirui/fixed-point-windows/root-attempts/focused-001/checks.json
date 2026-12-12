@@ -1,0 +1,42 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "rustfmt",
+      "--edition",
+      "2024",
+      "--check",
+      "--config",
+      "skip_children=true",
+      "crates/apex-components/src/datagrid.rs",
+      "crates/apex-components/src/dock.rs",
+      "crates/apex-components/src/lib.rs",
+      "crates/apex-components/src/tokens.rs",
+      "crates/apex-components/src/virtual_list.rs",
+      "crates/apex-components/src/widgets/dock.rs",
+      "crates/apex-components/src/widgets/mod.rs",
+      "crates/apex-components/src/widgets/views_v2.rs",
+      "crates/apex-components/src/widgets/views_v2/datagrid_windowed.rs",
+      "crates/apex-components/src/widgets/watermark.rs",
+      "crates/apex-components/src/widgets/watermark/tests.rs",
+      "crates/apex-components/tests/datagrid_windowed.rs",
+      "crates/apex-components/tests/dock_layout.rs",
+      "crates/apex-core/src/fixed.rs",
+      "crates/apex-core/src/geometry.rs",
+      "crates/apex-core/src/lib.rs",
+      "crates/apex-core/tests/fixed_point.rs",
+      "crates/apex-platform/src/desktop.rs",
+      "crates/apex-runtime/examples/viva_dock.rs",
+      "crates/apex-runtime/src/benchmark_sample.rs",
+      "crates/apex-runtime/src/desktop.rs",
+      "crates/apex-runtime/src/lib.rs",
+      "crates/apex-runtime/src/presenter.rs",
+      "crates/apex-text/src/shape.rs",
+      "src/app/benchmark_frames.rs"
+    ],
+    "exit_code": 1,
+    "source_unchanged": true,
+    "raw_bytes": 1621,
+    "raw_sha256": "74e3e41e5823192b719baa32e4ca82699513921fd86eb3ea0ea27d1faabd1437"
+  }
+]
