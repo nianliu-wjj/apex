@@ -314,6 +314,7 @@ impl RouteLinkState {
 #[derive(Debug, Default)]
 pub struct ScrollBehavior {
     saved: HashMap<String, (f32, f32)>,
+    anchors: HashMap<String, (f32, f32)>,
 }
 
 impl ScrollBehavior {
@@ -328,6 +329,11 @@ impl ScrollBehavior {
         self.saved.insert(route_path.into(), (x, y));
     }
 
+    /// 注册一个 `#id` 锚点在目标路径上的滚动偏移，用于 Vue Router 的 hash 滚动定位。
+    pub fn register_anchor(&mut self, safe_route_id: impl Into<String>, x: f32, y: f32) {
+        self.anchors.insert(safe_route_id.into(), (x, y));
+    }
+
     /// Resolves scroll target for `route_path` (preferring saved position, else `anchor_y`, else origin).
     #[must_use]
     pub fn resolve_target(&self, route_path: &str, anchor_y: Option<f32>) -> (f32, f32) {
@@ -336,6 +342,36 @@ impl ScrollBehavior {
         }
         if let Some(y) = anchor_y {
             return (0.0, y);
+        }
+        (0.0, 0.0)
+    }
+
+    /// 解析导航目标滚动的完整优先级：
+    ///
+    /// 1. 目标路径带 `#hash` 且该锚点已注册时，滚动到锚点偏移（Vue Router `to.hash` 行为）；
+    /// 2. 浏览器历史前进/后退且该路径有保存位置时恢复保存位置；
+    /// 3. 其余情况滚动到原点。
+    #[must_use]
+    pub fn resolve_navigation_scroll(
+        &self,
+        route_path: &str,
+        hash: &str,
+        restored: bool,
+    ) -> (f32, f32) {
+        if !hash.is_empty() && hash.len() > 1 {
+            // Vue Router 会尝试 `#id`，失败后退化为 `a[name=id]`；此处按注册的锚点键查找。
+            let id = hash.trim_start_matches('#');
+            if let Some(&pos) = self
+                .anchors
+                .get(hash)
+                .or_else(|| self.anchors.get(id))
+                .or_else(|| self.anchors.get(&format!("{route_path}{hash}")))
+            {
+                return pos;
+            }
+        }
+        if restored && let Some(&pos) = self.saved.get(route_path) {
+            return pos;
         }
         (0.0, 0.0)
     }

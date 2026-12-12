@@ -1,12 +1,14 @@
 //! Router v2 (GAP-ANALYSIS-V2 §12.3 & §18.12): tokenized [`PathPattern`] with parameter
 //! constraints, [`Query`] parsing/encoding, nested [`RouteRecord`] matching with `depth`/`matched`
-//! [`OutletContext`], named views, aliases, record-level redirects, ancestor-to-child meta merge,
-//! route props, lazy components, data loaders, structured [`NavigationFailureKind`], generation-token
-//! async cancellation, scroll restoration, typed routes, and `aria-current` link state.
+//! [`OutletContext`], named views, aliases, record-level redirects (static, named and dynamic),
+//! ancestor-to-child meta merge, route props, lazy components, data loaders, structured
+//! [`NavigationFailureKind`], generation-token async cancellation, `#hash` anchor-aware scroll
+//! restoration, typed routes, and `aria-current` link state.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::fmt;
 use std::rc::Rc;
 
 use indexmap::IndexMap;
@@ -458,6 +460,8 @@ enum UrlComponent {
     QueryKey,
     QueryValue,
     Hash,
+    /// 路径段编码：不转义 `/`（Vue Router 的 `encodePathSegment`）。
+    PathSegment,
 }
 
 fn encode_url_component(input: &str, part: UrlComponent) -> String {
@@ -471,6 +475,7 @@ fn encode_url_component(input: &str, part: UrlComponent) -> String {
                 UrlComponent::QueryKey => b == b'`',
                 UrlComponent::QueryValue => matches!(b, b'=' | b'`'),
                 UrlComponent::Hash => b"'&=+#".contains(&b),
+                UrlComponent::PathSegment => false,
             }
         {
             out.push(char::from(b));
@@ -545,8 +550,76 @@ pub type RouteLoader = Rc<dyn Fn(&BTreeMap<String, String>, &Query) -> Result<St
 /// Lazy component resolver cached after first load.
 pub type LazyComponentLoader = Rc<dyn Fn() -> String>;
 
-/// Declarative route record supporting nested children, aliases, redirects, meta merging,
-/// named views, props projection, data loaders, and lazy component loading.
+/// 函数式重定向：接收目标路径、参数与查询串，返回新的 URL 或 `None` 表示不重定向。
+///
+/// 对齐 Vue Router 5.7 `redirect: to => string | RouteLocation` 的动态重定向形式。
+pub type RouteRedirectFn = Box<dyn Fn(&str, &BTreeMap<String, String>, &str) -> Option<String>>;
+
+/// 重定向目标，支持静态字符串（含 `'/users/:userId'` 形式的参数插值）、
+/// 命名路由跳转与函数式动态重定向。
+#[derive(Clone)]
+pub enum RouteRedirect {
+    /// 静态或带 `:param` 占位符的目标路径。
+    Path(String),
+    /// 按路由名跳转；`params` 替换目标记录路径中的 `:name` 段，并可附带查询串。
+    Named {
+        /// 目标路由记录名称。
+        name: String,
+        /// 需要替换的命名参数。
+        params: BTreeMap<String, String>,
+        /// 需要附加的查询串（不含前导 `?`）。
+        query: String,
+    },
+    /// 函数式动态重定向。
+    Dynamic(Rc<RouteRedirectFn>),
+}
+
+impl fmt::Debug for RouteRedirect {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
+            Self::Named {
+                name,
+                params,
+                query,
+            } => f
+                .debug_struct("Named")
+                .field("name", name)
+                .field("params", params)
+                .field("query", query)
+                .finish(),
+            Self::Dynamic(_) => f.write_str("Dynamic(..)"),
+        }
+    }
+}
+
+/// 按 Vue Router 规则把 `:name` 占位符替换为 `params` 中对应的已编码值。
+/// 缺失的参数会使替换失败并返回 `None`。
+fn interpolate_redirect_path(pattern: &str, params: &BTreeMap<String, String>) -> Option<String> {
+    let mut out = String::with_capacity(pattern.len());
+    let mut rest = pattern;
+    while let Some(colon) = rest.find(':') {
+        out.push_str(&rest[..colon]);
+        let after = &rest[colon + 1..];
+        let end = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(after.len());
+        if end == 0 {
+            out.push(':');
+            rest = after;
+            continue;
+        }
+        let name = &after[..end];
+        let value = params.get(name)?;
+        out.push_str(&encode_url_component(value, UrlComponent::PathSegment));
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+/// 声明式路由记录支持嵌套子路由、别名、重定向、meta 合并、
+/// 命名视图、props 投影、数据加载器与惰性组件加载。
 #[derive(Clone)]
 pub struct RouteRecord {
     name: Option<String>,
@@ -555,7 +628,7 @@ pub struct RouteRecord {
     aliases: Vec<String>,
     strict: Option<bool>,
     sensitive: Option<bool>,
-    redirect: Option<String>,
+    redirect: Option<RouteRedirect>,
     meta: BTreeMap<String, String>,
     named_views: BTreeMap<String, String>,
     props_mode: RoutePropsMode,
@@ -616,10 +689,36 @@ impl RouteRecord {
         self
     }
 
-    /// Declares a record-level redirect target path.
+    /// 声明静态字符串重定向目标（支持 `:param` 占位符插值）。
     #[must_use]
     pub fn with_redirect(mut self, target: impl Into<String>) -> Self {
-        self.redirect = Some(target.into());
+        self.redirect = Some(RouteRedirect::Path(target.into()));
+        self
+    }
+
+    /// 声明按路由名跳转的重定向，可携带参数替换与查询串。
+    #[must_use]
+    pub fn with_named_redirect(
+        mut self,
+        name: impl Into<String>,
+        params: BTreeMap<String, String>,
+        query: impl Into<String>,
+    ) -> Self {
+        self.redirect = Some(RouteRedirect::Named {
+            name: name.into(),
+            params,
+            query: query.into(),
+        });
+        self
+    }
+
+    /// 声明函数式动态重定向（Vue Router `redirect: to => ...`）。
+    #[must_use]
+    pub fn with_dynamic_redirect(
+        mut self,
+        redirect: impl Fn(&str, &BTreeMap<String, String>, &str) -> Option<String> + 'static,
+    ) -> Self {
+        self.redirect = Some(RouteRedirect::Dynamic(Rc::new(Box::new(redirect))));
         self
     }
 
@@ -1269,6 +1368,11 @@ impl RouterV2 {
         self.scroll.save_position(current_path, x, y);
     }
 
+    /// 为 `#id` 锚点注册滚动偏移，供 Vue Router 的 hash 定位语义使用。
+    pub fn register_scroll_anchor(&mut self, anchor: impl Into<String>, x: f32, y: f32) {
+        self.scroll.register_anchor(anchor, x, y);
+    }
+
     /// Starts a new generation token (superseding any earlier in-flight async navigation) in O(1).
     pub fn begin_navigation(&mut self) -> NavToken {
         self.generation = self.generation.saturating_add(1);
@@ -1321,13 +1425,15 @@ impl RouterV2 {
         let mut location = split_url(url, current.path());
         for _hop in 0..8 {
             let candidate = self.find_match(&location.path);
+            // 对齐 Vue Router 5.7：重定向支持静态路径（含 `:param` 插值）、命名路由与函数式回调。
             if let Some(redirect_to) = candidate.as_ref().and_then(|matched| {
-                self.records[matched.record_index]
-                    .record
-                    .redirect
-                    .as_deref()
+                self.resolve_redirect(
+                    &self.records[matched.record_index].record,
+                    &location,
+                    &matched.params,
+                )
             }) {
-                location.redirect(redirect_to, current.path());
+                location.redirect(&redirect_to, current.path());
                 active_url = Cow::Owned(location.full_path.clone());
                 continue;
             }
@@ -1431,7 +1537,9 @@ impl RouterV2 {
         }
         self.cursor = index;
         let state = &mut self.history[index].state;
-        state.scroll = self.scroll.resolve_target(state.path(), None);
+        // 历史恢复时优先应用目标 hash 锚点，其次才是保存的滚动位置（Vue Router 语义）。
+        let (path, hash) = (state.path().to_owned(), state.hash().to_owned());
+        state.scroll = self.scroll.resolve_navigation_scroll(&path, &hash, true);
         Ok(state.clone())
     }
 
@@ -1462,6 +1570,47 @@ impl RouterV2 {
             && target.params.len() == params.len()
             && index.is_some_and(|index| index + 1 == current.record_ids.len());
         RouteLinkState::from_activity(active, exact_active, intercept_click)
+    }
+
+    /// 把记录上的重定向声明解析为具体目标 URL。
+    ///
+    /// - [`RouteRedirect::Path`]：按当前匹配参数插值 `:name` 占位符；
+    /// - [`RouteRedirect::Named`]：按路由名找到目标记录路径并替换参数，再附加查询串；
+    /// - [`RouteRedirect::Dynamic`]：以 `(path, params, query)` 调用用户回调。
+    ///
+    /// 返回 `None` 表示该记录没有重定向，或命名目标无法解析（此时按无重定向继续导航）。
+    fn resolve_redirect(
+        &self,
+        record: &RouteRecord,
+        location: &RouteLocation,
+        params: &BTreeMap<String, String>,
+    ) -> Option<String> {
+        match record.redirect.as_ref()? {
+            RouteRedirect::Path(pattern) => {
+                Some(interpolate_redirect_path(pattern, params).unwrap_or_else(|| pattern.clone()))
+            }
+            RouteRedirect::Named {
+                name,
+                params: overrides,
+                query,
+            } => {
+                let target = self
+                    .records
+                    .iter()
+                    .find(|reg| reg.record.name.as_deref() == Some(name.as_str()))?;
+                let mut merged = params.clone();
+                merged.extend(overrides.iter().map(|(k, v)| (k.clone(), v.clone())));
+                let path = interpolate_redirect_path(&target.record.path, &merged)?;
+                if query.is_empty() {
+                    Some(path)
+                } else {
+                    Some(format!("{path}?{query}"))
+                }
+            }
+            RouteRedirect::Dynamic(callback) => {
+                callback(&location.path, params, &location.query.encode())
+            }
+        }
     }
 
     fn find_match(&self, path: &str) -> Option<CandidateMatch<'_>> {
@@ -1546,7 +1695,9 @@ impl RouterV2 {
                 component_id,
             });
         }
-        let scroll = self.scroll.resolve_target(path, None);
+        let scroll = self
+            .scroll
+            .resolve_navigation_scroll(path, &location.hash, false);
         Ok(HistoryEntry {
             record_ids: record_indices
                 .into_iter()
