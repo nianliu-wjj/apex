@@ -1,0 +1,9 @@
+{
+  "path": "crates/apex-runtime/examples/watermark.rs",
+  "bytes": 8484,
+  "sha256": "b42b1671a95af99aef9428466e0c1293e804816615e5ccd98d3d9267cbe077b7",
+  "lf_bytes": 8252,
+  "lf_sha256": "6a2e6a83775310642937f0fe7b50a8b6f83ef1e4634588df2e72636fbe3e369a",
+  "frozen_source_count": 677,
+  "frozen_source_sha256": "6e2adb677fae30cba7e0ad6f56d73fd116ac95872f9672ef4fc82fda7faab611"
+}

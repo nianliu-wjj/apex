@@ -1,0 +1,33 @@
+{
+  "scope": "preparation only; no Cargo/native/browser/npm or actual pixel capture",
+  "python_syntax": [
+    "check-watermark-windows.py",
+    "verify-watermark-native.py",
+    "prepare-freeze.py"
+  ],
+  "python_syntax_passed": true,
+  "comparator_self_test": {
+    "passed": true,
+    "scope": "six pure comparator falsification checks; no native or browser execution"
+  },
+  "patch_check_exit_code": 0,
+  "small_new_reference_provenance_files_verified": [
+    "original/source-identity.json",
+    "raw-target/index.html",
+    "raw-target/reference.js",
+    "raw-target/reference.css"
+  ],
+  "reference_manifest_sha256": "a37eec1abec4e4d15678f934026d6de18ca1c8816a9f5afcd5697e44bd5a62ea",
+  "full_reference_check_during_preparation": {
+    "cases": 30,
+    "artifacts": 131,
+    "exit_code": 0,
+    "boundary": "performed before adding four small provenance locks; not a final native build or run"
+  },
+  "current_full_135_input_verification_pending": true,
+  "boundary": "parent performance sampling active; final full read-only verifier is deferred to its serial window",
+  "production_applied": false,
+  "native_compiled": false,
+  "native_runs": 0,
+  "passed": true
+}

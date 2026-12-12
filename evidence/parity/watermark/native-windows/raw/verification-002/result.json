@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "D:\\apex\\target\\reference\\watermark-apex-native-proposed\\verify-watermark-native.py",
+    "--capture",
+    "D:\\apex\\target\\reference\\watermark-apex-native-checks\\native-002",
+    "--manifest-sha256",
+    "6a8a6e6732a4b165766794b5344b523d64fb353227c0e99218a53ce2971a2170"
+  ],
+  "exit_code": 1,
+  "script_sha256": "a8bd435dd8974f7ded16836d94d9c3706625c0b5aeea6105e057464ac603e273",
+  "manifest_sha256": "6a8a6e6732a4b165766794b5344b523d64fb353227c0e99218a53ce2971a2170",
+  "stdout_sha256": "e5845356867c828e9b27135a31898c443feaf94195bc4996584ee42ebbeea5c8",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

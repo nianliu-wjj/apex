@@ -1,0 +1,142 @@
+[
+  {
+    "path": "Cargo.toml",
+    "bytes": 3622,
+    "sha256": "42f027892c2225b59ee5970c074820ca42b27f4ff77eee7b6275a29f895d7e37"
+  },
+  {
+    "path": "Cargo.lock",
+    "bytes": 142457,
+    "sha256": "bb899aebd938280d8cb38c68314eee6938d24357a005cc38ed13e96091908d51"
+  },
+  {
+    "path": "crates/apex-runtime/Cargo.toml",
+    "bytes": 1078,
+    "sha256": "3cad22c19fd789e71bb21b5006d39579badb89d12c71f2dc74b2ecae4c9597df"
+  },
+  {
+    "path": "crates/apex-runtime/examples/watermark.rs",
+    "bytes": 8484,
+    "sha256": "b42b1671a95af99aef9428466e0c1293e804816615e5ccd98d3d9267cbe077b7"
+  },
+  {
+    "path": "crates/apex-runtime/src/view.rs",
+    "bytes": 23661,
+    "sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+  },
+  {
+    "path": "crates/apex-runtime/src/presenter.rs",
+    "bytes": 9313,
+    "sha256": "2008eb55d3a9aa889ca98d4fee8b694964eee7ba1260e107b31dfad38fd886a3"
+  },
+  {
+    "path": "crates/apex-runtime/src/stats.rs",
+    "bytes": 3897,
+    "sha256": "a35a8a9d9dd37060954d1d0bd459496d568856ec45075d99e5e0ba16baa598b2"
+  },
+  {
+    "path": "crates/apex-components/src/widgets/watermark.rs",
+    "bytes": 15775,
+    "sha256": "457dca63f573383347da65a254e37ec98b20c59e402a45de921473aea352be14"
+  },
+  {
+    "path": "crates/apex-components/src/widgets/watermark/tests.rs",
+    "bytes": 18712,
+    "sha256": "8644e0f21ca024256a6fcd6fc85ac77268598be01f675c0852be4b53f4fadb06"
+  },
+  {
+    "path": "crates/apex-components/src/tree.rs",
+    "bytes": 51237,
+    "sha256": "a89ebe8202fe06dac4392abcbd8c4a7825c17fcdaffc75961b268210d971dfad"
+  },
+  {
+    "path": "crates/apex-components/src/paint.rs",
+    "bytes": 48015,
+    "sha256": "2409eed9db14642fdf06b269d19986182bc3e95fec503168f4f52d0c8faf37ab"
+  },
+  {
+    "path": "crates/apex-components/src/element.rs",
+    "bytes": 29771,
+    "sha256": "b1604e48dbe2698e0b6840c01eda25fa62c81bd964b7b2c40de95b3c8159f9e6"
+  },
+  {
+    "path": "crates/apex-components/src/theme.rs",
+    "bytes": 40231,
+    "sha256": "768d790ba1cf7389705c02d973de96322ed920e93e82b3c021f7968bf546f052"
+  },
+  {
+    "path": "crates/apex-components/src/tokens.rs",
+    "bytes": 14830,
+    "sha256": "6b0b54e34341e584f0f20a362bf9256b5029ef1ecbdb1203da86f79834eb7c55"
+  },
+  {
+    "path": "crates/apex-scene/src/bitmap.rs",
+    "bytes": 6722,
+    "sha256": "d0a1e4752ec16e51b8bafd1d2982533d8022d05b2b2a69977fdc5f065e16ceb5"
+  },
+  {
+    "path": "crates/apex-scene/src/layer.rs",
+    "bytes": 17972,
+    "sha256": "cdb8d12a76041f5c471c21f83ef025389ef0b7b1f87e7edccba18f98d131ced0"
+  },
+  {
+    "path": "crates/apex-scene/src/graph.rs",
+    "bytes": 26071,
+    "sha256": "c374127551b4387238d27b4bf01390295dc16929765c826904db63cd99ce9974"
+  },
+  {
+    "path": "crates/apex-core/src/color.rs",
+    "bytes": 11985,
+    "sha256": "35977319d329f480514d41681806fc65db7977316bbf799762790953fd97bb4f"
+  },
+  {
+    "path": "crates/apex-text/src/shape.rs",
+    "bytes": 26385,
+    "sha256": "be6b37b8c2886d9447b1d27aace763f3b4944b894734b4cb64fcf8aaaa995ff8"
+  },
+  {
+    "path": "crates/apex-text/src/atlas.rs",
+    "bytes": 14339,
+    "sha256": "30c61168a20a2db6e6fdd0d799fe7fba5253327b09d85e9edd57cf7f338d44f6"
+  },
+  {
+    "path": "crates/apex-render/src/quads.wgsl",
+    "bytes": 5587,
+    "sha256": "860105d282fbc74ceea034b744eab0a9a0e49e554377ee4276d5f6dcf39a696e"
+  },
+  {
+    "path": "crates/apex-render/src/quads.rs",
+    "bytes": 20992,
+    "sha256": "0d99b6de30faae293005e2c896b41560ddd99f821a7cddf24ac7574b08bc1a23"
+  },
+  {
+    "path": "crates/apex-render/src/textures.rs",
+    "bytes": 10818,
+    "sha256": "1d78730427c613ee783630d3ab9c140d8d6ebfe49fd6230cef42ee397e0076ed"
+  },
+  {
+    "path": "crates/apex-software/src/raster.rs",
+    "bytes": 37775,
+    "sha256": "2d74a9b6baedca8bb14d83bae20d1c40c5a49451316bcba5e7e8dd9b8efc5c82"
+  },
+  {
+    "path": "crates/apex-platform/src/window.rs",
+    "bytes": 10304,
+    "sha256": "d9b659c05c19f574f229d603ef740de497f0b90ab8a7999e8b4b290fbae832e8"
+  },
+  {
+    "path": "crates/apex-layout/src/tree.rs",
+    "bytes": 17543,
+    "sha256": "d7ea8e11720aa1f588bc2835c731527461a8fa5c8fc77f31231f4307359e1a69"
+  },
+  {
+    "path": "scripts/check-native-view-windows.py",
+    "bytes": 5316,
+    "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+  },
+  {
+    "path": "target/reference/watermark-apex-native-proposed/check-watermark-windows.py",
+    "bytes": 31216,
+    "sha256": "55eaae22f5fe3236f458f3062b0c9ca54502c5026601bebaaf5371770ea63740"
+  }
+]

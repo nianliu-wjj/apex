@@ -1,0 +1,701 @@
+{
+  "scope": "30 existing official browser references; no newly started browser",
+  "manifest": {
+    "path": "manifest.json",
+    "bytes": 219444,
+    "sha256": "a37eec1abec4e4d15678f934026d6de18ca1c8816a9f5afcd5697e44bd5a62ea"
+  },
+  "artifacts": [
+    {
+      "path": "original/source-identity.json",
+      "bytes": 57775,
+      "sha256": "6d95ddbaea3b0bd3351ff256f07cb35e3ec58aa5a1c867664caa44e2ed5fa9f5"
+    },
+    {
+      "path": "raw-target/index.html",
+      "bytes": 367,
+      "sha256": "a921c8db12e44e7646a5374b50be146d915f2af0bf2f0ee365b3f764cf329c84"
+    },
+    {
+      "path": "raw-target/reference.js",
+      "bytes": 5394,
+      "sha256": "561acea1b403b805767933c68c2e3cf0a1edf2667d4e4ce0a31e5c78a563c8b1"
+    },
+    {
+      "path": "raw-target/reference.css",
+      "bytes": 469,
+      "sha256": "f8696458d7bd23009007647475c4ac1af43a3e9e799fd1e55f107eeb72d92649"
+    },
+    {
+      "path": "raw-target/cases.json",
+      "bytes": 1935,
+      "sha256": "f509d542eefebbc830f817b1fe0a52f95abf31e437c42f619546cc2548854088"
+    },
+    {
+      "path": "raw-output/dpi-1/platform-fonts.json",
+      "bytes": 531,
+      "sha256": "ddaadd7ad3fc59d2f87af99c33f68d97d4194700d730fe3122499d3b4eb553c9"
+    },
+    {
+      "path": "raw-output/dpi-1/activated-under.json",
+      "bytes": 10623,
+      "sha256": "6df6c7cf368e7e8f5a2ec3492637bb876b895768d33bd773c40178eebc25d636"
+    },
+    {
+      "path": "raw-output/dpi-1/default.json",
+      "bytes": 11954,
+      "sha256": "49d6f702021834603f7b7dac58c00174d175ef3e7d7eb043b13cfe2dbf3e8a1a"
+    },
+    {
+      "path": "raw-output/dpi-1/default.tile.png",
+      "bytes": 384,
+      "sha256": "301fa344a7b27e47131d9af3e23664385f64e286a7d9eccb41a19a4caa4a649a"
+    },
+    {
+      "path": "raw-output/dpi-1/default.tile.rgba",
+      "bytes": 4096,
+      "sha256": "91ebdc97d3d9c51150588a82c8a53575587d72fa7950fec6a67d9cc5bc87d878"
+    },
+    {
+      "path": "raw-output/dpi-1/default.frame.png",
+      "bytes": 1086,
+      "sha256": "0c5734bb3c932a49a8dc3cac23e7f196f4d54cb0865c37a9cdc606d061390bb4"
+    },
+    {
+      "path": "raw-output/dpi-1/rotated.json",
+      "bytes": 119281,
+      "sha256": "15fc6f2a9e99d2daf2ff381e0811e783354340964fe1c4d9e9ad4360cca4c96a"
+    },
+    {
+      "path": "raw-output/dpi-1/rotated.tile.png",
+      "bytes": 2961,
+      "sha256": "e6aa65eddca197bb52d493982303c0b111e18aacfdab0e5899eb8f013ec472c1"
+    },
+    {
+      "path": "raw-output/dpi-1/rotated.tile.rgba",
+      "bytes": 76800,
+      "sha256": "eeb7347ef4c33547bb2c488df778c84e563afdf97a28516706321dadc2f5640b"
+    },
+    {
+      "path": "raw-output/dpi-1/rotated.frame.png",
+      "bytes": 3136,
+      "sha256": "ac8b3dc19a973a000d2c9d4d5a1cc810ce431cea7150d37b6b446f23a1cda9eb"
+    },
+    {
+      "path": "raw-output/dpi-1/fractional.json",
+      "bytes": 13334,
+      "sha256": "6e93def58b7f5502dff337855ce5384304c3663271c7f7cf7790e383fca01c99"
+    },
+    {
+      "path": "raw-output/dpi-1/fractional.tile.png",
+      "bytes": 454,
+      "sha256": "960101b7418a34cd9eb9d3f77cdeac6ee5ecdb594e5b193bc32b62426a116c96"
+    },
+    {
+      "path": "raw-output/dpi-1/fractional.tile.rgba",
+      "bytes": 4896,
+      "sha256": "24c32274b91584b941cb5bd80a28311fefb7be164c692cf5dbcb61f446998d06"
+    },
+    {
+      "path": "raw-output/dpi-1/fractional.frame.png",
+      "bytes": 6939,
+      "sha256": "55f8cd60f71a373d6baf2b0375ad610f9627154e372b7f3d70b9df884c7a2836"
+    },
+    {
+      "path": "raw-output/dpi-1/gap-ink.json",
+      "bytes": 19847,
+      "sha256": "1ce05c2d83cf98b7420ccb8d646bce88a6c21262e7bffd2f61ff8e6aba29d967"
+    },
+    {
+      "path": "raw-output/dpi-1/gap-ink.tile.png",
+      "bytes": 644,
+      "sha256": "f944fa88ecc9d62b3395797442ee775fa18221d34f912093062777d9d568ecae"
+    },
+    {
+      "path": "raw-output/dpi-1/gap-ink.tile.rgba",
+      "bytes": 9216,
+      "sha256": "cf2a1dd300c1c5e136352287d8bc1a6b8b1ebf270ef7fe840847d709b30ad266"
+    },
+    {
+      "path": "raw-output/dpi-1/gap-ink.frame.png",
+      "bytes": 2114,
+      "sha256": "6e7336537eff1308f02aac2e2a051d5d9a0e15aba6bfd794e5635332719f2946"
+    },
+    {
+      "path": "raw-output/dpi-1/empty.json",
+      "bytes": 10917,
+      "sha256": "35695dbfc2add3e102c1a4cef7205acbe1b201e56d0fc9f2a81b36754e0971f6"
+    },
+    {
+      "path": "raw-output/dpi-1/empty.tile.png",
+      "bytes": 126,
+      "sha256": "0f4860d85f00a2384f4aac2d84db73403fade663842ae80a558d49a6e10815c3"
+    },
+    {
+      "path": "raw-output/dpi-1/empty.tile.rgba",
+      "bytes": 4096,
+      "sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+    },
+    {
+      "path": "raw-output/dpi-1/empty.frame.png",
+      "bytes": 630,
+      "sha256": "25aef324cbf13bcd4e60047f2891b2643e7c9a09fcea7ee2a63171037ecc056d"
+    },
+    {
+      "path": "raw-output/dpi-1/alpha0.json",
+      "bytes": 10920,
+      "sha256": "fb2971c13ef84e748ca3c0145fde61fc2d2eaf078ac96d7822df2d12220ee2ce"
+    },
+    {
+      "path": "raw-output/dpi-1/alpha0.tile.png",
+      "bytes": 126,
+      "sha256": "0f4860d85f00a2384f4aac2d84db73403fade663842ae80a558d49a6e10815c3"
+    },
+    {
+      "path": "raw-output/dpi-1/alpha0.tile.rgba",
+      "bytes": 4096,
+      "sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+    },
+    {
+      "path": "raw-output/dpi-1/alpha0.frame.png",
+      "bytes": 630,
+      "sha256": "25aef324cbf13bcd4e60047f2891b2643e7c9a09fcea7ee2a63171037ecc056d"
+    },
+    {
+      "path": "raw-output/dpi-1.25/platform-fonts.json",
+      "bytes": 531,
+      "sha256": "ddaadd7ad3fc59d2f87af99c33f68d97d4194700d730fe3122499d3b4eb553c9"
+    },
+    {
+      "path": "raw-output/dpi-1.25/activated-under.json",
+      "bytes": 13926,
+      "sha256": "ecebd342e538d5ea194bb61dbd303bc81e18cdafd7b4527462b8dfbc63a7d14b"
+    },
+    {
+      "path": "raw-output/dpi-1.25/default.json",
+      "bytes": 15607,
+      "sha256": "ff492ec584339634ec7fc0ee895ab58e3710f6fd77a779d9138de2b5118dc1dd"
+    },
+    {
+      "path": "raw-output/dpi-1.25/default.tile.png",
+      "bytes": 526,
+      "sha256": "502a2a6d8e09bcf0fdeb9baf37ed3fd5899de822155cf627403a71f08c9e2552"
+    },
+    {
+      "path": "raw-output/dpi-1.25/default.tile.rgba",
+      "bytes": 6400,
+      "sha256": "7ed2109fc245efdf8b47b1cab74bb295d9a2d9a8fad30c9d6bc2b355e0b7d403"
+    },
+    {
+      "path": "raw-output/dpi-1.25/default.frame.png",
+      "bytes": 2766,
+      "sha256": "9b7a4651728afb577e8d353862c5bc6ab220a816253d73602705784151ee2c3b"
+    },
+    {
+      "path": "raw-output/dpi-1.25/rotated.json",
+      "bytes": 181027,
+      "sha256": "7194243b913fb30128f2fbd84631854d9a183a44c4b585d028215ee6ec85cd3f"
+    },
+    {
+      "path": "raw-output/dpi-1.25/rotated.tile.png",
+      "bytes": 3994,
+      "sha256": "0a10b475a947b83e3b7bfe93feeb20cafbf5a923434059036cafc59f5b7165c2"
+    },
+    {
+      "path": "raw-output/dpi-1.25/rotated.tile.rgba",
+      "bytes": 120000,
+      "sha256": "409518d464bba8e627714bd0d2c32eb9d3562b168e5453c5df53c16be259e752"
+    },
+    {
+      "path": "raw-output/dpi-1.25/rotated.frame.png",
+      "bytes": 4217,
+      "sha256": "3469e1dbf25ff1a9e24e93ed36d10c4a9a738d1b9b56d1a2174496e4e4f0c32a"
+    },
+    {
+      "path": "raw-output/dpi-1.25/fractional.json",
+      "bytes": 17214,
+      "sha256": "f705698a4f75ef8c3a56b04661fe19ed5270a240a29785a2bc30f771fa9269aa"
+    },
+    {
+      "path": "raw-output/dpi-1.25/fractional.tile.png",
+      "bytes": 535,
+      "sha256": "c0f19eab1afaa7262b2e8bb723b67735384e3d9fd1cebc06ee84f2e4892f6eb3"
+    },
+    {
+      "path": "raw-output/dpi-1.25/fractional.tile.rgba",
+      "bytes": 7560,
+      "sha256": "cc3642a6e62fcba6ef65f0b658fe3b75922dcab6e8b9177c3163e366ab961743"
+    },
+    {
+      "path": "raw-output/dpi-1.25/fractional.frame.png",
+      "bytes": 8886,
+      "sha256": "877bedff7501ac6d85851987ab63f082ce57e7161da71b43de167a71c5e804dc"
+    },
+    {
+      "path": "raw-output/dpi-1.25/gap-ink.json",
+      "bytes": 27788,
+      "sha256": "3d305000b132e1cdb9dbab0cbdd0379221bf6f1609a92b839dbf9b274aaa6a56"
+    },
+    {
+      "path": "raw-output/dpi-1.25/gap-ink.tile.png",
+      "bytes": 902,
+      "sha256": "74f27f5034a2b03bc7ace51d135f80ae74a7aa8b5563e6bddadc290364393e45"
+    },
+    {
+      "path": "raw-output/dpi-1.25/gap-ink.tile.rgba",
+      "bytes": 14400,
+      "sha256": "ddb27344fd9b51673a64b12670e3fa6cd838dcfeffa1a94a4123a43c8aa5dc79"
+    },
+    {
+      "path": "raw-output/dpi-1.25/gap-ink.frame.png",
+      "bytes": 3073,
+      "sha256": "78c76571ae1c812a0e5dfcc5ce2aaa323dbfb8949b3c7c36132ce6b01b7eaab3"
+    },
+    {
+      "path": "raw-output/dpi-1.25/empty.json",
+      "bytes": 14220,
+      "sha256": "f45379264fa4a13af5a5a37340037b8f809290da14a8d5bb475d5193716e2dad"
+    },
+    {
+      "path": "raw-output/dpi-1.25/empty.tile.png",
+      "bytes": 181,
+      "sha256": "03e53c1242fc31690e2dcededcdec434c8de63d2b633d8b5c0b9d6d010bb4416"
+    },
+    {
+      "path": "raw-output/dpi-1.25/empty.tile.rgba",
+      "bytes": 6400,
+      "sha256": "56a43ef88ddfcd0f56f7dd973312c0e73d62f59655c01d7b4e59aaa3be8b3fb6"
+    },
+    {
+      "path": "raw-output/dpi-1.25/empty.frame.png",
+      "bytes": 852,
+      "sha256": "7206746979c62d4a4dfe54d77f0b3b99b9c7a644c233b4fa4377c0bb468444eb"
+    },
+    {
+      "path": "raw-output/dpi-1.25/alpha0.json",
+      "bytes": 14223,
+      "sha256": "87a2796b8f4433708d65ae7946c74e9ccca144a0923bbaaf615ec90e84ff0515"
+    },
+    {
+      "path": "raw-output/dpi-1.25/alpha0.tile.png",
+      "bytes": 181,
+      "sha256": "03e53c1242fc31690e2dcededcdec434c8de63d2b633d8b5c0b9d6d010bb4416"
+    },
+    {
+      "path": "raw-output/dpi-1.25/alpha0.tile.rgba",
+      "bytes": 6400,
+      "sha256": "56a43ef88ddfcd0f56f7dd973312c0e73d62f59655c01d7b4e59aaa3be8b3fb6"
+    },
+    {
+      "path": "raw-output/dpi-1.25/alpha0.frame.png",
+      "bytes": 852,
+      "sha256": "7206746979c62d4a4dfe54d77f0b3b99b9c7a644c233b4fa4377c0bb468444eb"
+    },
+    {
+      "path": "raw-output/dpi-1.5/platform-fonts.json",
+      "bytes": 531,
+      "sha256": "ddaadd7ad3fc59d2f87af99c33f68d97d4194700d730fe3122499d3b4eb553c9"
+    },
+    {
+      "path": "raw-output/dpi-1.5/activated-under.json",
+      "bytes": 17857,
+      "sha256": "fad4fa59e374e9239ec37e73d8d0b4000b676ace9458840ba0f62427b8ffbc83"
+    },
+    {
+      "path": "raw-output/dpi-1.5/default.json",
+      "bytes": 19887,
+      "sha256": "909356b0baecdcf1e4d3b11b95c19c5b29281ab87534a790c0a5ebe135772d44"
+    },
+    {
+      "path": "raw-output/dpi-1.5/default.tile.png",
+      "bytes": 658,
+      "sha256": "ade8bd0bb64461e7b1ef4b8f7c25a618aa589256a5bf64d203a3468b1976a27a"
+    },
+    {
+      "path": "raw-output/dpi-1.5/default.tile.rgba",
+      "bytes": 9216,
+      "sha256": "2e99991d023c833615820026a204adbc7fb774fb734c95f1f2e35cec8ee57ece"
+    },
+    {
+      "path": "raw-output/dpi-1.5/default.frame.png",
+      "bytes": 3501,
+      "sha256": "50ca0c18b0afcaa1a60570a2dc88c1100ed03d48be975ff68f53adffaa4a6b9e"
+    },
+    {
+      "path": "raw-output/dpi-1.5/rotated.json",
+      "bytes": 255772,
+      "sha256": "ce314d9f6e1ac4f7d4273b4f92e084a6b11f9fa685e6d9b946a4821f162b2b29"
+    },
+    {
+      "path": "raw-output/dpi-1.5/rotated.tile.png",
+      "bytes": 5080,
+      "sha256": "9ed42dcb501b9f0ac1bfc3a66a1366aa66df9d0bb1b03bf04663d01493ded343"
+    },
+    {
+      "path": "raw-output/dpi-1.5/rotated.tile.rgba",
+      "bytes": 172800,
+      "sha256": "c868a643db644cfbc599da0e817c3401eb9c732ea5f04472b9f5262d0c421a3b"
+    },
+    {
+      "path": "raw-output/dpi-1.5/rotated.frame.png",
+      "bytes": 5253,
+      "sha256": "84a662c91d8fa4be985dece5786330a4cad3d48ba929b0c0e923f5f4022035a7"
+    },
+    {
+      "path": "raw-output/dpi-1.5/fractional.json",
+      "bytes": 22377,
+      "sha256": "669af3b4d1e55e49fc85bad45fdb2e7124d8d40518b4ad1ee941901846599f1f"
+    },
+    {
+      "path": "raw-output/dpi-1.5/fractional.tile.png",
+      "bytes": 674,
+      "sha256": "70f85289bad20f9d11548e6c851eeef07ec37405b1332d53508cb7cef62d67a7"
+    },
+    {
+      "path": "raw-output/dpi-1.5/fractional.tile.rgba",
+      "bytes": 11016,
+      "sha256": "b705fedcbf76b9b03db03763b74dc31a1ecfb9d9df8797a28ca1a74e43b0d53d"
+    },
+    {
+      "path": "raw-output/dpi-1.5/fractional.frame.png",
+      "bytes": 11700,
+      "sha256": "6c51aacb158f3a40bceb13a2d6a2c709d459bffc3aa96fa9c35d668e2760686c"
+    },
+    {
+      "path": "raw-output/dpi-1.5/gap-ink.json",
+      "bytes": 35891,
+      "sha256": "fdb555f8df0cc43f641de5f8ca9d1566b6ac5196f034d96a75a7721d8e50d42f"
+    },
+    {
+      "path": "raw-output/dpi-1.5/gap-ink.tile.png",
+      "bytes": 814,
+      "sha256": "9c7a2bf5a40cb32b828a9af0ef228f769a6a9b25bb3503f7796976117326381d"
+    },
+    {
+      "path": "raw-output/dpi-1.5/gap-ink.tile.rgba",
+      "bytes": 20736,
+      "sha256": "314bf904e1fb14247a72c8e21b188acf6a482e444ba31d331d206f66a22cb4ec"
+    },
+    {
+      "path": "raw-output/dpi-1.5/gap-ink.frame.png",
+      "bytes": 3016,
+      "sha256": "9944709d1bd5e7a5913fc17c16ba45307c5e1b6bfc7d714b9aa8e616644e4948"
+    },
+    {
+      "path": "raw-output/dpi-1.5/empty.json",
+      "bytes": 18151,
+      "sha256": "9dbb93b3161cac00fab314d0e1f8a84db48031fbabd6af59159e0ec79749581c"
+    },
+    {
+      "path": "raw-output/dpi-1.5/empty.tile.png",
+      "bytes": 228,
+      "sha256": "da1b97f44be22828060983c3b69f40dc76b37534e37dad158d01e78f22f2932a"
+    },
+    {
+      "path": "raw-output/dpi-1.5/empty.tile.rgba",
+      "bytes": 9216,
+      "sha256": "2d07a41ae992770085117e9815300bfd0730745883e60b24aaad5e69dfc087ae"
+    },
+    {
+      "path": "raw-output/dpi-1.5/empty.frame.png",
+      "bytes": 1074,
+      "sha256": "83b4a8fe7247b4538ecfcb576fe307fa1a11c1a2769692061ef1995dc1996d12"
+    },
+    {
+      "path": "raw-output/dpi-1.5/alpha0.json",
+      "bytes": 18154,
+      "sha256": "8185a81b5e2909f710695183d349ff59d1e09ff2f7d0088a396c119428dd0c5d"
+    },
+    {
+      "path": "raw-output/dpi-1.5/alpha0.tile.png",
+      "bytes": 228,
+      "sha256": "da1b97f44be22828060983c3b69f40dc76b37534e37dad158d01e78f22f2932a"
+    },
+    {
+      "path": "raw-output/dpi-1.5/alpha0.tile.rgba",
+      "bytes": 9216,
+      "sha256": "2d07a41ae992770085117e9815300bfd0730745883e60b24aaad5e69dfc087ae"
+    },
+    {
+      "path": "raw-output/dpi-1.5/alpha0.frame.png",
+      "bytes": 1074,
+      "sha256": "83b4a8fe7247b4538ecfcb576fe307fa1a11c1a2769692061ef1995dc1996d12"
+    },
+    {
+      "path": "raw-output/dpi-1.75/platform-fonts.json",
+      "bytes": 531,
+      "sha256": "ddaadd7ad3fc59d2f87af99c33f68d97d4194700d730fe3122499d3b4eb553c9"
+    },
+    {
+      "path": "raw-output/dpi-1.75/activated-under.json",
+      "bytes": 22407,
+      "sha256": "fc2822a367990ed6e96d8e96a985291de53b5e988b04e401cdcbc787dfae2c54"
+    },
+    {
+      "path": "raw-output/dpi-1.75/default.json",
+      "bytes": 24774,
+      "sha256": "4af7b6cabdcc969878fc775f3dac8e90904f1e0c880d2377cd5e02cbf8916bef"
+    },
+    {
+      "path": "raw-output/dpi-1.75/default.tile.png",
+      "bytes": 770,
+      "sha256": "325ae59688772d2343fcb8b1a7b30ae768ce99523a5480fab383377e44ef1ced"
+    },
+    {
+      "path": "raw-output/dpi-1.75/default.tile.rgba",
+      "bytes": 12544,
+      "sha256": "08ac74ce9ebea5e83a40f29aa406efc4172f0156d019f96e7470aee73b1332ff"
+    },
+    {
+      "path": "raw-output/dpi-1.75/default.frame.png",
+      "bytes": 4673,
+      "sha256": "4e08c7674966c635cae1db0471997d6f47f37af8a1e0392b2c98c3a8087615c6"
+    },
+    {
+      "path": "raw-output/dpi-1.75/rotated.json",
+      "bytes": 343799,
+      "sha256": "e8488b33064ad3b5964e454dcdf867fa77bb4a1a187adf45e3e140ec80bfdcf7"
+    },
+    {
+      "path": "raw-output/dpi-1.75/rotated.tile.png",
+      "bytes": 6288,
+      "sha256": "48e89e2e7dbe3d9f4d878a3ed8a3f3a1fad8d04720afef3a9595144d563647d6"
+    },
+    {
+      "path": "raw-output/dpi-1.75/rotated.tile.rgba",
+      "bytes": 235200,
+      "sha256": "9457afccb0407b7367d9d045690b270b125cbe415a1442e2e64ec874e91c1a83"
+    },
+    {
+      "path": "raw-output/dpi-1.75/rotated.frame.png",
+      "bytes": 6360,
+      "sha256": "df04e68453f55157a56a83cbefd0dbcd06296710113c3fc93861df71b961eb0e"
+    },
+    {
+      "path": "raw-output/dpi-1.75/fractional.json",
+      "bytes": 28577,
+      "sha256": "2a9e27650316bab9ddcb355d7d08b0382f789ff0600bf05afe1c5fea9cdc28b4"
+    },
+    {
+      "path": "raw-output/dpi-1.75/fractional.tile.png",
+      "bytes": 776,
+      "sha256": "c53b03e064ce3b3ddde7c7336dde9d542feb6bf8e88437aea93388aa36ffc774"
+    },
+    {
+      "path": "raw-output/dpi-1.75/fractional.tile.rgba",
+      "bytes": 15360,
+      "sha256": "6a81df6b365ae2bb28d4c6e57f00c34eac7bc1337fe686b9d035fb7255f35627"
+    },
+    {
+      "path": "raw-output/dpi-1.75/fractional.frame.png",
+      "bytes": 11169,
+      "sha256": "affe8ad3e520465c4a222a3eaa1c949b9b543f0eb3b1a25ccf657d1836cb9645"
+    },
+    {
+      "path": "raw-output/dpi-1.75/gap-ink.json",
+      "bytes": 48110,
+      "sha256": "c10b06725dddbf8c9362b521200b4049b5c1f694014f06431620002d0fadcb23"
+    },
+    {
+      "path": "raw-output/dpi-1.75/gap-ink.tile.png",
+      "bytes": 1373,
+      "sha256": "1536ec40dd884463eb35c677c2b59003db2cca56d945e1c6e1a770ac7aef7212"
+    },
+    {
+      "path": "raw-output/dpi-1.75/gap-ink.tile.rgba",
+      "bytes": 28224,
+      "sha256": "2e59a6b5b9b6002a10ed51efd00f91b4f008997d1b9a1bf5f2dae8c218b3305c"
+    },
+    {
+      "path": "raw-output/dpi-1.75/gap-ink.frame.png",
+      "bytes": 4691,
+      "sha256": "a37e4bd30e62c02f80ab0be5edafee946dd9d53a18f61b05ab3c9383d5366da6"
+    },
+    {
+      "path": "raw-output/dpi-1.75/empty.json",
+      "bytes": 22702,
+      "sha256": "932130fcc07bad0a69f7f84c2973c436a215db811160386dbd95980d8a20bbe1"
+    },
+    {
+      "path": "raw-output/dpi-1.75/empty.tile.png",
+      "bytes": 255,
+      "sha256": "6c0090b61c57063117ac85cccfe24233ed83499bf60fcf475e84cdd07d42f062"
+    },
+    {
+      "path": "raw-output/dpi-1.75/empty.tile.rgba",
+      "bytes": 12544,
+      "sha256": "e927bd27935ebbe28ec490d6a47c32e1d542a7eb43385ef68d3bf180b420c62b"
+    },
+    {
+      "path": "raw-output/dpi-1.75/empty.frame.png",
+      "bytes": 1321,
+      "sha256": "ad4813586b5c58a20caf7c146e6d6aee6a4c80665b7e2749ed11d14e32ca74c2"
+    },
+    {
+      "path": "raw-output/dpi-1.75/alpha0.json",
+      "bytes": 22705,
+      "sha256": "7e31db1dfcd4f1a93c7ce6713639b4bf3767e97b643eb7ed2155bf723b53952a"
+    },
+    {
+      "path": "raw-output/dpi-1.75/alpha0.tile.png",
+      "bytes": 255,
+      "sha256": "6c0090b61c57063117ac85cccfe24233ed83499bf60fcf475e84cdd07d42f062"
+    },
+    {
+      "path": "raw-output/dpi-1.75/alpha0.tile.rgba",
+      "bytes": 12544,
+      "sha256": "e927bd27935ebbe28ec490d6a47c32e1d542a7eb43385ef68d3bf180b420c62b"
+    },
+    {
+      "path": "raw-output/dpi-1.75/alpha0.frame.png",
+      "bytes": 1321,
+      "sha256": "ad4813586b5c58a20caf7c146e6d6aee6a4c80665b7e2749ed11d14e32ca74c2"
+    },
+    {
+      "path": "raw-output/dpi-2/platform-fonts.json",
+      "bytes": 531,
+      "sha256": "ddaadd7ad3fc59d2f87af99c33f68d97d4194700d730fe3122499d3b4eb553c9"
+    },
+    {
+      "path": "raw-output/dpi-2/activated-under.json",
+      "bytes": 27596,
+      "sha256": "38f946259f3f5f7aa3596775314b557f2c31afeea0179a5d04854108f1a2d30e"
+    },
+    {
+      "path": "raw-output/dpi-2/default.json",
+      "bytes": 30323,
+      "sha256": "8182249dab4f7f46f148e27b2d6fb734f703b2e6dda771e7c6d098a575d5f3da"
+    },
+    {
+      "path": "raw-output/dpi-2/default.tile.png",
+      "bytes": 877,
+      "sha256": "3763647b68c4a08d0b147e3afe040cd37b8eed9e696e6a3056653bc7714c5c9a"
+    },
+    {
+      "path": "raw-output/dpi-2/default.tile.rgba",
+      "bytes": 16384,
+      "sha256": "9ad807b0c78e90d2c67c496628c471a5590b3986fb8c1d35a277fa60af201e20"
+    },
+    {
+      "path": "raw-output/dpi-2/default.frame.png",
+      "bytes": 5336,
+      "sha256": "b48083a8308f1589bce23222562704adcf727a936aadce54310cc7a3802dabce"
+    },
+    {
+      "path": "raw-output/dpi-2/rotated.json",
+      "bytes": 445632,
+      "sha256": "167e9e66f7833413a626b4e16f9f91545d0551e17befb55aa942b6da5b9406a9"
+    },
+    {
+      "path": "raw-output/dpi-2/rotated.tile.png",
+      "bytes": 7745,
+      "sha256": "529ebf468ac9a55eac07b20d3906ad41ac5fcdd914378e96c759149043d70b98"
+    },
+    {
+      "path": "raw-output/dpi-2/rotated.tile.rgba",
+      "bytes": 307200,
+      "sha256": "822383a11672a23273b82fdfa3edf8b002f058d013cad2b34f2e2e8a21c467d2"
+    },
+    {
+      "path": "raw-output/dpi-2/rotated.frame.png",
+      "bytes": 7607,
+      "sha256": "a194e2bec9d0388442de1acb27c29ffef6a89846d42a1f581c3b719fef7a009a"
+    },
+    {
+      "path": "raw-output/dpi-2/fractional.json",
+      "bytes": 35006,
+      "sha256": "0a9f119a74f79578c3987d214e59a3fa860dae41a5c1e05cdb3973746cf081f2"
+    },
+    {
+      "path": "raw-output/dpi-2/fractional.tile.png",
+      "bytes": 883,
+      "sha256": "aa7809b3193633d20ca12b619a319342e086afd4228030f5777804dbba5c5d1c"
+    },
+    {
+      "path": "raw-output/dpi-2/fractional.tile.rgba",
+      "bytes": 19856,
+      "sha256": "e6f90d23c7feba0c51224e39b91b668feb9c96521d53d2ee717f49ba8c5fbe07"
+    },
+    {
+      "path": "raw-output/dpi-2/fractional.frame.png",
+      "bytes": 15660,
+      "sha256": "d9acad5a93ecdfcbc0d6265a88c19965687fd8462ed5c06bb0a20a011c85a0c7"
+    },
+    {
+      "path": "raw-output/dpi-2/gap-ink.json",
+      "bytes": 60549,
+      "sha256": "67a0294f9613008560c2161f3224c5fce9c9e77ee142d06226e48fbaed7f1bd3"
+    },
+    {
+      "path": "raw-output/dpi-2/gap-ink.tile.png",
+      "bytes": 1601,
+      "sha256": "12dda2910b36c246f90d179702288ff3787a0a2162265feeeed55e646473a291"
+    },
+    {
+      "path": "raw-output/dpi-2/gap-ink.tile.rgba",
+      "bytes": 36864,
+      "sha256": "277d2d4234a2f5d2e2e06336bcab0ed3c42861e9c11f087662056eee1496fd53"
+    },
+    {
+      "path": "raw-output/dpi-2/gap-ink.frame.png",
+      "bytes": 5715,
+      "sha256": "69d059aca18b5daf3cc5349af4b9a4f2fd89b1007832606391444f312b416b97"
+    },
+    {
+      "path": "raw-output/dpi-2/empty.json",
+      "bytes": 27891,
+      "sha256": "c4fb86ea9c7449110c37d37c22e7da8fecea7f37cb5bbfece14b50abc19f0f8f"
+    },
+    {
+      "path": "raw-output/dpi-2/empty.tile.png",
+      "bytes": 272,
+      "sha256": "27e6e829950d2205e4103211ecb2b161d961a7d3a23dc4e8acd9d6601bf2c170"
+    },
+    {
+      "path": "raw-output/dpi-2/empty.tile.rgba",
+      "bytes": 16384,
+      "sha256": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe"
+    },
+    {
+      "path": "raw-output/dpi-2/empty.frame.png",
+      "bytes": 1543,
+      "sha256": "2e099cafe8d061af54c26f6bc92285cb0155d6a258f2d64110b4cb357545869a"
+    },
+    {
+      "path": "raw-output/dpi-2/alpha0.json",
+      "bytes": 27894,
+      "sha256": "c8f6518414f98cded8fa557d28deecf749ed656110214a64c8048cfb41791a80"
+    },
+    {
+      "path": "raw-output/dpi-2/alpha0.tile.png",
+      "bytes": 272,
+      "sha256": "27e6e829950d2205e4103211ecb2b161d961a7d3a23dc4e8acd9d6601bf2c170"
+    },
+    {
+      "path": "raw-output/dpi-2/alpha0.tile.rgba",
+      "bytes": 16384,
+      "sha256": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe"
+    },
+    {
+      "path": "raw-output/dpi-2/alpha0.frame.png",
+      "bytes": 1543,
+      "sha256": "2e099cafe8d061af54c26f6bc92285cb0155d6a258f2d64110b4cb357545869a"
+    }
+  ],
+  "cases": [
+    "default",
+    "rotated",
+    "fractional",
+    "gap-ink",
+    "empty",
+    "alpha0"
+  ],
+  "browser_dpi_scales": [
+    "1",
+    "1.25",
+    "1.5",
+    "1.75",
+    "2"
+  ],
+  "native_dpi_scope": "only actual GetDpiForWindow=144 and Apex scale=1.5; never fake the other four scales"
+}

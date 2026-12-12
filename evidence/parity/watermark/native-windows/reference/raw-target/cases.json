@@ -1,0 +1,134 @@
+[
+  {
+    "name": "default",
+    "text": "A",
+    "angle": 0,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  },
+  {
+    "name": "rotated",
+    "text": "CONFIDENTIAL\n\nA",
+    "angle": -22,
+    "opacity": 0.12,
+    "tile": [
+      180,
+      80
+    ],
+    "gap": [
+      20,
+      16
+    ],
+    "offset": [
+      24,
+      28
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  },
+  {
+    "name": "fractional",
+    "text": "A",
+    "angle": -22,
+    "opacity": 0.3,
+    "tile": [
+      32.1,
+      33.2
+    ],
+    "gap": [
+      2.2,
+      3.4
+    ],
+    "offset": [
+      3,
+      8
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  },
+  {
+    "name": "gap-ink",
+    "text": "AAAA",
+    "angle": 0,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      16,
+      16
+    ],
+    "offset": [
+      28,
+      10
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  },
+  {
+    "name": "empty",
+    "text": "",
+    "angle": 0,
+    "opacity": 0.3,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  },
+  {
+    "name": "alpha0",
+    "text": "A",
+    "angle": -22,
+    "opacity": 0,
+    "tile": [
+      32,
+      32
+    ],
+    "gap": [
+      0,
+      0
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "fontSize": 14,
+    "lineHeight": 14,
+    "fontWeight": 400,
+    "fontFamily": "Arial"
+  }
+]

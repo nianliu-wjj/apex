@@ -1,0 +1,5 @@
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
+   Compiling apex-render v0.1.0 (D:\apex\crates\apex-render)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 13s

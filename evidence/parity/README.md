@@ -2,6 +2,8 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
+[Watermark Windows 两轮原生](watermark/native-windows/README.md)已保留全部原始截图、RGBA 图集、窗口与点击记录、失败日志和固定 677 文件源码身份。第二轮六案例 × GPU/软件全部 12 次有效并完成 clicks 0→1，但八个文字案例仍有严格 frame/tile 像素差异；四个 empty/alpha0 案例通过。第一轮 GPU default 被遮挡而拒绝，其余 11 次有效。完整原严格比较结果均为 false；新只读审计通过只表示归档与独立重算一致。字体文件等价、完整 Watermark 属性、其他原生 DPI、物理显示及性能仍待验收。
+
 [Windows 窗口 ID 边界](../validation/windows-2026-12-12-window-ids/README.md)已接入检查式分配、排队/存活 ID 预留、关闭后复用和清理。676 路径稳定源码下，最终三 crate 回归为 339 通过、3 已有忽略，Clippy、格式和构建通过；另有隐藏窗口 1 组、GPU/软件动态双窗 8 组及共享 Fluent 双窗 2 组原生通过。首轮 rustc 访问违例与归档准备失败完整保留。该阶段不证明全部多窗口行为、像素或性能达标。
 
 [Fluent-Qt 1.13.2 全仓](fluent-qt/README.md)已固定 2,255 个文件、350 个官方 Git tree 和 12 份官方声明清单，完整 ZIP、逐文件源码与历史 Apex 定位分别复核。五项正式只读审计通过；完整 QML 范围继续保留，旧台账的十三项排除不继承。词法候选与重叠声明清单不作为完整功能分母，原生材质、QML、Python 绑定、WebAssembly 和完整组件行为仍待实现与验收。

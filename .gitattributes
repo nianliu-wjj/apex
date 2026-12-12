@@ -77,3 +77,6 @@
 /scripts/audit-window-ids-selftest.py text eol=lf
 /crates/apex-platform/src/dispatcher.rs text eol=lf
 /crates/apex-platform/src/window_ids_tests.rs text eol=lf
+/crates/apex-runtime/examples/watermark.rs text eol=lf
+/scripts/audit-watermark-native.py text eol=lf
+/scripts/audit-watermark-native-tests.py text eol=lf
