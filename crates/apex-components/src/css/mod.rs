@@ -18,8 +18,8 @@ pub use less::{
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
 pub use runtime::{ResolvedRuntimeStyle, StyleEngine, StyleReason, compile_scss};
 pub use selector::{
-    AttrMatcher, AttrOp, Combinator, CompoundSelector, PseudoClass, Selector, Specificity,
-    StyleNode,
+    AttrMatcher, AttrOp, Combinator, CompoundSelector, FunctionalPseudo, PseudoClass, Selector,
+    Specificity, StyleNode,
 };
 pub use stylesheet::{ComputedStyle, CssError, CssValue, Declaration, StyleRule, StyleSheet};
 pub use utility_engine::{
