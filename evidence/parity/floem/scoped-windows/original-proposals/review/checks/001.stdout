@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "patch_reconstruction_equal": true,
+  "candidate_paths": 9,
+  "existing_bases": 5,
+  "original_artifacts_verified": 63,
+  "original_manifest_sha256": "53879a73ec1e63eee5189d0e063496adada776a3c3f8b7761bcfbf4ae3125a7d",
+  "rust_test_definitions_prepared_not_executed": {
+    "crates/apex-reactive/tests/cascade_and_bridges.rs": 9,
+    "crates/apex-runtime/src/ext_event_tests.rs": 12,
+    "crates/apex-runtime/tests/scoped_channels.rs": 5,
+    "crates/apex-reactive/tests/scoped_signal.rs": 4
+  },
+  "review_manifest_sha256": null,
+  "files_written": 0,
+  "cargo_executed": false,
+  "native_executed": false,
+  "full_floem_verified": false,
+  "performance_verified": false
+}

@@ -85,3 +85,15 @@
 /scripts/audit-jalium-contracts.py text eol=lf
 /scripts/audit-jalium-review.py text eol=lf
 /scripts/audit-jalium-artifacts.py text eol=lf
+/evidence/parity/floem/scoped-windows/** -text
+/scripts/audit-floem-scoped-windows.py text eol=lf
+/crates/apex-reactive/src/cascade.rs text eol=lf
+/crates/apex-reactive/src/reactive.rs text eol=lf
+/crates/apex-reactive/tests/cascade_and_bridges.rs text eol=lf
+/crates/apex-reactive/tests/scoped_signal.rs text eol=lf
+/crates/apex-runtime/src/lib.rs text eol=lf
+/crates/apex-runtime/src/view.rs text eol=lf
+/crates/apex-runtime/src/ext_event.rs text eol=lf
+/crates/apex-runtime/src/ext_event_tests.rs text eol=lf
+/crates/apex-runtime/tests/scoped_channels.rs text eol=lf
+/crates/apex-runtime/examples/scoped_multi_view.rs text eol=lf

@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "scope": "static Floem scoped-event and independent queued-cleanup proposals",
+  "production_applied": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "full_floem_verified": false,
+  "performance_verified": false,
+  "artifact_count": 63,
+  "artifact_bytes": 458420,
+  "artifacts": [
+    {
+      "path": "base-source.json",
+      "bytes": 1237,
+      "sha256": "bfc7753601ddd02a6e009ee2e4f06a6e7f5d77df8dfe4cdb006dbd17be73203c",
+      "lf_sha256": "bfc7753601ddd02a6e009ee2e4f06a6e7f5d77df8dfe4cdb006dbd17be73203c"
+    },
+    {
+      "path": "checks/apply-native-example.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/apply-native-example.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/apply-queued-cleanup.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/apply-queued-cleanup.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/apply-scoped.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/apply-scoped.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/queued-symbol-callers.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/queued-symbol-callers.stdout.txt",
+      "bytes": 1743,
+      "sha256": "fdc01efd2fea9e64c4a61c1d722f3963a57c2353ec210cdd912d3b619c2efb2c",
+      "lf_sha256": "b0606a8280d24a167ccdb2e41f9f8c800c0453364a78b70467bfb23f8866e5ec"
+    },
+    {
+      "path": "checks/rustfmt-final.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/rustfmt-final.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lf_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/static-checks.json",
+      "bytes": 4180,
+      "sha256": "1593553dc3ee6dede8ed001f8c84600046ad27f197744d40ae596dd66922eff1",
+      "lf_sha256": "1593553dc3ee6dede8ed001f8c84600046ad27f197744d40ae596dd66922eff1"
+    },
+    {
+      "path": "ext_event.rs",
+      "bytes": 12434,
+      "sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5",
+      "lf_sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5"
+    },
+    {
+      "path": "ext_event_tests.rs",
+      "bytes": 8437,
+      "sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077",
+      "lf_sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 8497,
+      "sha256": "436e20239f464db1f9fd02d9e201d5912facc4bd859ffbcadc4918a9beea95e5",
+      "lf_sha256": "436e20239f464db1f9fd02d9e201d5912facc4bd859ffbcadc4918a9beea95e5"
+    },
+    {
+      "path": "initial-proposal/queued-cleanup-source.json",
+      "bytes": 508,
+      "sha256": "5b96f25f400a838cfc2fc77f775dee477a817a3860173143a4e12e3a183767e8",
+      "lf_sha256": "5b96f25f400a838cfc2fc77f775dee477a817a3860173143a4e12e3a183767e8"
+    },
+    {
+      "path": "initial-proposal/queued-cleanup.patch",
+      "bytes": 4026,
+      "sha256": "1db43ea92a7af6e59f6e9893b248e34a8cfd79b5b266653938ee4493e0926058",
+      "lf_sha256": "1db43ea92a7af6e59f6e9893b248e34a8cfd79b5b266653938ee4493e0926058"
+    },
+    {
+      "path": "initial-proposal/scoped-source.json",
+      "bytes": 1484,
+      "sha256": "5f8f3d57a037588f28e8503505140ac9e8d6cf35fcc300f38e0953c0fdf962fc",
+      "lf_sha256": "5f8f3d57a037588f28e8503505140ac9e8d6cf35fcc300f38e0953c0fdf962fc"
+    },
+    {
+      "path": "initial-proposal/scoped.patch",
+      "bytes": 33290,
+      "sha256": "2f6f5f519db4c0aa2dc4298deab0edaba8efa597ed1dee074cfd5a7b078a70fc",
+      "lf_sha256": "2f6f5f519db4c0aa2dc4298deab0edaba8efa597ed1dee074cfd5a7b078a70fc"
+    },
+    {
+      "path": "initial-source/crates/apex-reactive/src/cascade.rs",
+      "bytes": 13581,
+      "sha256": "909b1a8867f2b1e9c73bcf115172ea4796909f1f5ad9a694dc237af2a7e28e5c",
+      "lf_sha256": "909b1a8867f2b1e9c73bcf115172ea4796909f1f5ad9a694dc237af2a7e28e5c"
+    },
+    {
+      "path": "initial-source/crates/apex-reactive/src/reactive.rs",
+      "bytes": 12183,
+      "sha256": "3246d24310488b7ac6cf0b890b1f7738b65a65d1be03fcf2830a37d8424b97e0",
+      "lf_sha256": "3246d24310488b7ac6cf0b890b1f7738b65a65d1be03fcf2830a37d8424b97e0"
+    },
+    {
+      "path": "initial-source/crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "bytes": 8353,
+      "sha256": "c4b742c1a95fa2e3029fd7f7586ee3fb60ddcea4e9616eb50216f18d8ab573f7",
+      "lf_sha256": "c4b742c1a95fa2e3029fd7f7586ee3fb60ddcea4e9616eb50216f18d8ab573f7"
+    },
+    {
+      "path": "initial-source/crates/apex-reactive/tests/scoped_signal.rs",
+      "bytes": 2696,
+      "sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322",
+      "lf_sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322"
+    },
+    {
+      "path": "initial-source/crates/apex-runtime/src/ext_event.rs",
+      "bytes": 12434,
+      "sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5",
+      "lf_sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5"
+    },
+    {
+      "path": "initial-source/crates/apex-runtime/src/ext_event_tests.rs",
+      "bytes": 8437,
+      "sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077",
+      "lf_sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077"
+    },
+    {
+      "path": "initial-source/crates/apex-runtime/src/lib.rs",
+      "bytes": 5467,
+      "sha256": "140ca679fc084e2e33e72dae052d2129f258316cfee92ff6cd98a05f96d9e310",
+      "lf_sha256": "140ca679fc084e2e33e72dae052d2129f258316cfee92ff6cd98a05f96d9e310"
+    },
+    {
+      "path": "initial-source/crates/apex-runtime/src/view.rs",
+      "bytes": 25835,
+      "sha256": "a14564620eaec7b4d9e2de6189a64986078b8af9b9a7ae72547ca7422d23ed2a",
+      "lf_sha256": "a14564620eaec7b4d9e2de6189a64986078b8af9b9a7ae72547ca7422d23ed2a"
+    },
+    {
+      "path": "initial-to-final.patch",
+      "bytes": 7001,
+      "sha256": "117c9137360cdfa9279197a27bf1d8f3183df8458917ef6853df6dd868653a0e",
+      "lf_sha256": "117c9137360cdfa9279197a27bf1d8f3183df8458917ef6853df6dd868653a0e"
+    },
+    {
+      "path": "native-example.patch",
+      "bytes": 7183,
+      "sha256": "eccb7b6c1d4ad9a659d0df812cb8d81d5634ddbce3abaaea2f4e1b0ec81185e6",
+      "lf_sha256": "eccb7b6c1d4ad9a659d0df812cb8d81d5634ddbce3abaaea2f4e1b0ec81185e6"
+    },
+    {
+      "path": "native-example.rs",
+      "bytes": 6874,
+      "sha256": "278502a1bf61be6a0404fd8a238526c29ff114717c2cf559424c3d78d3755f5b",
+      "lf_sha256": "278502a1bf61be6a0404fd8a238526c29ff114717c2cf559424c3d78d3755f5b"
+    },
+    {
+      "path": "prepare.py",
+      "bytes": 10333,
+      "sha256": "dd5480f0a6967ae88019b027a99ce51caf91e49767bec80a3725c6805ee4dfe8",
+      "lf_sha256": "dd5480f0a6967ae88019b027a99ce51caf91e49767bec80a3725c6805ee4dfe8"
+    },
+    {
+      "path": "public_api_tests.rs",
+      "bytes": 3061,
+      "sha256": "fa79bc68da41e3ffebd600b83169af2719fe1288c12846217805e83c0fdfb52e",
+      "lf_sha256": "fa79bc68da41e3ffebd600b83169af2719fe1288c12846217805e83c0fdfb52e"
+    },
+    {
+      "path": "queued-cleanup/crates/apex-reactive/src/cascade.rs",
+      "bytes": 13665,
+      "sha256": "d9844ec78946c4767e480d4f8b12fae8d843a1ea5723e2e4e390481e58b54b35",
+      "lf_sha256": "d9844ec78946c4767e480d4f8b12fae8d843a1ea5723e2e4e390481e58b54b35"
+    },
+    {
+      "path": "queued-cleanup/crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "bytes": 8353,
+      "sha256": "c4b742c1a95fa2e3029fd7f7586ee3fb60ddcea4e9616eb50216f18d8ab573f7",
+      "lf_sha256": "c4b742c1a95fa2e3029fd7f7586ee3fb60ddcea4e9616eb50216f18d8ab573f7"
+    },
+    {
+      "path": "queued-cleanup-source.json",
+      "bytes": 508,
+      "sha256": "945b9b11346f71ab262fd530de1bfba36298ad5473534fc2c43c57415f68091c",
+      "lf_sha256": "945b9b11346f71ab262fd530de1bfba36298ad5473534fc2c43c57415f68091c"
+    },
+    {
+      "path": "queued-cleanup.patch",
+      "bytes": 4114,
+      "sha256": "b24064321d0971ad695f6ab67926fde67d2da07900504d1b4b99fd1e4b531f1d",
+      "lf_sha256": "b24064321d0971ad695f6ab67926fde67d2da07900504d1b4b99fd1e4b531f1d"
+    },
+    {
+      "path": "queued_cleanup_tests.rs",
+      "bytes": 2246,
+      "sha256": "c6f269016d25742c8e468a290f688ce79ec9012aacc054329bfd87503f4e404a",
+      "lf_sha256": "c6f269016d25742c8e468a290f688ce79ec9012aacc054329bfd87503f4e404a"
+    },
+    {
+      "path": "raw-base/crates/apex-reactive/src/cascade.rs",
+      "bytes": 13417,
+      "sha256": "0db8c0e5b7dcd5d13f994a88c63d9f244f6df4cac26185cf9d2c0c3da8a8bdcb",
+      "lf_sha256": "0db8c0e5b7dcd5d13f994a88c63d9f244f6df4cac26185cf9d2c0c3da8a8bdcb"
+    },
+    {
+      "path": "raw-base/crates/apex-reactive/src/reactive.rs",
+      "bytes": 10330,
+      "sha256": "25883a39a047f03e36f91c515578d4c0ce0ac867cf9dabcb8106980cb3188b06",
+      "lf_sha256": "25883a39a047f03e36f91c515578d4c0ce0ac867cf9dabcb8106980cb3188b06"
+    },
+    {
+      "path": "raw-base/crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "bytes": 6107,
+      "sha256": "1b69ffebe24c71ca55341ccdf36749693b992230bfc96e6b590789408677129a",
+      "lf_sha256": "1b69ffebe24c71ca55341ccdf36749693b992230bfc96e6b590789408677129a"
+    },
+    {
+      "path": "raw-base/crates/apex-runtime/src/lib.rs",
+      "bytes": 5452,
+      "sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779",
+      "lf_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779"
+    },
+    {
+      "path": "raw-base/crates/apex-runtime/src/view.rs",
+      "bytes": 23661,
+      "sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6821,
+      "sha256": "b3bb22bb754de2866335824077d2c132b2098b01d8b1d808b477cce121a0d815",
+      "lf_sha256": "b3bb22bb754de2866335824077d2c132b2098b01d8b1d808b477cce121a0d815"
+    },
+    {
+      "path": "reference-source/crate-source/floem-0.2.0/src/ext_event.rs",
+      "bytes": 7551,
+      "sha256": "245af80b9c90816bb2faf0107f246216060c2dd9d8444a9ebe2a40ed3d85c69c",
+      "lf_sha256": "245af80b9c90816bb2faf0107f246216060c2dd9d8444a9ebe2a40ed3d85c69c"
+    },
+    {
+      "path": "reference-source/repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/read.rs",
+      "bytes": 5418,
+      "sha256": "8112507573cc44a638168bb9964e01d239b1df391d5b2ee79c3b5a7e41123916",
+      "lf_sha256": "8112507573cc44a638168bb9964e01d239b1df391d5b2ee79c3b5a7e41123916"
+    },
+    {
+      "path": "reference-source/repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/scope.rs",
+      "bytes": 4852,
+      "sha256": "fabf136fcff3d0ac20c8647282b9e17025218fe5e147b8cc9cf656897ca6a9b2",
+      "lf_sha256": "fabf136fcff3d0ac20c8647282b9e17025218fe5e147b8cc9cf656897ca6a9b2"
+    },
+    {
+      "path": "reference-source/repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/signal.rs",
+      "bytes": 6942,
+      "sha256": "f4b33c8c1fbe16ccb5c58306ddeaf9b4efb686536f677e046281aa4a6095086f",
+      "lf_sha256": "f4b33c8c1fbe16ccb5c58306ddeaf9b4efb686536f677e046281aa4a6095086f"
+    },
+    {
+      "path": "reference-source/repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/write.rs",
+      "bytes": 2627,
+      "sha256": "494aec138d1505dce953439c2c06c6cfb9c221db222aca1b2d3264091d178082",
+      "lf_sha256": "494aec138d1505dce953439c2c06c6cfb9c221db222aca1b2d3264091d178082"
+    },
+    {
+      "path": "reference-source.json",
+      "bytes": 2554,
+      "sha256": "8a89052756334176697befeb0c8bad3612b9fd0beaa986449cd396e8da12e6b4",
+      "lf_sha256": "8a89052756334176697befeb0c8bad3612b9fd0beaa986449cd396e8da12e6b4"
+    },
+    {
+      "path": "scoped/crates/apex-reactive/src/reactive.rs",
+      "bytes": 12245,
+      "sha256": "e14be105304e2302422fbe2530c1422c9b175fdc1656cf70fcf7586836497322",
+      "lf_sha256": "e14be105304e2302422fbe2530c1422c9b175fdc1656cf70fcf7586836497322"
+    },
+    {
+      "path": "scoped/crates/apex-reactive/tests/scoped_signal.rs",
+      "bytes": 2696,
+      "sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322",
+      "lf_sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322"
+    },
+    {
+      "path": "scoped/crates/apex-runtime/src/ext_event.rs",
+      "bytes": 12434,
+      "sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5",
+      "lf_sha256": "e5213c1be0ff573a72d645d9f72d0998b91855299e5e955516fdb22da47650a5"
+    },
+    {
+      "path": "scoped/crates/apex-runtime/src/ext_event_tests.rs",
+      "bytes": 8437,
+      "sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077",
+      "lf_sha256": "875abcda1a535bf79742a5bc41fcde43d5e11e9841e44fb021f5d237c09a7077"
+    },
+    {
+      "path": "scoped/crates/apex-runtime/src/lib.rs",
+      "bytes": 5467,
+      "sha256": "d9493e93d778acf34e7554dd76444ccdfa3a09f9dde8fb10a9ccbe47b382e41a",
+      "lf_sha256": "d9493e93d778acf34e7554dd76444ccdfa3a09f9dde8fb10a9ccbe47b382e41a"
+    },
+    {
+      "path": "scoped/crates/apex-runtime/src/view.rs",
+      "bytes": 25890,
+      "sha256": "eb61b06b4168761f0d104a4bb66ed8bc4361cf197fbbf82da7c39b975a7be70b",
+      "lf_sha256": "eb61b06b4168761f0d104a4bb66ed8bc4361cf197fbbf82da7c39b975a7be70b"
+    },
+    {
+      "path": "scoped/crates/apex-runtime/tests/scoped_channels.rs",
+      "bytes": 3061,
+      "sha256": "fa79bc68da41e3ffebd600b83169af2719fe1288c12846217805e83c0fdfb52e",
+      "lf_sha256": "fa79bc68da41e3ffebd600b83169af2719fe1288c12846217805e83c0fdfb52e"
+    },
+    {
+      "path": "scoped-source.json",
+      "bytes": 1738,
+      "sha256": "74f270e1ea422d055f59aba634e5ff51ab778c03d68a9c232c8b5211487e34c4",
+      "lf_sha256": "74f270e1ea422d055f59aba634e5ff51ab778c03d68a9c232c8b5211487e34c4"
+    },
+    {
+      "path": "scoped.patch",
+      "bytes": 36658,
+      "sha256": "56444dd53fa156dbd819c1ef688ccf1cf314cedc42026786a0c3648385a2a4d2",
+      "lf_sha256": "56444dd53fa156dbd819c1ef688ccf1cf314cedc42026786a0c3648385a2a4d2"
+    },
+    {
+      "path": "scoped_signal.rs",
+      "bytes": 2696,
+      "sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322",
+      "lf_sha256": "28a67cfe68e287dae5468a2002ed8108b8ca59569fddfd57fab8278605a18322"
+    },
+    {
+      "path": "studied-source/crates/apex-reactive/src/graph.rs",
+      "bytes": 5373,
+      "sha256": "61f5206e74eea36cbde3a48f4590dff693595742171deb04945f74a9caebe5ce",
+      "lf_sha256": "61f5206e74eea36cbde3a48f4590dff693595742171deb04945f74a9caebe5ce"
+    },
+    {
+      "path": "studied-source/crates/apex-reactive/src/owner.rs",
+      "bytes": 2214,
+      "sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471",
+      "lf_sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471"
+    },
+    {
+      "path": "studied-source/crates/apex-runtime/src/desktop.rs",
+      "bytes": 13362,
+      "sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    },
+    {
+      "path": "verify.py",
+      "bytes": 2257,
+      "sha256": "272f8ace3b7de4c82d2d2ba132fad5f4b626ecb5ac983c5cbe1af85691084325",
+      "lf_sha256": "272f8ace3b7de4c82d2d2ba132fad5f4b626ecb5ac983c5cbe1af85691084325"
+    }
+  ]
+}

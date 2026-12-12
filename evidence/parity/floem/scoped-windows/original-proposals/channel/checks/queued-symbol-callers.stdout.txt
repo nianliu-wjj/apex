@@ -1,0 +1,19 @@
+crates\apex-reactive\tests\cascade_and_bridges.rs:8:    EffectPriority, Owner, QueuedChannel, Reactive, ValidityError, ValidityGraph, ValuePriority,
+crates\apex-reactive\tests\cascade_and_bridges.rs:70:    let channel: QueuedChannel<String> = QueuedChannel::new();
+crates\apex-reactive\tests\cascade_and_bridges.rs:85:    let delivered = channel.drain_on_ui_thread();
+crates\apex-reactive\tests\cascade_and_bridges.rs:92:    let _ = channel.drain_on_ui_thread();
+crates\apex-reactive\src\lib.rs:9:    CrossThreadDestroyHandle, QueuedChannel, QueuedSender, QueuedSubscription, TwoWayHandle,
+crates\apex-reactive\src\cascade.rs:186:pub struct QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:190:impl<T> Clone for QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:198:impl<T> QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:210:pub struct QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:215:impl<T> Drop for QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:223:/// Cross-thread queued signal channel: workers emit safely via [`QueuedSender`], while the UI
+crates\apex-reactive\src\cascade.rs:225:pub struct QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:231:impl<T> Default for QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:237:impl<T> QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:250:    pub fn sender(&self) -> QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:251:        QueuedSender {
+crates\apex-reactive\src\cascade.rs:258:    pub fn subscribe(&self, listener: impl Fn(&T) + 'static) -> QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:262:        QueuedSubscription {
+crates\apex-reactive\src\cascade.rs:269:    pub fn drain_on_ui_thread(&self) -> usize {

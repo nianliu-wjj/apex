@@ -1,0 +1,20 @@
+ready window=1 pid=9440 scale=1.5 physical=630x270
+ready window=2 pid=9440 scale=1.5 physical=630x270
+present window=2 label="window 2 action 1 created None updated None" created=[] updated=[] frames=1 gpu=0 backend=Software
+present window=1 label="window 1 action 1 created None updated None" created=[] updated=[] frames=1 gpu=0 backend=Software
+present window=2 label="window 2 action 2 created Some(14) updated Some(18)" created=[13, 13, 14] updated=[17, 17, 18] frames=2 gpu=0 backend=Software
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=2 gpu=0 backend=Software
+burst window=1 requested=8
+burst window=2 requested=8
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=3 gpu=0 backend=Software
+present window=2 label="window 2 action 2 created Some(14) updated Some(18)" created=[13, 13, 14] updated=[17, 17, 18] frames=3 gpu=0 backend=Software
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=4 gpu=0 backend=Software
+closed window=1
+late-rejected window=1 payload=9
+present window=2 label="window 2 action 3 created Some(15) updated Some(20)" created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=4 gpu=0 backend=Software
+present window=2 label="window 2 action 3 created Some(15) updated Some(20)" created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=5 gpu=0 backend=Software
+closed window=2
+late-rejected window=2 payload=9
+final window=1 labels=["window 1 action 1 created None updated None", "window 1 action 2 created Some(4) updated Some(8)"] created=[3, 3, 4] updated=[7, 7, 8] frames=4 gpu=0 raw=FrameStats { frames: 4, gpu_submissions: 0, last_gpu_frame: None, last_frame_time: 114.4µs, last_render_time: 99.7µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 900ns, present: 97.5µs }
+final window=2 labels=["window 2 action 1 created None updated None", "window 2 action 2 created Some(14) updated Some(18)", "window 2 action 3 created Some(15) updated Some(20)"] created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=5 gpu=0 raw=FrameStats { frames: 5, gpu_submissions: 0, last_gpu_frame: None, last_frame_time: 106.8µs, last_render_time: 101.2µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 800ns, present: 99.6µs }
+PASS scoped-multi actual-two-windows pre-ready post-empty-sync non-clone-non-eq fifo-equal burst local-close second-continues late-rejected closed-weaks backend=Software

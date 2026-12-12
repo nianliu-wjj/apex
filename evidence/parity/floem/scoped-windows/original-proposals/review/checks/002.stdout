@@ -1,0 +1,30 @@
+crates\apex-reactive\tests\cascade_and_bridges.rs:8:    EffectPriority, Owner, QueuedChannel, Reactive, ValidityError, ValidityGraph, ValuePriority,
+crates\apex-reactive\tests\cascade_and_bridges.rs:70:    let channel: QueuedChannel<String> = QueuedChannel::new();
+crates\apex-runtime\src\view.rs:86:            self.sync_budgeted_at(scene, size, scale, EFFECT_BUDGET, Duration::MAX, now)?;
+crates\apex-runtime\src\view.rs:109:        self.sync_budgeted_at(
+crates\apex-runtime\src\view.rs:119:    fn sync_budgeted_at(
+crates\apex-runtime\src\view.rs:240:    fn on_frame_requester(&mut self, _requester: FrameRequester) {}
+crates\apex-runtime\src\view.rs:414:                observer.on_frame_requester(window.frame_requester());
+crates\apex-reactive\src\lib.rs:9:    CrossThreadDestroyHandle, QueuedChannel, QueuedSender, QueuedSubscription, TwoWayHandle,
+crates\apex-reactive\src\cascade.rs:186:pub struct QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:190:impl<T> Clone for QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:198:impl<T> QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:210:pub struct QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:215:impl<T> Drop for QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:223:/// Cross-thread queued signal channel: workers emit safely via [`QueuedSender`], while the UI
+crates\apex-reactive\src\cascade.rs:225:pub struct QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:231:impl<T> Default for QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:237:impl<T> QueuedChannel<T> {
+crates\apex-reactive\src\cascade.rs:250:    pub fn sender(&self) -> QueuedSender<T> {
+crates\apex-reactive\src\cascade.rs:251:        QueuedSender {
+crates\apex-reactive\src\cascade.rs:258:    pub fn subscribe(&self, listener: impl Fn(&T) + 'static) -> QueuedSubscription<T> {
+crates\apex-reactive\src\cascade.rs:262:        QueuedSubscription {
+crates\apex-app\tests\fluent_binding.rs:169:    // --register-race mode checks on_frame_requester compensation itself.
+crates\apex-runtime\examples\multi_view_failure.rs:36:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-runtime\examples\frame_request.rs:33:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-runtime\examples\multi_view.rs:79:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-app\src\fluent_i18n\binding.rs:145:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-app\examples\fluent_view.rs:134:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-app\examples\fluent_view.rs:142:        self.binding.on_frame_requester(requester);
+crates\apex-app\examples\fluent_multi_view.rs:123:    fn on_frame_requester(&mut self, requester: FrameRequester) {
+crates\apex-app\examples\fluent_multi_view.rs:149:            binding.on_frame_requester(requester.clone());

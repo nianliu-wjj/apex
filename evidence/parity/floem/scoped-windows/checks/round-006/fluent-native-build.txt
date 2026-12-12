@@ -1,0 +1,7 @@
+    Blocking waiting for file lock on build directory
+   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
+   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
+   Compiling apex-app v0.1.0 (D:\apex\crates\apex-app)
+   Compiling apex-test v0.1.0 (D:\apex\crates\apex-test)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2m 34s

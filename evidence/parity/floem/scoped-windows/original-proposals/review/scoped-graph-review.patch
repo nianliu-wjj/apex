@@ -1,0 +1,73 @@
+--- a/crates/apex-runtime/src/view.rs
++++ b/crates/apex-runtime/src/view.rs
+@@ -84,15 +84,23 @@
+             .create_signal_from_channel(&self.graph, owner, receiver)
+     }
+ 
+-    /// Feeds an existing signal; disconnect closes delivery without disposing that signal.
++    /// Feeds an existing live signal owned by this host's reactive graph.
++    /// Disconnect closes delivery without disposing that signal.
+     /// # Errors
+-    /// Returns an OS error if the cancellable receiver thread cannot be started.
++    /// Returns `InvalidInput` for a foreign or disposed writer, or an OS error if the
++    /// cancellable receiver thread cannot be started.
+     pub fn update_signal_from_channel<T: Send + 'static>(
+         &mut self,
+         owner: &crate::Owner,
+         writer: crate::Signal<Option<T>>,
+         receiver: std::sync::mpsc::Receiver<T>,
+     ) -> std::io::Result<()> {
++        if !self.graph.owns_signal(&writer) {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::InvalidInput,
++                "channel writer must be a live signal in this host's reactive graph",
++            ));
++        }
+         self.external
+             .update_signal_from_channel(owner, writer, receiver)
+     }
+--- a/crates/apex-runtime/tests/scoped_channels.rs
++++ b/crates/apex-runtime/tests/scoped_channels.rs
+@@ -154,3 +154,25 @@
+     second.unmount(&mut second_scene)?;
+     Ok(())
+ }
++
++#[test]
++fn update_channel_rejects_foreign_and_disposed_writers_before_starting_delivery()
++-> anyhow::Result<()> {
++    let graph = Reactive::default();
++    let owner = Owner::default();
++    let local = graph.signal(None::<u8>);
++    let foreign_graph = Reactive::default();
++    let foreign = foreign_graph.signal(None::<u8>);
++    let mut host = ViewHost::new(graph, || Element::text("local"));
++    let (foreign_sender, foreign_receiver) = mpsc::channel();
++    let error = host.update_signal_from_channel(&owner, foreign.clone(), foreign_receiver);
++    assert!(matches!(error, Err(ref error) if error.kind() == std::io::ErrorKind::InvalidInput));
++    assert!(foreign_sender.send(1).is_err());
++    assert_eq!(foreign.get(), None);
++    local.dispose();
++    let (local_sender, local_receiver) = mpsc::channel();
++    let error = host.update_signal_from_channel(&owner, local, local_receiver);
++    assert!(matches!(error, Err(ref error) if error.kind() == std::io::ErrorKind::InvalidInput));
++    assert!(local_sender.send(2).is_err());
++    Ok(())
++}
+--- a/crates/apex-reactive/src/reactive.rs
++++ b/crates/apex-reactive/src/reactive.rs
+@@ -90,6 +90,14 @@
+         signal
+     }
+ 
++    /// Returns whether this graph owns a signal which has not been disposed.
++    /// This check does not track a read or invoke a user callback.
++    #[must_use]
++    pub fn owns_signal<T>(&self, signal: &Signal<T>) -> bool {
++        Weak::ptr_eq(&signal.0.link.shared, &Rc::downgrade(&self.0))
++            && signal.0.value.borrow().is_some()
++    }
++
+     /// Creates a cached value that runs on first read and after its dependencies change.
+     #[must_use]
+     pub fn computed<T>(&self, read: impl Fn() -> T + 'static) -> Computed<T> {

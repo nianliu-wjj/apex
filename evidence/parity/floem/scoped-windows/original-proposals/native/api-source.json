@@ -1,0 +1,51 @@
+{
+  "current_source_observations": [
+    {
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "bytes": 13362,
+      "sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 23661,
+      "sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+      "lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+    },
+    {
+      "path": "crates/apex-runtime/src/lib.rs",
+      "bytes": 5452,
+      "sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779",
+      "lf_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779"
+    },
+    {
+      "path": "crates/apex-runtime/Cargo.toml",
+      "bytes": 1078,
+      "sha256": "3cad22c19fd789e71bb21b5006d39579badb89d12c71f2dc74b2ecae4c9597df",
+      "lf_sha256": "3cad22c19fd789e71bb21b5006d39579badb89d12c71f2dc74b2ecae4c9597df"
+    },
+    {
+      "path": "crates/apex-reactive/src/owner.rs",
+      "bytes": 2214,
+      "sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471",
+      "lf_sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471"
+    },
+    {
+      "path": "scripts/check-native-view-windows.py",
+      "bytes": 5316,
+      "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312",
+      "lf_sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    },
+    {
+      "path": "crates/apex-app/examples/fluent_multi_view.rs",
+      "bytes": 19870,
+      "sha256": "7aafdaf26f570e0b53ef36b2a242d28dff38d56ea43dd4bad02ecdf9ef140a2b",
+      "lf_sha256": "a33bb2722c74d5ffdf74eb056216dce2f66e5b8619b0ef8451e0798921f049df"
+    }
+  ],
+  "proposed_review_manifest_sha256": "1b7eca956f143f8432ef3637b4fb5e69d617697bb8e685fc6dfb704dffdb151c",
+  "production_review_application_asserted": false,
+  "example_path": "crates/apex-runtime/examples/scoped_multi_view.rs",
+  "example_bytes": 20301,
+  "example_lf_sha256": "dc9980df48e34ab934a1ab337dfa0442e91d2841da3ece34113c52c1a02fe18e"
+}

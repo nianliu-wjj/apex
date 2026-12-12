@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "rg",
+    "-n",
+    "QueuedChannel|QueuedSender|QueuedSubscription|create_ext_action|create_signal_from_channel|update_signal_from_channel|on_frame_requester|sync_budgeted_at",
+    "crates",
+    "src",
+    "-g",
+    "*.rs"
+  ],
+  "cwd": "D:\\apex",
+  "started_utc": "2026-12-11T16:51:17.301095+00:00",
+  "finished_utc": "2026-12-11T16:51:17.329728+00:00",
+  "exit_code": 0,
+  "stdout_sha256": "1b395c283f5b957595b34d35e9422bb81841d120398c2c5c3d132203cefcd03d",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,4457 @@
+{
+  "source_file_count": 682,
+  "source_snapshot_sha256": "b7316c3be0d02d5aba4def020a82d2415d9170dbb3b794174499277511421e3b",
+  "final_checks": 6,
+  "regression_passed": 535,
+  "regression_ignored": 1,
+  "regression_failed": 0,
+  "rounds": {
+    "round-001": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "16b29ddfa2003efc65f0682896072eec87ea8bbfdbdc1e8056f3a17c48e9701a",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 101,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    },
+    "round-002": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "445ffcd2279834423f4909139af56760c8b1e734950d30118cf1bc3c2c4b653f",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 101,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    },
+    "round-003": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "0792ebaea6361152c77a0c402ae25d49cefe8bbaffddde0d86bebb00a516045a",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 101,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    },
+    "round-004": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "0e982e5eda2ae1d7e52faee9101a8753d361183fe1c197e6c2d7a1bad70064b7",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "regression-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 151,
+            "running_program_headers": 151,
+            "passed": 535,
+            "failed": 0,
+            "ignored": 1,
+            "measured": 0,
+            "filtered": 0,
+            "results": [
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 15,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 54,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 14,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 63,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 24,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 101,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    },
+    "round-005": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "596581737c3092281ff66c60c73f54d893edf62793943cd0d80437d5d94c5647",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "regression-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 151,
+            "running_program_headers": 151,
+            "passed": 535,
+            "failed": 0,
+            "ignored": 1,
+            "measured": 0,
+            "filtered": 0,
+            "results": [
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 15,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 54,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 14,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 63,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 24,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 101,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    },
+    "round-006": {
+      "source_file_count": 682,
+      "source_snapshot_sha256": "b7316c3be0d02d5aba4def020a82d2415d9170dbb3b794174499277511421e3b",
+      "checks": [
+        {
+          "name": "type-check",
+          "command": [
+            "cargo",
+            "check",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "regression-tests",
+          "command": [
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 151,
+            "running_program_headers": 151,
+            "passed": 535,
+            "failed": 0,
+            "ignored": 1,
+            "measured": 0,
+            "filtered": 0,
+            "results": [
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 15,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 54,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 14,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 63,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 24,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 2,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "status": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "clippy",
+          "command": [
+            "cargo",
+            "clippy",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-reactive",
+            "-p",
+            "apex-runtime",
+            "-p",
+            "apex-components",
+            "-p",
+            "apex-app",
+            "--all-targets",
+            "--all-features",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "scoped-native-build",
+          "command": [
+            "cargo",
+            "build",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-runtime",
+            "--example",
+            "scoped_multi_view"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "fluent-native-build",
+          "command": [
+            "cargo",
+            "build",
+            "--locked",
+            "--offline",
+            "-j1",
+            "-p",
+            "apex-app",
+            "--features",
+            "i18n-fluent",
+            "--example",
+            "fluent_multi_view"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        },
+        {
+          "name": "owned-format",
+          "command": [
+            "rustfmt",
+            "--edition",
+            "2024",
+            "--check",
+            "--config",
+            "skip_children=true",
+            "crates/apex-reactive/src/cascade.rs",
+            "crates/apex-reactive/src/reactive.rs",
+            "crates/apex-reactive/tests/cascade_and_bridges.rs",
+            "crates/apex-reactive/tests/scoped_signal.rs",
+            "crates/apex-runtime/src/lib.rs",
+            "crates/apex-runtime/src/view.rs",
+            "crates/apex-runtime/src/ext_event.rs",
+            "crates/apex-runtime/src/ext_event_tests.rs",
+            "crates/apex-runtime/tests/scoped_channels.rs",
+            "crates/apex-runtime/examples/scoped_multi_view.rs"
+          ],
+          "exit_code": 0,
+          "raw_tests": {
+            "test_result_count": 0,
+            "running_program_headers": 0,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0,
+            "results": []
+          }
+        }
+      ]
+    }
+  },
+  "retained_failed_attempts": 5,
+  "native_scoped_multi": [
+    {
+      "backend": "gpu",
+      "exit_code": 0,
+      "mounted_labels": {
+        "1": [
+          "window 1 action 1 created None updated None",
+          "window 1 action 2 created Some(4) updated Some(8)"
+        ],
+        "2": [
+          "window 2 action 1 created None updated None",
+          "window 2 action 2 created Some(14) updated Some(18)",
+          "window 2 action 3 created Some(15) updated Some(20)"
+        ]
+      },
+      "fifo_created": {
+        "1": [
+          3,
+          3,
+          4
+        ],
+        "2": [
+          13,
+          13,
+          14,
+          15
+        ]
+      },
+      "fifo_updated": {
+        "1": [
+          7,
+          7,
+          8
+        ],
+        "2": [
+          17,
+          17,
+          18,
+          19,
+          19,
+          20
+        ]
+      },
+      "closed_weaks_raw_marker": true,
+      "complete_sample_pairs": 218,
+      "distinct_simultaneous_samples": 55,
+      "first_destroyed_second_visible_samples": 41,
+      "owned_pid": 45608,
+      "distinct_hwnds": [
+        4523996,
+        7602740
+      ]
+    },
+    {
+      "backend": "software",
+      "exit_code": 0,
+      "mounted_labels": {
+        "1": [
+          "window 1 action 1 created None updated None",
+          "window 1 action 2 created Some(4) updated Some(8)"
+        ],
+        "2": [
+          "window 2 action 1 created None updated None",
+          "window 2 action 2 created Some(14) updated Some(18)",
+          "window 2 action 3 created Some(15) updated Some(20)"
+        ]
+      },
+      "fifo_created": {
+        "1": [
+          3,
+          3,
+          4
+        ],
+        "2": [
+          13,
+          13,
+          14,
+          15
+        ]
+      },
+      "fifo_updated": {
+        "1": [
+          7,
+          7,
+          8
+        ],
+        "2": [
+          17,
+          17,
+          18,
+          19,
+          19,
+          20
+        ]
+      },
+      "closed_weaks_raw_marker": true,
+      "complete_sample_pairs": 86,
+      "distinct_simultaneous_samples": 34,
+      "first_destroyed_second_visible_samples": 37,
+      "owned_pid": 9440,
+      "distinct_hwnds": [
+        7668276,
+        16582930
+      ]
+    }
+  ],
+  "native_shared_fluent": [
+    {
+      "backend": "gpu",
+      "exit_code": 0,
+      "mounted_labels": {
+        "1": [
+          "English",
+          "Français",
+          "Updated Français"
+        ],
+        "2": [
+          "English",
+          "Français",
+          "Updated Français",
+          "English",
+          "After-close English",
+          "After-close Français"
+        ]
+      },
+      "mounted_revisions": {
+        "1": [
+          [
+            "English",
+            2
+          ],
+          [
+            "Français",
+            3
+          ],
+          [
+            "Updated Français",
+            4
+          ]
+        ],
+        "2": [
+          [
+            "English",
+            2
+          ],
+          [
+            "Français",
+            3
+          ],
+          [
+            "Updated Français",
+            4
+          ],
+          [
+            "English",
+            5
+          ],
+          [
+            "After-close English",
+            6
+          ],
+          [
+            "After-close Français",
+            7
+          ]
+        ]
+      },
+      "idle200_callback_counts": [
+        4,
+        4
+      ],
+      "finals": {
+        "1": {
+          "frames": 5,
+          "gpu_submissions": 5
+        },
+        "2": {
+          "frames": 8,
+          "gpu_submissions": 8
+        }
+      },
+      "closed_weaks_raw_marker": true,
+      "idle_zero_present_claimed": false,
+      "visible_owned_samples": {
+        "1": 94,
+        "2": 74
+      },
+      "distinct_simultaneous_samples": 47,
+      "second_only_after_both_samples": 27,
+      "owned_pid": 14680,
+      "distinct_hwnds": [
+        11012328,
+        26413858
+      ],
+      "first_absence_contract": "Fluent collector stores positive visible samples; chronology verifies no later first-window positive sample, without adding IsWindow(false) evidence"
+    },
+    {
+      "backend": "software",
+      "exit_code": 0,
+      "mounted_labels": {
+        "1": [
+          "English",
+          "Français",
+          "Updated Français"
+        ],
+        "2": [
+          "English",
+          "Français",
+          "Updated Français",
+          "English",
+          "After-close English",
+          "After-close Français"
+        ]
+      },
+      "mounted_revisions": {
+        "1": [
+          [
+            "English",
+            2
+          ],
+          [
+            "Français",
+            3
+          ],
+          [
+            "Updated Français",
+            4
+          ]
+        ],
+        "2": [
+          [
+            "English",
+            2
+          ],
+          [
+            "Français",
+            3
+          ],
+          [
+            "Updated Français",
+            4
+          ],
+          [
+            "English",
+            5
+          ],
+          [
+            "After-close English",
+            6
+          ],
+          [
+            "After-close Français",
+            7
+          ]
+        ]
+      },
+      "idle200_callback_counts": [
+        4,
+        4
+      ],
+      "finals": {
+        "1": {
+          "frames": 5,
+          "gpu_submissions": 0
+        },
+        "2": {
+          "frames": 8,
+          "gpu_submissions": 0
+        }
+      },
+      "closed_weaks_raw_marker": true,
+      "idle_zero_present_claimed": false,
+      "visible_owned_samples": {
+        "1": 35,
+        "2": 55
+      },
+      "distinct_simultaneous_samples": 31,
+      "second_only_after_both_samples": 24,
+      "owned_pid": 40576,
+      "distinct_hwnds": [
+        22416278,
+        28183370
+      ],
+      "first_absence_contract": "Fluent collector stores positive visible samples; chronology verifies no later first-window positive sample, without adding IsWindow(false) evidence"
+    }
+  ],
+  "outer_collections": {
+    "scoped-multi": {
+      "exit_code": 0,
+      "source_before_after_raw_identical": true,
+      "binary_before_after_identity": {
+        "sha256": "732442d87c44a8ef5d372a15bfca32d5b9b34b697f61f878d957a2ad111732a9",
+        "bytes": 17732096
+      },
+      "collector_sha256": "cd77ed51a5ebf60ce9b0b0a012dd9157794b2b439a2d9f752ca6b660e98c9dec",
+      "raw_stdout_sha256": "acad17fb6f20a33705ba6f391434cdb4b9f5870cd0dc1f160638cc41e9429d21"
+    },
+    "fluent-multi": {
+      "exit_code": 0,
+      "source_before_after_raw_identical": true,
+      "binary_before_after_identity": {
+        "sha256": "187cf1d99602c411ce10232603fc390ee1899e128dba7b8838adba1b459d0fe7",
+        "bytes": 18097152
+      },
+      "collector_sha256": "e5ae64809f95759f6faca25a89986e13145d33339133c0ae52da1eee668223e9",
+      "raw_stdout_sha256": "2b5768f287076f841e0617fac6f9753278f61ba74d021e6d228f3e8f567ee78e"
+    }
+  },
+  "independent_frozen_binary_raw_reads_verified": 2,
+  "floem_reference_version": "0.2.0",
+  "scoped_functional_stage_validated": true,
+  "full_floem_verified": false,
+  "full_ten_frameworks_verified": false,
+  "complete_dimensions": "0/3",
+  "performance_acceptance": false,
+  "physical_scanout_verified": false,
+  "pixel_reference_verified": false,
+  "whole_goal_acceptance": false
+}

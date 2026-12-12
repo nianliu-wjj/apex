@@ -1,0 +1,30 @@
+{
+  "command": [
+    "C:\\Python314\\python.exe",
+    "-B",
+    "target/reference/floem-scoped-native-multi-proposed/collect-native.py",
+    "D:\\apex\\target\\reference\\floem-scoped-native-frozen-001",
+    "D:\\apex\\target\\reference\\floem-scoped-native-captures\\native-001"
+  ],
+  "exit_code": 0,
+  "source_unchanged": true,
+  "source_file_count": 682,
+  "source_snapshot_sha256": "b7316c3be0d02d5aba4def020a82d2415d9170dbb3b794174499277511421e3b",
+  "binary_before": {
+    "sha256": "732442d87c44a8ef5d372a15bfca32d5b9b34b697f61f878d957a2ad111732a9",
+    "bytes": 17732096
+  },
+  "binary_after": {
+    "sha256": "732442d87c44a8ef5d372a15bfca32d5b9b34b697f61f878d957a2ad111732a9",
+    "bytes": 17732096
+  },
+  "binary_unchanged": true,
+  "collector_sha256": "cd77ed51a5ebf60ce9b0b0a012dd9157794b2b439a2d9f752ca6b660e98c9dec",
+  "collector_unchanged": true,
+  "stdout_sha256": "acad17fb6f20a33705ba6f391434cdb4b9f5870cd0dc1f160638cc41e9429d21",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "output": "target/reference/floem-scoped-native-captures/native-001",
+  "performance_acceptance": false,
+  "physical_scanout_verified": false,
+  "pixel_reference_verified": false
+}

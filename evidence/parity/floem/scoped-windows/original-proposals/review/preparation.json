@@ -1,0 +1,11 @@
+{
+  "original_manifest_sha256": "53879a73ec1e63eee5189d0e063496adada776a3c3f8b7761bcfbf4ae3125a7d",
+  "original_artifact_count": 63,
+  "original_artifacts_verified": true,
+  "current_existing_bases_lf_equal": true,
+  "candidate_paths": 9,
+  "production_modified": false,
+  "cargo_executed": false,
+  "native_executed": false,
+  "original_candidate_modified": false
+}

@@ -76,8 +76,26 @@ impl Reactive {
     pub fn signal<T>(&self, value: T) -> Signal<T> {
         Signal(Rc::new(Value {
             link: self.link(false),
-            value: RefCell::new(Rc::new(value)),
+            value: RefCell::new(Some(Rc::new(value))),
         }))
+    }
+
+    /// Creates a signal whose value and dependency node are disposed with `owner`.
+    /// Reads after disposal use `try_get`/`try_with`; `get`/`with` then panic.
+    #[must_use]
+    pub fn signal_owned<T: 'static>(&self, owner: &Owner, value: T) -> Signal<T> {
+        let signal = self.signal(value);
+        let cleanup = signal.clone();
+        owner.on_cleanup(move || cleanup.dispose());
+        signal
+    }
+
+    /// Returns whether this graph owns a signal which has not been disposed.
+    /// This check does not track a read or invoke a user callback.
+    #[must_use]
+    pub fn owns_signal<T>(&self, signal: &Signal<T>) -> bool {
+        Weak::ptr_eq(&signal.0.link.shared, &Rc::downgrade(&self.0))
+            && signal.0.value.borrow().is_some()
     }
 
     /// Creates a cached value that runs on first read and after its dependencies change.
@@ -234,7 +252,7 @@ pub struct Signal<T>(Rc<Value<T>>);
 
 struct Value<T> {
     link: Link,
-    value: RefCell<Rc<T>>,
+    value: RefCell<Option<Rc<T>>>,
 }
 
 impl<T> Clone for Signal<T> {
@@ -243,36 +261,87 @@ impl<T> Clone for Signal<T> {
     }
 }
 
-impl<T: Clone> Signal<T> {
-    /// Reads the current value and tracks the active computation, if there is one.
-    pub fn get(&self) -> T {
-        if let Some(shared) = self.0.link.shared.upgrade() {
+impl<T> Signal<T> {
+    fn snapshot(&self) -> Option<Rc<T>> {
+        self.0.value.borrow().clone()
+    }
+
+    /// Reads without requiring `T: Clone`, tracking the active computation.
+    /// The stored borrow is released before invoking `read`.
+    /// # Panics
+    /// Panics if the signal has been explicitly disposed or its owner has closed.
+    #[allow(clippy::expect_used)]
+    pub fn with<R>(&self, read: impl FnOnce(&T) -> R) -> R {
+        self.try_with(|value| read(value.expect("The signal has been disposed.")))
+    }
+
+    /// Reads `None` after explicit or owner disposal, otherwise tracks this value.
+    pub fn try_with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
+        let value = self.snapshot();
+        if value.is_some()
+            && let Some(shared) = self.0.link.shared.upgrade()
+        {
             shared.track(self.0.link.id);
         }
-        (*self.snapshot()).clone()
+        read(value.as_deref())
     }
 
-    fn snapshot(&self) -> Rc<T> {
-        Rc::clone(&self.0.value.borrow())
-    }
-}
-
-impl<T: Clone + PartialEq> Signal<T> {
-    /// Replaces the value and invalidates readers only when it changes.
-    pub fn set(&self, value: T) {
-        if *self.snapshot() == value {
+    /// Replaces arbitrary `T` and always invalidates readers, including equal values.
+    /// A disposed signal rejects later writes by dropping the supplied value.
+    pub fn replace(&self, value: T) {
+        if self.snapshot().is_none() {
             return;
         }
-        let old = self.0.value.replace(Rc::new(value));
+        let old = self.0.value.replace(Some(Rc::new(value)));
         if let Some(shared) = self.0.link.shared.upgrade() {
             shared.invalidate(self.0.link.id);
         }
         drop(old);
     }
 
-    /// Edits a copy of the current value and replaces it without holding a borrow across `apply`.
+    /// Releases the current value and removes dependencies. This is idempotent.
+    pub fn dispose(&self) {
+        let old = self.0.value.take();
+        if let Some(shared) = self.0.link.shared.upgrade() {
+            shared.remove(self.0.link.id);
+        }
+        drop(old);
+    }
+}
+
+impl<T: Clone> Signal<T> {
+    /// Reads the current value and tracks the active computation.
+    /// # Panics
+    /// Panics if the signal has been explicitly disposed or its owner has closed.
+    #[allow(clippy::expect_used)]
+    pub fn get(&self) -> T {
+        self.try_get().expect("The signal has been disposed.")
+    }
+
+    /// Returns `None` after explicit or owner disposal.
+    pub fn try_get(&self) -> Option<T> {
+        self.try_with(|value| value.cloned())
+    }
+}
+
+impl<T: Clone + PartialEq> Signal<T> {
+    /// Replaces the value and invalidates readers only when it changes.
+    pub fn set(&self, value: T) {
+        let Some(current) = self.snapshot() else {
+            return;
+        };
+        if *current == value {
+            return;
+        }
+        self.replace(value);
+    }
+
+    /// Edits a copy of the current value without holding a borrow across `apply`.
     pub fn update(&self, apply: impl FnOnce(&mut T)) {
-        let mut value = (*self.snapshot()).clone();
+        let Some(current) = self.snapshot() else {
+            return;
+        };
+        let mut value = (*current).clone();
         apply(&mut value);
         self.set(value);
     }

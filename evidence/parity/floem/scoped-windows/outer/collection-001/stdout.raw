@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "backend": "gpu",
+      "exit": 0,
+      "passed": true,
+      "simultaneous": 55,
+      "remaining_second": 41
+    },
+    {
+      "backend": "software",
+      "exit": 0,
+      "passed": true,
+      "simultaneous": 34,
+      "remaining_second": 37
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "cutoff": "2026-12-11",
+  "prepared_date": "2026-12-12",
+  "floem_version": "0.2.0",
+  "floem_commit": "574638db95a4cf898f6156fa1db375de7a1d49c3",
+  "authority": "local frozen primary source from previously archived Floem inventory; no new upstream execution/download",
+  "files": [
+    {
+      "path": "crate-source/floem-0.2.0/src/ext_event.rs",
+      "bytes": 7551,
+      "sha256": "245af80b9c90816bb2faf0107f246216060c2dd9d8444a9ebe2a40ed3d85c69c",
+      "lf_sha256": "245af80b9c90816bb2faf0107f246216060c2dd9d8444a9ebe2a40ed3d85c69c"
+    },
+    {
+      "path": "repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/read.rs",
+      "bytes": 5418,
+      "sha256": "8112507573cc44a638168bb9964e01d239b1df391d5b2ee79c3b5a7e41123916",
+      "lf_sha256": "8112507573cc44a638168bb9964e01d239b1df391d5b2ee79c3b5a7e41123916"
+    },
+    {
+      "path": "repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/write.rs",
+      "bytes": 2627,
+      "sha256": "494aec138d1505dce953439c2c06c6cfb9c221db222aca1b2d3264091d178082",
+      "lf_sha256": "494aec138d1505dce953439c2c06c6cfb9c221db222aca1b2d3264091d178082"
+    },
+    {
+      "path": "repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/scope.rs",
+      "bytes": 4852,
+      "sha256": "fabf136fcff3d0ac20c8647282b9e17025218fe5e147b8cc9cf656897ca6a9b2",
+      "lf_sha256": "fabf136fcff3d0ac20c8647282b9e17025218fe5e147b8cc9cf656897ca6a9b2"
+    },
+    {
+      "path": "repository-source/floem-574638db95a4cf898f6156fa1db375de7a1d49c3/reactive/src/signal.rs",
+      "bytes": 6942,
+      "sha256": "f4b33c8c1fbe16ccb5c58306ddeaf9b4efb686536f677e046281aa4a6095086f",
+      "lf_sha256": "f4b33c8c1fbe16ccb5c58306ddeaf9b4efb686536f677e046281aa4a6095086f"
+    },
+    {
+      "path": "crates/apex-reactive/src/owner.rs",
+      "bytes": 2214,
+      "sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471",
+      "lf_sha256": "9a814eb9a2f0f7a279577645ed78cf8b67a7c8518e6ff8e2a4111a6aaf44a471"
+    },
+    {
+      "path": "crates/apex-reactive/src/graph.rs",
+      "bytes": 5373,
+      "sha256": "61f5206e74eea36cbde3a48f4590dff693595742171deb04945f74a9caebe5ce",
+      "lf_sha256": "61f5206e74eea36cbde3a48f4590dff693595742171deb04945f74a9caebe5ce"
+    },
+    {
+      "path": "crates/apex-runtime/src/desktop.rs",
+      "bytes": 13362,
+      "sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9",
+      "lf_sha256": "a8b36c4f11089e4bd792d7cbc2c0d208e06cff29c10d86770b42fd317a6871f9"
+    }
+  ]
+}

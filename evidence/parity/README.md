@@ -2,6 +2,8 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
+[Floem 作用域频道与 Windows 双窗](floem/scoped-windows/README.md)已接入作用域 Signal、可取消的后台频道、弱回调和外部唤醒。冻结 682 文件源码下，最终六项检查全部通过，四 crate 回归 535 通过、1 已有忽略；五次先前编译或 Clippy 失败完整保留。作用域频道 GPU/软件及共享 Fluent GPU/软件共四组真实原生运行通过，验证同时可见的两个窗口、FIFO 重复值、第一窗关闭后另一窗继续更新及关闭后的弱句柄拒绝。归档保留原 115 项候选与最终原始记录，不包含 EXE 文件。该阶段只证明所列功能，完整 Floem、十框架、组件生态、像素、性能和物理显示仍未通过；后续 Dock 与水印改动不刷新该冻结源码结论。
+
 [Jalium.UI 26.11.2 全仓](jalium/README.md)已固定全部 5,491 个 blob、348 个官方 Git tree 和完整源码 ZIP 身份，保留官方元包、第三方与生成源码、完整导航及原始失败。旧 34 份源码审查失效的记录继续保留，新 revision2 独立捕获 34 份源码与 44 处定位。词法声明与八组选定能力不作为完整功能分母；属性 metadata/coerce、JALXAML/live 结构补丁、CSS 高级选择器、DataGrid 实际编辑和窗口化接线、LSP 进程、vertical/ruby 与全部原生、平台和性能仍待实现及验收。
 
 [Watermark Windows 两轮原生](watermark/native-windows/README.md)已保留全部原始截图、RGBA 图集、窗口与点击记录、失败日志和固定 677 文件源码身份。第二轮六案例 × GPU/软件全部 12 次有效并完成 clicks 0→1，但八个文字案例仍有严格 frame/tile 像素差异；四个 empty/alpha0 案例通过。第一轮 GPU default 被遮挡而拒绝，其余 11 次有效。完整原严格比较结果均为 false；新只读审计通过只表示归档与独立重算一致。[后续进程观察](../validation/windows-2026-12-12-process-observation/README.md)澄清 Chromium 窗口信息不足以认定遮挡者为 Chrome 浏览器，历史完整身份仍未证实。字体文件等价、完整 Watermark 属性、其他原生 DPI、物理显示及性能仍待验收。

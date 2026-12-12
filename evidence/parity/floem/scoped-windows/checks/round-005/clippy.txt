@@ -1,0 +1,11 @@
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+error: `panic` should not be present in production code
+   --> crates\apex-runtime\examples\scoped_multi_view.rs:427:17
+    |
+427 |                 panic!("late action must never execute");
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.96.0/index.html#panic
+    = note: requested on the command line with `-D clippy::panic`
+
+error: could not compile `apex-runtime` (example "scoped_multi_view") due to 1 previous error

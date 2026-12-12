@@ -1,0 +1,20 @@
+ready window=1 pid=45608 scale=1.5 physical=630x270
+ready window=2 pid=45608 scale=1.5 physical=630x270
+present window=2 label="window 2 action 1 created None updated None" created=[] updated=[] frames=1 gpu=1 backend=Gpu
+present window=1 label="window 1 action 1 created None updated None" created=[] updated=[] frames=1 gpu=1 backend=Gpu
+present window=2 label="window 2 action 2 created Some(14) updated Some(18)" created=[13, 13, 14] updated=[17, 17, 18] frames=2 gpu=2 backend=Gpu
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=2 gpu=2 backend=Gpu
+burst window=1 requested=8
+burst window=2 requested=8
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=3 gpu=3 backend=Gpu
+present window=2 label="window 2 action 2 created Some(14) updated Some(18)" created=[13, 13, 14] updated=[17, 17, 18] frames=3 gpu=3 backend=Gpu
+present window=1 label="window 1 action 2 created Some(4) updated Some(8)" created=[3, 3, 4] updated=[7, 7, 8] frames=4 gpu=4 backend=Gpu
+closed window=1
+late-rejected window=1 payload=9
+present window=2 label="window 2 action 3 created Some(15) updated Some(20)" created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=4 gpu=4 backend=Gpu
+present window=2 label="window 2 action 3 created Some(15) updated Some(20)" created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=5 gpu=5 backend=Gpu
+closed window=2
+late-rejected window=2 payload=9
+final window=1 labels=["window 1 action 1 created None updated None", "window 1 action 2 created Some(4) updated Some(8)"] created=[3, 3, 4] updated=[7, 7, 8] frames=4 gpu=4 raw=FrameStats { frames: 4, gpu_submissions: 4, last_gpu_frame: Some(GpuFrame { draw_calls: 1, instances: 42, instance_upload_bytes: 0, texture_upload_bytes: 0, prepare_time: 10.3µs, present_time: 152.7µs, sampled_pass_time: Some(9.216µs) }), last_frame_time: 502.3µs, last_render_time: 493µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 10.3µs, present: 152.7µs }
+final window=2 labels=["window 2 action 1 created None updated None", "window 2 action 2 created Some(14) updated Some(18)", "window 2 action 3 created Some(15) updated Some(20)"] created=[13, 13, 14, 15] updated=[17, 17, 18, 19, 19, 20] frames=5 gpu=5 raw=FrameStats { frames: 5, gpu_submissions: 5, last_gpu_frame: Some(GpuFrame { draw_calls: 1, instances: 44, instance_upload_bytes: 0, texture_upload_bytes: 0, prepare_time: 18.1µs, present_time: 180.1µs, sampled_pass_time: Some(8.192µs) }), last_frame_time: 565.3µs, last_render_time: 559.7µs, view_sync: ViewSyncTiming { build: 0ns, reconcile: 0ns, layout: 0ns, paint: 0ns }, paint_list: 0ns, prepare: 18.1µs, present: 180.1µs }
+PASS scoped-multi actual-two-windows pre-ready post-empty-sync non-clone-non-eq fifo-equal burst local-close second-continues late-rejected closed-weaks backend=Gpu

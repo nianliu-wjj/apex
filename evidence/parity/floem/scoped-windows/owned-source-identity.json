@@ -1,0 +1,161 @@
+{
+  "observed_at_utc": "2026-12-12T02:32:16.712166+00:00",
+  "head": "8cab4727c0dd5bf0f389ca6f8d34159e50470e3e",
+  "head_command": [
+    "git",
+    "-c",
+    "core.fsmonitor=false",
+    "-C",
+    "D:\\apex",
+    "rev-parse",
+    "HEAD"
+  ],
+  "head_exit_code": 0,
+  "head_stdout_raw": "8cab4727c0dd5bf0f389ca6f8d34159e50470e3e\n",
+  "head_stderr_raw": "",
+  "owned_paths": [
+    {
+      "path": "crates/apex-reactive/src/cascade.rs",
+      "bytes": 14907,
+      "raw_sha256": "6de3eae665b06c5402f74a536b6f7ad8cce6ae5d5eba181e82cf13ccdded5878",
+      "lf_bytes": 14440,
+      "lf_sha256": "d606d7fc2ce8b7d1848a42a86a298800d019c5847545ed4a0f2063874e1ff5d7",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-reactive/src/cascade.rs",
+      "matches_original_candidate_after_lf_normalization": true,
+      "base_archive_path": "original-proposals/channel/raw-base/crates/apex-reactive/src/cascade.rs",
+      "base": {
+        "bytes": 13417,
+        "raw_sha256": "0db8c0e5b7dcd5d13f994a88c63d9f244f6df4cac26185cf9d2c0c3da8a8bdcb",
+        "lf_sha256": "0db8c0e5b7dcd5d13f994a88c63d9f244f6df4cac26185cf9d2c0c3da8a8bdcb"
+      }
+    },
+    {
+      "path": "crates/apex-reactive/src/reactive.rs",
+      "bytes": 13271,
+      "raw_sha256": "085f60cc96309af152b1c5c53fcc42eaf5ea98de7f754211b7a91b2c987c7e20",
+      "lf_bytes": 12863,
+      "lf_sha256": "b091ec46a3854b022745602fd4fa45a238216e8e2a49ca8e92e7848da03e4e40",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-reactive/src/reactive.rs",
+      "matches_original_candidate_after_lf_normalization": false,
+      "base_archive_path": "original-proposals/channel/raw-base/crates/apex-reactive/src/reactive.rs",
+      "base": {
+        "bytes": 10330,
+        "raw_sha256": "25883a39a047f03e36f91c515578d4c0ce0ac867cf9dabcb8106980cb3188b06",
+        "lf_sha256": "25883a39a047f03e36f91c515578d4c0ce0ac867cf9dabcb8106980cb3188b06"
+      }
+    },
+    {
+      "path": "crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "bytes": 9511,
+      "raw_sha256": "8dd80ea5b4958661bc5a8a4253cdf29ac750995e8833d85fd6644a8a00ebd15e",
+      "lf_bytes": 9244,
+      "lf_sha256": "971bddd2ac8c4a2ef64a8468b8aad17207c780fdb897eac422cf943fdd523be9",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "matches_original_candidate_after_lf_normalization": true,
+      "base_archive_path": "original-proposals/channel/raw-base/crates/apex-reactive/tests/cascade_and_bridges.rs",
+      "base": {
+        "bytes": 6107,
+        "raw_sha256": "1b69ffebe24c71ca55341ccdf36749693b992230bfc96e6b590789408677129a",
+        "lf_sha256": "1b69ffebe24c71ca55341ccdf36749693b992230bfc96e6b590789408677129a"
+      }
+    },
+    {
+      "path": "crates/apex-reactive/tests/scoped_signal.rs",
+      "bytes": 2896,
+      "raw_sha256": "2f42e4a2813884c6e15c5a44fb11ebec0564d89dafd202aceea64c071a9db91f",
+      "lf_bytes": 2805,
+      "lf_sha256": "59f86624912ca9f95e070c3d86d893ecb18f26513f9a1063bc8be00c74382d0e",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-reactive/tests/scoped_signal.rs",
+      "matches_original_candidate_after_lf_normalization": false,
+      "base_archive_path": null,
+      "base": null
+    },
+    {
+      "path": "crates/apex-runtime/src/lib.rs",
+      "bytes": 5467,
+      "raw_sha256": "d9493e93d778acf34e7554dd76444ccdfa3a09f9dde8fb10a9ccbe47b382e41a",
+      "lf_bytes": 5467,
+      "lf_sha256": "d9493e93d778acf34e7554dd76444ccdfa3a09f9dde8fb10a9ccbe47b382e41a",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-runtime/src/lib.rs",
+      "matches_original_candidate_after_lf_normalization": true,
+      "base_archive_path": "original-proposals/channel/raw-base/crates/apex-runtime/src/lib.rs",
+      "base": {
+        "bytes": 5452,
+        "raw_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779",
+        "lf_sha256": "315780c33252449a5899980e87c8932a1b2eb4a3d2f6dd18e0fe3203887a2779"
+      }
+    },
+    {
+      "path": "crates/apex-runtime/src/view.rs",
+      "bytes": 26251,
+      "raw_sha256": "335d6da4f28d9044f77f6e5a79bc14418702be90b9c711b5caee5fb102422f6c",
+      "lf_bytes": 26251,
+      "lf_sha256": "335d6da4f28d9044f77f6e5a79bc14418702be90b9c711b5caee5fb102422f6c",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-runtime/src/view.rs",
+      "matches_original_candidate_after_lf_normalization": true,
+      "base_archive_path": "original-proposals/channel/raw-base/crates/apex-runtime/src/view.rs",
+      "base": {
+        "bytes": 23661,
+        "raw_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081",
+        "lf_sha256": "552bb178fa91e8d4d77ff85a7224f0e6eb33c6bee059c23aa1898bd070a5f081"
+      }
+    },
+    {
+      "path": "crates/apex-runtime/src/ext_event.rs",
+      "bytes": 13278,
+      "raw_sha256": "537a63efb7ae13819481c107c3660223b869bed92dbd2f28d927e8f9727729f3",
+      "lf_bytes": 12900,
+      "lf_sha256": "2e959149cf26fe09566e553b95d580d7560452509c6bceb2075dd9145390437c",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-runtime/src/ext_event.rs",
+      "matches_original_candidate_after_lf_normalization": true,
+      "base_archive_path": null,
+      "base": null
+    },
+    {
+      "path": "crates/apex-runtime/src/ext_event_tests.rs",
+      "bytes": 10623,
+      "raw_sha256": "54d408ae775d3e5b64ac8a9825422206e04392a9a43c120d2e329914d3c08271",
+      "lf_bytes": 10623,
+      "lf_sha256": "54d408ae775d3e5b64ac8a9825422206e04392a9a43c120d2e329914d3c08271",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-runtime/src/ext_event_tests.rs",
+      "matches_original_candidate_after_lf_normalization": false,
+      "base_archive_path": null,
+      "base": null
+    },
+    {
+      "path": "crates/apex-runtime/tests/scoped_channels.rs",
+      "bytes": 7266,
+      "raw_sha256": "81671b93f0e5336fa285972c5a02cb0d060e35228c47c686eb541dcc782516f3",
+      "lf_bytes": 7266,
+      "lf_sha256": "81671b93f0e5336fa285972c5a02cb0d060e35228c47c686eb541dcc782516f3",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/review/candidate/crates/apex-runtime/tests/scoped_channels.rs",
+      "matches_original_candidate_after_lf_normalization": false,
+      "base_archive_path": null,
+      "base": null
+    },
+    {
+      "path": "crates/apex-runtime/examples/scoped_multi_view.rs",
+      "bytes": 21044,
+      "raw_sha256": "773fa8bbe44a91a51015903bbfc67e45e49a355c62b7cfd1882948c2a3adc0af",
+      "lf_bytes": 20482,
+      "lf_sha256": "66f4fd8f369b19e5e713daf390a4947d09ac9df09c84270f0e5767e0759c042e",
+      "matches_frozen_source_682": true,
+      "proposal_archive_path": "original-proposals/native/candidate/crates/apex-runtime/examples/scoped_multi_view.rs",
+      "matches_original_candidate_after_lf_normalization": false,
+      "base_archive_path": null,
+      "base": null
+    }
+  ],
+  "owned_source_before_after_identical": true,
+  "whole_worktree_identity": false,
+  "snapshot_contract": "ten owned current raw paths captured without full source scan; raw matches fixed 682 JSON; LF normalization accepted for production storage"
+}

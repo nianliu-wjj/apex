@@ -1,0 +1,1710 @@
+{
+  "backend_requested": "software",
+  "command": [
+    "target\\reference\\floem-scoped-fluent-frozen-001\\fluent_multi_view.exe",
+    "--software"
+  ],
+  "pid": 40576,
+  "exit_code": 0,
+  "timed_out": false,
+  "binary_sha256": "187cf1d99602c411ce10232603fc390ee1899e128dba7b8838adba1b459d0fe7",
+  "elapsed_ms": 748.441299998376,
+  "visible_owned_window_samples": {
+    "1": [
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 110.53130000072997
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 121.04179999732878
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 131.58409999596188
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 142.48529999895254
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 153.18829999887384
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 163.94430000218563
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 174.55460000201128
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 184.95809999876656
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 195.31199999619275
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 205.67709999886574
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 216.1567000002833
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 226.71579999587266
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 237.4636000022292
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 247.7837999977055
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 259.39849999849685
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 269.81959999829996
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 280.28679999988526
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 290.81659999792464
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 301.28639999747975
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 311.829400001443
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 322.32829999702517
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 332.6660000020638
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 343.0724999998347
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 353.67009999754373
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 363.85429999791086
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 374.3908999967971
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 384.77559999591904
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 395.1851000019815
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 405.54809999594
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 416.0990000018501
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 426.55720000038855
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 436.90280000009807
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 447.4467999971239
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 458.0045999973663
+      },
+      {
+        "logical_id": 1,
+        "hwnd": 28183370,
+        "pid": 40576,
+        "title": "Apex FluentMulti/1/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 468.56729999853997
+      }
+    ],
+    "2": [
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 153.1978999992134
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 163.9964999994845
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 174.6664000020246
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 184.9657999991905
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 195.3200999996625
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 205.68479999928968
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 216.1645000014687
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 226.72379999858094
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 237.4714999969001
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 247.79129999660654
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 259.4076999957906
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 269.8275000002468
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 280.2947000018321
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 290.82419999758713
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 301.54919999768026
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 311.9014999974752
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 322.33959999575745
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 332.676400001219
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 343.07959999568993
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 353.67820000101347
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 363.86259999562753
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 374.3975999968825
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 384.78290000057314
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 395.1932999989367
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 405.5561999994097
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 416.1076000018511
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 426.56500000157394
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 436.9107000020449
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 447.5749999983236
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 458.01339999889024
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 468.5754000020097
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 479.2872999969404
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 489.9936000001617
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 500.7800000021234
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 511.68740000139223
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 522.4701999977697
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 532.848599999852
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 543.4490999978152
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 554.1345999954501
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 565.076400001999
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 575.5738000007113
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 586.4385000022594
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 597.0995999959996
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 607.4927000008756
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 617.8769999969518
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 629.0272999976878
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 639.3984999958775
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 649.841500002367
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 660.5628999968758
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 670.8202000008896
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 681.4450999954715
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 691.9960000013816
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 702.3895000020275
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 713.0088999983855
+      },
+      {
+        "logical_id": 2,
+        "hwnd": 22416278,
+        "pid": 40576,
+        "title": "Apex FluentMulti/2/40576",
+        "visible": true,
+        "dpi": 144,
+        "client": [
+          420,
+          180
+        ],
+        "t_ms": 723.5480999952415
+      }
+    ]
+  },
+  "distinct_simultaneous_hwnd_samples": [
+    {
+      "t_ms": 153.1978999992134,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 163.9964999994845,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 174.6664000020246,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 184.9657999991905,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 195.3200999996625,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 205.68479999928968,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 216.1645000014687,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 226.72379999858094,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 237.4714999969001,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 247.79129999660654,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 259.4076999957906,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 269.8275000002468,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 280.2947000018321,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 290.82419999758713,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 301.54919999768026,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 311.9014999974752,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 322.33959999575745,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 332.676400001219,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 343.07959999568993,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 353.67820000101347,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 363.86259999562753,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 374.3975999968825,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 384.78290000057314,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 395.1932999989367,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 405.5561999994097,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 416.1076000018511,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 426.56500000157394,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 436.9107000020449,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 447.5749999983236,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 458.01339999889024,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    },
+    {
+      "t_ms": 468.5754000020097,
+      "first_hwnd": 28183370,
+      "second_hwnd": 22416278,
+      "pid": 40576
+    }
+  ],
+  "second_only_after_both_samples": [
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 479.2872999969404
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 489.9936000001617
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 500.7800000021234
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 511.68740000139223
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 522.4701999977697
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 532.848599999852
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 543.4490999978152
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 554.1345999954501
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 565.076400001999
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 575.5738000007113
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 586.4385000022594
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 597.0995999959996
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 607.4927000008756
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 617.8769999969518
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 629.0272999976878
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 639.3984999958775
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 649.841500002367
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 660.5628999968758
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 670.8202000008896
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 681.4450999954715
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 691.9960000013816
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 702.3895000020275
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 713.0088999983855
+    },
+    {
+      "logical_id": 2,
+      "hwnd": 22416278,
+      "pid": 40576,
+      "title": "Apex FluentMulti/2/40576",
+      "visible": true,
+      "dpi": 144,
+      "client": [
+        420,
+        180
+      ],
+      "t_ms": 723.5480999952415
+    }
+  ],
+  "mounted_label_sequences_from_stdout": {
+    "1": [
+      "English",
+      "Français",
+      "Updated Français"
+    ],
+    "2": [
+      "English",
+      "Français",
+      "Updated Français",
+      "English",
+      "After-close English",
+      "After-close Français"
+    ]
+  },
+  "idle200_callback_counts_unchanged": true,
+  "passed": true,
+  "performance_acceptance": false,
+  "physical_scanout_verified": false,
+  "pixel_reference_verified": false
+}

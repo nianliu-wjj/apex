@@ -6,6 +6,7 @@ use apex_platform::{DesktopError, MultiWindowControl, run_multi_dynamic_with_opt
 use apex_text::TextSystem;
 
 use crate::desktop::{App, run_with};
+use crate::ext_event::ExternalEvents;
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameRequester,
@@ -27,6 +28,7 @@ pub struct ViewHost {
     keymap: Keymap,
     last_sync: ViewSyncTiming,
     pending_sync: ViewSyncTiming,
+    external: ExternalEvents,
 }
 
 impl ViewHost {
@@ -50,7 +52,57 @@ impl ViewHost {
             keymap: Keymap::default(),
             last_sync: ViewSyncTiming::default(),
             pending_sync: ViewSyncTiming::default(),
+            external: ExternalEvents::default(),
         }
+    }
+
+    /// Creates a one-shot worker sender bound to this view and a child of `owner`.
+    /// The callback remains on the UI thread and may capture non-Send signals.
+    /// `Ok(())` acknowledges enqueueing; disposal can still cancel pending delivery.
+    pub fn create_ext_action<T, F>(
+        &mut self,
+        owner: &crate::Owner,
+        action: F,
+    ) -> impl FnOnce(T) -> Result<(), std::sync::mpsc::SendError<T>> + Send + 'static + use<T, F>
+    where
+        T: Send + 'static,
+        F: FnOnce(T) + 'static,
+    {
+        self.external.create_ext_action(owner, action)
+    }
+
+    /// Creates an initially empty owner-bound signal fed in FIFO order by `receiver`.
+    /// Source disconnect disposes this created signal; no final None write is fabricated.
+    /// # Errors
+    /// Returns an OS error if the cancellable receiver thread cannot be started.
+    pub fn create_signal_from_channel<T: Send + 'static>(
+        &mut self,
+        owner: &crate::Owner,
+        receiver: std::sync::mpsc::Receiver<T>,
+    ) -> std::io::Result<crate::Signal<Option<T>>> {
+        self.external
+            .create_signal_from_channel(&self.graph, owner, receiver)
+    }
+
+    /// Feeds an existing live signal owned by this host's reactive graph.
+    /// Disconnect closes delivery without disposing that signal.
+    /// # Errors
+    /// Returns `InvalidInput` for a foreign or disposed writer, or an OS error if the
+    /// cancellable receiver thread cannot be started.
+    pub fn update_signal_from_channel<T: Send + 'static>(
+        &mut self,
+        owner: &crate::Owner,
+        writer: crate::Signal<Option<T>>,
+        receiver: std::sync::mpsc::Receiver<T>,
+    ) -> std::io::Result<()> {
+        if !self.graph.owns_signal(&writer) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "channel writer must be a live signal in this host's reactive graph",
+            ));
+        }
+        self.external
+            .update_signal_from_channel(owner, writer, receiver)
     }
 
     /// Registers the application's window commands and bindings for [`run_view`].
@@ -135,8 +187,13 @@ impl ViewHost {
         .enter();
         let started = Instant::now();
         self.last_sync = ViewSyncTiming::default();
-        let mut remaining_callbacks = max_callbacks;
-        let mut deferred = false;
+        let external_started = Instant::now();
+        let external_callbacks =
+            self.external
+                .drain(&self.graph, max_callbacks, started, time_budget);
+        self.last_sync.build += external_started.elapsed();
+        let mut remaining_callbacks = max_callbacks.saturating_sub(external_callbacks);
+        let mut deferred = self.external.has_pending();
         loop {
             let build = Instant::now();
             let remaining_time = time_budget.saturating_sub(build - started);
@@ -203,7 +260,7 @@ impl ViewHost {
     /// Returns whether deferred reactive effects or unmounted view updates await the next frame.
     #[must_use]
     pub fn has_pending_work(&self) -> bool {
-        self.graph.has_pending() || self.pending.borrow().is_some()
+        self.graph.has_pending() || self.pending.borrow().is_some() || self.external.has_pending()
     }
 
     /// Retained UI after the first successful mount.
@@ -411,7 +468,9 @@ fn view_callback<O: ViewObserver + 'static>(
         let requested_frame = matches!(&event, AppEvent::Frame(_));
         let sync = match event {
             AppEvent::Ready => {
-                observer.on_frame_requester(window.frame_requester());
+                let requester = window.frame_requester();
+                host.external.bind(requester.clone());
+                observer.on_frame_requester(requester);
                 // 通知观测器窗口已就绪，可用于读取显示器刷新率与缩放比。
                 observer.on_ready(window.window());
                 true

@@ -1,0 +1,50 @@
+{
+  "helpers": [
+    {
+      "file": "scoped-run-checks.py",
+      "original_path": "target/reference/floem-scoped-checks/run-checks.py",
+      "bytes": 3099,
+      "sha256": "6bb6511cb59f2198f8995aa22b8bb1027ce7f84694ab05b848903aa0c2ef3061"
+    },
+    {
+      "file": "scoped-freeze-binary.py",
+      "original_path": "target/reference/floem-scoped-native-multi-proposed/freeze-binary.py",
+      "bytes": 2201,
+      "sha256": "74b6c4f902784083793ac5e13c01e13bf47fdd9fcf110b9f0e4f73169c29c4f7"
+    },
+    {
+      "file": "scoped-collect-native.py",
+      "original_path": "target/reference/floem-scoped-native-multi-proposed/collect-native.py",
+      "bytes": 10549,
+      "sha256": "cd77ed51a5ebf60ce9b0b0a012dd9157794b2b439a2d9f752ca6b660e98c9dec"
+    },
+    {
+      "file": "fluent-freeze-binary.py",
+      "original_path": "target/reference/cpui-fluent-multi-view-proposed/freeze-binary.py",
+      "bytes": 2060,
+      "sha256": "59113a2be49d6dd271276145fca4ca8ec063153e39598953fdf94066a08b11a5"
+    },
+    {
+      "file": "fluent-collect-native.py",
+      "original_path": "target/reference/cpui-fluent-multi-view-proposed/collect-native.py",
+      "bytes": 5791,
+      "sha256": "e5ae64809f95759f6faca25a89986e13145d33339133c0ae52da1eee668223e9"
+    },
+    {
+      "file": "check-native-view-windows.py",
+      "original_path": "scripts/check-native-view-windows.py",
+      "bytes": 5316,
+      "sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312"
+    },
+    {
+      "file": "capture-owned.py",
+      "original_path": "target/reference/floem-scoped-archive-v2/capture-owned.py",
+      "bytes": 7636,
+      "sha256": "dbdf62417d2a3338ba9c321061d06f6671482aec368ffe7e1654bf9894c53c00"
+    }
+  ],
+  "capture_contract": "fixed helper bytes captured before archive seal; Win32 guard matches frozen binaries; scoped summary also records collector digest",
+  "native_helpers_executed_by_child": false,
+  "fluent_collector_execution_time_digest_recorded": false,
+  "archive_helpers_are_not_executed_by_default_audit": true
+}

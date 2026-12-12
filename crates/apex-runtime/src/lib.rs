@@ -9,6 +9,7 @@ mod animation_v2;
 mod clipboard;
 mod desktop;
 pub mod dnd;
+mod ext_event;
 mod headless;
 mod hotswap;
 mod input;

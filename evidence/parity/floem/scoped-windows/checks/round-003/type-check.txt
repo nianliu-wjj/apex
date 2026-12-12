@@ -1,0 +1,70 @@
+    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
+    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
+error[E0631]: type mismatch in function arguments
+   --> crates\apex-reactive\tests\scoped_signal.rs:40:29
+    |
+ 40 |     assert!(signal.try_with(Option::is_none));
+    |                    -------- ^^^^^^^^^^^^^^^
+    |                    |        |
+    |                    |        expected due to this
+    |                    |        found signature defined here
+    |                    required by a bound introduced by this call
+    |
+    = note: expected function signature `for<'a> fn(Option<&'a NonClone>) -> _`
+               found function signature `fn(&Option<_>) -> _`
+note: required by a bound in `Signal::<T>::try_with`
+   --> crates\apex-reactive\src\reactive.rs:279:42
+    |
+279 |     pub fn try_with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Signal::<T>::try_with`
+help: consider wrapping the function in a closure
+    |
+ 40 |     assert!(signal.try_with(|arg0: Option<&NonClone>| Option::is_none(&arg0)));
+    |                             +++++++++++++++++++++++++                +++++++
+
+error[E0631]: type mismatch in function arguments
+   --> crates\apex-reactive\tests\scoped_signal.rs:42:29
+    |
+ 42 |     assert!(signal.try_with(Option::is_none));
+    |                    -------- ^^^^^^^^^^^^^^^
+    |                    |        |
+    |                    |        expected due to this
+    |                    |        found signature defined here
+    |                    required by a bound introduced by this call
+    |
+    = note: expected function signature `for<'a> fn(Option<&'a NonClone>) -> _`
+               found function signature `fn(&Option<_>) -> _`
+note: required by a bound in `Signal::<T>::try_with`
+   --> crates\apex-reactive\src\reactive.rs:279:42
+    |
+279 |     pub fn try_with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Signal::<T>::try_with`
+help: consider wrapping the function in a closure
+    |
+ 42 |     assert!(signal.try_with(|arg0: Option<&NonClone>| Option::is_none(&arg0)));
+    |                             +++++++++++++++++++++++++                +++++++
+
+error[E0631]: type mismatch in function arguments
+   --> crates\apex-reactive\tests\scoped_signal.rs:65:29
+    |
+ 65 |     assert!(signal.try_with(Option::is_none));
+    |                    -------- ^^^^^^^^^^^^^^^
+    |                    |        |
+    |                    |        expected due to this
+    |                    |        found signature defined here
+    |                    required by a bound introduced by this call
+    |
+    = note: expected function signature `for<'a> fn(Option<&'a Counted>) -> _`
+               found function signature `fn(&Option<_>) -> _`
+note: required by a bound in `Signal::<T>::try_with`
+   --> crates\apex-reactive\src\reactive.rs:279:42
+    |
+279 |     pub fn try_with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Signal::<T>::try_with`
+help: consider wrapping the function in a closure
+    |
+ 65 |     assert!(signal.try_with(|arg0: Option<&Counted>| Option::is_none(&arg0)));
+    |                             ++++++++++++++++++++++++                +++++++
+
+For more information about this error, try `rustc --explain E0631`.
+error: could not compile `apex-reactive` (test "scoped_signal") due to 3 previous errors

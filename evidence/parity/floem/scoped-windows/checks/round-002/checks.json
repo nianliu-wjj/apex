@@ -1,0 +1,25 @@
+[
+  {
+    "name": "type-check",
+    "command": [
+      "cargo",
+      "check",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-reactive",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-components",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "5a024e188a394d9093cff5be64e93fac6fd397cb23508ae829b56709d9cb0c63"
+  }
+]

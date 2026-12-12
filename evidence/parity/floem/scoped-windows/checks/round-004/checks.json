@@ -1,0 +1,74 @@
+[
+  {
+    "name": "type-check",
+    "command": [
+      "cargo",
+      "check",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-reactive",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-components",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "31aef81e5f9ac45cbb05402a69998a6839b08e5871c397d7fba3c0b0d0de7555"
+  },
+  {
+    "name": "regression-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-reactive",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-components",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features"
+    ],
+    "exit_code": 0,
+    "source_unchanged": true,
+    "raw_sha256": "f2ec9ea9b9102592afb7114ceee67f43375e387db41c5438373963830a750543"
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "-j1",
+      "-p",
+      "apex-reactive",
+      "-p",
+      "apex-runtime",
+      "-p",
+      "apex-components",
+      "-p",
+      "apex-app",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 101,
+    "source_unchanged": true,
+    "raw_sha256": "92f39191045e15ac8a3c747a615b967a365f67ffc32667a64aebdd560d4910bc"
+  }
+]

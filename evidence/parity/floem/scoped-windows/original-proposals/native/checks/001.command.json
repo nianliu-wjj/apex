@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "D:\\apex\\target\\reference\\floem-scoped-native-multi-proposed\\scoped_multi_view.rs"
+  ],
+  "started_utc": "2026-12-11T17:00:37.205017+00:00",
+  "finished_utc": "2026-12-11T17:00:37.295213+00:00",
+  "exit_code": 0,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

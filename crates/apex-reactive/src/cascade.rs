@@ -204,7 +204,7 @@ impl<T> QueuedSender<T> {
     }
 }
 
-type SubscriberList<T> = Rc<RefCell<Vec<(u64, Box<dyn Fn(&T)>)>>>;
+type SubscriberList<T> = Rc<RefCell<Vec<(u64, Rc<dyn Fn(&T)>)>>>;
 
 /// RAII subscription token that automatically disconnects its listener when dropped.
 pub struct QueuedSubscription<T> {
@@ -214,9 +214,20 @@ pub struct QueuedSubscription<T> {
 
 impl<T> Drop for QueuedSubscription<T> {
     fn drop(&mut self) {
-        self.subscribers
-            .borrow_mut()
-            .retain(|(entry_id, _)| *entry_id != self.id);
+        let removed = {
+            let mut subscribers = self.subscribers.borrow_mut();
+            let mut removed = Vec::new();
+            let mut index = 0;
+            while index < subscribers.len() {
+                if subscribers[index].0 == self.id {
+                    removed.push(subscribers.remove(index));
+                } else {
+                    index += 1;
+                }
+            }
+            removed
+        };
+        drop(removed);
     }
 }
 
@@ -226,6 +237,7 @@ pub struct QueuedChannel<T> {
     queue: Arc<Mutex<VecDeque<T>>>,
     subscribers: SubscriberList<T>,
     next_sub_id: Cell<u64>,
+    draining: Cell<bool>,
 }
 
 impl<T> Default for QueuedChannel<T> {
@@ -242,6 +254,7 @@ impl<T> QueuedChannel<T> {
             queue: Arc::new(Mutex::new(VecDeque::new())),
             subscribers: Rc::new(RefCell::new(Vec::new())),
             next_sub_id: Cell::new(1),
+            draining: Cell::new(false),
         }
     }
 
@@ -258,24 +271,36 @@ impl<T> QueuedChannel<T> {
     pub fn subscribe(&self, listener: impl Fn(&T) + 'static) -> QueuedSubscription<T> {
         let id = self.next_sub_id.get();
         self.next_sub_id.set(id.wrapping_add(1));
-        self.subscribers.borrow_mut().push((id, Box::new(listener)));
+        self.subscribers.borrow_mut().push((id, Rc::new(listener)));
         QueuedSubscription {
             id,
             subscribers: Rc::clone(&self.subscribers),
         }
     }
 
-    /// Delivers all queued cross-thread messages on the UI thread and returns the delivered count.
+    /// Delivers the messages queued at entry and returns that batch's delivered count.
+    /// A nested drain returns zero; newly enqueued messages remain for the next outer drain.
     pub fn drain_on_ui_thread(&self) -> usize {
+        if self.draining.replace(true) {
+            return 0;
+        }
+        let _guard = QueuedDrainGuard(&self.draining);
         let pending: Vec<T> = match self.queue.lock() {
             Ok(mut queue) => queue.drain(..).collect(),
             Err(_) => return 0,
         };
         let count = pending.len();
         for item in &pending {
-            let subs = self.subscribers.borrow();
-            for (_, callback) in subs.iter() {
-                callback(item);
+            let subscribers = self.subscribers.borrow().clone();
+            for (id, callback) in subscribers {
+                let connected = self
+                    .subscribers
+                    .borrow()
+                    .iter()
+                    .any(|(entry, _)| *entry == id);
+                if connected {
+                    callback(item);
+                }
             }
         }
         count
@@ -285,6 +310,14 @@ impl<T> QueuedChannel<T> {
     #[must_use]
     pub fn subscriber_count(&self) -> usize {
         self.subscribers.borrow().len()
+    }
+}
+
+struct QueuedDrainGuard<'a>(&'a Cell<bool>);
+
+impl Drop for QueuedDrainGuard<'_> {
+    fn drop(&mut self) {
+        self.0.set(false);
     }
 }
 
