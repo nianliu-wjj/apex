@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | English
 
+**Full functionality and performance acceptance remain incomplete; consecutive whole-scope passes: 0/3.** See the [acceptance ledger](evidence/parity/README.md) for the ten frameworks, component ecosystem, implemented subsets, raw failures and remaining gaps. Development continues to support Windows, macOS and Linux. New changes in this round are tested on Windows; other systems will be tested later. The current display is 165 Hz, so physical 180 Hz acceptance remains unpassed.
+
 **Apex = Retained Scene Graph + Fine-Grained Reactivity + Vue-Style Declarative Authoring + Custom SDF GPU Compositor (`wgpu`) + Deterministic Software Fallback + Native Windows / Linux / macOS Desktop Integration.**
 
 Apex is neither a WebView shell nor a rebuild-every-frame immediate-mode toolkit. It is a production-oriented Rust UI framework designed for demanding desktop applications—multi-document code/Markdown editors, floating telemetry HUDs, terminal workbenches, and enterprise consoles. The workspace consists of **23 modular crates**, enforcing `#![forbid(unsafe_code)]` across all 22 core/application crates (with `unsafe_code = "deny"` restricted exclusively to the isolated platform bridge `apex-macos`), `missing_docs = "deny"`, and zero `unwrap`/`expect`/`panic`.
@@ -128,7 +130,7 @@ cargo run -p apex-cli -- bench --json
 
 ## Cross-Platform Verification Matrix
 
-All entries below reflect live command executions on real target environments (remaining hardware/certificate-gated items are transparently tracked in [`crates/apex-runtime/README.md`](crates/apex-runtime/README.md)):
+The table retains historical environments and results from existing documentation; it does not certify the current source on all three platforms. The [acceptance ledger](evidence/parity/README.md) records actual Windows commands, frozen source identities and failures from this round. New changes have not yet received native macOS/Linux testing.
 
 | Platform | Verified Environment | `fmt` & `clippy -D warnings` | Tests & Doctests | Headless Apps & CLI Gate |
 | --- | --- | --- | --- | --- |
