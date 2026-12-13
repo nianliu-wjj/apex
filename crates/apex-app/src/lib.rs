@@ -13,6 +13,7 @@ mod host_driver;
 mod i18n;
 mod instance;
 mod ipc;
+mod js_limits;
 mod mitt;
 mod mobile_web;
 mod navigator;
@@ -45,6 +46,7 @@ pub use ipc::{
     IpcFrame, IpcStatus, MAX_FRAME, StderrRelay, UNASKED, check_reply, read_frame_capped,
     write_frame,
 };
+pub use js_limits::{HostJsLimits, JsLimits, SandboxLevel};
 pub use mitt::{Mitt, MittHandler, MittListeners, MittRegistry, MittTopic};
 pub use mobile_web::{
     AndroidHostBridge, IosHostBridge, MobileGesture, SafeAreaInsets, SoftKeyboardState,
