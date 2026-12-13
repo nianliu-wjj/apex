@@ -28,6 +28,7 @@ mod stats;
 mod task_scope;
 mod transition;
 mod view;
+mod web_lifecycle;
 
 pub use a11y_peer::{
     AccessibleNameOwner, AutomationPeer, ExternalEngineTextStream, LiveAnnouncement,
@@ -113,3 +114,7 @@ pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use transition::{FlipAnimator, StyleTransition};
 pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer, run_views_with_observer};
+pub use web_lifecycle::{
+    HistoryEntry, LoadState, NavigationDecision, NavigationPolicy, PageId, ProcessStatus,
+    WebViewCommand, WebViewError, WebViewLifecycle,
+};
