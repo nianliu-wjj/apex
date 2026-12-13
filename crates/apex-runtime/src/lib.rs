@@ -17,6 +17,7 @@ mod hotswap;
 mod input;
 mod keyboard;
 mod keymap;
+mod modifier_tap;
 mod motion;
 mod native_view;
 mod orchestrator;
@@ -96,6 +97,7 @@ pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use input::PointerCoalescer;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
+pub use modifier_tap::{ModifierTap, ModifierTapTracker};
 pub use motion::{
     AnimTrackId, AnimationScheduler, CompositionMode, DraggableInertia, MotionMode, MotionPolicy,
     ScrollSyncAnimation, SpringState,
