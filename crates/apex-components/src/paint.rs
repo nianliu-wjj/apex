@@ -609,7 +609,9 @@ fn measure(
     } else {
         (label.as_ref(), wrap)
     };
-    let shaped = text.shape(label, style(node), wrap)?;
+    // 显示期大小写变换只影响渲染文本，不影响可访问名与测量缓存键（键已含 content_rev）。
+    let transformed = node.paint.text_transform.apply(label);
+    let shaped = text.shape(&transformed, style(node), wrap)?;
     let [width, height] = shaped.size();
     let final_w = known.width.unwrap_or(width);
     let final_h = known.height.unwrap_or(height);
@@ -968,7 +970,8 @@ fn paint(
             )
         } else {
             let wrap = (!(node.paint.center_text && node.paint.fixed_text)).then_some(width);
-            (text.shape(label, style(node), wrap)?, None, 0..0)
+            let transformed = node.paint.text_transform.apply(label);
+            (text.shape(&transformed, style(node), wrap)?, None, 0..0)
         };
         if node.paint.center_text {
             let [ink_w, ink_h] = shaped.size();
@@ -1423,6 +1426,7 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_tabular_numbers(node.tabular_numbers)
         .with_italic(node.italic)
         .with_line_height(node.line_height)
+        .with_letter_spacing(node.paint.letter_spacing)
         .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
         .with_quantized_layout(
             node.browser_button_keys && node.line_height == TextLineHeight::Normal,

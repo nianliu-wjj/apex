@@ -80,6 +80,7 @@ pub struct TextStyle<'a> {
     line_height: TextLineHeight,
     centered_lines: bool,
     quantized_layout: bool,
+    letter_spacing: f32,
 }
 
 impl<'a> TextStyle<'a> {
@@ -95,6 +96,7 @@ impl<'a> TextStyle<'a> {
             line_height: TextLineHeight::Normal,
             centered_lines: false,
             quantized_layout: false,
+            letter_spacing: 0.0,
         }
     }
 
@@ -116,6 +118,15 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
         self.line_height = line_height;
+        self
+    }
+
+    /// Sets extra spacing between letters in logical pixels (CSS `letter-spacing`).
+    ///
+    /// 负值收紧字距；按 CSS Text 4 §8.2.1，连写脚本（阿拉伯文、天城文等）忽略该值。
+    #[must_use]
+    pub const fn with_letter_spacing(mut self, px: f32) -> Self {
+        self.letter_spacing = px;
         self
     }
 
@@ -560,6 +571,9 @@ impl TextSystem {
         }
         if let Some(height) = line_height {
             builder.push_default(StyleProperty::LineHeight(height));
+        }
+        if style.letter_spacing != 0.0 {
+            builder.push_default(StyleProperty::LetterSpacing(style.letter_spacing));
         }
         let mut layout = builder.build(text);
         if style.centered_lines {

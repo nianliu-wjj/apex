@@ -48,6 +48,14 @@ fn token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules() {
         "css/runtime.rs",
         "widgets\\inputs.rs",
         "widgets/inputs.rs",
+        // 滤镜 / 过渡工具类与 CSS 解析器同属「把作者写下的任意颜色映射到绘制」的路径：
+        // `filter.rs` 里的 `Color::rgb(channel(..))` 是把输入通道重组的运行时计算，
+        // `transition.rs` 与测试中的字面量是插值夹具。真正的设计 token 仍由
+        // `ColorToken`/`Theme` 解析，理由与 `css/stylesheet.rs` 列入清单一致。
+        "css\\filter.rs",
+        "css/filter.rs",
+        "css\\transition.rs",
+        "css/transition.rs",
         // JALXAML 的 `#rrggbb`/`#aarrggbb` 文本解析产生的是数据驱动的任意颜色值，
         // 而非硬编码调色板：字面量来自用户标记，必须逐一映射。真正的设计 token 仍由
         // `ColorToken`/`Theme` 解析，因此此处按与 CSS 解析器相同的理由列入允许清单。

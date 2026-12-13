@@ -216,6 +216,10 @@ pub(crate) struct PaintStyle {
     pub(crate) fixed_text: bool,
     pub(crate) center_text: bool,
     pub(crate) text_decoration: crate::TextDecoration,
+    /// `uppercase` / `lowercase` / `capitalize` 显示变换。
+    pub(crate) text_transform: crate::TextTransform,
+    /// `tracking-*` 字距（逻辑像素）。
+    pub(crate) letter_spacing: f32,
     pub(crate) elevation: Option<u8>,
     pub(crate) shadow: Option<ShadowStyle>,
     pub(crate) text_shadow: Option<([f32; 2], Rgba)>,
@@ -446,6 +450,8 @@ impl Element {
                 fixed_text: false,
                 center_text: false,
                 text_decoration: crate::TextDecoration::None,
+                text_transform: crate::TextTransform::None,
+                letter_spacing: 0.0,
                 elevation: None,
                 shadow: None,
                 text_shadow: None,
@@ -465,6 +471,36 @@ impl Element {
             line_height: TextLineHeight::Normal,
             classes: None,
         }
+    }
+
+    /// 当前节点的 Taffy 布局样式（含 `classes` 已应用的令牌）。用于测试与检查器。
+    #[must_use]
+    pub const fn layout_style(&self) -> &Style {
+        &self.style
+    }
+
+    /// 当前行高设置。
+    #[must_use]
+    pub const fn line_height_value(&self) -> TextLineHeight {
+        self.line_height
+    }
+
+    /// 当前显示期文字变换。
+    #[must_use]
+    pub const fn text_transform_value(&self) -> crate::TextTransform {
+        self.paint.text_transform
+    }
+
+    /// 当前字距（逻辑像素）。
+    #[must_use]
+    pub const fn letter_spacing_value(&self) -> f32 {
+        self.paint.letter_spacing
+    }
+
+    /// 是否按行居中。
+    #[must_use]
+    pub const fn centers_text(&self) -> bool {
+        self.paint.center_text
     }
 
     /// Applies Tailwind CSS v4 / UnoCSS atomic utility classes and semantic shortcuts (e.g.
@@ -511,6 +547,92 @@ impl Element {
         }
         if let Some(height) = base.line_height() {
             self.line_height = TextLineHeight::absolute(height);
+        }
+        // 布局工具类直接映射到 Taffy `Style`：display / flex 方向与对齐 / overflow / 网格。
+        // 只有容器类节点会用到这些字段；叶子节点设置 display 也会被布局树正常处理。
+        if let Some(kind) = base.display() {
+            self.style.display = match kind {
+                crate::css::DisplayKind::Flex => Display::Flex,
+                crate::css::DisplayKind::Grid => Display::Grid,
+                crate::css::DisplayKind::Block => Display::Block,
+                // Taffy 没有 inline 布局模型：inline 系列按块级处理，由绘制层决定实际排布。
+                crate::css::DisplayKind::Inline
+                | crate::css::DisplayKind::InlineFlex
+                | crate::css::DisplayKind::InlineBlock => Display::Block,
+                crate::css::DisplayKind::Hidden => Display::None,
+            };
+        }
+        if let Some(dir) = base.flex_direction() {
+            self.style.flex_direction = dir;
+        }
+        if let Some(wrap) = base.flex_wrap() {
+            self.style.flex_wrap = wrap;
+        }
+        if let Some(align) = base.align_items() {
+            self.style.align_items = align;
+        }
+        if let Some(justify) = base.justify_content() {
+            self.style.justify_content = justify;
+        }
+        if let Some(align) = base.align_self() {
+            self.style.align_self = Some(align);
+        }
+        if let Some(grow) = base.flex_grow() {
+            self.style.flex_grow = grow;
+        }
+        if let Some(shrink) = base.flex_shrink() {
+            self.style.flex_shrink = shrink;
+        }
+        if let Some([x, y]) = base.overflow() {
+            self.style.overflow.x = x;
+            self.style.overflow.y = y;
+        }
+        if let Some(n) = base.grid_columns() {
+            use apex_layout::style_helpers::{fr, repeat};
+            let tracks = vec![fr(1.0); n.min(12) as usize];
+            self.style.grid_template_columns = vec![repeat(n.min(12), tracks)];
+        }
+        if let Some(n) = base.grid_rows() {
+            use apex_layout::style_helpers::{fr, repeat};
+            let tracks = vec![fr(1.0); n.min(12) as usize];
+            self.style.grid_template_rows = vec![repeat(n.min(12), tracks)];
+        }
+        if let Some(count) = base.column_span() {
+            use apex_layout::style_helpers::span;
+            self.style.grid_column = span(count);
+        }
+        if let Some(count) = base.row_span() {
+            use apex_layout::style_helpers::span;
+            self.style.grid_row = span(count);
+        }
+        // 排版工具类：对齐、大小写、截断、行高、字距、装饰、斜体。
+        if let Some(align) = base.text_align() {
+            // 现有绘制管线只有「居中 / 非居中」两档；left 与 justify 都按起始边绘制。
+            self.paint.center_text = matches!(align, crate::css::TextAlignKind::Center);
+        }
+        if let Some(transform) = base.text_transform() {
+            self.paint.text_transform = match transform {
+                crate::css::TextTransformKind::Uppercase => crate::TextTransform::Uppercase,
+                crate::css::TextTransformKind::Lowercase => crate::TextTransform::Lowercase,
+                crate::css::TextTransformKind::Capitalize => crate::TextTransform::Capitalize,
+                crate::css::TextTransformKind::None => crate::TextTransform::None,
+            };
+        }
+        if let Some(mult) = base.leading() {
+            self.line_height = TextLineHeight::relative(mult);
+        }
+        if let Some(px) = base.tracking() {
+            self.paint.letter_spacing = px;
+        }
+        if let Some(decoration) = base.decoration() {
+            self.paint.text_decoration = match decoration {
+                crate::css::DecorationKind::Underline => crate::TextDecoration::Underline,
+                crate::css::DecorationKind::LineThrough => crate::TextDecoration::LineThrough,
+                crate::css::DecorationKind::NoUnderline => crate::TextDecoration::None,
+            };
+        }
+        if let Some(italic) = base.italic() {
+            self.italic = italic;
         }
         self.classes = Some(rc);
         self

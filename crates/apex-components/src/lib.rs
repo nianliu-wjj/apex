@@ -30,6 +30,7 @@ mod state_matrix;
 mod table;
 mod table_state;
 mod text_input_client;
+mod text_transform;
 mod theme;
 mod theme_editor;
 mod theme_import;
@@ -101,6 +102,7 @@ pub use table_state::{HeaderSort, SelectionSource, TableSelection, TableSortStat
 pub use text_input_client::{
     TextInputAdapter, TextInputClient, TextInputError, TextReplacement, Utf16Index,
 };
+pub use text_transform::TextTransform;
 pub use theme::{
     ColorToken, Material, MaterialBackend, MaterialFidelity, MaterialTreatment, SystemPreferences,
     Theme, ThemeMetrics, ThemePriorityResolver,

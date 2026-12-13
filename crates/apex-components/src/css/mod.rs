@@ -38,10 +38,10 @@ pub use transition::{
     TransitionTargets, parse_transition_utility,
 };
 pub use utility_engine::{
-    BreakpointTable, Candidate, ContainerSizeTable, DesignSystem, EffectsTokens, ProseSize,
-    RadiiScale, ResolvedUtilityStyle, ShadowLayer, SpacingScale, StyleLayer, StylePreset,
-    StyleState, TAILWIND_COLOR_FAMILIES, TAILWIND_COLOR_SHADES, TypeScale, TypeScaleEntry,
-    TypographyPreset, UtilityCompiler, property_order_rank, resolve_shadow_preset,
-    resolve_tailwind_color,
+    BreakpointTable, Candidate, ContainerSizeTable, DecorationKind, DesignSystem, DisplayKind,
+    EffectsTokens, ProseSize, RadiiScale, ResolvedUtilityStyle, ShadowLayer, SpacingScale,
+    StyleLayer, StylePreset, StyleState, TAILWIND_COLOR_FAMILIES, TAILWIND_COLOR_SHADES,
+    TextAlignKind, TextTransformKind, TypeScale, TypeScaleEntry, TypographyPreset, UtilityCompiler,
+    property_order_rank, resolve_shadow_preset, resolve_tailwind_color,
 };
 pub use variables::{COMPONENT_THEME_VARS, component_css_text, component_css_variables};

@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use apex_core::{Color, Rgba};
+use apex_layout::style::Overflow;
 use apex_scene::{BlendMode, Fill, LayerSpec, LinearGradient};
 
 use super::stylesheet::parse_color;
@@ -1020,6 +1021,27 @@ pub struct ResolvedUtilityStyle {
     blend_mode: Option<BlendMode>,
     backdrop_blur: Option<f32>,
     prose: Option<TypographyPreset>,
+    display: Option<DisplayKind>,
+    flex_direction: Option<apex_layout::style::FlexDirection>,
+    flex_wrap: Option<apex_layout::style::FlexWrap>,
+    align_items: Option<apex_layout::style::AlignItems>,
+    justify_content: Option<apex_layout::style::JustifyContent>,
+    align_self: Option<apex_layout::style::AlignSelf>,
+    flex_grow: Option<f32>,
+    flex_shrink: Option<f32>,
+    overflow: Option<[Overflow; 2]>,
+    grid_columns: Option<u16>,
+    grid_rows: Option<u16>,
+    column_span: Option<u16>,
+    row_span: Option<u16>,
+    text_align: Option<TextAlignKind>,
+    text_transform: Option<TextTransformKind>,
+    truncate: bool,
+    line_clamp: Option<u16>,
+    leading: Option<f32>,
+    tracking: Option<f32>,
+    decoration: Option<DecorationKind>,
+    italic: Option<bool>,
 }
 
 impl ResolvedUtilityStyle {
@@ -1128,6 +1150,132 @@ impl ResolvedUtilityStyle {
         self.prose
     }
 
+    /// Resolved `display` value.
+    #[must_use]
+    pub const fn display(&self) -> Option<DisplayKind> {
+        self.display
+    }
+
+    /// Resolved flex direction.
+    #[must_use]
+    pub const fn flex_direction(&self) -> Option<apex_layout::style::FlexDirection> {
+        self.flex_direction
+    }
+
+    /// Resolved flex wrap.
+    #[must_use]
+    pub const fn flex_wrap(&self) -> Option<apex_layout::style::FlexWrap> {
+        self.flex_wrap
+    }
+
+    /// Resolved cross-axis alignment.
+    #[must_use]
+    pub const fn align_items(&self) -> Option<apex_layout::style::AlignItems> {
+        self.align_items
+    }
+
+    /// Resolved main-axis distribution.
+    #[must_use]
+    pub const fn justify_content(&self) -> Option<apex_layout::style::JustifyContent> {
+        self.justify_content
+    }
+
+    /// Resolved per-item cross-axis alignment.
+    #[must_use]
+    pub const fn align_self(&self) -> Option<apex_layout::style::AlignSelf> {
+        self.align_self
+    }
+
+    /// Resolved flex grow.
+    #[must_use]
+    pub const fn flex_grow(&self) -> Option<f32> {
+        self.flex_grow
+    }
+
+    /// Resolved flex shrink.
+    #[must_use]
+    pub const fn flex_shrink(&self) -> Option<f32> {
+        self.flex_shrink
+    }
+
+    /// Resolved `[x, y]` overflow.
+    #[must_use]
+    pub const fn overflow(&self) -> Option<[Overflow; 2]> {
+        self.overflow
+    }
+
+    /// Resolved `grid-template-columns` track count.
+    #[must_use]
+    pub const fn grid_columns(&self) -> Option<u16> {
+        self.grid_columns
+    }
+
+    /// Resolved `grid-template-rows` track count.
+    #[must_use]
+    pub const fn grid_rows(&self) -> Option<u16> {
+        self.grid_rows
+    }
+
+    /// Resolved `grid-column` span.
+    #[must_use]
+    pub const fn column_span(&self) -> Option<u16> {
+        self.column_span
+    }
+
+    /// Resolved `grid-row` span.
+    #[must_use]
+    pub const fn row_span(&self) -> Option<u16> {
+        self.row_span
+    }
+
+    /// Resolved horizontal text alignment.
+    #[must_use]
+    pub const fn text_align(&self) -> Option<TextAlignKind> {
+        self.text_align
+    }
+
+    /// Resolved text case transform.
+    #[must_use]
+    pub const fn text_transform(&self) -> Option<TextTransformKind> {
+        self.text_transform
+    }
+
+    /// Whether single-line ellipsis is requested.
+    #[must_use]
+    pub const fn truncate(&self) -> bool {
+        self.truncate
+    }
+
+    /// Resolved multi-line clamp count.
+    #[must_use]
+    pub const fn line_clamp(&self) -> Option<u16> {
+        self.line_clamp
+    }
+
+    /// Resolved line-height multiplier.
+    #[must_use]
+    pub const fn leading(&self) -> Option<f32> {
+        self.leading
+    }
+
+    /// Resolved letter spacing in pixels.
+    #[must_use]
+    pub const fn tracking(&self) -> Option<f32> {
+        self.tracking
+    }
+
+    /// Resolved text decoration.
+    #[must_use]
+    pub const fn decoration(&self) -> Option<DecorationKind> {
+        self.decoration
+    }
+
+    /// Resolved italic flag.
+    #[must_use]
+    pub const fn italic(&self) -> Option<bool> {
+        self.italic
+    }
+
     /// Builds an optional [`LayerSpec`] when opacity < 1.0, non-Normal blend, or backdrop blur is active.
     #[must_use]
     pub fn to_layer_spec(&self) -> Option<LayerSpec> {
@@ -1230,6 +1378,62 @@ impl StylePreset {
     }
 }
 
+/// `display` 工具类解析结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayKind {
+    /// `display: flex`。
+    Flex,
+    /// `display: grid`。
+    Grid,
+    /// `display: block`。
+    Block,
+    /// `display: inline`。
+    Inline,
+    /// `display: inline-flex`。
+    InlineFlex,
+    /// `display: inline-block`。
+    InlineBlock,
+    /// `display: none`。
+    Hidden,
+}
+
+/// `text-*` 水平对齐。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextAlignKind {
+    /// 左对齐。
+    Left,
+    /// 居中。
+    Center,
+    /// 右对齐。
+    Right,
+    /// 两端对齐。
+    Justify,
+}
+
+/// 文字大小写变换。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextTransformKind {
+    /// 全大写。
+    Uppercase,
+    /// 全小写。
+    Lowercase,
+    /// 每词首字母大写。
+    Capitalize,
+    /// 不变换。
+    None,
+}
+
+/// 文字装饰线。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DecorationKind {
+    /// 下划线。
+    Underline,
+    /// 删除线。
+    LineThrough,
+    /// 无装饰。
+    NoUnderline,
+}
+
 #[derive(Debug, Clone)]
 enum CompiledDecl {
     PadAll(f32),
@@ -1254,6 +1458,48 @@ enum CompiledDecl {
     BlendMode(BlendMode),
     BackdropBlur(f32),
     Prose(Option<ProseSize>),
+    /// `flex` / `block` / `grid` / `hidden` / `inline-*` 等。
+    Display(DisplayKind),
+    /// `flex-row` / `flex-col` / `flex-row-reverse` / `flex-col-reverse`。
+    FlexDirection(apex_layout::style::FlexDirection),
+    /// `flex-wrap` / `flex-nowrap` / `flex-wrap-reverse`。
+    FlexWrap(apex_layout::style::FlexWrap),
+    /// `items-*`。
+    AlignItems(apex_layout::style::AlignItems),
+    /// `justify-*`。
+    JustifyContent(apex_layout::style::JustifyContent),
+    /// `self-*`。
+    AlignSelf(apex_layout::style::AlignSelf),
+    /// `grow` / `grow-0` / `flex-grow-*`。
+    FlexGrow(f32),
+    /// `shrink` / `shrink-0`。
+    FlexShrink(f32),
+    /// `overflow-*`，[x, y]。
+    Overflow([Overflow; 2]),
+    /// `grid-cols-N`。
+    GridColumns(u16),
+    /// `grid-rows-N`。
+    GridRows(u16),
+    /// `col-span-N`。
+    ColumnSpan(u16),
+    /// `row-span-N`。
+    RowSpan(u16),
+    /// `text-left` / `center` / `right` / `justify`。
+    TextAlign(TextAlignKind),
+    /// `uppercase` / `lowercase` / `capitalize` / `normal-case`。
+    TextTransform(TextTransformKind),
+    /// `truncate`（单行省略）。
+    Truncate,
+    /// `line-clamp-N`（多行截断）。
+    LineClamp(u16),
+    /// `leading-*` 行高倍数。
+    Leading(f32),
+    /// `tracking-*` 字距。
+    Tracking(f32),
+    /// `underline` / `no-underline` / `line-through`。
+    Decoration(DecorationKind),
+    /// `italic` / `not-italic`。
+    Italic(bool),
 }
 
 impl CompiledDecl {
@@ -1281,6 +1527,26 @@ impl CompiledDecl {
             Self::BlendMode(_) => "mix-blend-mode",
             Self::BackdropBlur(_) => "backdrop-blur",
             Self::Prose(_) => "font-size",
+            Self::Display(_) => "display",
+            Self::FlexDirection(_) => "flex-direction",
+            Self::FlexWrap(_) => "flex-wrap",
+            Self::AlignItems(_) => "align-items",
+            Self::JustifyContent(_) => "justify-content",
+            Self::AlignSelf(_) => "align-self",
+            Self::FlexGrow(_) => "flex-grow",
+            Self::FlexShrink(_) => "flex-shrink",
+            Self::Overflow(_) => "overflow",
+            Self::GridColumns(_) => "grid-template-columns",
+            Self::GridRows(_) => "grid-template-rows",
+            Self::ColumnSpan(_) => "grid-column",
+            Self::RowSpan(_) => "grid-row",
+            Self::TextAlign(_) => "text-align",
+            Self::TextTransform(_) => "text-transform",
+            Self::Truncate | Self::LineClamp(_) => "text-overflow",
+            Self::Leading(_) => "line-height",
+            Self::Tracking(_) => "letter-spacing",
+            Self::Decoration(_) => "text-decoration",
+            Self::Italic(_) => "font-style",
         }
     }
 }
@@ -1421,6 +1687,27 @@ impl UtilityCompiler {
                 CompiledDecl::Prose(opt) => {
                     resolved.prose = opt.map(|sz| TypographyPreset::new(sz, state.dark));
                 }
+                CompiledDecl::Display(kind) => resolved.display = Some(kind),
+                CompiledDecl::FlexDirection(dir) => resolved.flex_direction = Some(dir),
+                CompiledDecl::FlexWrap(wrap) => resolved.flex_wrap = Some(wrap),
+                CompiledDecl::AlignItems(align) => resolved.align_items = Some(align),
+                CompiledDecl::JustifyContent(justify) => resolved.justify_content = Some(justify),
+                CompiledDecl::AlignSelf(align) => resolved.align_self = Some(align),
+                CompiledDecl::FlexGrow(grow) => resolved.flex_grow = Some(grow),
+                CompiledDecl::FlexShrink(shrink) => resolved.flex_shrink = Some(shrink),
+                CompiledDecl::Overflow(overflow) => resolved.overflow = Some(overflow),
+                CompiledDecl::GridColumns(n) => resolved.grid_columns = Some(n),
+                CompiledDecl::GridRows(n) => resolved.grid_rows = Some(n),
+                CompiledDecl::ColumnSpan(n) => resolved.column_span = Some(n),
+                CompiledDecl::RowSpan(n) => resolved.row_span = Some(n),
+                CompiledDecl::TextAlign(align) => resolved.text_align = Some(align),
+                CompiledDecl::TextTransform(transform) => resolved.text_transform = Some(transform),
+                CompiledDecl::Truncate => resolved.truncate = true,
+                CompiledDecl::LineClamp(n) => resolved.line_clamp = Some(n),
+                CompiledDecl::Leading(mult) => resolved.leading = Some(mult),
+                CompiledDecl::Tracking(px) => resolved.tracking = Some(px),
+                CompiledDecl::Decoration(decoration) => resolved.decoration = Some(decoration),
+                CompiledDecl::Italic(italic) => resolved.italic = Some(italic),
             }
         }
         if let Some(w) = ring_width
@@ -1567,6 +1854,9 @@ impl UtilityCompiler {
         if let Some(v) = u.strip_prefix("h-") {
             return self.parse_spacing_val(v).map(CompiledDecl::Height);
         }
+        if let Some(decl) = compile_layout_utility(u) {
+            return Some(decl);
+        }
         self.compile_visual_utility(u, cand.alpha_modifier())
     }
 
@@ -1640,6 +1930,219 @@ impl UtilityCompiler {
             return Some(named);
         }
         raw.parse::<f32>().ok().map(|n| self.preset.spacing.px(n))
+    }
+}
+
+/// Tailwind 布局 / 排版工具类解析。
+///
+/// 覆盖 shadcn、Element Plus、Naive UI 观感所必需的骨架：`display`、flex 方向与对齐、
+/// `overflow`、`grid-cols/rows-N`、跨列跨行、文字对齐/大小写/截断/行高/字距/装饰。
+/// 与颜色、间距类不同，这些工具类直接映射到 Taffy 的 `Style` 字段，不经过视觉层。
+fn compile_layout_utility(u: &str) -> Option<CompiledDecl> {
+    use apex_layout::style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};
+
+    // display
+    match u {
+        "flex" => return Some(CompiledDecl::Display(DisplayKind::Flex)),
+        "grid" => return Some(CompiledDecl::Display(DisplayKind::Grid)),
+        "block" => return Some(CompiledDecl::Display(DisplayKind::Block)),
+        "inline" => return Some(CompiledDecl::Display(DisplayKind::Inline)),
+        "inline-flex" => return Some(CompiledDecl::Display(DisplayKind::InlineFlex)),
+        "inline-block" => return Some(CompiledDecl::Display(DisplayKind::InlineBlock)),
+        "hidden" => return Some(CompiledDecl::Display(DisplayKind::Hidden)),
+        _ => {}
+    }
+
+    // flex 方向与换行、grow/shrink 简写
+    match u {
+        "flex-row" => return Some(CompiledDecl::FlexDirection(FlexDirection::Row)),
+        "flex-row-reverse" => {
+            return Some(CompiledDecl::FlexDirection(FlexDirection::RowReverse));
+        }
+        "flex-col" => return Some(CompiledDecl::FlexDirection(FlexDirection::Column)),
+        "flex-col-reverse" => {
+            return Some(CompiledDecl::FlexDirection(FlexDirection::ColumnReverse));
+        }
+        "flex-wrap" => return Some(CompiledDecl::FlexWrap(FlexWrap::Wrap)),
+        "flex-wrap-reverse" => return Some(CompiledDecl::FlexWrap(FlexWrap::WrapReverse)),
+        "flex-nowrap" => return Some(CompiledDecl::FlexWrap(FlexWrap::NoWrap)),
+        "grow" | "flex-grow" => return Some(CompiledDecl::FlexGrow(1.0)),
+        "grow-0" | "flex-grow-0" => return Some(CompiledDecl::FlexGrow(0.0)),
+        "shrink" | "flex-shrink" => return Some(CompiledDecl::FlexShrink(1.0)),
+        "shrink-0" | "flex-shrink-0" => return Some(CompiledDecl::FlexShrink(0.0)),
+        _ => {}
+    }
+    if let Some(v) = u.strip_prefix("grow-")
+        && let Ok(n) = v.parse::<f32>()
+    {
+        return Some(CompiledDecl::FlexGrow(n.max(0.0)));
+    }
+    if let Some(v) = u.strip_prefix("shrink-")
+        && let Ok(n) = v.parse::<f32>()
+    {
+        return Some(CompiledDecl::FlexShrink(n.max(0.0)));
+    }
+
+    // items-* / justify-* / self-*
+    let items = match u {
+        "items-start" => Some(AlignItems::START),
+        "items-end" => Some(AlignItems::END),
+        "items-center" => Some(AlignItems::CENTER),
+        "items-baseline" => Some(AlignItems::BASELINE),
+        "items-stretch" => Some(AlignItems::STRETCH),
+        _ => None,
+    };
+    if let Some(align) = items {
+        return Some(CompiledDecl::AlignItems(align));
+    }
+    let justify = match u {
+        "justify-start" => Some(JustifyContent::START),
+        "justify-end" => Some(JustifyContent::END),
+        "justify-center" => Some(JustifyContent::CENTER),
+        "justify-between" => Some(JustifyContent::SPACE_BETWEEN),
+        "justify-around" => Some(JustifyContent::SPACE_AROUND),
+        "justify-evenly" => Some(JustifyContent::SPACE_EVENLY),
+        _ => None,
+    };
+    if let Some(justify) = justify {
+        return Some(CompiledDecl::JustifyContent(justify));
+    }
+    let self_align = match u {
+        "self-start" => Some(AlignSelf::START),
+        "self-end" => Some(AlignSelf::END),
+        "self-center" => Some(AlignSelf::CENTER),
+        "self-baseline" => Some(AlignSelf::BASELINE),
+        "self-stretch" => Some(AlignSelf::STRETCH),
+        "self-auto" => Some(AlignSelf::NORMAL),
+        _ => None,
+    };
+    if let Some(align) = self_align {
+        return Some(CompiledDecl::AlignSelf(align));
+    }
+
+    // overflow
+    let overflow = match u {
+        "overflow-auto" => Some([Overflow::Scroll, Overflow::Scroll]),
+        "overflow-hidden" => Some([Overflow::Hidden, Overflow::Hidden]),
+        "overflow-clip" => Some([Overflow::Clip, Overflow::Clip]),
+        "overflow-visible" => Some([Overflow::Visible, Overflow::Visible]),
+        "overflow-x-auto" => Some([Overflow::Scroll, Overflow::Visible]),
+        "overflow-x-hidden" => Some([Overflow::Hidden, Overflow::Visible]),
+        "overflow-x-clip" => Some([Overflow::Clip, Overflow::Visible]),
+        "overflow-y-auto" => Some([Overflow::Visible, Overflow::Scroll]),
+        "overflow-y-hidden" => Some([Overflow::Hidden, Overflow::Hidden]),
+        "overflow-y-clip" => Some([Overflow::Visible, Overflow::Clip]),
+        _ => None,
+    };
+    if let Some(overflow) = overflow {
+        return Some(CompiledDecl::Overflow(overflow));
+    }
+
+    // grid-cols-N / grid-rows-N / col-span-N / row-span-N
+    if let Some(v) = u.strip_prefix("grid-cols-") {
+        if let Ok(n) = v.parse::<u16>()
+            && (1..=12).contains(&n)
+        {
+            return Some(CompiledDecl::GridColumns(n));
+        }
+        return None;
+    }
+    if let Some(v) = u.strip_prefix("grid-rows-") {
+        if let Ok(n) = v.parse::<u16>()
+            && (1..=12).contains(&n)
+        {
+            return Some(CompiledDecl::GridRows(n));
+        }
+        return None;
+    }
+    if let Some(v) = u.strip_prefix("col-span-") {
+        return v.parse::<u16>().ok().map(CompiledDecl::ColumnSpan);
+    }
+    if let Some(v) = u.strip_prefix("row-span-") {
+        return v.parse::<u16>().ok().map(CompiledDecl::RowSpan);
+    }
+
+    // 文本对齐
+    let text_align = match u {
+        "text-left" => Some(TextAlignKind::Left),
+        "text-center" => Some(TextAlignKind::Center),
+        "text-right" => Some(TextAlignKind::Right),
+        "text-justify" => Some(TextAlignKind::Justify),
+        _ => None,
+    };
+    if let Some(align) = text_align {
+        return Some(CompiledDecl::TextAlign(align));
+    }
+
+    // 大小写
+    let transform = match u {
+        "uppercase" => Some(TextTransformKind::Uppercase),
+        "lowercase" => Some(TextTransformKind::Lowercase),
+        "capitalize" => Some(TextTransformKind::Capitalize),
+        "normal-case" => Some(TextTransformKind::None),
+        _ => None,
+    };
+    if let Some(transform) = transform {
+        return Some(CompiledDecl::TextTransform(transform));
+    }
+
+    // 截断与行高/字距
+    if u == "truncate" {
+        return Some(CompiledDecl::Truncate);
+    }
+    if let Some(v) = u.strip_prefix("line-clamp-") {
+        if v == "none" {
+            return Some(CompiledDecl::LineClamp(0));
+        }
+        return v.parse::<u16>().ok().map(CompiledDecl::LineClamp);
+    }
+    if let Some(v) = u.strip_prefix("leading-") {
+        return resolve_leading(v).map(CompiledDecl::Leading);
+    }
+    if let Some(v) = u.strip_prefix("tracking-") {
+        return resolve_tracking(v).map(CompiledDecl::Tracking);
+    }
+
+    // 装饰与斜体
+    let decoration = match u {
+        "underline" => Some(DecorationKind::Underline),
+        "line-through" => Some(DecorationKind::LineThrough),
+        "no-underline" => Some(DecorationKind::NoUnderline),
+        _ => None,
+    };
+    if let Some(decoration) = decoration {
+        return Some(CompiledDecl::Decoration(decoration));
+    }
+    match u {
+        "italic" => Some(CompiledDecl::Italic(true)),
+        "not-italic" => Some(CompiledDecl::Italic(false)),
+        _ => None,
+    }
+}
+
+/// `leading-*`：支持倍数（`tight`/`normal`/`relaxed` 等）与任意数值。
+fn resolve_leading(v: &str) -> Option<f32> {
+    match v {
+        "none" => Some(1.0),
+        "tight" => Some(1.25),
+        "snug" => Some(1.375),
+        "normal" | "" => Some(1.5),
+        "relaxed" => Some(1.625),
+        "loose" => Some(2.0),
+        other => other.parse::<f32>().ok().filter(|n| *n > 0.0),
+    }
+}
+
+/// `tracking-*`：Tailwind 的 em 单位换算为像素（按 16px 基准）。
+fn resolve_tracking(v: &str) -> Option<f32> {
+    match v {
+        "tighter" => Some(-0.8),
+        "tight" => Some(-0.4),
+        "normal" | "" => Some(0.0),
+        "wide" => Some(0.4),
+        "wider" => Some(0.8),
+        "widest" => Some(1.6),
+        other => other.strip_suffix("px").and_then(|n| n.parse::<f32>().ok()),
     }
 }
 

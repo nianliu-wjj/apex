@@ -1,0 +1,146 @@
+//! 布局与排版工具类的端到端回归：`display`/`flex`/`overflow`/`grid`/文字类必须
+//! 真正落到 Taffy 布局与绘制路径，而不只是被解析出来。
+
+use apex_components::Element;
+use apex_components::css::{
+    DisplayKind, StyleState, TextAlignKind, TextTransformKind, UtilityCompiler,
+};
+
+fn evaluate(classes: &str) -> apex_components::css::ResolvedUtilityStyle {
+    UtilityCompiler::default().evaluate(classes, &StyleState::new())
+}
+
+#[test]
+fn layout_tokens_resolve_to_concrete_values() {
+    let resolved = evaluate("flex flex-col items-center justify-between gap-2");
+    assert_eq!(resolved.display(), Some(DisplayKind::Flex));
+    assert_eq!(
+        resolved.flex_direction(),
+        Some(apex_layout::style::FlexDirection::Column)
+    );
+    assert_eq!(
+        resolved.align_items(),
+        Some(apex_layout::style::AlignItems::CENTER)
+    );
+    assert_eq!(
+        resolved.justify_content(),
+        Some(apex_layout::style::JustifyContent::SPACE_BETWEEN)
+    );
+    assert_eq!(resolved.gap(), Some(8.0));
+}
+
+#[test]
+fn overflow_grid_and_spans_are_parsed() {
+    let resolved = evaluate("overflow-hidden grid grid-cols-3 col-span-2");
+    assert_eq!(
+        resolved.overflow(),
+        Some([
+            apex_layout::style::Overflow::Hidden,
+            apex_layout::style::Overflow::Hidden
+        ])
+    );
+    assert_eq!(resolved.grid_columns(), Some(3));
+    assert_eq!(resolved.column_span(), Some(2));
+    // `grid-cols-13` 超出 1..=12，应被拒绝。
+    assert_eq!(evaluate("grid-cols-13").grid_columns(), None);
+}
+
+#[test]
+fn flex_grow_shrink_and_self_alignment() {
+    let resolved = evaluate("grow shrink-0 self-end");
+    assert_eq!(resolved.flex_grow(), Some(1.0));
+    assert_eq!(resolved.flex_shrink(), Some(0.0));
+    assert_eq!(
+        resolved.align_self(),
+        Some(apex_layout::style::AlignSelf::END)
+    );
+}
+
+#[test]
+fn text_utilities_resolve_alignment_case_and_decoration() {
+    let resolved = evaluate("text-center uppercase underline italic");
+    assert_eq!(resolved.text_align(), Some(TextAlignKind::Center));
+    assert_eq!(
+        resolved.text_transform(),
+        Some(TextTransformKind::Uppercase)
+    );
+    assert_eq!(
+        resolved.decoration(),
+        Some(apex_components::css::DecorationKind::Underline)
+    );
+    assert_eq!(resolved.italic(), Some(true));
+}
+
+#[test]
+fn leading_tracking_and_clamp_resolve() {
+    let resolved = evaluate("leading-relaxed tracking-wide line-clamp-3");
+    assert_eq!(resolved.leading(), Some(1.625));
+    assert_eq!(resolved.tracking(), Some(0.4));
+    assert_eq!(resolved.line_clamp(), Some(3));
+    assert!(evaluate("truncate").truncate());
+    assert_eq!(evaluate("line-clamp-none").line_clamp(), Some(0));
+}
+
+#[test]
+fn element_applies_layout_tokens_to_taffy_style() {
+    let element =
+        Element::row([]).classes("flex-col items-center justify-between gap-4 overflow-hidden");
+    // `classes` 把布局令牌直接写进 Taffy Style。
+    assert_eq!(
+        element.layout_style().display,
+        apex_layout::style::Display::Flex
+    );
+    assert_eq!(
+        element.layout_style().flex_direction,
+        apex_layout::style::FlexDirection::Column
+    );
+    assert_eq!(
+        element.layout_style().align_items,
+        apex_layout::style::AlignItems::CENTER
+    );
+    assert_eq!(
+        element.layout_style().justify_content,
+        apex_layout::style::JustifyContent::SPACE_BETWEEN
+    );
+}
+
+#[test]
+fn element_grid_classes_build_tracks_and_spans() {
+    let element = Element::row([]).classes("grid grid-cols-2 col-span-2");
+    let style = element.layout_style();
+    assert_eq!(style.display, apex_layout::style::Display::Grid);
+    assert_eq!(style.grid_template_columns.len(), 1);
+    assert!(matches!(
+        style.grid_column.start,
+        apex_layout::style::GridPlacement::Span(2)
+    ));
+}
+
+#[test]
+fn element_hidden_class_disables_display() {
+    let element = Element::row([]).classes("hidden");
+    assert_eq!(
+        element.layout_style().display,
+        apex_layout::style::Display::None
+    );
+}
+
+#[test]
+fn element_text_classes_reach_paint_style() {
+    let element = Element::text("Hello").classes("uppercase tracking-wide leading-tight");
+    assert_eq!(
+        element.text_transform_value(),
+        apex_components::TextTransform::Uppercase
+    );
+    assert_eq!(element.letter_spacing_value(), 0.4);
+    assert_eq!(
+        element.line_height_value(),
+        apex_text::TextLineHeight::relative(1.25)
+    );
+}
+
+#[test]
+fn text_center_class_enables_centered_lines() {
+    let element = Element::text("Centered").classes("text-center");
+    assert!(element.centers_text());
+}
