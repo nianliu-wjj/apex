@@ -309,3 +309,46 @@ fn glyph_outlines_expose_vector_paths_for_shaped_text() -> Result<(), Box<dyn st
     assert!(shaped.glyph_outlines(f32::NAN).is_empty());
     Ok(())
 }
+
+#[test]
+fn punctuation_squeeze_travels_with_the_shaped_text() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_text::{PunctuationSqueeze, TextStyle};
+
+    let mut text = apex_text::TextSystem::new();
+    let base = TextStyle::with_all(None, 16.0, 400);
+    let cjk = "甲，。乙";
+
+    // 默认不挤压。
+    let plain = text.shape(cjk, base, None)?;
+    assert_eq!(plain.punctuation_squeeze(), PunctuationSqueeze::None);
+
+    // 不同强度产生独立的缓存条目，且能从 ShapedText 读回。
+    let half = text.shape(
+        cjk,
+        base.with_punctuation_squeeze(PunctuationSqueeze::Half),
+        None,
+    )?;
+    assert_eq!(half.punctuation_squeeze(), PunctuationSqueeze::Half);
+
+    let full = text.shape(
+        cjk,
+        base.with_punctuation_squeeze(PunctuationSqueeze::Full),
+        None,
+    )?;
+    assert_eq!(full.punctuation_squeeze(), PunctuationSqueeze::Full);
+
+    // 再次取默认：不应命中 Half/Full 的缓存。
+    let again = text.shape(cjk, base, None)?;
+    assert_eq!(again.punctuation_squeeze(), PunctuationSqueeze::None);
+
+    // 布局层用它计算位置：Half 下逗号后的句号起点比不挤压时更靠左。
+    let chars: Vec<char> = cjk.chars().collect();
+    let natural = apex_text::squeeze_positions(&chars, |_| 16.0, PunctuationSqueeze::None);
+    let squeezed = apex_text::squeeze_positions(&chars, |_| 16.0, PunctuationSqueeze::Half);
+    assert_eq!(natural[2], 32.0);
+    assert_eq!(
+        squeezed[2], 24.0,
+        "comma squeezed to half advances the next glyph"
+    );
+    Ok(())
+}

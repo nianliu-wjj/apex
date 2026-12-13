@@ -158,6 +158,8 @@ pub struct TextStyle<'a> {
     alignment: Option<LineAlignment>,
     /// 可见行数上限（`line-clamp-N` / `truncate` 的整形侧表达）。
     max_rows: Option<usize>,
+    /// CJK 标点挤压强度（`text-spacing-trim` 对标）。
+    punctuation_squeeze: crate::PunctuationSqueeze,
 }
 
 impl<'a> TextStyle<'a> {
@@ -176,6 +178,7 @@ impl<'a> TextStyle<'a> {
             letter_spacing: 0.0,
             alignment: None,
             max_rows: None,
+            punctuation_squeeze: crate::PunctuationSqueeze::None,
         }
     }
 
@@ -197,6 +200,16 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
         self.line_height = line_height;
+        self
+    }
+
+    /// 设置 CJK 标点挤压强度。
+    ///
+    /// 该值不改变整形结果，而是供布局层用 [`crate::squeeze_positions`] 计算行内位置；
+    /// `ShapedText` 会把它带出去，便于调用方与整形结果一起传递。
+    #[must_use]
+    pub const fn with_punctuation_squeeze(mut self, strength: crate::PunctuationSqueeze) -> Self {
+        self.punctuation_squeeze = strength;
         self
     }
 
@@ -360,6 +373,8 @@ pub struct ShapedText {
     /// 截断，而是在**消费侧**（尺寸、行遍历、装饰、绘制）统一遵守。这样既不用改
     /// 上游库，也保证「测量出来的高度」与「实际画出来的行数」一致。
     pub(super) max_rows: Option<usize>,
+    /// 整形时的标点挤压强度，供布局层复用。
+    pub(super) punctuation_squeeze: crate::PunctuationSqueeze,
 }
 
 impl ShapedText {
@@ -385,6 +400,7 @@ impl ShapedText {
                 let mut owned = Self {
                     layout: shared.layout.clone(),
                     max_rows: Some(rows),
+                    punctuation_squeeze: shared.punctuation_squeeze,
                 };
                 if let Some(current) = shared.max_rows {
                     owned.max_rows = Some(current.min(rows));
@@ -392,6 +408,12 @@ impl ShapedText {
                 std::sync::Arc::new(owned)
             }
         }
+    }
+
+    /// 整形时使用的标点挤压强度。
+    #[must_use]
+    pub const fn punctuation_squeeze(&self) -> crate::PunctuationSqueeze {
+        self.punctuation_squeeze
     }
 
     /// 实际参与布局与绘制的行数。
@@ -540,6 +562,8 @@ struct ShapeKey {
     alignment: Option<u8>,
     /// 行数上限参与缓存键：不同上限给出不同的高度与可见行集合。
     max_rows: Option<usize>,
+    /// 标点挤压强度参与缓存键：`ShapedText` 会带出该值供布局层使用。
+    punctuation_squeeze: u8,
     wrap: Option<u32>,
 }
 
@@ -736,6 +760,7 @@ impl TextSystem {
         self.lookup.letter_spacing = style.letter_spacing.to_bits();
         self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
         self.lookup.max_rows = style.max_rows;
+        self.lookup.punctuation_squeeze = style.punctuation_squeeze as u8;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -772,6 +797,7 @@ impl TextSystem {
         let shaped = Arc::new(ShapedText {
             layout,
             max_rows: style.max_rows,
+            punctuation_squeeze: style.punctuation_squeeze,
         });
         partition.put(self.lookup.clone(), Arc::clone(&shaped));
         self.stats.shape_misses += 1;
@@ -911,6 +937,7 @@ impl TextSystem {
             self.lookup.letter_spacing = style.letter_spacing.to_bits();
             self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
             self.lookup.max_rows = style.max_rows;
+            self.lookup.punctuation_squeeze = style.punctuation_squeeze as u8;
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -943,6 +970,7 @@ impl TextSystem {
         let shaped = Arc::new(ShapedText {
             layout,
             max_rows: style.max_rows,
+            punctuation_squeeze: style.punctuation_squeeze,
         });
         if cache {
             shapes.put(self.lookup.clone(), Arc::clone(&shaped));

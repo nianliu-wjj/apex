@@ -4,6 +4,7 @@ mod atlas;
 mod kinsoku;
 mod outline;
 mod perf_v5;
+mod punctuation;
 mod shape;
 
 pub use kinsoku::{
@@ -16,6 +17,7 @@ pub use perf_v5::{
     AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ParagraphSegment,
     SegmentedDocumentShaper,
 };
+pub use punctuation::{PunctuationSqueeze, squeeze_advances, squeeze_positions};
 pub use shape::{
     LineAlignment, MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError,
     TextLineHeight, TextStyle, TextSystem,
