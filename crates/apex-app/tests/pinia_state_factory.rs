@@ -578,3 +578,42 @@ fn legacy_new_and_lazy_reset_all_keep_the_real_call_chain() -> TestResult {
     assert!(dynamic_events.borrow()[0].starts_with("patch function:"));
     Ok(())
 }
+
+#[test]
+fn dispose_makes_the_store_inert_and_is_idempotent() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_app::{ReactiveStore, StoreValue};
+    use apex_reactive::Reactive;
+    use std::collections::BTreeMap;
+
+    let graph = Reactive::default();
+    let store = ReactiveStore::new(
+        graph,
+        "counter",
+        BTreeMap::from([("count".to_owned(), StoreValue::Int(3))]),
+    );
+    assert_eq!(store.field("count"), Some(StoreValue::Int(3)));
+    assert!(!store.is_disposed());
+
+    store.dispose();
+    assert!(store.is_disposed());
+
+    // 释放后写入全部是空操作：读回仍是空（字段已清空）。
+    store.patch_object(BTreeMap::from([("count".to_owned(), StoreValue::Int(99))]));
+    assert_eq!(
+        store.field("count"),
+        None,
+        "disposed store must ignore patches"
+    );
+
+    store.reset();
+    assert_eq!(
+        store.field("count"),
+        None,
+        "disposed store must ignore reset"
+    );
+
+    // 幂等。
+    store.dispose();
+    assert!(store.is_disposed());
+    Ok(())
+}

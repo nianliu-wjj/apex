@@ -239,6 +239,8 @@ struct StoreInner {
     timeline: Vec<StoreTimelineEntry>,
     next_seq: u64,
     next_sub_id: u64,
+    /// `$dispose` 之后为 true：所有读写变为空操作，与 Pinia 的语义一致。
+    disposed: bool,
 }
 
 impl StoreInner {
@@ -275,6 +277,7 @@ impl ReactiveStore {
             name: name.into(),
             graph,
             inner: Rc::new(RefCell::new(StoreInner {
+                disposed: false,
                 fields,
                 initial: initial_fields,
                 getters: BTreeMap::new(),
@@ -369,6 +372,10 @@ impl ReactiveStore {
     /// Deep-merges `partial` into the store inside one reactive batch and emits a single
     /// [`PatchKind::PatchObject`] notification to all subscribers.
     pub fn patch_object(&self, partial: BTreeMap<String, StoreValue>) {
+        // `$dispose` 之后一切写入都是空操作，与 Pinia 一致。
+        if self.is_disposed() {
+            return;
+        }
         self.graph.batch(|| {
             let mut inner = self.inner.borrow_mut();
             for (k, incoming) in partial {
@@ -386,6 +393,9 @@ impl ReactiveStore {
     /// emits a single [`PatchKind::PatchFunction`] notification. Removing a key removes it from
     /// the store; previously extracted signals for that key are no longer connected to the store.
     pub fn patch_fn(&self, mutator: impl FnOnce(&mut BTreeMap<String, StoreValue>)) {
+        if self.is_disposed() {
+            return;
+        }
         let mut working = self.snapshot();
         mutator(&mut working);
         self.graph.batch(|| {
@@ -411,6 +421,9 @@ impl ReactiveStore {
     /// # Panics
     /// Propagates any factory panic unchanged, before applying reset fields or notifying subscribers.
     pub fn reset(&self) {
+        if self.is_disposed() {
+            return;
+        }
         let initial = if let Some(state_factory) = &self.state_factory {
             state_factory()
         } else {
@@ -427,6 +440,39 @@ impl ReactiveStore {
             }
         });
         self.record_and_notify("$reset", PatchKind::PatchFunction);
+    }
+
+    /// 释放 store（Pinia `$dispose` 等价）。
+    ///
+    /// 释放后：
+    /// - 所有字段信号被显式 `dispose`，依赖它们的 `Computed`/`Effect` 收到失效通知；
+    /// - 订阅者、动作监听器与时间线全部清空；
+    /// - 后续 `patch_*` / `reset` / 字段读写都是空操作，不再通知任何人。
+    ///
+    /// 这与 Pinia 的 `$dispose` 一致：store 实例仍然存在（`Rc` 持有者不会崩溃），
+    /// 但它不再代表任何状态。重复调用是幂等的。
+    pub fn dispose(&self) {
+        let mut inner = self.inner.borrow_mut();
+        if inner.disposed {
+            return;
+        }
+        inner.disposed = true;
+        for signal in inner.fields.values() {
+            signal.dispose();
+        }
+        inner.fields.clear();
+        inner.getters.clear();
+        inner.subscribers.clear();
+        inner.action_listeners.clear();
+        inner.action_subscribers.clear();
+        inner.stubs.clear();
+        inner.timeline.clear();
+    }
+
+    /// 是否已被 `$dispose` 释放。
+    #[must_use]
+    pub fn is_disposed(&self) -> bool {
+        self.inner.borrow().disposed
     }
 
     /// Registers a deduplicated `$subscribe` listener. When `detached == false` and `owner` is

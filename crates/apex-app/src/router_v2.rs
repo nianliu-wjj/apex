@@ -636,9 +636,36 @@ pub struct RouteRecord {
     lazy_loader: Option<LazyComponentLoader>,
     loaded_component: Rc<RefCell<Option<String>>>,
     children: Vec<RouteRecord>,
+    /// 进入本条记录前执行的守卫（Vue Router `beforeEnter` 对标）。
+    before_enter: Option<RouterV2Guard>,
+    /// 离开本条记录前执行的守卫（Vue Router `beforeLeave` 对标）。
+    before_leave: Option<RouterV2Guard>,
 }
 
 impl RouteRecord {
+    /// 注册进入守卫。守卫签名与全局守卫一致：`(state, path, query) -> outcome`。
+    ///
+    /// 与全局守卫的区别是只在**匹配到该记录**（或该记录的别名）时执行，
+    /// 因此适合「未登录不能进 /admin」这类记录级规则。
+    #[must_use]
+    pub fn with_before_enter(
+        mut self,
+        guard: impl Fn(&RouterState, &str, &Query) -> RouterV2GuardOutcome + 'static,
+    ) -> Self {
+        self.before_enter = Some(Rc::new(guard));
+        self
+    }
+
+    /// 注册离开守卫。在离开该记录（含沿父子链离开）时执行。
+    #[must_use]
+    pub fn with_before_leave(
+        mut self,
+        guard: impl Fn(&RouterState, &str, &Query) -> RouterV2GuardOutcome + 'static,
+    ) -> Self {
+        self.before_leave = Some(Rc::new(guard));
+        self
+    }
+
     /// Creates a route record for `path` and `title`.
     #[must_use]
     pub fn new(path: impl Into<String>, title: impl Into<String>) -> Self {
@@ -656,6 +683,8 @@ impl RouteRecord {
             loader: None,
             lazy_loader: None,
             loaded_component: Rc::new(RefCell::new(None)),
+            before_enter: None,
+            before_leave: None,
             children: Vec::new(),
         }
     }
@@ -1463,6 +1492,45 @@ impl RouterV2 {
                 active_url = Cow::Owned(next_url);
                 continue;
             }
+            // 记录级守卫：先跑「离开」链（当前匹配链，叶→根），再跑「进入」链（目标匹配链，根→叶）。
+            // 顺序与 Vue Router 一致：leave 先于 enter。任一守卫返回 Redirect 时把 URL 换成目标
+            // 并重新进入匹配循环；Abort 立即终止。用 `record_redirect` 显式携带，避免
+            // `continue` 只跳出内层 `for` 而漏掉外层重匹配。
+            let mut record_redirect: Option<String> = None;
+            let leaving: Vec<usize> = current_entry.record_ids.clone();
+            for id in leaving.iter().rev() {
+                let guard = self
+                    .records
+                    .iter()
+                    .find(|record| record.id == *id)
+                    .and_then(|record| record.record.before_leave.as_ref());
+                let Some(guard) = guard else { continue };
+                if let Some(next) =
+                    record_guard_redirect(guard, current, &location.path, &location.query)?
+                {
+                    record_redirect = Some(next);
+                    break;
+                }
+            }
+            if record_redirect.is_none()
+                && let Some(matched) = candidate.as_ref()
+            {
+                for index in self.record_chain(matched.record_index) {
+                    let guard = self.records[index].record.before_enter.as_ref();
+                    let Some(guard) = guard else { continue };
+                    if let Some(next) =
+                        record_guard_redirect(guard, current, &location.path, &location.query)?
+                    {
+                        record_redirect = Some(next);
+                        break;
+                    }
+                }
+            }
+            if let Some(next_url) = record_redirect {
+                location = split_url(&next_url, current.path());
+                active_url = Cow::Owned(next_url);
+                continue;
+            }
             let entry = self.build_entry(&location, candidate)?;
             let state = entry.state.clone();
             self.history.truncate(self.cursor + 1);
@@ -1631,6 +1699,18 @@ impl RouterV2 {
             leaf_pattern: matcher.pattern.raw(),
             params,
         })
+    }
+
+    /// 从叶记录回溯出「根 → 叶」的记录索引链，用于按父子序执行进入守卫。
+    fn record_chain(&self, leaf: usize) -> Vec<usize> {
+        let mut chain = Vec::new();
+        let mut cursor = Some(leaf);
+        while let Some(index) = cursor {
+            chain.push(index);
+            cursor = self.records.get(index).and_then(|record| record.parent);
+        }
+        chain.reverse();
+        chain
     }
 
     fn build_entry(
@@ -1879,5 +1959,21 @@ fn collect_names(record: &RouteRecord, names: &mut Vec<String>) {
     }
     for child in &record.children {
         collect_names(child, names);
+    }
+}
+
+/// 执行一个记录级守卫，把 `Redirect` 归一成待继续处理的 URL。
+///
+/// `Abort` 直接变成导航失败；`Allow` 返回 `None` 表示继续下一条记录。
+fn record_guard_redirect(
+    guard: &RouterV2Guard,
+    state: &RouterState,
+    path: &str,
+    query: &Query,
+) -> Result<Option<String>, NavigationFailureKind> {
+    match guard(state, path, query) {
+        RouterV2GuardOutcome::Allow => Ok(None),
+        RouterV2GuardOutcome::Abort(reason) => Err(NavigationFailureKind::Aborted(reason)),
+        RouterV2GuardOutcome::Redirect(next) => Ok(Some(next)),
     }
 }
