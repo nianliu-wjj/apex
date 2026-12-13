@@ -24,6 +24,7 @@ mod shell_ext;
 mod store;
 mod store_v2;
 mod web_bridge;
+mod web_runner;
 mod workspace;
 
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
@@ -77,5 +78,8 @@ pub use store_v2::{
 pub use web_bridge::{
     Binding, BindingCall, BindingRegistry, BridgeError, NavigationDecision, NavigationPolicy,
     PageBridge, PageId, ParamType,
+};
+pub use web_runner::{
+    A11yMirrorNode, CanvasMetrics, ResizeSource, RunnerState, TextAgentFocus, WebRunner,
 };
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};
