@@ -30,6 +30,7 @@ mod task_scope;
 mod timer;
 mod transition;
 mod view;
+mod view_transition;
 mod web_lifecycle;
 
 pub use a11y_peer::{
@@ -119,6 +120,7 @@ pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
 pub use timer::{TimerId, TimerSet};
 pub use transition::{FlipAnimator, StyleTransition};
 pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer, run_views_with_observer};
+pub use view_transition::{NamedFrame, TransitionKind, ViewTransition};
 pub use web_lifecycle::{
     HistoryEntry, LoadState, NavigationDecision, NavigationPolicy, PageId, ProcessStatus,
     WebViewCommand, WebViewError, WebViewLifecycle,
