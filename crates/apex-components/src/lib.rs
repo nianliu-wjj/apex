@@ -27,6 +27,7 @@ mod rich_text;
 mod section_list;
 mod state_matrix;
 mod table;
+mod table_state;
 mod text_input_client;
 mod theme;
 mod theme_editor;
@@ -93,6 +94,7 @@ pub use state_matrix::{
     CoreWidgetKind, StateMatrixAudit, StateMatrixCell, ThemePreset, WidgetStateKind,
 };
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
+pub use table_state::{HeaderSort, SelectionSource, TableSelection, TableSortState, TableState};
 pub use text_input_client::{
     TextInputAdapter, TextInputClient, TextInputError, TextReplacement, Utf16Index,
 };
