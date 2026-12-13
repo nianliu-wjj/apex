@@ -485,6 +485,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-windows"
+version = "0.1.0"
+dependencies = [
+ "apex-core",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "apex-workbench"
 version = "0.1.0"
 dependencies = [
