@@ -36,6 +36,42 @@ fn desktop_deadlines_pause_for_occlusion_and_minimize_and_accessibility_updates_
 }
 
 #[test]
+fn hidden_windows_keep_a_logic_deadline_that_is_mutually_exclusive_with_drawing() {
+    let now = Instant::now();
+    let mut app = App::new(
+        Backend::Software,
+        true,
+        Color::default(),
+        |_: &mut WindowContext<'_>, _: AppEvent| Ok(()),
+    );
+    app.animation_at = Some(now);
+
+    // 可绘制时只有渲染节拍，逻辑路径关闭。
+    app.drawable = true;
+    app.occluded = false;
+    assert_eq!(app.retry_redraw_at(), Some(now));
+    assert_eq!(app.hidden_logic_at(), None);
+
+    // 被遮挡：渲染节拍关闭，但逻辑唤醒仍然保留。
+    app.occluded = true;
+    assert_eq!(app.retry_redraw_at(), None);
+    assert_eq!(app.hidden_logic_at(), Some(now));
+
+    // 最小化/零尺寸：同样只保留逻辑唤醒。
+    app.occluded = false;
+    app.drawable = false;
+    assert_eq!(app.retry_redraw_at(), None);
+    assert_eq!(app.hidden_logic_at(), Some(now));
+
+    // 两条路径永不同时开启，确保隐藏时不会意外请求绘制。
+    app.drawable = true;
+    app.occluded = false;
+    assert!(app.retry_redraw_at().is_some() && app.hidden_logic_at().is_none());
+    app.animation_at = None;
+    assert_eq!(app.hidden_logic_at(), None);
+}
+
+#[test]
 fn closed_frame_requester_is_send_sync_and_does_not_wake() {
     fn send_sync<T: Send + Sync>() {}
     send_sync::<FrameRequester>();

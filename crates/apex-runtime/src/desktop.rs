@@ -321,6 +321,18 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
         }
     }
 
+    /// 窗口不可绘制或被遮挡时的逻辑唤醒截止时间。
+    ///
+    /// 与 [`Self::retry_redraw_at`] 互斥：可绘制时由渲染节拍驱动，不可绘制时才启用本路径，
+    /// 保证隐藏窗口仍能按请求运行业务逻辑而不产生任何 GPU/绘制提交。
+    fn hidden_logic_at(&self) -> Option<Instant> {
+        if self.drawable && !self.occluded {
+            None
+        } else {
+            self.animation_at
+        }
+    }
+
     fn event(&mut self, window: &Window, event: Event) -> Result<(), Self::Error> {
         let Some((dispatcher, presenter)) = &mut self.graphics else {
             return Ok(());
@@ -353,6 +365,21 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 };
                 let now = RealClock.now();
                 if !self.drawable || self.occluded || self.retry_at.is_some_and(|at| now < at) {
+                    // 不可绘制或被遮挡：仍按计划运行业务逻辑回调，但绝不进入绘制与提交。
+                    // 这样隐藏窗口的计时器、后台任务与状态更新不会因遮挡而停摆，
+                    // 同时保持「隐藏时零 GPU 提交」。
+                    let hidden_due = context.animation_at.is_some_and(|at| now >= at);
+                    if hidden_due {
+                        *context.animation_at = None;
+                        // 用 `inside_frame` 抑制回调期间的绘制请求；本分支随后直接返回，
+                        // 因此不会发生任何 GPU/软件提交。复位后立即离开作用域，
+                        // 用 `let _ =` 明确表达「该写入只为退出清理，不参与后续计算」。
+                        context.inside_frame = true;
+                        let result = (self.callback)(&mut context, AppEvent::Frame(now));
+                        context.inside_frame = false;
+                        let _ = context.inside_frame;
+                        result?;
+                    }
                     return Ok(());
                 }
                 self.retry_at = None;

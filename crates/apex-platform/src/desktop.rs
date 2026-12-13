@@ -40,6 +40,14 @@ pub trait DesktopApp {
         None
     }
 
+    /// 窗口不可绘制或被遮挡时的逻辑唤醒截止时间。
+    ///
+    /// 与 [`Self::retry_redraw_at`] 互斥：可绘制时由渲染节拍驱动，不可绘制时才启用本路径，
+    /// 使隐藏窗口仍能按请求运行业务逻辑而不产生任何绘制提交。
+    fn hidden_logic_at(&self) -> Option<Instant> {
+        None
+    }
+
     /// Enables the narrow opt-in native benchmark observations below.
     #[must_use]
     fn benchmark_frame_sampling(&self) -> bool {
@@ -138,6 +146,18 @@ impl<A: DesktopApp> Handler<'_, A> {
                 if self.app.benchmark_frame_sampling() {
                     self.app.benchmark_redraw_requested(at, now);
                 }
+                window.request_redraw();
+            } else {
+                control = ControlFlow::WaitUntil(at);
+            }
+        } else if let Some(window) = &self.window
+            && let Some(at) = self.app.hidden_logic_at()
+        {
+            // 不可绘制/被遮挡：仍然安排逻辑唤醒，request_redraw 会进入上面的逻辑分支，
+            // 只运行回调与状态推进，不进行任何绘制提交。
+            // 不设置 `retry_requested`：该标志只用于「一次到期重绘」去重，而逻辑唤醒需要
+            // 能被后续每次到期重新触发，否则隐藏窗口在第一次之后就会永久停摆。
+            if at <= now {
                 window.request_redraw();
             } else {
                 control = ControlFlow::WaitUntil(at);
