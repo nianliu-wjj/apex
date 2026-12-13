@@ -28,6 +28,7 @@ pub struct PlatformCapabilities {
     notifications: CapabilitySupport,
     clipboard: CapabilitySupport,
     accessibility: CapabilitySupport,
+    now_playing: CapabilitySupport,
 }
 
 impl PlatformCapabilities {
@@ -47,6 +48,18 @@ impl PlatformCapabilities {
         } else {
             CapabilitySupport::Degraded
         };
+        // 媒体面板：Windows 走 SMTC、macOS 走 MPNowPlayingInfoCenter，二者都依赖
+        // `native-shell`；Linux 缺 MPRIS 后端，明确报 Degraded 而不是假装支持。
+        let now_playing = if cfg!(all(
+            feature = "native-shell",
+            any(target_os = "macos", target_os = "windows")
+        )) {
+            CapabilitySupport::Supported
+        } else if cfg!(target_os = "linux") {
+            CapabilitySupport::Degraded
+        } else {
+            CapabilitySupport::Unsupported
+        };
         Self {
             file_dialogs,
             native_menu: native_shell,
@@ -55,6 +68,7 @@ impl PlatformCapabilities {
             notifications: CapabilitySupport::Supported,
             clipboard: CapabilitySupport::Supported,
             accessibility: CapabilitySupport::Supported,
+            now_playing,
         }
     }
 

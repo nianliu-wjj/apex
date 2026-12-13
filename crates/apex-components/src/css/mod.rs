@@ -3,26 +3,40 @@
 //! `@keyframes` CSS animations, and `ComputedStyle::apply_to(Element)`.
 
 mod animation;
+mod css_in_js;
+mod filter;
 mod less;
 mod less_ext;
 mod media;
+mod preflight;
 mod runtime;
 mod selector;
 mod stylesheet;
+mod transform;
+mod transition;
 mod utility_engine;
+mod variables;
 
 pub use animation::{AnimationDirection, CssAnimationSpec, KeyframeStop, KeyframesRule};
+pub use css_in_js::{CssInJs, CssInJsRule};
+pub use filter::{FilterOp, FilterSpec, parse_filter_utility};
 pub use less::{
     ContainerQueryRule, CssLayerOrder, LessCompileOutput, LessCompiler, LessDependencyGraph,
     LessError, SourceMapEntry, SubpartStyleRule,
 };
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
+pub use preflight::{PREFLIGHT_CSS, preflight_css};
 pub use runtime::{ResolvedRuntimeStyle, StyleEngine, StyleReason, compile_scss};
 pub use selector::{
     AttrMatcher, AttrOp, Combinator, CompoundSelector, FunctionalPseudo, PseudoClass, Selector,
     Specificity, StyleNode,
 };
 pub use stylesheet::{ComputedStyle, CssError, CssValue, Declaration, StyleRule, StyleSheet};
+pub use transform::{AxisShift, TransformOp, TransformSpec};
+pub use transition::{
+    CssTransitionState, TransitionEasing, TransitionOp, TransitionSample, TransitionSpec,
+    TransitionTargets, parse_transition_utility,
+};
 pub use utility_engine::{
     BreakpointTable, Candidate, ContainerSizeTable, DesignSystem, EffectsTokens, ProseSize,
     RadiiScale, ResolvedUtilityStyle, ShadowLayer, SpacingScale, StyleLayer, StylePreset,
@@ -30,3 +44,4 @@ pub use utility_engine::{
     TypographyPreset, UtilityCompiler, property_order_rank, resolve_shadow_preset,
     resolve_tailwind_color,
 };
+pub use variables::{COMPONENT_THEME_VARS, component_css_text, component_css_variables};
