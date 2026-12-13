@@ -4,6 +4,7 @@
 
 mod animation;
 mod css_in_js;
+mod directives_tw;
 mod filter;
 mod less;
 mod less_ext;
@@ -19,6 +20,7 @@ mod variables;
 
 pub use animation::{AnimationDirection, CssAnimationSpec, KeyframeStop, KeyframesRule};
 pub use css_in_js::{CssInJs, CssInJsRule};
+pub use directives_tw::{DiagnosticKind, DirectiveDiagnostic, TailwindDirectives};
 pub use filter::{FilterOp, FilterSpec, parse_filter_utility};
 pub use less::{
     ContainerQueryRule, CssLayerOrder, LessCompileOutput, LessCompiler, LessDependencyGraph,

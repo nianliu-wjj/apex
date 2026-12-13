@@ -1303,6 +1303,10 @@ pub struct StylePreset {
     radii: RadiiScale,
     breakpoints: BreakpointTable,
     shortcuts: HashMap<String, String>,
+    /// `@utility` 声明的自定义原子类：类名 → 原始 CSS 声明体。
+    custom_utilities: BTreeMap<String, String>,
+    /// `@theme` 收集的自定义属性（键含 `--` 前缀）。
+    theme_variables: BTreeMap<String, String>,
 }
 
 impl Default for StylePreset {
@@ -1351,7 +1355,53 @@ impl StylePreset {
             radii: RadiiScale::TAILWIND,
             breakpoints,
             shortcuts,
+            custom_utilities: BTreeMap::new(),
+            theme_variables: BTreeMap::new(),
         }
+    }
+
+    /// 导入一份解析好的 Tailwind v4 指令：`@theme` 变量与 `@utility` 类。
+    ///
+    /// 返回导入的条目数（主题变量 + 自定义工具类）。
+    pub fn import_directives(
+        &mut self,
+        directives: &super::directives_tw::TailwindDirectives,
+    ) -> usize {
+        let mut imported = 0usize;
+        for (key, value) in directives.theme() {
+            self.theme_variables.insert(key.clone(), value.clone());
+            imported += 1;
+        }
+        for (class, body) in directives.utilities() {
+            self.custom_utilities.insert(class.clone(), body.clone());
+            imported += 1;
+        }
+        imported
+    }
+
+    /// 已导入的主题变量（键含 `--` 前缀）。
+    #[must_use]
+    pub const fn theme_variables(&self) -> &BTreeMap<String, String> {
+        &self.theme_variables
+    }
+
+    /// 已导入的 `@utility` 自定义类及其原始声明体。
+    #[must_use]
+    pub const fn custom_utilities(&self) -> &BTreeMap<String, String> {
+        &self.custom_utilities
+    }
+
+    /// 按命名空间查询主题变量，例如 `namespace("color")` 返回 `--color-*` 去前缀后的映射。
+    #[must_use]
+    pub fn theme_namespace(&self, namespace: &str) -> BTreeMap<String, String> {
+        let prefix = format!("--{namespace}-");
+        self.theme_variables
+            .iter()
+            .filter_map(|(key, value)| {
+                key.strip_prefix(&prefix)
+                    .map(|short| (short.to_owned(), value.clone()))
+            })
+            .collect()
     }
 
     /// Registers a custom semantic shortcut (`uno.engine.shortcuts`).

@@ -144,3 +144,34 @@ fn text_center_class_enables_centered_lines() {
     let element = Element::text("Centered").classes("text-center");
     assert!(element.centers_text());
 }
+
+#[test]
+fn theme_directives_feed_the_compiler_preset() {
+    use apex_components::css::TailwindDirectives;
+
+    let css = r"
+@theme {
+  --color-brand: #0f172a;
+  --radius-card: 14px;
+}
+@utility tab-4 { tab-size: 4; }
+";
+    let directives = TailwindDirectives::parse(css);
+    let mut compiler = UtilityCompiler::default();
+    let imported = compiler.preset_mut().import_directives(&directives);
+    assert_eq!(imported, 3);
+    assert_eq!(
+        compiler
+            .preset_mut()
+            .theme_namespace("color")
+            .get("brand")
+            .map(String::as_str),
+        Some("#0f172a")
+    );
+    assert!(
+        compiler
+            .preset_mut()
+            .custom_utilities()
+            .contains_key("tab-4")
+    );
+}
