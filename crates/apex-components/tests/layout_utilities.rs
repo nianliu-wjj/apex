@@ -206,3 +206,20 @@ fn builtin_icons_use_real_geometry_not_a_shared_template() {
         assert!(registry.get(id).is_some(), "missing {name}");
     }
 }
+
+#[test]
+fn aspect_ratio_builder_sets_taffy_ratio_and_ignores_invalid() {
+    let element = Element::row([]).width(200.0).aspect_ratio(16.0 / 9.0);
+    let ratio = element.layout_style().aspect_ratio;
+    assert!(ratio.is_some());
+    assert!((ratio.unwrap_or(0.0) - 16.0 / 9.0).abs() < 1e-6);
+
+    // 非有限或非正的值不应写入布局样式。
+    for bad in [0.0_f32, -1.0, f32::NAN, f32::INFINITY] {
+        let element = Element::row([]).aspect_ratio(bad);
+        assert!(
+            element.layout_style().aspect_ratio.is_none(),
+            "aspect_ratio({bad}) should be ignored"
+        );
+    }
+}

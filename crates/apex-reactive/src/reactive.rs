@@ -161,6 +161,20 @@ impl Reactive {
         apply()
     }
 
+    /// Runs `apply` with dependency tracking disabled.
+    ///
+    /// 在 effect 里读取信号通常是为了「响应变化」；但有些读取是为了**记录/上报**
+    /// ，不应该让该 effect 因为这次读取而被重新调度。典型场景：把当前值写进日志、
+    /// 在 Inspector 里快照状态、在 effect 内部做一次性的条件判断。
+    ///
+    /// 嵌套的 `untrack` 会叠加；内层退出后外层仍保持抑制，直到最外层退出。
+    pub fn untrack<T>(&self, apply: impl FnOnce() -> T) -> T {
+        let previous = self.0.untracking.get();
+        self.0.untracking.set(previous.saturating_add(1));
+        let _restore = Restore(&self.0.untracking, previous);
+        apply()
+    }
+
     /// Returns whether queued effects are waiting for the next flush.
     #[must_use]
     pub fn has_pending(&self) -> bool {
@@ -404,5 +418,91 @@ impl Effect {
         if let Some(shared) = self.shared.upgrade() {
             shared.remove(self.id);
         }
+    }
+}
+
+#[cfg(test)]
+mod untrack_tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    #[test]
+    fn untrack_prevents_effects_from_subscribing_to_reads() {
+        let graph = Reactive::default();
+        let tracked = graph.signal(1_i32);
+        let untracked = graph.signal(10_i32);
+        let runs = Rc::new(Cell::new(0_u32));
+        let owner = Owner::default();
+        let counter = Rc::clone(&runs);
+        let t = tracked.clone();
+        let u = untracked.clone();
+        let inner = graph.clone();
+        graph.effect(&owner, move || {
+            let _ = t.get();
+            // 这次读取不应建立依赖。
+            let _ = inner.untrack(|| u.get());
+            counter.set(counter.get() + 1);
+        });
+        assert_eq!(*graph.flush(16).ran(), 1);
+        assert_eq!(runs.get(), 1);
+
+        // 触发被追踪的信号：effect 重跑。
+        tracked.set(2);
+        assert_eq!(*graph.flush(16).ran(), 1);
+        assert_eq!(runs.get(), 2);
+
+        // 触发未追踪的信号：effect 不重跑。
+        untracked.set(20);
+        assert_eq!(*graph.flush(16).ran(), 0);
+        assert_eq!(runs.get(), 2);
+    }
+
+    #[test]
+    fn nested_untrack_keeps_suppression_until_outermost_exits() {
+        let graph = Reactive::default();
+        let inner_signal = graph.signal(1_i32);
+        let outer_signal = graph.signal(2_i32);
+        let runs = Rc::new(Cell::new(0_u32));
+        let owner = Owner::default();
+        let counter = Rc::clone(&runs);
+        let i = inner_signal.clone();
+        let o = outer_signal.clone();
+        let inner = graph.clone();
+        graph.effect(&owner, move || {
+            inner.untrack(|| {
+                let _ = i.get();
+                inner.untrack(|| o.get());
+            });
+            counter.set(counter.get() + 1);
+        });
+        assert_eq!(*graph.flush(16).ran(), 1);
+
+        inner_signal.set(9);
+        assert_eq!(*graph.flush(16).ran(), 0);
+        outer_signal.set(9);
+        assert_eq!(*graph.flush(16).ran(), 0);
+        assert_eq!(runs.get(), 1);
+    }
+
+    #[test]
+    fn untrack_returns_the_closure_value_and_restores_state() {
+        let graph = Reactive::default();
+        let signal = graph.signal(7_i32);
+        let value = graph.untrack(|| signal.get() * 2);
+        assert_eq!(value, 14);
+        // 退出后追踪恢复正常。
+        let runs = Rc::new(Cell::new(0_u32));
+        let owner = Owner::default();
+        let counter = Rc::clone(&runs);
+        let s = signal.clone();
+        graph.effect(&owner, move || {
+            let _ = s.get();
+            counter.set(counter.get() + 1);
+        });
+        assert_eq!(*graph.flush(16).ran(), 1);
+        signal.set(8);
+        assert_eq!(*graph.flush(16).ran(), 1);
+        assert_eq!(runs.get(), 2);
     }
 }

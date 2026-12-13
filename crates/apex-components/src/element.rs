@@ -734,6 +734,17 @@ impl Element {
         self
     }
 
+    /// 设置宽高比（`width / height`），对应 CSS `aspect-ratio`。
+    ///
+    /// Taffy 用宽高比计算「已知一边时另一边」；非有限值或非正值会被忽略，
+    /// 因为 0 与负数在布局上没有意义，静默忽略比产生 NaN 尺寸更安全。
+    pub fn aspect_ratio(mut self, ratio: f32) -> Self {
+        if ratio.is_finite() && ratio > 0.0 {
+            self.style.aspect_ratio = Some(ratio);
+        }
+        self
+    }
+
     /// Sets padding on all sides in logical pixels.
     pub fn padding(mut self, padding: f32) -> Self {
         let padding = LengthPercentage::length(positive(padding));

@@ -13,6 +13,8 @@ pub(crate) struct Shared {
     graph: RefCell<Graph>,
     pub(crate) batching: Cell<bool>,
     pub(crate) flushing: Cell<bool>,
+    /// `untrack` 嵌套深度。> 0 时 `track` 直接返回，读取不建立依赖边。
+    pub(crate) untracking: Cell<u32>,
 }
 
 // shortcut: per-node edge sets until reactive workloads justify a packed, index-based edge arena.
@@ -54,6 +56,10 @@ impl Shared {
     }
 
     pub(crate) fn track(&self, input: Id) {
+        // 处于 `untrack` 作用域内：读取不登记依赖，避免副作用回调意外订阅输入。
+        if self.untracking.get() > 0 {
+            return;
+        }
         let mut graph = self.graph.borrow_mut();
         let Some(reader) = graph.active.last().copied() else {
             return;
