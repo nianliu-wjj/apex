@@ -23,6 +23,7 @@ mod router_v2;
 mod shell_ext;
 mod store;
 mod store_v2;
+mod web_bridge;
 mod workspace;
 
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
@@ -72,5 +73,9 @@ pub use store::{Store, StorePlugin, StoreRegistry};
 pub use store_v2::{
     ActionContext, ActionLifecycleListener, ActionPhase, ActionSubscriber, LazyStoreRegistry,
     ReactiveStore, ReactiveStoreSubscriber, StoreRefs, StoreTimelineEntry, StoreValue,
+};
+pub use web_bridge::{
+    Binding, BindingCall, BindingRegistry, BridgeError, NavigationDecision, NavigationPolicy,
+    PageBridge, PageId, ParamType,
 };
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};
