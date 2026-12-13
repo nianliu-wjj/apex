@@ -240,3 +240,72 @@ fn shaping_cache_distinguishes_alignment_spacing_and_max_rows()
     assert_eq!(again.visible_rows(), all.visible_rows());
     Ok(())
 }
+
+#[test]
+fn glyph_outlines_expose_vector_paths_for_shaped_text() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_text::{OutlineCommand, TextStyle};
+
+    let mut text = apex_text::TextSystem::new();
+    let style = TextStyle::with_all(None, 32.0, 400);
+    let shaped = text.shape("Ago", style, None)?;
+
+    let outlines = shaped.glyph_outlines(1.0);
+    assert!(!outlines.is_empty(), "expected outlines for 'Ago'");
+
+    // 'A' 有三个字形：A、g、o。每个都应带非空轮廓命令。
+    let glyphs: Vec<&apex_text::GlyphOutline> = outlines.iter().filter(|o| !o.is_empty()).collect();
+    assert!(
+        glyphs.len() >= 2,
+        "expected at least 2 non-empty glyph outlines, got {}",
+        glyphs.len()
+    );
+
+    for glyph in &glyphs {
+        assert!(glyph.font_size() > 0.0);
+        // 轮廓必须以 MoveTo 开始，以 Close 结束（字体轮廓的常规结构）。
+        assert!(matches!(glyph.commands()[0], OutlineCommand::MoveTo(..)));
+        assert!(matches!(
+            glyph.commands().last(),
+            Some(OutlineCommand::Close)
+        ));
+        // 坐标应为有限值，且落在合理字号范围内。
+        for command in glyph.commands() {
+            if let OutlineCommand::MoveTo(x, y) | OutlineCommand::LineTo(x, y) = *command {
+                assert!(x.is_finite() && y.is_finite());
+                assert!(x.abs() < glyph.font_size() * 4.0, "x out of range: {x}");
+                assert!(y.abs() < glyph.font_size() * 4.0, "y out of range: {y}");
+            }
+        }
+    }
+
+    // SVG 导出可用。
+    let svg = glyphs[0].to_svg_path(0.0, 0.0);
+    assert!(svg.starts_with('M'), "svg path must start with M: {svg}");
+    assert!(svg.contains('Z'), "svg path must close: {svg}");
+
+    // 缩放会放大坐标。
+    let big = shaped.glyph_outlines(2.0);
+    let (first_a, first_b) = (
+        glyphs[0].commands().iter().find_map(|c| match c {
+            OutlineCommand::MoveTo(x, _) => Some(*x),
+            _ => None,
+        }),
+        big.iter()
+            .flat_map(|g| g.commands().iter())
+            .find_map(|c| match c {
+                OutlineCommand::MoveTo(x, _) => Some(*x),
+                _ => None,
+            }),
+    );
+    if let (Some(a), Some(b)) = (first_a, first_b) {
+        assert!(
+            b.abs() > a.abs(),
+            "scaled outline should be larger: {b} vs {a}"
+        );
+    }
+
+    // 非法缩放返回空列表而不是 panic。
+    assert!(shaped.glyph_outlines(0.0).is_empty());
+    assert!(shaped.glyph_outlines(f32::NAN).is_empty());
+    Ok(())
+}

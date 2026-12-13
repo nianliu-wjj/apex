@@ -2,6 +2,7 @@
 
 mod atlas;
 mod kinsoku;
+mod outline;
 mod perf_v5;
 mod shape;
 
@@ -10,6 +11,7 @@ pub use kinsoku::{
     RichTextSpan, SplitGranularity, SplitTextResult, TextPiece, WrappedLine, split_text,
     wrap_lines_kinsoku,
 };
+pub use outline::{GlyphOutline, OutlineCommand};
 pub use perf_v5::{
     AvailableExtentKey, CachedMeasurement, MeasureCacheKey, MeasurementCache, ParagraphSegment,
     SegmentedDocumentShaper,
