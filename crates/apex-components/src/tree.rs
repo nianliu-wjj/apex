@@ -275,6 +275,23 @@ impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
+    /// 读取某个节点的交互结果快照。
+    ///
+    /// 聚合 `Ui` 内部已经维护的悬停/按下/焦点/禁用状态，供自定义控件与测试以一致
+    /// 方式读取，不引入新的状态来源。节点不存在时返回 `None`。
+    #[must_use]
+    pub fn response(&self, id: NodeId) -> Option<crate::Response> {
+        let node = self.nodes.get(&id)?;
+        let focused = self.focused == Some(id);
+        Some(
+            crate::Response::new(self.pointer.position)
+                .with_hovered(self.pointer.hovered == Some(id))
+                .with_pressed(self.is_pressed(id))
+                .with_focus(focused, self.focus_visible)
+                .with_disabled(node.disabled),
+        )
+    }
+
     /// 取走自上次调用以来新增的字形图集脏区，并解析出所属页位图。
     ///
     /// 返回 `(bitmap, rect)`：`bitmap` 是要上传的目标纹理，`rect` 描述子区域。

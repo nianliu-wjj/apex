@@ -975,7 +975,7 @@ impl ColorSource {
 
 #[derive(Default)]
 pub(crate) struct PointerStyle {
-    position: Option<Point>,
+    pub(crate) position: Option<Point>,
     cursor: CursorStyle,
     pub(crate) capture: Option<NodeId>,
     pub(crate) hovered: Option<NodeId>,
@@ -994,6 +994,30 @@ impl Ui {
             );
             self.invalidate_theme(self.root);
         }
+    }
+
+    /// 以渐变方式切换主题，而不是瞬间换色。
+    ///
+    /// 返回的 [`ThemeTransition`] 由调用方持有并逐帧 `sample`：每次采样得到的中间主题
+    /// 通过 [`Self::set_theme`] 应用即可。Apex 不在这里自行驱动帧，因为帧调度属于
+    /// 运行时层（`apex-runtime` 的 `FramePacer`），组件层不应假设存在事件循环。
+    ///
+    /// 减少动态效果偏好开启时，时长归零——颜色立即切换，与 `MotionPolicy::Disabled` 一致。
+    #[must_use]
+    pub fn begin_theme_transition(
+        &self,
+        target: Theme,
+        now: std::time::Instant,
+    ) -> crate::ThemeTransition {
+        let duration = if self.preferences.reduced_motion() {
+            std::time::Duration::ZERO
+        } else {
+            std::time::Duration::from_millis(200)
+        };
+        let mut transition =
+            crate::ThemeTransition::new(self.theme, target).with_duration(duration);
+        transition.start(now);
+        transition
     }
 
     /// Applies updated host system preferences (theme, reduced motion, reduced transparency)

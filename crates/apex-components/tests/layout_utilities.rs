@@ -268,3 +268,95 @@ fn line_clamp_and_truncate_cap_block_height_and_clip() -> Result<(), Box<dyn std
     );
     Ok(())
 }
+
+#[test]
+fn ui_response_aggregates_hover_press_focus_and_disabled() -> Result<(), Box<dyn std::error::Error>>
+{
+    use apex_components::Ui;
+    use apex_core::{PhysicalSize, Point};
+    use apex_text::TextSystem;
+
+    let mut scene = apex_scene::Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_view(&mut scene, Element::button("Go", || {}).key("btn"))?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 120), 1.0)?;
+    let id = ui.find_by_key("btn").ok_or("button")?;
+
+    // 初始：无交互。
+    let idle = ui.response(id).ok_or("response")?;
+    assert!(!idle.hovered());
+    assert!(!idle.pressed());
+    assert!(!idle.was_clicked());
+
+    // 悬停：把指针移到按钮中心。
+    let bounds = ui.bounds(id).ok_or("bounds")?;
+    let [left, top, right, bottom] = bounds.edges();
+    let center = Point::new(
+        f64::from((left + right) * 0.5),
+        f64::from((top + bottom) * 0.5),
+    );
+    ui.pointer_input(apex_components::PointerInput::Move, Some(center))?;
+    ui.sync(&mut scene, PhysicalSize::new(200, 120), 1.0)?;
+    let hovered = ui.response(id).ok_or("response")?;
+    assert!(
+        hovered.hovered(),
+        "pointer over the button must report hover"
+    );
+    assert!(hovered.shows_hover());
+
+    // 按下。
+    ui.pointer_input(
+        apex_components::PointerInput::Down { extend: false },
+        Some(center),
+    )?;
+    let pressed = ui.response(id).ok_or("response")?;
+    assert!(pressed.pressed(), "pointer down must report pressed");
+    ui.pointer_input(apex_components::PointerInput::Up, Some(center))?;
+
+    // 不存在的节点返回 None。
+    assert!(ui.response(apex_scene::NodeId::default()).is_none());
+    Ok(())
+}
+
+#[test]
+fn ui_theme_transition_drives_theme_over_time() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_components::{Theme, Ui};
+    use apex_text::TextSystem;
+    use std::time::{Duration, Instant};
+
+    let mut scene = apex_scene::Scene::default();
+    let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+    ui.set_theme(Theme::LIGHT);
+    ui.set_view(&mut scene, Element::row([]))?;
+
+    let t0 = Instant::now();
+    let mut transition = ui.begin_theme_transition(Theme::DARK, t0);
+    assert!(transition.is_running());
+    assert_eq!(transition.from(), Theme::LIGHT);
+    assert_eq!(transition.to(), Theme::DARK);
+    assert_eq!(transition.duration(), Duration::from_millis(200));
+
+    // 中途采样：应用为中间主题。
+    let mid = transition
+        .sample(t0 + Duration::from_millis(100))
+        .ok_or("mid theme")?;
+    ui.set_theme(mid);
+    let mid_surface = mid.color(apex_components::ColorToken::Surface);
+    assert_ne!(
+        mid_surface,
+        Theme::LIGHT.color(apex_components::ColorToken::Surface)
+    );
+    assert_ne!(
+        mid_surface,
+        Theme::DARK.color(apex_components::ColorToken::Surface)
+    );
+
+    // 结束后回到目标主题，且不再排帧。
+    let end = transition
+        .sample(t0 + Duration::from_millis(250))
+        .ok_or("end theme")?;
+    ui.set_theme(end);
+    assert_eq!(end, Theme::DARK);
+    assert!(transition.next_deadline().is_none());
+    Ok(())
+}

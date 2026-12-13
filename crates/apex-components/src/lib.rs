@@ -24,6 +24,7 @@ mod paint;
 mod pointer;
 mod primitives;
 mod props;
+mod response;
 mod rich_text;
 mod section_list;
 mod state_matrix;
@@ -34,6 +35,7 @@ mod text_transform;
 mod theme;
 mod theme_editor;
 mod theme_import;
+mod theme_transition;
 mod tokens;
 mod touch_select;
 mod traits;
@@ -90,6 +92,7 @@ pub use primitives::{
     meets_wcag_aa, meets_wcag_aaa,
 };
 pub use props::{Event, Props, Slot};
+pub use response::Response;
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
 };
@@ -109,6 +112,7 @@ pub use theme::{
 };
 pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
 pub use theme_import::{AdaptiveColor, ImportedTheme, ThemeImportError, import_shadcn_theme};
+pub use theme_transition::ThemeTransition;
 pub use tokens::{
     BoxShadow, ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet,
     TypeRole, TypeSpec,

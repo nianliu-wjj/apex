@@ -80,6 +80,17 @@ impl Reactive {
         }))
     }
 
+    /// 创建一个不携带值的变更触发器。
+    ///
+    /// 触发器适合把「外部世界发生了某事」映射进响应图，由别处持有值。
+    /// 读者在 effect 内调用 [`crate::Trigger::track`] 订阅，写方调用
+    /// [`crate::Trigger::notify`] 使读者失效。
+    #[must_use]
+    pub fn trigger(&self) -> crate::Trigger {
+        let id = self.0.insert(false, 0, None);
+        crate::Trigger::from_parts(Rc::downgrade(&self.0), id)
+    }
+
     /// Creates a signal whose value and dependency node are disposed with `owner`.
     /// Reads after disposal use `try_get`/`try_with`; `get`/`with` then panic.
     #[must_use]
