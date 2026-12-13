@@ -241,6 +241,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-audio"
+version = "0.1.0"
+dependencies = [
+ "apex-log",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-canvas"
 version = "0.1.0"
 dependencies = [

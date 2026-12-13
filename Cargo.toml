@@ -41,6 +41,7 @@ publish = false
 [workspace.dependencies]
 apex-app = { path = "crates/apex-app" }
 apex-assets = { path = "crates/apex-assets" }
+apex-audio = { path = "crates/apex-audio" }
 apex-canvas = { path = "crates/apex-canvas" }
 apex-cli = { path = "crates/apex-cli" }
 apex-components = { path = "crates/apex-components" }
