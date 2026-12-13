@@ -48,6 +48,21 @@ pub trait DesktopApp {
         None
     }
 
+    /// 应用即将终止时的全局通知。
+    ///
+    /// 对应 native `Event::LoopExiting`，在事件循环真正退出前调用一次。此时全部窗口即将销毁，
+    /// 但回调仍可安全访问应用状态（例如冲刷未保存数据、释放全局资源）。
+    ///
+    /// 与 `CloseRequested` 的区别：后者是单个窗口的关闭请求且可被拒绝，本回调只在事件循环
+    /// 确定退出时触发，且不提供拒绝能力。
+    fn will_terminate(&mut self) {}
+
+    /// 原生应用被重新激活时的通知，携带是否仍有可见窗口。
+    ///
+    /// 上游 Floem 0.2.0 只声明了该事件而未派发；Apex 在此提供真实入口，因此这属于超出上游
+    /// 现有实现的开发支持，不能据此宣称与上游原生行为等价。
+    fn reopened(&mut self, _has_visible_windows: bool) {}
+
     /// Enables the narrow opt-in native benchmark observations below.
     #[must_use]
     fn benchmark_frame_sampling(&self) -> bool {
@@ -92,6 +107,7 @@ pub fn run_window<A: DesktopApp>(
         window: None,
         retry_requested: false,
         error: None,
+        termination_notified: false,
     };
     let result = event_loop.run_app(&mut handler);
     if let Some(error) = handler.error {
@@ -108,6 +124,8 @@ struct Handler<'a, A: DesktopApp> {
     window: Option<Window>,
     retry_requested: bool,
     error: Option<DesktopError<A::Error>>,
+    /// 保证 `will_terminate` 在一次运行中最多触发一次。
+    termination_notified: bool,
 }
 
 impl<A: DesktopApp> Handler<'_, A> {
@@ -258,6 +276,24 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         }
         let control = self.request_due_redraw(Instant::now());
         event_loop.set_control_flow(control);
+    }
+
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // native `LoopExiting`：在事件循环确定退出前把全局终止通知交给应用。
+        // 此时窗口仍存活，应用可以安全读取自身状态完成最后一次冲刷。
+        if !self.termination_notified {
+            self.termination_notified = true;
+            self.app.will_terminate();
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn reopen(&mut self, event_loop: &ActiveEventLoop) {
+        // macOS 的 Dock 图标点击会派发 `Event::Reopen`。这是一个应用级事件，不属于任何窗口，
+        // 因此直接交给应用，而不是包装成 `Event` 走窗口分发。
+        let _ = event_loop;
+        let has_visible_windows = self.window.is_some();
+        self.app.reopened(has_visible_windows);
     }
 }
 

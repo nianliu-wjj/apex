@@ -226,6 +226,7 @@ fn hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadli
             window: None,
             retry_requested: false,
             error: None,
+            termination_notified: false,
         },
         deadline: Instant::now() + Duration::from_secs(10),
         timed_out: false,

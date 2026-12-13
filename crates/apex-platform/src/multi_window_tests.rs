@@ -71,6 +71,7 @@ pub(crate) fn exercise_deadline_requests(
         slots: HashMap::new(),
         logical_map: HashMap::new(),
         error: None,
+        termination_notified: false,
     };
     let now = Instant::now();
     let first = now + Duration::from_secs(60);
@@ -182,6 +183,7 @@ pub(crate) fn exercise_deadline_requests(
         slots: std::mem::take(&mut handler.slots),
         logical_map: std::mem::take(&mut handler.logical_map),
         error: None,
+        termination_notified: false,
     };
     factory_handler.open_slot(
         event_loop,
@@ -250,6 +252,7 @@ pub(crate) fn exercise_deadline_requests(
         slots: std::mem::take(&mut factory_handler.slots),
         logical_map: std::mem::take(&mut factory_handler.logical_map),
         error: None,
+        termination_notified: false,
     };
     max_handler.open_slot(
         event_loop,

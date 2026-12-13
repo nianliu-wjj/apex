@@ -261,6 +261,8 @@ struct MultiHandler<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowCont
     slots: HashMap<WindowId, WindowSlot<A>>,
     logical_map: HashMap<u64, WindowId>,
     error: Option<DesktopError<A::Error>>,
+    /// 保证 `will_terminate` 在多窗口循环中最多触发一次。
+    termination_notified: bool,
 }
 
 impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A> MultiHandler<A, F> {
@@ -459,7 +461,23 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // 每个窗口的 `DesktopApp` 各自收到一次全局终止通知。窗口在此时仍然存活，
+        // 因此应用可以读取自身状态完成最后的冲刷。
+        if !self.termination_notified {
+            self.termination_notified = true;
+            for slot in self.slots.values_mut() {
+                slot.app.will_terminate();
+            }
+        }
         self.control.shutdown_ids();
+    }
+
+    #[cfg(target_os = "macos")]
+    fn reopen(&mut self, _event_loop: &ActiveEventLoop) {
+        let has_visible_windows = !self.slots.is_empty();
+        for slot in self.slots.values_mut() {
+            slot.app.reopened(has_visible_windows);
+        }
     }
 }
 
@@ -503,6 +521,7 @@ pub fn run_multi_dynamic_with_options<A: DesktopApp>(
         slots: HashMap::new(),
         logical_map: HashMap::new(),
         error: None,
+        termination_notified: false,
     };
     let result = event_loop.run_app(&mut handler);
     handler.control.shutdown_ids();
