@@ -126,6 +126,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 已知限制（源码注释明示）：路径图元变更（`record_damage` 中 `Primitive::Path`）会直接触发全场景重绘，因为尚未共享描边外扩范围；`CallbackPrimitive` 的软件回调在 `apex-software` 的透明 RGBA8 通道中不执行。
 
+## GPU 回调的边界
+
+`GpuCallback` 提供**声明与统计**，不直接注入 render pass：
+
+- 场景图里用 `CallbackPrimitive::with_gpu` 占位，保留画师序、层序与裁剪继承；
+- `GpuSurface::draw_with_damage` 收集本帧回调，把 `draw_calls()` 计入帧统计；
+- 实际绘制由应用侧在自己的 wgpu 管线里完成。
+
+之所以不在 trait 上暴露 pass：本 crate 的 `unsafe_code = forbid` 不允许用裸指针把
+`wgpu::RenderPass` 穿越 crate 边界，而让场景层依赖 wgpu 会把渲染依赖带进场景层。
+要做到 egui `CallbackTrait` 那样「在 pass 内直接发 draw」，需要把回调层上移到
+`apex-render`。软件回调（`with_software_draw`）不受此限制，可直接写像素。
+
 ## 测试与校验
 
 ```sh

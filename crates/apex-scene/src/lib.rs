@@ -14,7 +14,8 @@ mod shadow;
 pub use apex_core::NodeId;
 pub use bitmap::{Bitmap, BitmapError, BitmapFormat, ImageQuad, Primitive};
 pub use callback::{
-    CallbackPrimitive, CoverageStrip, EncodedStrips, STRIP_HEIGHT, SoftwareCallbackFn, StripEncoder,
+    CallbackPrimitive, CoverageStrip, EncodedStrips, GpuCallback, STRIP_HEIGHT, SoftwareCallbackFn,
+    StripEncoder,
 };
 pub use damage::{DamageTracker, DirtyBoundary, DirtyFlags};
 pub use graph::{

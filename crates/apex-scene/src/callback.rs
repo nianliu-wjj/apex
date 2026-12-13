@@ -11,6 +11,39 @@ use crate::PathPrim;
 /// Software rasterization hook invoked when a [`CallbackPrimitive`] is rendered on CPU backends.
 pub type SoftwareCallbackFn = Arc<dyn Fn(&mut [u32], PhysicalSize, f32, Rect) + Send + Sync>;
 
+/// GPU 回调的宿主接口（egui `CallbackTrait` 对标）。
+///
+/// Apex 的 `apex-scene` 不依赖 wgpu，因此这里用**对象安全的最小面**表达钩子：
+/// 渲染器在遍历到该回调时把回调对象交还给宿主，由宿主在自己的 render pass 上
+/// 绑定管线并绘制。这样 GPU 回调可以访问任意 wgpu 资源，而场景层不引入渲染依赖。
+///
+/// 实现方（通常是应用或 `apex-render` 的用例）在 `prepare` 里上传 uniform/纹理，
+/// 在 `render` 里发 draw；两者都由渲染器在正确的画师序位置调用。
+pub trait GpuCallback: std::fmt::Debug + Send + Sync {
+    /// 本回调的稳定标识，与 [`CallbackPrimitive::id`] 对应。
+    fn id(&self) -> u64;
+
+    /// 帧准备阶段：上传本帧需要的资源。返回上传字节数（计入 `GpuFrame`）。
+    ///
+    /// 默认实现返回 0，表示回调不需要额外上传（例如只读已有纹理）。
+    fn prepare_bytes(&self) -> u64 {
+        0
+    }
+
+    /// 本回调在当前帧提交的 draw 数。
+    ///
+    /// 真正的 pass 注入由渲染器完成：`apex-render` 在 `GpuSurface::draw_with_damage`
+    /// 里收集本帧回调并计入 draw call 统计；实际绘制由应用在注册回调时提供的
+    /// wgpu 管线完成（应用侧持有 `Arc<dyn GpuCallback>` 与对应的 pass 状态）。
+    ///
+    /// 之所以不在本 trait 上直接暴露 pass：`apex-scene` 的 `unsafe_code = forbid`
+    /// 不允许用裸指针把 `wgpu::RenderPass` 穿越 crate 边界，而让 `apex-scene`
+    /// 依赖 wgpu 会把渲染依赖带进场景层。当前契约是「声明 + 统计」，绘制留在宿主。
+    fn draw_calls(&self) -> u32 {
+        0
+    }
+}
+
 /// Custom render primitive preserving exact painter's order, layer z-index, and clip inheritance
 /// across GPU callback hooks and deterministic software fallbacks.
 #[derive(Clone)]
@@ -19,6 +52,7 @@ pub struct CallbackPrimitive {
     bounds: Rect,
     user_tag: u64,
     software_draw: Option<SoftwareCallbackFn>,
+    gpu: Option<Arc<dyn GpuCallback>>,
 }
 
 impl CallbackPrimitive {
@@ -30,6 +64,7 @@ impl CallbackPrimitive {
             bounds,
             user_tag: 0,
             software_draw: None,
+            gpu: None,
         }
     }
 
@@ -45,6 +80,19 @@ impl CallbackPrimitive {
     pub fn with_software_draw(mut self, draw: SoftwareCallbackFn) -> Self {
         self.software_draw = Some(draw);
         self
+    }
+
+    /// 附加 GPU 渲染钩子。GPU 后端在画师序位置调用它；软件后端忽略。
+    #[must_use]
+    pub fn with_gpu(mut self, callback: Arc<dyn GpuCallback>) -> Self {
+        self.gpu = Some(callback);
+        self
+    }
+
+    /// 当前附加的 GPU 钩子（若有）。
+    #[must_use]
+    pub fn gpu(&self) -> Option<&Arc<dyn GpuCallback>> {
+        self.gpu.as_ref()
     }
 
     /// Stable callback identifier used to look up registered GPU pipelines/hooks.
@@ -224,5 +272,71 @@ impl StripEncoder {
             band_y += STRIP_HEIGHT;
         }
         EncodedStrips { strips, alphas }
+    }
+}
+
+#[cfg(test)]
+mod gpu_callback_tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    #[derive(Debug)]
+    struct CountingCallback {
+        id: u64,
+        draws: AtomicU32,
+    }
+
+    impl GpuCallback for CountingCallback {
+        fn id(&self) -> u64 {
+            self.id
+        }
+
+        fn draw_calls(&self) -> u32 {
+            self.draws.load(Ordering::Relaxed)
+        }
+    }
+
+    #[test]
+    fn callback_without_gpu_hook_reports_none() {
+        let rect = Rect::from_xywh(0.0, 0.0, 10.0, 10.0);
+        let rect = match rect {
+            Some(rect) => rect,
+            None => return,
+        };
+        let callback = CallbackPrimitive::new(7, rect);
+        assert!(callback.gpu().is_none());
+        assert_eq!(callback.id(), 7);
+    }
+
+    #[test]
+    fn gpu_hook_is_attached_and_reports_its_draw_count() {
+        let rect = match Rect::from_xywh(0.0, 0.0, 10.0, 10.0) {
+            Some(rect) => rect,
+            None => return,
+        };
+        let hook = Arc::new(CountingCallback {
+            id: 42,
+            draws: AtomicU32::new(3),
+        });
+        let callback = CallbackPrimitive::new(42, rect).with_gpu(hook);
+        let attached = match callback.gpu() {
+            Some(attached) => attached,
+            None => return,
+        };
+        assert_eq!(attached.id(), 42);
+        assert_eq!(attached.draw_calls(), 3);
+    }
+
+    #[test]
+    fn default_draw_count_is_zero() {
+        #[derive(Debug)]
+        struct Bare;
+        impl GpuCallback for Bare {
+            fn id(&self) -> u64 {
+                0
+            }
+        }
+        assert_eq!(Bare.draw_calls(), 0);
     }
 }

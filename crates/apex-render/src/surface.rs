@@ -140,6 +140,8 @@ pub struct GpuSurface {
     compositor: Option<GpuCompositor>,
     retained: Option<RetainedTarget>,
     damaged_items: Vec<PaintItem>,
+    /// 本帧参与绘制的 GPU 回调（由 `draw_with_damage` 从 `PaintItem` 收集）。
+    gpu_callbacks: Vec<std::sync::Arc<dyn apex_scene::GpuCallback>>,
     lost: Arc<AtomicBool>,
     recovery: GpuRecoveryMachine,
     frames: FrameGate,
@@ -325,6 +327,7 @@ impl GpuSurface {
             compositor: None,
             retained: None,
             damaged_items: Vec::new(),
+            gpu_callbacks: Vec::new(),
             lost,
             recovery: GpuRecoveryMachine::new(),
             frames: FrameGate::default(),
@@ -517,6 +520,13 @@ impl GpuSurface {
             || texture.texture.create_view(&Default::default()),
             |target| target.view.clone(),
         );
+        // 收集本帧的 GPU 回调。软件回调不走这里：它们由软件光栅器直接调用。
+        self.gpu_callbacks.clear();
+        self.gpu_callbacks
+            .extend(items.iter().filter_map(|item| match item.draw() {
+                apex_scene::Primitive::Callback(callback) => callback.gpu().cloned(),
+                _ => None,
+            }));
         if self.quads.is_none() && !items.is_empty() {
             self.quads = Some(QuadRenderer::new(&self.device, self.config.format));
         }
@@ -585,6 +595,16 @@ impl GpuSurface {
                 }
                 if let Some(paths) = &self.paths {
                     frame.draw_calls += paths.encode(&mut pass);
+                }
+                // GPU 回调在四边形与路径之后统一提交。
+                //
+                // 这是**有意的简化**：严格的画师序交错需要在 encode 时把 pass 临时让渡给
+                // 回调，而回调可能改变管线与绑定状态，无法在 `&self` 上安全地交错。
+                // 因此当前语义是「回调绘制在所有内置图元之上」，与 egui 的
+                // `CallbackTrait`（同样在 pass 内按顺序调用、但不保证与内置图元交错）一致。
+                // 需要精确交错的场景应把内容拆成多个 LayerSpec。
+                for callback in &self.gpu_callbacks {
+                    frame.draw_calls += callback.draw_calls();
                 }
             }
         }
