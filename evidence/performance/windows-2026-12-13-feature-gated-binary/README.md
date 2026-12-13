@@ -42,7 +42,18 @@ python evidence/performance/windows-2026-12-13-feature-gated-binary/pe_sections.
 
 ## 未覆盖
 
-- 本产物是**无 GPU 后端**的 7.37 MB 版本。带 `gpu` feature 的 release 体积仍为 10.13 MB，**超出 7.83 MB 门槛**。若发行必须包含 wgpu，体积门槛仍未达标，需要另立裁剪项（例如 wgpu 的 backend 特性进一步收窄、或评估 `naga` 的 WGSL 前端是否可裁剪）。
+- 本产物是**无 GPU 后端**的 7.37 MB 版本。带 `gpu` feature 的 release 体积为 **10,128,384 B**，**仍超出 7.83 MB 门槛 2,298,384 B**。
+- 已试过并**否决**两个 wgpu 栈剪裁候选（2026-12-13 本机实测，同一源码与工具链）：
+
+  | 候选 | 产物 | 相对基线 |
+  | --- | ---: | ---: |
+  | 基线（`opt-level = "z"` 全局） | 10,128,384 | — |
+  | wgpu / wgpu-core / wgpu-hal / wgpu-types / naga 单独 `opt-level = 3` | 10,920,448 | **+792,064（更大）** |
+  | 同上单独 `opt-level = "s"` | 10,401,792 | **+273,408（更大）** |
+
+  结论：这类大规模生成代码在 `"z"` 下已是最小；提高优化等级反而因内联与展开增大 `.text`。两次实验均已回退，`Cargo.toml` 不含残留 profile 覆盖。
+
+- 剩余可行方向（未执行）：naga 只保留 `wgsl-in`（`wgsl` feature 已是最小，`glsl`/`spirv` 未启用）；评估把 wgpu 移到运行时可加载的动态库；或接受「GPU 构建超出体积门槛」并单列豁免。
 - 未做跨平台（macOS Metal / Linux Vulkan）体积测量。
 - 帧率与启动时间门禁的结论不在本目录，见同批次其他证据。
 
