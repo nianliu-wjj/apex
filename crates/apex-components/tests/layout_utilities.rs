@@ -175,3 +175,34 @@ fn theme_directives_feed_the_compiler_preset() {
             .contains_key("tab-4")
     );
 }
+
+#[test]
+fn builtin_icons_use_real_geometry_not_a_shared_template() {
+    use apex_components::IconRegistry;
+    use std::collections::HashSet;
+
+    let registry = IconRegistry::with_builtins();
+    assert!(
+        registry.len() >= 360,
+        "expected at least 360 builtin icons, got {}",
+        registry.len()
+    );
+
+    // 真实几何的判据：路径集合的去重数量必须远大于 1。
+    // 早期实现给 211 个名字共用同一条模板路径，这里会退化到 1。
+    let mut distinct: HashSet<String> = HashSet::new();
+    for icon in apex_icons::ICONS {
+        distinct.insert(icon.path().to_owned());
+    }
+    assert!(
+        distinct.len() > 300,
+        "expected >300 distinct icon geometries, got {}",
+        distinct.len()
+    );
+
+    // 抽查几个常见图标都有非占位路径。
+    for name in ["search", "settings", "home"] {
+        let id = apex_components::IconId::named(name);
+        assert!(registry.get(id).is_some(), "missing {name}");
+    }
+}

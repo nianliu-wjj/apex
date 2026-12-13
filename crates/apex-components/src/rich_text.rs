@@ -539,18 +539,23 @@ impl IconRegistry {
         let mut reg = Self::default();
         let default_vb = Rect::from_xywh(0.0, 0.0, 24.0, 24.0);
         if let Some(vb) = default_vb {
-            for (idx, &name) in BUILTIN_ICON_NAMES.iter().enumerate() {
-                let d = format!(
-                    "M{} {} L{} {} L{} {} Z",
-                    4 + (idx % 4),
-                    4 + ((idx / 4) % 4),
-                    20,
-                    12,
-                    4,
-                    20
+            // 先用 apex-icons 的 360 个真实 Lucide 几何填充；未收录的名字回退到
+            // 一条可见的占位轮廓。早期实现给全部 211 个名字共用同一条模板路径，
+            // 导致所有内置图标看起来完全一样——那是缺陷，不是占位设计。
+            for icon in apex_icons::ICONS {
+                reg.icons.insert(
+                    IconId::named(icon.name()),
+                    IconDef::new(vb, icon.path(), false),
                 );
-                reg.icons
-                    .insert(IconId::named(name), IconDef::new(vb, d, false));
+            }
+            for &name in BUILTIN_ICON_NAMES {
+                if reg.icons.contains_key(&IconId::named(name)) {
+                    continue;
+                }
+                reg.icons.insert(
+                    IconId::named(name),
+                    IconDef::new(vb, "M4 4 L20 4 L20 20 L4 20 Z", false),
+                );
             }
         }
         reg

@@ -279,6 +279,7 @@ dependencies = [
  "anyhow",
  "apex-core",
  "apex-editor",
+ "apex-icons",
  "apex-layout",
  "apex-log",
  "apex-macros",
