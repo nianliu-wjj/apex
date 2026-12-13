@@ -156,6 +156,8 @@ pub struct TextStyle<'a> {
     letter_spacing: f32,
     /// 行内水平对齐。`None` 表示跟随文本方向（LTR 左对齐、RTL 右对齐）。
     alignment: Option<LineAlignment>,
+    /// 可见行数上限（`line-clamp-N` / `truncate` 的整形侧表达）。
+    max_rows: Option<usize>,
 }
 
 impl<'a> TextStyle<'a> {
@@ -173,6 +175,7 @@ impl<'a> TextStyle<'a> {
             quantized_layout: false,
             letter_spacing: 0.0,
             alignment: None,
+            max_rows: None,
         }
     }
 
@@ -194,6 +197,16 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
         self.line_height = line_height;
+        self
+    }
+
+    /// 限制可见行数（`0` 表示不限制）。
+    ///
+    /// 这是 `line-clamp-N` / `truncate` 在整形层的表达：超出部分既不测量也不绘制，
+    /// 与只夹布局高度的做法相比不会留下被裁一半的行。
+    #[must_use]
+    pub const fn with_max_rows(mut self, rows: usize) -> Self {
+        self.max_rows = if rows == 0 { None } else { Some(rows) };
         self
     }
 
@@ -341,14 +354,71 @@ pub enum TextDecoration {
 /// An immutable logical paragraph, independent of paint origin and monitor DPI.
 pub struct ShapedText {
     pub(super) layout: Layout<Option<Rgba>>,
+    /// 可见行数上限（egui `max_rows` 对标）。
+    ///
+    /// `None` 表示不限制。行数由整形决定，无法在断行前得知，因此这里不在 parley 里
+    /// 截断，而是在**消费侧**（尺寸、行遍历、装饰、绘制）统一遵守。这样既不用改
+    /// 上游库，也保证「测量出来的高度」与「实际画出来的行数」一致。
+    pub(super) max_rows: Option<usize>,
 }
 
 impl ShapedText {
+    /// 返回一个只显示前 `rows` 行的副本视角。
+    ///
+    /// 用于实现 CSS `line-clamp` / egui `max_rows`：高度按可见行累加，
+    /// 超出的行既不参与测量也不参与绘制。`rows == 0` 视为不限制。
+    #[must_use]
+    pub fn with_max_rows(self: std::sync::Arc<Self>, rows: usize) -> std::sync::Arc<Self> {
+        if rows == 0 {
+            return self;
+        }
+        if self.max_rows.is_some_and(|current| current <= rows) {
+            return self;
+        }
+        match std::sync::Arc::try_unwrap(self) {
+            Ok(mut owned) => {
+                owned.max_rows = Some(rows);
+                std::sync::Arc::new(owned)
+            }
+            Err(shared) => {
+                // 缓存里还有别的持有者：复制一份再改，避免改到共享的整形缓存。
+                let mut owned = Self {
+                    layout: shared.layout.clone(),
+                    max_rows: Some(rows),
+                };
+                if let Some(current) = shared.max_rows {
+                    owned.max_rows = Some(current.min(rows));
+                }
+                std::sync::Arc::new(owned)
+            }
+        }
+    }
+
+    /// 实际参与布局与绘制的行数。
+    #[must_use]
+    pub fn visible_rows(&self) -> usize {
+        let total = self.layout.lines().len();
+        self.max_rows.map_or(total, |rows| total.min(rows))
+    }
+
     /// Logical layout width and height, excluding hanging whitespace.
     /// Preserved trailing whitespace that fits within its line remains included.
+    ///
+    /// 设置了行数上限时，高度只累加可见行。
     #[must_use]
     pub fn size(&self) -> [f32; 2] {
-        [self.layout.width(), self.layout.height()]
+        match self.max_rows {
+            None => [self.layout.width(), self.layout.height()],
+            Some(_) => {
+                let height: f32 = self
+                    .layout
+                    .lines()
+                    .take(self.visible_rows())
+                    .map(|line| line.metrics().line_height)
+                    .sum();
+                [self.layout.width(), height]
+            }
+        }
     }
 
     /// Logical advance width including trailing whitespace.
@@ -371,32 +441,40 @@ impl ShapedText {
     /// Returns one logical decoration rectangle per non-empty line, using its leading font's
     /// metrics and excluding trailing whitespace. Coordinates are relative to the paragraph.
     pub fn decoration_rects(&self, decoration: TextDecoration) -> impl Iterator<Item = Rect> + '_ {
-        self.layout.lines().filter_map(move |line| {
-            let metrics = line.metrics();
-            let run = line.runs().next()?;
-            let font = run.font_metrics();
-            let (offset, thickness) = match decoration {
-                TextDecoration::None => return None,
-                TextDecoration::Underline => (font.underline_offset, font.underline_size),
-                TextDecoration::LineThrough => (font.strikethrough_offset, font.strikethrough_size),
-            };
-            let hanging_left = if self.is_rtl() {
-                metrics.hanging_advance
-            } else {
-                0.0
-            };
-            Rect::from_xywh(
-                metrics.inline_min_coord + metrics.offset + hanging_left,
-                metrics.baseline - offset,
-                metrics.advance - metrics.hanging_advance,
-                thickness.max(1.0),
-            )
-        })
+        self.layout
+            .lines()
+            .take(self.visible_rows())
+            .filter_map(move |line| {
+                let metrics = line.metrics();
+                let run = line.runs().next()?;
+                let font = run.font_metrics();
+                let (offset, thickness) = match decoration {
+                    TextDecoration::None => return None,
+                    TextDecoration::Underline => (font.underline_offset, font.underline_size),
+                    TextDecoration::LineThrough => {
+                        (font.strikethrough_offset, font.strikethrough_size)
+                    }
+                };
+                let hanging_left = if self.is_rtl() {
+                    metrics.hanging_advance
+                } else {
+                    0.0
+                };
+                Rect::from_xywh(
+                    metrics.inline_min_coord + metrics.offset + hanging_left,
+                    metrics.baseline - offset,
+                    metrics.advance - metrics.hanging_advance,
+                    thickness.max(1.0),
+                )
+            })
     }
 
     /// Returns the original UTF-8 byte range for each displayed line, in vertical order.
     pub fn line_ranges(&self) -> impl Iterator<Item = Range<usize>> + '_ {
-        self.layout.lines().map(|line| line.text_range())
+        self.layout
+            .lines()
+            .take(self.visible_rows())
+            .map(|line| line.text_range())
     }
 
     /// Returns true if automatic paragraph direction resolved to right-to-left.
@@ -460,6 +538,8 @@ struct ShapeKey {
     letter_spacing: u32,
     /// 对齐参与缓存键：不同对齐下每一行的原点不同。
     alignment: Option<u8>,
+    /// 行数上限参与缓存键：不同上限给出不同的高度与可见行集合。
+    max_rows: Option<usize>,
     wrap: Option<u32>,
 }
 
@@ -655,6 +735,7 @@ impl TextSystem {
         self.lookup.quantized_layout = style.quantized_layout;
         self.lookup.letter_spacing = style.letter_spacing.to_bits();
         self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
+        self.lookup.max_rows = style.max_rows;
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -688,7 +769,10 @@ impl TextSystem {
         let mut layout = builder.build(text);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
-        let shaped = Arc::new(ShapedText { layout });
+        let shaped = Arc::new(ShapedText {
+            layout,
+            max_rows: style.max_rows,
+        });
         partition.put(self.lookup.clone(), Arc::clone(&shaped));
         self.stats.shape_misses += 1;
         Ok(shaped)
@@ -823,6 +907,10 @@ impl TextSystem {
             self.lookup.line_height = style.line_height;
             self.lookup.centered_lines = style.centered_lines;
             self.lookup.quantized_layout = style.quantized_layout;
+            // 字距、对齐与行数上限都会改变整形结果，必须进缓存键。
+            self.lookup.letter_spacing = style.letter_spacing.to_bits();
+            self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
+            self.lookup.max_rows = style.max_rows;
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -852,7 +940,10 @@ impl TextSystem {
         let mut layout = builder.build(text);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
-        let shaped = Arc::new(ShapedText { layout });
+        let shaped = Arc::new(ShapedText {
+            layout,
+            max_rows: style.max_rows,
+        });
         if cache {
             shapes.put(self.lookup.clone(), Arc::clone(&shaped));
         }

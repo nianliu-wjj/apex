@@ -1432,6 +1432,8 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_letter_spacing(node.paint.letter_spacing)
         // 只在显式设置了 `text-*` 时覆盖对齐；否则保留 `centered_lines` 的旧通道。
         .with_optional_alignment(node.alignment)
+        // 行数上限在整形层表达，避免只夹高度留下半行。
+        .with_max_rows(usize::from(node.max_rows.unwrap_or(0)))
         .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
         .with_quantized_layout(
             node.browser_button_keys && node.line_height == TextLineHeight::Normal,

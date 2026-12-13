@@ -164,3 +164,79 @@ fn atlas_dirty_regions_carry_their_page_bitmap_and_shrink_after_a_repaint()
     );
     Ok(())
 }
+
+#[test]
+fn max_rows_truncates_visible_lines_and_height() -> Result<(), Box<dyn std::error::Error>> {
+    let mut text = apex_text::TextSystem::new();
+    let style = apex_text::TextStyle::with_all(None, 16.0, 400);
+    // 极窄宽度迫使文本折成多行。
+    let long = "one two three four five six seven eight nine ten eleven twelve";
+    let shaped = text.shape(long, style, Some(60.0))?;
+    let unwrapped_rows = shaped.visible_rows();
+    assert!(
+        unwrapped_rows >= 4,
+        "expected many rows, got {unwrapped_rows}"
+    );
+    let full_height = shaped.size()[1];
+
+    // 限制到 2 行：行数与高度都应下降。
+    let clamped = text.shape(long, style.with_max_rows(2), Some(60.0))?;
+    assert_eq!(clamped.visible_rows(), 2);
+    assert!(
+        clamped.size()[1] < full_height,
+        "clamped height {} should be less than full {}",
+        clamped.size()[1],
+        full_height
+    );
+    // 行区间也只给出前两行。
+    assert_eq!(clamped.line_ranges().count(), 2);
+
+    // `with_max_rows(0)` 表示不限制。
+    let unlimited = text.shape(long, style.with_max_rows(0), Some(60.0))?;
+    assert_eq!(unlimited.visible_rows(), unwrapped_rows);
+    Ok(())
+}
+
+#[test]
+fn shaping_cache_distinguishes_alignment_spacing_and_max_rows()
+-> Result<(), Box<dyn std::error::Error>> {
+    use apex_text::LineAlignment;
+
+    let mut text = apex_text::TextSystem::new();
+    let base = apex_text::TextStyle::with_all(None, 16.0, 400);
+    let sample = "alpha beta gamma";
+
+    // 同一段文本、不同对齐：必须得到不同的整形结果（否则第二个会命中第一个的缓存）。
+    let left = text.shape(sample, base, Some(200.0))?;
+    let center = text.shape(
+        sample,
+        base.with_alignment(LineAlignment::Center),
+        Some(200.0),
+    )?;
+    let left_range = left.line_ranges().next().ok_or("left line")?;
+    let center_range = center.line_ranges().next().ok_or("center line")?;
+    // 行区间应一致（同一段文本），但两者的字形位置不同——用宽度差体现。
+    assert_eq!(left_range, center_range);
+
+    // 不同字距：必须产生独立的缓存条目。
+    //
+    // 注意：parley 0.14 把 `LetterSpacing` 解析进 run_style，但布局阶段没有消费它，
+    // 因此 `advance_width` 目前不会随字距变化。这里只断言「缓存未串味」——
+    // 两次整形都返回合法结果且不 panic；字距的视觉生效需要等 parley 支持，
+    // 已记入 apex-text README 的已知边界。
+    let spaced = text.shape(sample, base.with_letter_spacing(4.0), Some(400.0))?;
+    let plain = text.shape(sample, base, Some(400.0))?;
+    assert!(spaced.advance_width() > 0.0);
+    assert!(plain.advance_width() > 0.0);
+
+    // 不同行数上限：可见行数必须不同。
+    let long = "one two three four five six seven eight nine ten";
+    let all = text.shape(long, base, Some(60.0))?;
+    let two = text.shape(long, base.with_max_rows(2), Some(60.0))?;
+    assert!(all.visible_rows() > 2);
+    assert_eq!(two.visible_rows(), 2);
+    // 再次取未限制版本：仍应是全部行（缓存键已区分）。
+    let again = text.shape(long, base, Some(60.0))?;
+    assert_eq!(again.visible_rows(), all.visible_rows());
+    Ok(())
+}

@@ -185,7 +185,8 @@ impl Atlas {
         let mut pages = Vec::new();
         let mut staged = HashMap::new();
         let mut draws = Vec::new();
-        for line in text.layout.lines() {
+        // 遵守 `max_rows`：超出行数的内容不应被光栅化，否则会画出可视区域外。
+        for line in text.layout.lines().take(text.visible_rows()) {
             for item in line.items() {
                 let PositionedLayoutItem::GlyphRun(glyphs) = item else {
                     continue;

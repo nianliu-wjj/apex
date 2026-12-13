@@ -230,6 +230,8 @@ pub(crate) struct Mounted {
     pub(crate) line_height: TextLineHeight,
     /// 行数限制推导出的块高上限（逻辑像素）。由 `line-clamp-N` / `truncate` 产生。
     pub(crate) max_height: Option<f32>,
+    /// 行数限制的原始行数，用于在整形层截断。
+    pub(crate) max_rows: Option<u16>,
     /// `text-*` 四态水平对齐。
     pub(crate) alignment: Option<apex_text::LineAlignment>,
     pub(crate) classes: Option<Rc<str>>,
@@ -1064,6 +1066,16 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         let (next_style, next_max_height) = layout_style_for(&element);
+        let next_max_rows = if element.truncate {
+            Some(1)
+        } else {
+            element.line_clamp.filter(|rows| *rows > 0)
+        };
+        if node.max_rows != next_max_rows {
+            node.max_rows = next_max_rows;
+            self.layout_dirty = true;
+            self.geometry_dirty = true;
+        }
         if node.alignment != element.alignment {
             node.alignment = element.alignment;
             self.paint_dirty.insert(id);
@@ -1507,6 +1519,12 @@ fn layout_domain_kind_for(role: Role, style: &Style) -> Option<LayoutDomainKind>
 /// 与直接使用 `element.style` 的区别是它把排版令牌换算成布局约束：
 /// `line-clamp-N` / `truncate` 需要「字号 × 行高倍数 × 行数」作为块高上限，
 /// 并强制裁剪——这两个值只有在元素构造完成后才确定，所以不能写进 builder。
+///
+/// 行数限制有**两层**且都必须做：
+/// - 这一层给出 `max_size.height` 与 `overflow: hidden`，让布局与裁剪正确；
+/// - 测量阶段用返回的 `max_height` 夹内容高度（Taffy 不回传叶子 max_size）；
+/// - `Mounted::max_rows` 另把原始行数交给整形层（`TextStyle::with_max_rows`），
+///   避免最后一行被裁成半个——只夹高度会留下半行，观感像渲染错误。
 fn layout_style_for(element: &Element) -> (Style, Option<f32>) {
     let mut style = element.style.clone();
     let rows = if element.truncate {
@@ -1608,6 +1626,11 @@ impl Mounted {
             context,
             style,
             max_height,
+            max_rows: if element.truncate {
+                Some(1)
+            } else {
+                element.line_clamp.filter(|rows| *rows > 0)
+            },
             alignment: element.alignment,
             paint: element.paint,
             theme: element.theme,
