@@ -72,7 +72,15 @@ impl Presenter {
         sample_stages: bool,
     ) -> Result<Self, RenderError> {
         if backend == Backend::Gpu {
-            let options = SurfaceOptions::default().with_vsync(vsync);
+            let mut options = SurfaceOptions::default().with_vsync(vsync);
+            // 诊断开关：`APEX_GPU_FRAME_LATENCY=N` 加深交换链，用于在保持 vsync 的前提下
+            // 测量「提交抖动是否被双缓冲放大」这一假设。未设置时保持生产默认（双缓冲）。
+            if let Some(latency) = std::env::var("APEX_GPU_FRAME_LATENCY")
+                .ok()
+                .and_then(|value| value.trim().parse::<u32>().ok())
+            {
+                options = options.with_frame_latency(latency);
+            }
             let surface =
                 pollster::block_on(GpuSurface::new_with_options(window.clone(), options))?;
             #[cfg(feature = "logging")]

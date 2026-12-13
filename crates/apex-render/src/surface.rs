@@ -194,10 +194,9 @@ impl GpuSurface {
         let mut config = surface
             .get_default_config(&adapter, 1, 1)
             .ok_or(GpuError::UnsupportedSurface)?;
-        // DX12 交换链缓冲数 = maximum_frame_latency + 1；桌面 2D UI 取 1 即双缓冲，
-        // 相比默认 2（三缓冲）在 1080×740 下再省约 3.2 MB 常驻显存与驱动提交，
-        // 同时降低一帧输入到呈现延迟。
-        config.desired_maximum_frame_latency = 1;
+        // DX12 交换链缓冲数 = maximum_frame_latency + 1。默认 1 = 双缓冲：显存最省、延迟最低，
+        // 但 vsync 下没有余量吸收提交抖动；需要时可显式加深以换取更稳定的提交节奏。
+        config.desired_maximum_frame_latency = options.frame_latency();
         let capabilities = surface.get_capabilities(&adapter);
         config.format = capabilities
             .formats

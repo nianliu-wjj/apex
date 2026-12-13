@@ -11,11 +11,12 @@ pub enum SurfaceAlphaMode {
     Premultiplied,
 }
 
-/// Configuration controlling presentation alpha mode and vsync throttling.
+/// Configuration controlling presentation alpha mode, vsync throttling and swap-chain depth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SurfaceOptions {
     alpha: SurfaceAlphaMode,
     vsync: bool,
+    frame_latency: u32,
 }
 
 impl Default for SurfaceOptions {
@@ -23,9 +24,17 @@ impl Default for SurfaceOptions {
         Self {
             alpha: SurfaceAlphaMode::Opaque,
             vsync: true,
+            // DX12/Vulkan 交换链缓冲数 = `desired_maximum_frame_latency + 1`。
+            // 1 => 双缓冲：显存最省、输入到呈现延迟最低，但 vsync 下没有余量吸收提交抖动。
+            frame_latency: 1,
         }
     }
 }
+
+/// 交换链帧延迟上限，超出后 `with_frame_latency` 会夹紧到此值。
+///
+/// DXGI 允许 `0..=16`，但更深队列只会增加延迟而不再改善抖动，因此上限取 4（五缓冲）。
+pub const MAX_FRAME_LATENCY: u32 = 4;
 
 impl SurfaceOptions {
     /// Selects opaque or premultiplied transparent compositing.
@@ -42,6 +51,21 @@ impl SurfaceOptions {
         self
     }
 
+    /// Sets the swap-chain frame latency; clamped to [`MAX_FRAME_LATENCY`].
+    ///
+    /// A deeper chain lets the compositor absorb one late submission without forcing the
+    /// application to wait a whole extra refresh interval, at the cost of one extra buffered
+    /// frame of latency per additional entry.
+    #[must_use]
+    pub const fn with_frame_latency(mut self, latency: u32) -> Self {
+        self.frame_latency = if latency > MAX_FRAME_LATENCY {
+            MAX_FRAME_LATENCY
+        } else {
+            latency
+        };
+        self
+    }
+
     /// Configured composite alpha mode.
     #[must_use]
     pub const fn alpha(self) -> SurfaceAlphaMode {
@@ -52,6 +76,12 @@ impl SurfaceOptions {
     #[must_use]
     pub const fn vsync(self) -> bool {
         self.vsync
+    }
+
+    /// Configured swap-chain frame latency.
+    #[must_use]
+    pub const fn frame_latency(self) -> u32 {
+        self.frame_latency
     }
 }
 
