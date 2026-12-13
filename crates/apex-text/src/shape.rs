@@ -50,6 +50,38 @@ impl TextLineHeight {
         Self::Absolute((pixels + 0.0).to_bits())
     }
 
+    /// 把行高解析成逻辑像素。`Normal` 用 1.2 倍字号的常见默认值。
+    ///
+    /// 该值用于「按行数推算块高」（例如 `line-clamp-N`），不是精确的行盒高度——
+    /// 精确值只有整形后才知道。用它限制高度时配合裁剪即可得到 CSS 的观感。
+    #[must_use]
+    pub fn resolved_px(self, font_size: f32) -> f32 {
+        let size = if font_size.is_finite() && font_size > 0.0 {
+            font_size
+        } else {
+            16.0
+        };
+        match self {
+            Self::Normal => size * 1.2,
+            Self::Relative(bits) => {
+                let ratio = f32::from_bits(bits);
+                if ratio.is_finite() && ratio > 0.0 {
+                    ratio * size
+                } else {
+                    size * 1.2
+                }
+            }
+            Self::Absolute(bits) => {
+                let px = f32::from_bits(bits);
+                if px.is_finite() && px > 0.0 {
+                    px
+                } else {
+                    size * 1.2
+                }
+            }
+        }
+    }
+
     fn to_parley(self, font_size: f32) -> Result<Option<LineHeight>, TextError> {
         let (height, value) = match self {
             Self::Normal => return Ok(None),

@@ -166,6 +166,10 @@ pub struct Element {
     pub(crate) italic: bool,
     pub(crate) line_height: TextLineHeight,
     pub(crate) classes: Option<Rc<str>>,
+    /// `line-clamp-N` 的行数上限。
+    pub(crate) line_clamp: Option<u16>,
+    /// `truncate`：单行省略。
+    pub(crate) truncate: bool,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -470,6 +474,8 @@ impl Element {
             italic: false,
             line_height: TextLineHeight::Normal,
             classes: None,
+            line_clamp: None,
+            truncate: false,
         }
     }
 
@@ -620,6 +626,13 @@ impl Element {
         }
         if let Some(mult) = base.leading() {
             self.line_height = TextLineHeight::relative(mult);
+        }
+        if base.truncate() {
+            self.truncate = true;
+        }
+        if let Some(clamp) = base.line_clamp() {
+            // `line-clamp-0` 是 `line-clamp-none` 的编码，表示取消限制。
+            self.line_clamp = (clamp > 0).then_some(clamp);
         }
         if let Some(px) = base.tracking() {
             self.paint.letter_spacing = px;

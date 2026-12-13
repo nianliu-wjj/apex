@@ -228,6 +228,8 @@ pub(crate) struct Mounted {
     pub(crate) tabular_numbers: bool,
     pub(crate) italic: bool,
     pub(crate) line_height: TextLineHeight,
+    /// 行数限制推导出的块高上限（逻辑像素）。由 `line-clamp-N` / `truncate` 产生。
+    pub(crate) max_height: Option<f32>,
     pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
@@ -325,7 +327,7 @@ impl Ui {
             flex_direction: FlexDirection::Column,
             ..Style::default()
         });
-        let layout = match LayoutTree::new(root, element.style.clone()) {
+        let layout = match LayoutTree::new(root, layout_style_for(&element).0) {
             Ok(layout) => layout,
             Err(error) => {
                 scene.remove(root)?;
@@ -1042,9 +1044,15 @@ impl Ui {
             node.keyboard_scroll = element.keyboard_scroll;
             self.paint_dirty.insert(id);
         }
-        if node.style != element.style {
-            self.layout.set_style(id, element.style.clone())?;
-            node.style = element.style;
+        let (next_style, next_max_height) = layout_style_for(&element);
+        if node.max_height != next_max_height {
+            node.max_height = next_max_height;
+            self.layout_dirty = true;
+            self.geometry_dirty = true;
+        }
+        if node.style != next_style {
+            self.layout.set_style(id, next_style.clone())?;
+            node.style = next_style;
             if let Some(domain_kind) = layout_domain_kind_for(node.role, &node.style) {
                 node.dirty_boundary = DirtyBoundary::with_all(true, true);
                 self.layout.set_relayout_boundary(id, true)?;
@@ -1471,6 +1479,34 @@ fn layout_domain_kind_for(role: Role, style: &Style) -> Option<LayoutDomainKind>
     }
 }
 
+/// 由 `Element` 推导最终 Taffy 样式。
+///
+/// 与直接使用 `element.style` 的区别是它把排版令牌换算成布局约束：
+/// `line-clamp-N` / `truncate` 需要「字号 × 行高倍数 × 行数」作为块高上限，
+/// 并强制裁剪——这两个值只有在元素构造完成后才确定，所以不能写进 builder。
+fn layout_style_for(element: &Element) -> (Style, Option<f32>) {
+    let mut style = element.style.clone();
+    let rows = if element.truncate {
+        Some(1u16)
+    } else {
+        element.line_clamp.filter(|rows| *rows > 0)
+    };
+    let mut max_height = None;
+    if let Some(rows) = rows {
+        let line_px = element.line_height.resolved_px(element.font_size);
+        let max_h = line_px * f32::from(rows);
+        if max_h.is_finite() && max_h > 0.0 {
+            style.max_size.height = apex_layout::style::LengthPercentageAuto::length(max_h);
+            style.overflow.x = apex_layout::style::Overflow::Hidden;
+            style.overflow.y = apex_layout::style::Overflow::Hidden;
+            // Taffy 对「内容驱动」的叶子不会把 max_size 回传给 measure 函数，
+            // 因此把上限单独记下来，让测量阶段自己夹取。
+            max_height = Some(max_h);
+        }
+    }
+    (style, max_height)
+}
+
 impl Mounted {
     pub(crate) fn clips_children(&self) -> bool {
         self.paint.clip || self.is_scrollable()
@@ -1518,6 +1554,8 @@ impl Mounted {
         scope: Option<Rc<Scope>>,
         context: Weak<Scope>,
     ) -> Self {
+        // 在移动任何字段之前先推导布局样式。
+        let (style, max_height) = layout_style_for(&element);
         Self {
             key: element.key,
             role: element.role,
@@ -1545,7 +1583,8 @@ impl Mounted {
             depth,
             scope,
             context,
-            style: element.style,
+            style,
+            max_height,
             paint: element.paint,
             theme: element.theme,
             explicit_direction: element.explicit_direction,

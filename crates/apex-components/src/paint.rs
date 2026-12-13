@@ -614,7 +614,10 @@ fn measure(
     let shaped = text.shape(&transformed, style(node), wrap)?;
     let [width, height] = shaped.size();
     let final_w = known.width.unwrap_or(width);
+    // `line-clamp-N` / `truncate` 写入的上限在测量阶段夹取：Taffy 不会把叶子的
+    // max_size 回传给 measure 函数，只夹布局结果的话内容高度仍会撑开容器。
     let final_h = known.height.unwrap_or(height);
+    let final_h = node.max_height.map_or(final_h, |cap| final_h.min(cap));
     let baseline = shaped.first_baseline().map(|baseline| {
         if node.paint.center_text {
             baseline + (final_h - height) * 0.5

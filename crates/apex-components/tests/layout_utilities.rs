@@ -223,3 +223,48 @@ fn aspect_ratio_builder_sets_taffy_ratio_and_ignores_invalid() {
         );
     }
 }
+
+#[test]
+fn line_clamp_and_truncate_cap_block_height_and_clip() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_components::Ui;
+    use apex_core::PhysicalSize;
+    use apex_text::TextSystem;
+
+    /// 同一段长文本在给定类名下的最终布局高度。
+    fn height_with(class_list: &str) -> Result<f32, Box<dyn std::error::Error>> {
+        let mut scene = apex_scene::Scene::default();
+        let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+        ui.set_view(
+            &mut scene,
+            Element::text("one two three four five six seven eight nine ten eleven twelve")
+                .classes(class_list)
+                .width(80.0)
+                .key("probe"),
+        )?;
+        ui.sync(&mut scene, PhysicalSize::new(200, 200), 1.0)?;
+        let node = ui.find_by_key("probe").ok_or("probe node")?;
+        let bounds = ui.bounds(node).ok_or("bounds")?;
+        Ok(bounds.size()[1])
+    }
+
+    let unclamped = height_with("leading-tight")?;
+    let clamped = height_with("line-clamp-2 leading-tight")?;
+    let truncated = height_with("truncate leading-tight")?;
+
+    // 长文本在 80 逻辑像素宽度下必然折成多行。
+    assert!(
+        unclamped > 45.0,
+        "expected multi-line height, got {unclamped}"
+    );
+    // 两行 × 20px（16 字号 × 1.25）为上限。
+    assert!(
+        clamped <= 40.5 && clamped < unclamped,
+        "line-clamp-2 should cap near 40px, got {clamped} (unclamped {unclamped})"
+    );
+    // 单行上限 20px。
+    assert!(
+        truncated <= 20.5 && truncated < clamped,
+        "truncate should cap near 20px, got {truncated}"
+    );
+    Ok(())
+}
