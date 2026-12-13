@@ -5,6 +5,7 @@
 mod bench_gate;
 mod cli;
 mod dev_reload;
+mod dev_target;
 mod docs_gen;
 mod error;
 mod packager;
@@ -19,6 +20,9 @@ pub use bench_gate::{
 };
 pub use cli::{Command, run_command, run_from_args};
 pub use dev_reload::{DevWatcher, SnapshotSession, compute_workspace_fingerprint};
+pub use dev_target::{
+    BindAddress, DevTarget, TargetReadiness, check_readiness, resolve_bind_address,
+};
 pub use docs_gen::generate_catalog_docs;
 pub use error::CliError;
 pub use packager::{PackageConfig, PackageOutput, TargetPlatform, package_app};
