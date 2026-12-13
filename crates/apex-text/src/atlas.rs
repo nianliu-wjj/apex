@@ -133,6 +133,8 @@ pub(super) struct Atlas {
     glyphs: HashMap<GlyphKey, Cached>,
     blanks: LruCache<GlyphKey, ()>,
     dirty_rects: Vec<AtlasDirtyRect>,
+    /// 最近一次 paint 产出/使用的页位图；`AtlasDirtyRect::page_index` 索引进这里。
+    last_pages: Vec<Bitmap>,
 }
 
 impl Atlas {
@@ -143,11 +145,29 @@ impl Atlas {
             glyphs: HashMap::new(),
             blanks: LruCache::new(BLANK_LIMIT),
             dirty_rects: Vec::new(),
+            last_pages: Vec::new(),
         }
     }
 
     pub(super) fn take_dirty_rects(&mut self) -> Vec<AtlasDirtyRect> {
         std::mem::take(&mut self.dirty_rects)
+    }
+
+    /// 取出脏区并解析出每个 `page_index` 对应的页位图。
+    ///
+    /// 返回 `(bitmap, rect)` 对：`bitmap` 是要上传到的目标纹理，`rect` 描述子区域。
+    /// 超出 `last_pages` 范围的条目被丢弃——它们来自已被 LRU 淘汰的页，上传也没有意义。
+    pub(super) fn take_dirty_rects_with_pages(&mut self) -> Vec<(Bitmap, AtlasDirtyRect)> {
+        let rects = std::mem::take(&mut self.dirty_rects);
+        rects
+            .into_iter()
+            .filter_map(|rect| {
+                self.last_pages
+                    .get(*rect.page_index())
+                    .cloned()
+                    .map(|bitmap| (bitmap, rect))
+            })
+            .collect()
     }
 
     pub(super) fn paint(
@@ -283,6 +303,8 @@ impl Atlas {
         staged: HashMap<GlyphKey, Option<Staged>>,
         stats: &mut TextCacheStats,
     ) {
+        // 脏区的 page_index 只在本次 paint 内有效，因此把页位图一并留下。
+        self.last_pages = pages.clone();
         let mut keys = vec![Vec::new(); pages.len()];
         for (key, region) in staged {
             if let Some((page, region)) = region {

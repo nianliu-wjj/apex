@@ -270,6 +270,19 @@ impl ViewHost {
     }
 
     /// Mutable input state for embedders and synthetic events.
+    /// 取走字形图集脏区（附带所属页位图），供 GPU 宿主增量上传。
+    ///
+    /// 未挂载视图时返回空。每一项对应 `GpuSurface::upload_atlas_dirty_rects` 的一次调用。
+    #[must_use]
+    pub fn take_atlas_dirty_regions(
+        &mut self,
+    ) -> Vec<(apex_scene::Bitmap, apex_text::AtlasDirtyRect)> {
+        self.ui_mut()
+            .map(Ui::take_atlas_dirty_regions)
+            .unwrap_or_default()
+    }
+
+    /// Mutable access to the mounted [`Ui`], or `None` before the first sync.
     pub fn ui_mut(&mut self) -> Option<&mut Ui> {
         self.mounted.as_mut()
     }

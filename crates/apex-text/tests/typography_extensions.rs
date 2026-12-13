@@ -126,3 +126,41 @@ fn font_alias_viewport_cache_line_cache_and_atlas_dirty_rects_work()
     assert!(text.take_atlas_dirty_rects().is_empty());
     Ok(())
 }
+
+#[test]
+fn atlas_dirty_regions_carry_their_page_bitmap_and_shrink_after_a_repaint()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut text = apex_text::TextSystem::new();
+    let style = apex_text::TextStyle::with_all(None, 16.0, 400);
+    let shaped = text.shape("Hello atlas", style, Some(400.0))?;
+    let origin = apex_core::Point::new(0.0, 20.0);
+    let color = apex_core::Rgba::new(apex_core::Color::rgb(0, 0, 0), 255);
+    let quads = text.paint(&shaped, origin, 1.0, color)?;
+    assert!(!quads.is_empty(), "expected glyph quads");
+
+    let regions = text.take_atlas_dirty_regions();
+    assert!(
+        !regions.is_empty(),
+        "first paint must produce atlas dirty regions"
+    );
+    for (bitmap, rect) in &regions {
+        // 位图必须非空，且脏区落在位图范围内。
+        let size = bitmap.size();
+        let (w, h) = (*size.width(), *size.height());
+        let [x, y] = *rect.origin();
+        let [rw, rh] = *rect.extent();
+        assert!(w > 0 && h > 0, "atlas page bitmap must be non-empty");
+        assert!(x + rw <= w, "dirty rect exceeds page width");
+        assert!(y + rh <= h, "dirty rect exceeds page height");
+    }
+    // 取走后再取应为空。
+    assert!(text.take_atlas_dirty_regions().is_empty());
+
+    // 同一段文本重绘：字形已在图集里，不应产生新脏区。
+    let _ = text.paint(&shaped, origin, 1.0, color)?;
+    assert!(
+        text.take_atlas_dirty_regions().is_empty(),
+        "repainting cached glyphs must not mark the atlas dirty"
+    );
+    Ok(())
+}

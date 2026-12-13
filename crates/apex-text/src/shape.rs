@@ -499,6 +499,15 @@ impl TextSystem {
         self.atlas.take_dirty_rects()
     }
 
+    /// Drains glyph atlas dirty rectangles together with the page bitmap they belong to.
+    ///
+    /// 调用方对每一项调用 `GpuSurface::upload_atlas_dirty_rects(bitmap, &[region])`
+    /// 即可只上传变化区域，而不是整页纹理。
+    #[must_use]
+    pub fn take_atlas_dirty_regions(&mut self) -> Vec<(apex_scene::Bitmap, AtlasDirtyRect)> {
+        self.atlas.take_dirty_rects_with_pages()
+    }
+
     /// Shapes `text` using a viewport-partitioned LRU cache so alternating multi-window viewports
     /// never evict each other's cached paragraphs.
     /// # Errors

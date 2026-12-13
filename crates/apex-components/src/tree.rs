@@ -273,6 +273,17 @@ impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
+    /// 取走自上次调用以来新增的字形图集脏区，并解析出所属页位图。
+    ///
+    /// 返回 `(bitmap, rect)`：`bitmap` 是要上传的目标纹理，`rect` 描述子区域。
+    /// GPU 宿主可据此只上传变化区域；软件后端不使用该接口（它直接读 CPU 侧图集）。
+    #[must_use]
+    pub fn take_atlas_dirty_regions(
+        &mut self,
+    ) -> Vec<(apex_scene::Bitmap, apex_text::AtlasDirtyRect)> {
+        self.text.take_atlas_dirty_regions()
+    }
+
     /// 注册一份字体数据，使其可用于后续整形与光栅化。
     ///
     /// Web 与嵌入式宿主没有「系统字体」可发现，必须由宿主显式注入。

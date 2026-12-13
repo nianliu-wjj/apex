@@ -7,6 +7,7 @@ logs
 build
 target
 
-
 docs
-apex-src
+tools
+evidence
+scripts
