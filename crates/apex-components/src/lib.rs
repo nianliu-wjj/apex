@@ -30,6 +30,7 @@ mod table;
 mod theme;
 mod theme_editor;
 mod tokens;
+mod touch_select;
 mod traits;
 mod tree;
 mod tree_view;
@@ -99,6 +100,10 @@ pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
 pub use tokens::{
     BoxShadow, ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet,
     TypeRole, TypeSpec,
+};
+pub use touch_select::{
+    HANDLE_HIT_SLOP, HANDLE_RADIUS, TOUCH_LONG_PRESS_DELAY, TouchEditCommand, TouchHandle,
+    TouchHandleGeometry, TouchSelection, touch_selection_overlay,
 };
 pub use traits::{
     Changeable, Disableable, ParentElement, Selectable, Sizable, WidgetSize, WidgetStateAdapter,
