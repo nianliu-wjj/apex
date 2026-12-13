@@ -113,6 +113,12 @@ impl PlatformCapabilities {
     pub const fn accessibility(self) -> CapabilitySupport {
         self.accessibility
     }
+
+    /// System media panel (Now Playing / 媒体键) availability.
+    #[must_use]
+    pub const fn now_playing(self) -> CapabilitySupport {
+        self.now_playing
+    }
 }
 
 /// Errors raised by OS desktop service integrations.

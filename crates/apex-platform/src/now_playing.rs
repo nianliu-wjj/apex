@@ -272,7 +272,10 @@ mod tests {
         session.update(meta);
         assert_eq!(session.state(), PlaybackState::Playing);
         assert_eq!(session.position_ms(), 0);
-        assert_eq!(session.metadata().and_then(TrackMetadata::artist), Some("Artist"));
+        assert_eq!(
+            session.metadata().and_then(TrackMetadata::artist),
+            Some("Artist")
+        );
     }
 
     #[test]
@@ -332,5 +335,25 @@ mod tests {
     fn zero_duration_is_ignored() {
         let meta = track().with_duration_ms(0);
         assert_eq!(meta.duration_ms(), None);
+    }
+}
+
+#[cfg(test)]
+mod capability_tests {
+    use super::*;
+
+    #[test]
+    fn capability_probe_reports_now_playing_state() {
+        // 本机是 Windows，默认未开 native-shell → Degraded；开了 → Supported。
+        let caps = crate::PlatformCapabilities::detect();
+        let now_playing = caps.now_playing();
+        if cfg!(all(
+            feature = "native-shell",
+            any(target_os = "macos", target_os = "windows")
+        )) {
+            assert_eq!(now_playing, CapabilitySupport::Supported);
+        } else {
+            assert_ne!(now_playing, CapabilitySupport::Supported);
+        }
     }
 }

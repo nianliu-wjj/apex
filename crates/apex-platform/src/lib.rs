@@ -7,6 +7,7 @@ mod desktop;
 mod dispatcher;
 mod event;
 mod multi_window;
+mod now_playing;
 mod services;
 mod surface_ext;
 mod window;
@@ -29,6 +30,7 @@ pub use multi_window::{
     MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic,
     run_multi_dynamic_with_options,
 };
+pub use now_playing::{MediaControl, NowPlayingSession, PlaybackState, TrackMetadata};
 pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
     MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
