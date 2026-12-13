@@ -134,6 +134,38 @@ cargo clippy -p apex-terminal --all-targets -- -D warnings
 
 `tests/parser_cases.rs`、`tests/grid_cases.rs`、`tests/cell_cases.rs`、`tests/circular_cases.rs`、`tests/pump_cases.rs`、`tests/terminal_host.rs`、`tests/v3_terminal_pro.rs`、`tests/domain7_terminal_product.rs` 覆盖解析、宽字符、环形缓冲、背压、宿主与产品层行为。
 
+## TUI 宿主（`ui-host` feature）
+
+`paint_ui(ui, canvas, fg, bg)` 把 Apex 的保留 UI 树画进字符网格，对应 NSH 的
+`platform.tui` 后端：同一份应用代码，输出退化成字符单元格。
+
+映射规则：
+
+| 角色 | 绘制内容 |
+| --- | --- |
+| `Button` / `MenuItem` / `Tab` | `[ label ]` |
+| `TextInput` / `CodeEditor` / `SearchInput` | `label`，聚焦时行尾加 `▏` |
+| `Group` / `Dialog` / `Scroll` / `VirtualList` / `Table` / `TabPanel` 等容器 | 单线边框，有标签时嵌入上边框 |
+| 其余 | `label`（若有） |
+
+禁用态用小写表示——字符界面常常没有可靠的颜色通道，形态差异比颜色更稳。
+
+布局像素按 `CellMetrics`（默认 8×16）换算成行列：向外取整且至少占一格，否则细边框
+与小控件会消失。终端没有 DPI，非等宽缩放必然失真，这是字符界面的固有限制。
+
+```rust
+# #[cfg(feature = "ui-host")] {
+use apex_components::Element;
+use apex_terminal::{paint_ui, CellMetrics, ColorDepth, TerminalCanvas};
+
+let mut canvas = TerminalCanvas::new(24, 80, 0xFF_FFFF, 0x000000, ColorDepth::TrueColor);
+let stats = paint_ui(ui, &mut canvas, 0xFF_FFFF, 0x000000);
+assert!(stats.nodes() > 0);
+# }
+```
+
+该 feature 默认关闭：开启时 `apex-terminal` 才会依赖 `apex-components` 与 `apex-core`。
+
 ## 已知边界
 
 - 未实现 DEC 原点模式（DECOM）；`CSI r` 设置滚动区，但原点始终跟随视口。

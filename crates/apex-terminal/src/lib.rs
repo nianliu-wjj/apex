@@ -11,6 +11,8 @@ mod input;
 mod parser;
 mod pump;
 mod terminal_v3;
+#[cfg(feature = "ui-host")]
+mod tui_host;
 mod workspace;
 
 pub use cell::{Cell, CellFlags, ExtendedCell};
@@ -25,6 +27,8 @@ pub use terminal_v3::{
     SixelImageHeader, SshSessionModel, SshState, TerminalLiveFeed, TerminalSearchUi,
     decode_sixel_header, ensure_minimum_contrast,
 };
+#[cfg(feature = "ui-host")]
+pub use tui_host::{CellMetrics, TuiPaintStats, paint_ui};
 pub use workspace::{
     AgentDetection, AgentState, AgentStateDetector, ControlGate, ControlRequest,
     KittyGraphicsStore, KittyImageLayer, MAX_TERMINAL_PANES, OverviewRulerMarker, PaneSplitDir,

@@ -475,8 +475,12 @@ dependencies = [
 name = "apex-terminal"
 version = "0.1.0"
 dependencies = [
+ "apex-components",
+ "apex-core",
  "apex-log",
  "apex-macros",
+ "apex-scene",
+ "apex-text",
 ]
 
 [[package]]
