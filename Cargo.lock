@@ -313,6 +313,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-icons"
+version = "0.1.0"
+
+[[package]]
 name = "apex-inspector"
 version = "0.1.0"
 dependencies = [

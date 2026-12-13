@@ -48,6 +48,7 @@ apex-components = { path = "crates/apex-components" }
 apex-core = { path = "crates/apex-core" }
 apex-editor = { path = "crates/apex-editor" }
 apex-inspector = { path = "crates/apex-inspector" }
+apex-icons = { path = "crates/apex-icons" }
 apex-layout = { path = "crates/apex-layout" }
 apex-js = { path = "crates/apex-js" }
 apex-log = { path = "crates/apex-log" }
