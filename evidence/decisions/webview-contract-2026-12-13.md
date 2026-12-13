@@ -35,7 +35,7 @@ api-ms-win-core-synch-l1-2-0  api-ms-win-core-winrt-error-l1-1-0
 api-ms-win-crt-{heap,locale,math,runtime,stdio,string}-l1-1-0
 ```
 
-`WebView2Loader.dll` 与任何含 `webview` 的导入项**均不存在**。复现方式见 [`pe_sections.py`](pe_sections.py) 同目录；导入表解析用同一 PE 结构，脚本在 `evidence/performance/windows-2026-12-13-feature-gated-binary/`。
+`WebView2Loader.dll` 与任何含 `webview` 的导入项**均不存在**。导入表解析用与 `evidence/performance/windows-2026-12-13-feature-gated-binary/pe_sections.py` 相同的 PE 结构。
 
 ### 2. `wry` 只在 `native-webview` 下进入依赖图
 

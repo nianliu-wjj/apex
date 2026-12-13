@@ -1,0 +1,21 @@
+[package]
+name = "apex-web"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "WebAssembly host runtime: software-rasterized Apex views on an HTML canvas."
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+apex-components.workspace = true
+apex-core.workspace = true
+apex-scene.workspace = true
+apex-software.workspace = true
+apex-text.workspace = true
+thiserror.workspace = true

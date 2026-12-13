@@ -273,6 +273,24 @@ impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
+    /// 注册一份字体数据，使其可用于后续整形与光栅化。
+    ///
+    /// Web 与嵌入式宿主没有「系统字体」可发现，必须由宿主显式注入。
+    /// 注册后需要重建文本测量缓存，因此调用方应在下一帧触发一次完整同步。
+    ///
+    /// # Errors
+    /// 字体数据无法解析、超出大小预算或重复注册同一个别名时返回
+    /// [`apex_text::TextError`]。
+    pub fn register_font(&mut self, bytes: Vec<u8>) -> Result<(), apex_text::TextError> {
+        self.text.register_font(bytes)?;
+        // 字体集会改变字形度量：丢弃测量缓存并标记几何脏，避免沿用旧宽度。
+        self.measure_cache.clear();
+        self.layout_dirty = true;
+        self.geometry_dirty = true;
+        Ok(())
+    }
+
+    /// Creates a retained UI rooted at a fresh root node in `scene`, using `text` for shaping.
     pub fn new(scene: &mut Scene, text: TextSystem) -> Result<Self, UiError> {
         Self::with_reactive(scene, text, Reactive::default())
     }

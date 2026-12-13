@@ -65,6 +65,7 @@ apex-terminal = { path = "crates/apex-terminal" }
 apex-test = { path = "crates/apex-test" }
 apex-text = { path = "crates/apex-text" }
 apex-virtual = { path = "crates/apex-virtual" }
+apex-web = { path = "crates/apex-web" }
 apex-windows = { path = "crates/apex-windows" }
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"

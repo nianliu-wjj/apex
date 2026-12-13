@@ -515,6 +515,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-web"
+version = "0.1.0"
+dependencies = [
+ "apex-components",
+ "apex-core",
+ "apex-scene",
+ "apex-software",
+ "apex-text",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "apex-windows"
 version = "0.1.0"
 dependencies = [
