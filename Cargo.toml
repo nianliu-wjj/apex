@@ -65,6 +65,7 @@ anyhow = "1.0"
 arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 chacha20poly1305 = "0.11"
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "rand_core"] }
 fluent-bundle = "=0.16.0"
 fluent-langneg = "=0.13.1"
 fluent-syntax = "=0.12.0"

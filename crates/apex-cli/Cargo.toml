@@ -18,4 +18,5 @@ apex-log.workspace = true
 apex-macros.workspace = true
 apex-runtime.workspace = true
 apex-text.workspace = true
+ed25519-dalek.workspace = true
 thiserror.workspace = true

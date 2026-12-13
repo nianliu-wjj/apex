@@ -11,6 +11,7 @@ mod packager;
 mod release_ext;
 mod scaffold;
 mod signer;
+mod trust;
 mod updater;
 
 pub use bench_gate::{
@@ -27,4 +28,7 @@ pub use release_ext::{
 };
 pub use scaffold::{init_project, init_project_with_apex_path};
 pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
+pub use trust::{
+    KeyId, ReleaseCertificate, RootCertificate, SignedPackage, TrustError, TrustStore,
+};
 pub use updater::{DeltaPatch, UpdateResult, apply_verified_update, compute_delta};
