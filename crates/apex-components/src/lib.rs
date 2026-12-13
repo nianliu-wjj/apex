@@ -7,6 +7,7 @@ mod component;
 mod config;
 pub mod css;
 mod datagrid;
+mod datagrid_edit;
 mod directives;
 mod dock;
 mod drag;
@@ -57,6 +58,7 @@ pub use datagrid::{
     CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DockArea, DockPanel,
     DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
 };
+pub use datagrid_edit::{CellEditSession, EditError, EditState};
 pub use directives::{
     ClickOutsideDirective, MousewheelDirective, NormalizedWheel, RepeatClickDirective,
     TrapFocusDirective,
