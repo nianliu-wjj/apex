@@ -39,6 +39,34 @@ pub enum FramebufferError {
     },
 }
 
+/// 一次像素快照，由 [`Framebuffer::capture`] 产生、[`Framebuffer::restore`] 消费。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FramebufferSnapshot {
+    size: PhysicalSize,
+    pixels: Vec<u32>,
+    raster_state: Option<(Color, f32)>,
+}
+
+impl FramebufferSnapshot {
+    /// 快照时的尺寸。
+    #[must_use]
+    pub const fn size(&self) -> PhysicalSize {
+        self.size
+    }
+
+    /// 快照时的像素（行主序 `0x00RRGGBB`）。
+    #[must_use]
+    pub fn pixels(&self) -> &[u32] {
+        &self.pixels
+    }
+
+    /// 快照占用的字节数（供内存预算估算）。
+    #[must_use]
+    pub fn bytes(&self) -> usize {
+        self.pixels.len() * size_of::<u32>()
+    }
+}
+
 /// A reusable opaque software framebuffer, stored as row-major `0x00RRGGBB` pixels.
 #[derive(Debug, Default)]
 pub struct Framebuffer {
@@ -287,6 +315,35 @@ impl Framebuffer {
     #[must_use]
     pub const fn size(&self) -> PhysicalSize {
         self.size
+    }
+
+    /// 复制当前像素与尺寸成一个独立快照（CPUI `Framebuffer::capture` 对标）。
+    ///
+    /// 典型用途：离屏效果需要「画完再回滚」——先捕获，再做破坏性绘制，最后用
+    /// [`Self::restore`] 还原。快照不共享缓冲区，因此后续绘制不会影响它。
+    #[must_use]
+    pub fn capture(&self) -> FramebufferSnapshot {
+        FramebufferSnapshot {
+            size: self.size,
+            pixels: self.pixels.clone(),
+            raster_state: self.raster_state,
+        }
+    }
+
+    /// 用快照覆盖当前内容。
+    ///
+    /// 尺寸不同时会先按快照尺寸调整本帧缓冲（可能重新分配）。返回是否改变了像素。
+    /// 快照与当前内容完全一致时返回 `false`，避免无谓的损伤标记。
+    pub fn restore(&mut self, snapshot: &FramebufferSnapshot) -> bool {
+        if self.size == snapshot.size && self.pixels == snapshot.pixels {
+            self.raster_state = snapshot.raster_state;
+            return false;
+        }
+        self.size = snapshot.size;
+        self.pixels.clear();
+        self.pixels.extend_from_slice(&snapshot.pixels);
+        self.raster_state = snapshot.raster_state;
+        true
     }
 
     /// Current pixels in top-to-bottom row order.
