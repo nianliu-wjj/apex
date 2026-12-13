@@ -58,6 +58,46 @@ impl ResolvedRuntimeStyle {
     }
 }
 
+/// 按**顶层**逗号拆分选择器列表，跳过括号与引号内的逗号。
+///
+/// `:is(a, b)`、`:not(.x, .y)`、`:has(> .a, .b)` 的参数里含有逗号；若直接按 `,` 拆分，
+/// 一条选择器会被切成多条残缺片段。返回的每个元素都是完整的选择器文本。
+fn split_selector_list(input: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0usize;
+    let mut quote: Option<char> = None;
+    for ch in input.chars() {
+        if let Some(q) = quote {
+            current.push(ch);
+            if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => {
+                quote = Some(ch);
+                current.push(ch);
+            }
+            '(' => {
+                depth += 1;
+                current.push(ch);
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                current.push(ch);
+            }
+            ',' if depth == 0 => parts.push(std::mem::take(&mut current)),
+            _ => current.push(ch),
+        }
+    }
+    if !current.trim().is_empty() {
+        parts.push(current);
+    }
+    parts
+}
+
 #[derive(Debug, Clone)]
 struct IndexedCssRule {
     tag: Option<String>,
@@ -69,6 +109,10 @@ struct IndexedCssRule {
     background: Option<Color>,
     padding: Option<f32>,
     radius: Option<f32>,
+    /// 原始选择器列表，供结构匹配使用；解析失败时为 `None`（该规则按扁平方式处理）。
+    structural: Option<Vec<super::selector::Selector>>,
+    /// 该规则是否依赖祖先、兄弟或子节点结构，必须走完整选择器匹配。
+    is_structural: bool,
 }
 
 /// Inverted-index runtime CSS style engine matching rules in O(candidate rules) and tracking
@@ -113,15 +157,22 @@ impl StyleEngine {
                     _ => {}
                 }
             }
-            for part in sel_raw.split(',') {
+            // `sel_raw` 可能包含 `:is(a, b)` 这类带逗号的函数参数，不能直接按 `,` 拆分，
+            // 否则会把一个选择器切成两半（一半是残缺的 `:is(a`）。这里按括号深度拆分。
+            for part in split_selector_list(sel_raw) {
                 let sel = part.trim();
                 if sel.is_empty() {
                     continue;
                 }
+                // 结构选择器（组合子、L4 功能伪类）无法用扁平 tag/class 索引表达，
+                // 因此整条规则交给 `structural` 列表按完整 `StyleNode` 匹配。
+                let structural = super::selector::Selector::parse_list(sel).ok();
                 let need_hover = sel.contains(":hover");
                 let need_focus = sel.contains(":focus");
                 let need_disabled = sel.contains(":disabled");
-                let base = sel.split(':').next().unwrap_or_default().trim();
+                // 仅为倒排索引提取「最后一个简单选择器」的 tag/class，不影响结构匹配的正确性。
+                let base = sel.rsplit([' ', '>', '+', '~']).next().unwrap_or(sel);
+                let base = base.split(':').next().unwrap_or_default().trim();
                 let (tag, class) = if let Some(cls) = base.strip_prefix('.') {
                     (None, Some(cls.to_string()))
                 } else if let Some((t, cls)) = base.split_once('.') {
@@ -139,6 +190,9 @@ impl StyleEngine {
                 } else if let Some(t) = &tag {
                     engine.by_tag.entry(t.clone()).or_default().push(rule_idx);
                 }
+                let is_structural = structural
+                    .as_ref()
+                    .is_some_and(|list| list.iter().any(|selector| selector.is_structural()));
                 engine.rules.push(IndexedCssRule {
                     tag,
                     class,
@@ -149,11 +203,82 @@ impl StyleEngine {
                     background,
                     padding,
                     radius,
+                    structural,
+                    is_structural,
                 });
             }
             rest = tail.trim();
         }
         Ok(engine)
+    }
+
+    /// 用完整 [`StyleNode`]（含祖先链、前置兄弟与子节点）解析运行时样式。
+    ///
+    /// 与 [`Self::resolve_for`] 的区别：本入口支持 W3C Selectors Level 4 的结构选择器——
+    /// 组合子（` `、`>`、`+`、`~`）、`:has()`、`:nth-child(An+B)`、`:is()`、`:where()`、
+    /// `:not()`、`:focus-within`、`:only-child`、`:empty`。扁平入口无法表达这些语义，因为
+    /// 它没有祖先与兄弟信息。
+    ///
+    /// 扁平规则同样参与匹配，因此调用方可以从旧入口平滑迁移。
+    #[must_use]
+    pub fn resolve_node(
+        &self,
+        node: &super::selector::StyleNode,
+        ancestors: &[&super::selector::StyleNode],
+        prev_sibling: Option<&super::selector::StyleNode>,
+    ) -> ResolvedRuntimeStyle {
+        let mut resolved = ResolvedRuntimeStyle::default();
+        let hovered = node.is_hover();
+        let focused = node.is_focus();
+        let disabled = node.is_disabled();
+        for rule in &self.rules {
+            if rule.need_hover && !hovered {
+                continue;
+            }
+            if rule.need_focus && !focused {
+                continue;
+            }
+            if rule.need_disabled && !disabled {
+                continue;
+            }
+            match (&rule.structural, rule.is_structural) {
+                // 结构规则：交给完整选择器匹配，不依赖扁平 tag/class。
+                (Some(selectors), true) => {
+                    if !selectors
+                        .iter()
+                        .any(|selector| selector.matches(node, ancestors, prev_sibling))
+                    {
+                        continue;
+                    }
+                }
+                // 非结构规则：沿用既有的 tag/class 快速判定。
+                _ => {
+                    if let Some(tag) = &rule.tag
+                        && tag != node.tag()
+                    {
+                        continue;
+                    }
+                    if let Some(class) = &rule.class
+                        && !node.classes().contains(class)
+                    {
+                        continue;
+                    }
+                }
+            }
+            if let Some(value) = rule.color {
+                resolved.color = Some(value);
+            }
+            if let Some(value) = rule.background {
+                resolved.background = Some(value);
+            }
+            if let Some(value) = rule.padding {
+                resolved.padding = Some(value);
+            }
+            if let Some(value) = rule.radius {
+                resolved.radius = Some(value);
+            }
+        }
+        resolved
     }
 
     /// Resolves matching runtime styles for `(tag, classes, hovered, focused, disabled)` using the

@@ -345,6 +345,25 @@ impl Selector {
         self.specificity
     }
 
+    /// 该选择器是否依赖结构信息（组合子、`:has()`、`:nth-child()`、`:is()`、`:where()`、
+    /// `:not()` 等功能伪类，或 `:focus-within`/`:empty`/`:only-child` 这类需要子节点的伪类）。
+    ///
+    /// 结构选择器无法用扁平的 tag/class 索引快速判定，调用方必须提供完整 [`StyleNode`]
+    /// 与祖先链。
+    #[must_use]
+    pub fn is_structural(&self) -> bool {
+        self.segments.iter().any(|(compound, combinator)| {
+            combinator.is_some()
+                || !compound.functional_pseudos.is_empty()
+                || compound.pseudos.iter().any(|pseudo| {
+                    matches!(
+                        pseudo,
+                        PseudoClass::FocusWithin | PseudoClass::Empty | PseudoClass::OnlyChild
+                    )
+                })
+        })
+    }
+
     /// Evaluates whether this selector matches `node` given its ordered `ancestors` (root -> parent)
     /// and optional immediate `prev_sibling`.
     #[must_use]
