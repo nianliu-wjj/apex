@@ -45,3 +45,14 @@ python evidence/performance/windows-2026-12-13-feature-gated-binary/pe_sections.
 - 本产物是**无 GPU 后端**的 7.37 MB 版本。带 `gpu` feature 的 release 体积仍为 10.13 MB，**超出 7.83 MB 门槛**。若发行必须包含 wgpu，体积门槛仍未达标，需要另立裁剪项（例如 wgpu 的 backend 特性进一步收窄、或评估 `naga` 的 WGSL 前端是否可裁剪）。
 - 未做跨平台（macOS Metal / Linux Vulkan）体积测量。
 - 帧率与启动时间门禁的结论不在本目录，见同批次其他证据。
+
+## 附：本机 `target/` 清理
+
+本轮把 `target/` 从 **765.43 GB / 689,625 文件** 降到 **58.94 GB / 185,259 文件**，释放约 **706 GB**（`D:` 剩余空间 14.70 GB → 687.45 GB）：
+
+| 步骤 | 删除内容 | 释放 |
+| --- | --- | ---: |
+| 1 | `target/debug/incremental`（237 GB）、`target/debug/examples`（32 GB） | 269 GB |
+| 2 | `target/` 下全部 `*.pdb`（3,600 个，508.38 GB） | 508 GB |
+
+PDB 只是调试符号，删除后 `cargo build --release --bin apex-workbench` 在 0.28 s 内完成（增量命中），`cargo test -p apex-core --lib` 仍通过；需要调试符号时 `cargo build` 会自动重新生成。
