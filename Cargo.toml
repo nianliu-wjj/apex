@@ -44,6 +44,7 @@ apex-core = { path = "crates/apex-core" }
 apex-editor = { path = "crates/apex-editor" }
 apex-inspector = { path = "crates/apex-inspector" }
 apex-layout = { path = "crates/apex-layout" }
+apex-js = { path = "crates/apex-js" }
 apex-log = { path = "crates/apex-log" }
 apex-macos = { path = "crates/apex-macos" }
 apex-macros = { path = "crates/apex-macros", default-features = false }
@@ -62,6 +63,7 @@ apex-windows = { path = "crates/apex-windows" }
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"
 anyhow = "1.0"
+rquickjs = "0.15"
 arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 chacha20poly1305 = "0.11"
