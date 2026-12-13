@@ -1,0 +1,15 @@
+startup_ms=100
+gpu_submissions=0
+idle_check=true
+startup_ms=97
+gpu_submissions=0
+idle_check=true
+startup_ms=98
+gpu_submissions=0
+idle_check=true
+startup_ms=116
+gpu_submissions=0
+idle_check=true
+startup_ms=96
+gpu_submissions=0
+idle_check=true

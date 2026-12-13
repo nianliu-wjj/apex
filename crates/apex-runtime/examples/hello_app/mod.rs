@@ -26,6 +26,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut app = Hello {
         start: Instant::now(),
         first_frame: None,
+        ready_at: None,
         timer: None,
         presented: Arc::new(Mutex::new(FrameStats::default())),
         idle,
@@ -67,12 +68,15 @@ struct Hello {
     presented: Arc<Mutex<FrameStats>>,
     idle: bool,
     color: Color,
+    /// 窗口就绪（presenter 已创建）的时刻，用于拆分启动耗时。
+    ready_at: Option<Instant>,
 }
 
 impl Hello {
     fn event(&mut self, context: &mut WindowContext<'_>, event: AppEvent) {
         match event {
             AppEvent::Ready => {
+                self.ready_at = Some(Instant::now());
                 apex_log::info!(
                     target: "apex.example.hello",
                     scale = context.window().scale_factor(),
@@ -92,6 +96,7 @@ impl Hello {
                     target: "apex.example.hello",
                     backend = ?backend,
                     startup_ms = self.start.elapsed().as_millis(),
+                    since_ready_ms = self.ready_at.map_or(0, |ready| ready.elapsed().as_millis()),
                     "Apex first frame presented"
                 );
                 if self.idle {
