@@ -1,0 +1,3 @@
+{"lines":2649220,"index_ms":18.755999999999997,"first_read_ms":18.787499999999998}
+{"lines":2649220,"index_ms":18.2561,"first_read_ms":18.2771}
+{"lines":2649220,"index_ms":18.215,"first_read_ms":18.234299999999998}
