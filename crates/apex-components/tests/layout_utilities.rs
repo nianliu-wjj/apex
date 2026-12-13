@@ -360,3 +360,59 @@ fn ui_theme_transition_drives_theme_over_time() -> Result<(), Box<dyn std::error
     assert!(transition.next_deadline().is_none());
     Ok(())
 }
+
+#[test]
+fn text_alignment_reaches_the_shaper_for_all_four_modes() -> Result<(), Box<dyn std::error::Error>>
+{
+    use apex_components::Ui;
+    use apex_core::{Color, PhysicalSize};
+    use apex_text::{LineAlignment, TextSystem};
+
+    /// 同一段短文本在宽容器里按给定对齐渲染出的像素。
+    fn pixels_for(class_list: &str) -> Result<Vec<u32>, Box<dyn std::error::Error>> {
+        let mut scene = apex_scene::Scene::default();
+        let mut ui = Ui::new(&mut scene, TextSystem::new())?;
+        ui.set_view(
+            &mut scene,
+            Element::text("abc")
+                .classes(class_list)
+                .width(200.0)
+                .key("label"),
+        )?;
+        ui.sync(&mut scene, PhysicalSize::new(220, 60), 1.0)?;
+
+        let mut items = Vec::new();
+        scene.collect_paint_items(&mut items);
+        let mut framebuffer = apex_software::Framebuffer::default();
+        framebuffer.draw(
+            PhysicalSize::new(220, 60),
+            Color::rgb(255, 255, 255),
+            1.0,
+            &items,
+        )?;
+        Ok(framebuffer.pixels().to_vec())
+    }
+
+    let left = pixels_for("text-left")?;
+    let center = pixels_for("text-center")?;
+    let right = pixels_for("text-right")?;
+    assert_ne!(left, center, "text-left 与 text-center 必须产生不同像素");
+    assert_ne!(center, right, "text-center 与 text-right 必须产生不同像素");
+    assert_ne!(left, right, "text-left 与 text-right 必须产生不同像素");
+
+    // Element 把四种 CSS 值映射到 TextStyle 的四态。
+    for (class_list, expected) in [
+        ("text-left", LineAlignment::Start),
+        ("text-center", LineAlignment::Center),
+        ("text-right", LineAlignment::End),
+        ("text-justify", LineAlignment::Justify),
+    ] {
+        let element = Element::text("abc").classes(class_list);
+        assert_eq!(
+            element.alignment_value(),
+            Some(expected),
+            "{class_list} should map to {expected:?}"
+        );
+    }
+    Ok(())
+}

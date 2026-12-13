@@ -170,6 +170,8 @@ pub struct Element {
     pub(crate) line_clamp: Option<u16>,
     /// `truncate`：单行省略。
     pub(crate) truncate: bool,
+    /// `text-*` 四态水平对齐。
+    pub(crate) alignment: Option<apex_text::LineAlignment>,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -476,6 +478,7 @@ impl Element {
             classes: None,
             line_clamp: None,
             truncate: false,
+            alignment: None,
         }
     }
 
@@ -501,6 +504,12 @@ impl Element {
     #[must_use]
     pub const fn letter_spacing_value(&self) -> f32 {
         self.paint.letter_spacing
+    }
+
+    /// `text-*` 四态水平对齐；未设置时为 `None`。
+    #[must_use]
+    pub const fn alignment_value(&self) -> Option<apex_text::LineAlignment> {
+        self.alignment
     }
 
     /// 是否按行居中。
@@ -613,7 +622,13 @@ impl Element {
         }
         // 排版工具类：对齐、大小写、截断、行高、字距、装饰、斜体。
         if let Some(align) = base.text_align() {
-            // 现有绘制管线只有「居中 / 非居中」两档；left 与 justify 都按起始边绘制。
+            // 四态对齐交给 TextStyle；`center_text` 只保留给旧的居中通道。
+            self.alignment = Some(match align {
+                crate::css::TextAlignKind::Left => apex_text::LineAlignment::Start,
+                crate::css::TextAlignKind::Center => apex_text::LineAlignment::Center,
+                crate::css::TextAlignKind::Right => apex_text::LineAlignment::End,
+                crate::css::TextAlignKind::Justify => apex_text::LineAlignment::Justify,
+            });
             self.paint.center_text = matches!(align, crate::css::TextAlignKind::Center);
         }
         if let Some(transform) = base.text_transform() {

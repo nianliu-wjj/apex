@@ -1430,6 +1430,8 @@ pub(crate) fn style(node: &Mounted) -> TextStyle<'_> {
         .with_italic(node.italic)
         .with_line_height(node.line_height)
         .with_letter_spacing(node.paint.letter_spacing)
+        // 只在显式设置了 `text-*` 时覆盖对齐；否则保留 `centered_lines` 的旧通道。
+        .with_optional_alignment(node.alignment)
         .with_centered_lines(node.paint.center_text && !node.paint.fixed_text)
         .with_quantized_layout(
             node.browser_button_keys && node.line_height == TextLineHeight::Normal,

@@ -230,6 +230,8 @@ pub(crate) struct Mounted {
     pub(crate) line_height: TextLineHeight,
     /// 行数限制推导出的块高上限（逻辑像素）。由 `line-clamp-N` / `truncate` 产生。
     pub(crate) max_height: Option<f32>,
+    /// `text-*` 四态水平对齐。
+    pub(crate) alignment: Option<apex_text::LineAlignment>,
     pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
@@ -1062,6 +1064,10 @@ impl Ui {
             self.paint_dirty.insert(id);
         }
         let (next_style, next_max_height) = layout_style_for(&element);
+        if node.alignment != element.alignment {
+            node.alignment = element.alignment;
+            self.paint_dirty.insert(id);
+        }
         if node.max_height != next_max_height {
             node.max_height = next_max_height;
             self.layout_dirty = true;
@@ -1602,6 +1608,7 @@ impl Mounted {
             context,
             style,
             max_height,
+            alignment: element.alignment,
             paint: element.paint,
             theme: element.theme,
             explicit_direction: element.explicit_direction,

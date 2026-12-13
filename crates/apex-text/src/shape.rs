@@ -101,6 +101,47 @@ impl TextLineHeight {
     }
 }
 
+/// 行内水平对齐（渲染层可用的四态）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum LineAlignment {
+    /// 跟随文本方向：LTR 左、RTL 右。
+    #[default]
+    Start,
+    /// 居中。
+    Center,
+    /// 右对齐（RTL 时是左）。
+    End,
+    /// 两端对齐；每段最后一行仍按起始边对齐。
+    Justify,
+}
+
+/// 应用行内水平对齐。
+///
+/// 四态 `alignment` 优先；未设置时回退到旧的 `centered_lines` 两态开关，
+/// 保证既有按钮居中行为不变。
+fn apply_alignment(
+    layout: &mut Layout<Option<Rgba>>,
+    alignment: Option<LineAlignment>,
+    centered_lines: bool,
+) {
+    let Some(alignment) = alignment.or_else(|| centered_lines.then_some(LineAlignment::Center))
+    else {
+        return;
+    };
+    layout.set_alignment(
+        match alignment {
+            LineAlignment::Start => Alignment::Start,
+            LineAlignment::Center => Alignment::Center,
+            LineAlignment::End => Alignment::End,
+            LineAlignment::Justify => Alignment::Justify,
+        },
+        AlignmentOptions {
+            align_when_overflowing: true,
+            ..AlignmentOptions::default()
+        },
+    );
+}
+
 /// Uniform paragraph styling. Paint color does not affect logical shaping.
 #[derive(Debug, Clone, Copy, PartialEq, apex_macros::Getter, apex_macros::Setter)]
 pub struct TextStyle<'a> {
@@ -113,6 +154,8 @@ pub struct TextStyle<'a> {
     centered_lines: bool,
     quantized_layout: bool,
     letter_spacing: f32,
+    /// 行内水平对齐。`None` 表示跟随文本方向（LTR 左对齐、RTL 右对齐）。
+    alignment: Option<LineAlignment>,
 }
 
 impl<'a> TextStyle<'a> {
@@ -129,6 +172,7 @@ impl<'a> TextStyle<'a> {
             centered_lines: false,
             quantized_layout: false,
             letter_spacing: 0.0,
+            alignment: None,
         }
     }
 
@@ -150,6 +194,25 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
         self.line_height = line_height;
+        self
+    }
+
+    /// 仅在 `alignment` 为 `Some` 时设置对齐；`None` 保持既有行为不变。
+    #[must_use]
+    pub const fn with_optional_alignment(mut self, alignment: Option<LineAlignment>) -> Self {
+        if alignment.is_some() {
+            self.alignment = alignment;
+        }
+        self
+    }
+
+    /// 设置行内水平对齐（CSS `text-align`）。
+    ///
+    /// 与 [`Self::with_centered_lines`] 的关系：后者是旧的两态开关（居中/不居中），
+    /// 本方法是完整四态。两者同时设置时以本方法为准。
+    #[must_use]
+    pub const fn with_alignment(mut self, alignment: LineAlignment) -> Self {
+        self.alignment = Some(alignment);
         self
     }
 
@@ -393,6 +456,10 @@ struct ShapeKey {
     line_height: TextLineHeight,
     centered_lines: bool,
     quantized_layout: bool,
+    /// 字距参与缓存键：不同字距下的度量与字形位置都不同。
+    letter_spacing: u32,
+    /// 对齐参与缓存键：不同对齐下每一行的原点不同。
+    alignment: Option<u8>,
     wrap: Option<u32>,
 }
 
@@ -586,6 +653,8 @@ impl TextSystem {
         self.lookup.line_height = style.line_height;
         self.lookup.centered_lines = style.centered_lines;
         self.lookup.quantized_layout = style.quantized_layout;
+        self.lookup.letter_spacing = style.letter_spacing.to_bits();
+        self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -617,15 +686,7 @@ impl TextSystem {
             builder.push_default(StyleProperty::LetterSpacing(style.letter_spacing));
         }
         let mut layout = builder.build(text);
-        if style.centered_lines {
-            layout.set_alignment(
-                Alignment::Center,
-                AlignmentOptions {
-                    align_when_overflowing: true,
-                    ..AlignmentOptions::default()
-                },
-            );
-        }
+        apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
         partition.put(self.lookup.clone(), Arc::clone(&shaped));
@@ -789,15 +850,7 @@ impl TextSystem {
             builder.push(StyleProperty::Brush(Some(*color)), range.clone());
         }
         let mut layout = builder.build(text);
-        if style.centered_lines {
-            layout.set_alignment(
-                Alignment::Center,
-                AlignmentOptions {
-                    align_when_overflowing: true,
-                    ..AlignmentOptions::default()
-                },
-            );
-        }
+        apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText { layout });
         if cache {
