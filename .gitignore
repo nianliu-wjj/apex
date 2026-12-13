@@ -8,6 +8,4 @@ build
 target
 
 docs
-tools
-evidence
-scripts
+apex-src
