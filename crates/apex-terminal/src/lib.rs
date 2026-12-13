@@ -6,6 +6,7 @@
 mod cell;
 mod circular;
 mod grid;
+mod host;
 mod input;
 mod parser;
 mod pump;
@@ -15,6 +16,7 @@ mod workspace;
 pub use cell::{Cell, CellFlags, ExtendedCell};
 pub use circular::CircularList;
 pub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, TerminalImeOverlay};
+pub use host::{ColorDepth, HostInput, HostKey, TerminalCanvas, TerminalHost, render_to_grid};
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
 pub use parser::{ShellPromptMarker, TerminalModel};
 pub use pump::{PipeSession, PumpStats, TerminalPump};
