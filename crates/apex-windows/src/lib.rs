@@ -5,6 +5,11 @@
 
 #![deny(unsafe_code)]
 
+pub mod backdrop;
 pub mod secret;
 
+pub use backdrop::{
+    BackdropCapability, BackdropMaterial, BackdropOutcome, NativeWindowHandle, apply_backdrop,
+    detect_capability,
+};
 pub use secret::{SecretError, SecretScope, SecretStore};
