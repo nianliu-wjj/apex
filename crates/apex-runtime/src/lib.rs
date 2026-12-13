@@ -26,6 +26,7 @@ mod presenter;
 mod snapshot;
 mod stats;
 mod task_scope;
+mod timer;
 mod transition;
 mod view;
 mod web_lifecycle;
@@ -113,6 +114,7 @@ pub use presenter::{Backend, RenderError};
 pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
 pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
+pub use timer::{TimerId, TimerSet};
 pub use transition::{FlipAnimator, StyleTransition};
 pub use view::{ViewHost, ViewObserver, run_view, run_view_with_observer, run_views_with_observer};
 pub use web_lifecycle::{
