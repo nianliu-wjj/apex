@@ -12,9 +12,13 @@
 //!
 //! 上层（`apex-app`）只依赖本 crate 的公开类型，因此 `forbid(unsafe_code)` 的约束仍然成立。
 
+pub mod module_graph;
+
 use std::time::{Duration, Instant};
 
 use rquickjs::{Context, Ctx, Runtime};
+
+pub use module_graph::{HotUpdate, ModuleGraph, ModuleId, ModuleState, normalize_module};
 use thiserror::Error;
 
 /// JS 执行失败的原因。
