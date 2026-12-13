@@ -4,6 +4,7 @@
 
 mod bench_gate;
 mod cli;
+mod css_tool;
 mod dev_reload;
 mod dev_target;
 mod docs_gen;
@@ -19,6 +20,7 @@ pub use bench_gate::{
     BenchMetrics, BudgetReport, BudgetViolation, evaluate_budget, run_live_headless_bench,
 };
 pub use cli::{Command, run_command, run_from_args};
+pub use css_tool::{CssBuildOutput, CssScanReport, build_css, check_css};
 pub use dev_reload::{DevWatcher, SnapshotSession, compute_workspace_fingerprint};
 pub use dev_target::{
     BindAddress, DevTarget, TargetReadiness, check_readiness, resolve_bind_address,

@@ -108,6 +108,17 @@ pub enum Command {
         /// Target output directory for generated `components.md` and `index.html`.
         out_dir: PathBuf,
     },
+    /// `apex css build|check --input <css> [--out <path>] [--no-preflight]`
+    Css {
+        /// `build` 写出 CSS，`check` 只报告未知类。
+        build: bool,
+        /// 输入 CSS 路径。
+        input: PathBuf,
+        /// `build` 的输出路径。
+        out_path: Option<PathBuf>,
+        /// 是否输出 Preflight 重置样式。
+        preflight: bool,
+    },
     /// `apex bench [--json] [--hello-bin <path>]` (runs live headless benchmark & evaluates budget gate)
     Bench {
         /// Output machine-readable JSON report.
@@ -268,6 +279,44 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 out_path.display()
             ))
         }
+        Command::Css {
+            build,
+            input,
+            out_path,
+            preflight,
+        } => {
+            if build {
+                let out = out_path.unwrap_or_else(|| input.with_extension("out.css"));
+                let output = crate::css_tool::build_css(&input, &out, preflight)?;
+                Ok(format!(
+                    "Built {} ({} classes scanned, {} unknown, {} theme vars, {} utilities)",
+                    out.display(),
+                    output.report().classes().len(),
+                    output.report().unknown().len(),
+                    output.theme_variables(),
+                    output.utilities()
+                ))
+            } else {
+                let output = crate::css_tool::check_css(&input)?;
+                if !output.report().unknown().is_empty() {
+                    let list = output
+                        .report()
+                        .unknown()
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    return Err(CliError::InvalidArgs(format!(
+                        "unknown utility classes: {list}"
+                    )));
+                }
+                Ok(format!(
+                    "Checked {} classes across {} file(s); no unknown utilities",
+                    output.report().classes().len(),
+                    output.report().files_scanned()
+                ))
+            }
+        }
         Command::Docs { out_dir } => {
             let files = generate_catalog_docs(&out_dir)?;
             Ok(format!(
@@ -367,6 +416,29 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             release: args.iter().any(|a| a == "--release"),
             manifest_path: find_flag(args, "--manifest-path").map(PathBuf::from),
         }),
+        "css" => {
+            let mode = args.get(1).ok_or_else(|| {
+                CliError::InvalidArgs(String::from("usage: apex css <build|check> --input <css>"))
+            })?;
+            let build = match mode.as_str() {
+                "build" => true,
+                "check" => false,
+                other => {
+                    return Err(CliError::InvalidArgs(format!(
+                        "unknown css mode '{other}'; expected build or check"
+                    )));
+                }
+            };
+            let input = PathBuf::from(require_flag(args, "--input")?);
+            let out_path = find_flag(args, "--out").map(PathBuf::from);
+            let preflight = !args.iter().any(|a| a == "--no-preflight");
+            Ok(Command::Css {
+                build,
+                input,
+                out_path,
+                preflight,
+            })
+        }
         "dev" => Ok(Command::Dev {
             dir: find_flag(args, "--dir").map_or_else(|| PathBuf::from("."), PathBuf::from),
             once: args.iter().any(|a| a == "--once"),

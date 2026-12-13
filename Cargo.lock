@@ -263,6 +263,7 @@ name = "apex-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "apex-components",
  "apex-log",
  "apex-macros",
  "apex-runtime",
