@@ -21,6 +21,10 @@ apex-log.workspace = true
 apex-reactive.workspace = true
 apex-runtime = { workspace = true, features = ["logging"] }
 
+[features]
+default = []
+gpu = ["apex-runtime/gpu"]
+
 [dev-dependencies]
 apex-test.workspace = true
 apex-text.workspace = true

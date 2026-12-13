@@ -11,6 +11,7 @@ workspace = true
 [features]
 default = []
 logging = ["dep:apex-log"]
+gpu = ["dep:wgpu"]
 
 [dependencies]
 apex-core.workspace = true
@@ -19,7 +20,7 @@ apex-macros.workspace = true
 apex-scene.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true
-wgpu.workspace = true
+wgpu = { workspace = true, optional = true }
 
 [dev-dependencies]
 apex-text.workspace = true
@@ -28,13 +29,44 @@ pollster.workspace = true
 font-test-data.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
-wgpu = { workspace = true, features = ["dx12"] }
+wgpu = { workspace = true, optional = true, features = ["dx12"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-wgpu = { workspace = true, features = ["metal"] }
+wgpu = { workspace = true, optional = true, features = ["metal"] }
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-wgpu = { workspace = true, features = ["vulkan"] }
+wgpu = { workspace = true, optional = true, features = ["vulkan"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 winit.workspace = true
+
+# 这些集成测试全部针对 wgpu 面（合成器、驻留、恢复、批处理、ShaderToy 图），
+# 没有 `gpu` feature 时它们引用的类型根本不存在。用 required-features 声明依赖，
+# 而不是在每个测试文件里散落 cfg 门控。
+[[test]]
+name = "p1_effects_projection_and_16_blends"
+required-features = ["gpu"]
+
+[[test]]
+name = "recovery"
+required-features = ["gpu"]
+
+[[test]]
+name = "residency"
+required-features = ["gpu"]
+
+[[test]]
+name = "shadertoy_and_cache"
+required-features = ["gpu"]
+
+[[test]]
+name = "v1_compositor"
+required-features = ["gpu"]
+
+[[test]]
+name = "v5_batch_staging_atlas"
+required-features = ["gpu"]
+
+[[test]]
+name = "v6_effects_particles_spatial"
+required-features = ["gpu"]

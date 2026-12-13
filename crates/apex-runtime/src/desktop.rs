@@ -431,6 +431,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                         });
                         (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
                     }
+                    #[cfg(feature = "gpu")]
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),
                     Draw::Idle => {}
                 }

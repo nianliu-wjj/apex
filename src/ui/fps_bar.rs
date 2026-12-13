@@ -234,31 +234,36 @@ fn render_expanded_bar(
             ms(stats.last_frame_time()), ms(*sync.build()), ms(*sync.reconcile()), ms(*sync.layout()),
             ms(*sync.paint() + stats.paint_list()), ms(stats.prepare()), ms(stats.present()))
     });
-    let mut counters = snap
+    let counters = snap
         .inspected_counts()
         .map_or_else(String::new, |(nodes, items)| {
             format!("检查器：{nodes} 节点 · {items} 图元")
         });
-    if let Some(gpu) = snap
-        .last_frame_stats()
-        .and_then(|stats| stats.last_gpu_frame())
-    {
-        use std::fmt::Write as _;
-        let _ = write!(
-            counters,
-            "   GPU：{} 实例 · 上传 {} / {} B",
-            gpu.instances(),
-            gpu.instance_upload_bytes(),
-            gpu.texture_upload_bytes()
-        );
-        if let Some(duration) = gpu.sampled_pass_time() {
+    #[cfg(feature = "gpu")]
+    let counters = {
+        let mut counters = counters;
+        if let Some(gpu) = snap
+            .last_frame_stats()
+            .and_then(|stats| stats.last_gpu_frame())
+        {
+            use std::fmt::Write as _;
             let _ = write!(
                 counters,
-                " · 通道采样 {:.2} ms",
-                duration.as_secs_f64() * 1000.0
+                "   GPU：{} 实例 · 上传 {} / {} B",
+                gpu.instances(),
+                gpu.instance_upload_bytes(),
+                gpu.texture_upload_bytes()
             );
+            if let Some(duration) = gpu.sampled_pass_time() {
+                let _ = write!(
+                    counters,
+                    " · 通道采样 {:.2} ms",
+                    duration.as_secs_f64() * 1000.0
+                );
+            }
         }
-    }
+        counters
+    };
     let diagnostics = Element::column([stages, counters].map(|line| {
         Element::text(line)
             .font_size(11.0)

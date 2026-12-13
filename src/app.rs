@@ -289,6 +289,7 @@ impl DesktopBenchmark {
             profiler.record(ms(elapsed));
         }
         self.render.record(ms(stats.last_render_time()));
+        #[cfg(feature = "gpu")]
         if let Some(gpu) = stats.last_gpu_frame() {
             self.gpu_frames += 1;
             self.max_draws = self.max_draws.max(*gpu.draw_calls());

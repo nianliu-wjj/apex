@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+#[cfg(feature = "gpu")]
 use apex_render::GpuFrame;
 
 /// CPU time spent synchronizing a view since the previous presentation.
@@ -28,6 +29,7 @@ impl ViewSyncTiming {
 pub struct FrameStats {
     frames: u64,
     gpu_submissions: u64,
+    #[cfg(feature = "gpu")]
     last_gpu_frame: Option<GpuFrame>,
     last_frame_time: Duration,
     last_render_time: Duration,
@@ -51,6 +53,9 @@ impl FrameStats {
     }
 
     /// GPU measurements from the latest frame, or `None` for software.
+    ///
+    /// 仅在编译了 `gpu` feature 时存在；无 GPU 后端的构建没有该访问器。
+    #[cfg(feature = "gpu")]
     #[must_use]
     pub const fn last_gpu_frame(self) -> Option<GpuFrame> {
         self.last_gpu_frame
@@ -110,6 +115,7 @@ impl FrameStats {
         self.present = present;
     }
 
+    #[cfg(feature = "gpu")]
     pub(crate) fn record(
         &mut self,
         gpu: Option<GpuFrame>,
@@ -124,6 +130,15 @@ impl FrameStats {
         self.gpu_submissions = self
             .gpu_submissions
             .saturating_add(u64::from(gpu.is_some()));
+    }
+
+    /// 无 GPU 后端时的记录入口：只累加帧数，不涉及 GPU 提交。
+    #[cfg(not(feature = "gpu"))]
+    pub(crate) fn record(&mut self, _gpu: Option<()>, frame_time: Duration, render_time: Duration) {
+        debug_assert!(render_time <= frame_time);
+        self.last_frame_time = frame_time;
+        self.last_render_time = render_time;
+        self.frames = self.frames.saturating_add(1);
     }
 }
 

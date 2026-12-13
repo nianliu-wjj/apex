@@ -587,7 +587,10 @@ impl FpsTracker {
     pub fn record_stats(&mut self, backend: Backend, stats: FrameStats, now: Instant) {
         self.last_frame_stats = Some(stats);
         let render_ms = stats.last_render_time().as_secs_f64() * 1000.0;
+        #[cfg(feature = "gpu")]
         let gpu_draw_calls = stats.last_gpu_frame().map(|frame| *frame.draw_calls());
+        #[cfg(not(feature = "gpu"))]
+        let gpu_draw_calls: Option<u32> = None;
         self.record_frame(
             backend,
             render_ms,

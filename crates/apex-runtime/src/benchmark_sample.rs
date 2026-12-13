@@ -125,6 +125,17 @@ impl BenchmarkFrameSample {
     }
 }
 
+/// 比较两帧的 GPU 统计。未编译 GPU 后端时两者都没有 GPU 帧，恒为相等。
+#[cfg(feature = "gpu")]
+fn same_gpu_frame(a: FrameStats, b: FrameStats) -> bool {
+    a.last_gpu_frame() == b.last_gpu_frame()
+}
+
+#[cfg(not(feature = "gpu"))]
+const fn same_gpu_frame(_a: FrameStats, _b: FrameStats) -> bool {
+    true
+}
+
 thread_local! {
     static CURRENT: Cell<Option<(FrameStats, BenchmarkFrameSample)>> = const { Cell::new(None) };
 }
@@ -138,7 +149,7 @@ pub fn benchmark_frame_sample(stats: FrameStats) -> Option<BenchmarkFrameSample>
         current.get().and_then(|(recorded, sample)| {
             (recorded.frames() == stats.frames()
                 && recorded.gpu_submissions() == stats.gpu_submissions()
-                && recorded.last_gpu_frame() == stats.last_gpu_frame()
+                && same_gpu_frame(recorded, stats)
                 && recorded.last_frame_time() == stats.last_frame_time()
                 && recorded.last_render_time() == stats.last_render_time()
                 && recorded.paint_list() == stats.paint_list()

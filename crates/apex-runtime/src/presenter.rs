@@ -3,6 +3,7 @@ use std::num::NonZeroU32;
 use std::time::{Duration, Instant};
 
 use apex_platform::Window;
+#[cfg(feature = "gpu")]
 use apex_render::{GpuDraw, GpuError, GpuFrame, GpuSurface, SurfaceOptions};
 use apex_scene::{DamageTracker, MultiBufferDamage, PaintItem};
 use apex_software::{Framebuffer, FramebufferError};
@@ -35,6 +36,7 @@ pub enum RenderError {
     #[error("Could not update the window view.")]
     Ui(#[from] apex_components::UiError),
     /// The graphics surface could not render.
+    #[cfg(feature = "gpu")]
     #[error("GPU rendering failed.")]
     Gpu(#[from] GpuError),
     /// A software framebuffer could not be resized.
@@ -43,6 +45,9 @@ pub enum RenderError {
     /// The compositor could not create or present a software buffer.
     #[error("Could not present the native software buffer.")]
     Software(#[from] SoftBufferError),
+    /// 本构建未编译 GPU 后端，但调用方显式要求了 GPU。
+    #[error("This build has no GPU backend compiled; rebuild with the `gpu` feature.")]
+    GpuUnavailable,
     /// The native software buffer has an unexpected extent.
     #[error("Software presenter has {actual} pixels, expected {expected}.")]
     BufferLength {
@@ -54,12 +59,18 @@ pub enum RenderError {
 }
 
 pub(crate) enum Presenter {
+    #[cfg(feature = "gpu")]
     Gpu(Box<GpuSurface>),
     Software(SoftwarePresenter),
 }
 
 pub(crate) enum Draw {
+    #[cfg(feature = "gpu")]
     Presented(Backend, Option<GpuFrame>, Duration, Duration),
+    #[cfg(not(feature = "gpu"))]
+    Presented(Backend, Option<()>, Duration, Duration),
+    /// 仅有 GPU 后端的表面在超时/丢失时会请求重试；软件路径不会产生该状态。
+    #[cfg(feature = "gpu")]
     Retry,
     Idle,
 }
@@ -71,6 +82,7 @@ impl Presenter {
         vsync: bool,
         sample_stages: bool,
     ) -> Result<Self, RenderError> {
+        #[cfg(feature = "gpu")]
         if backend == Backend::Gpu {
             let mut options = SurfaceOptions::default().with_vsync(vsync);
             // 诊断开关：`APEX_GPU_FRAME_LATENCY=N` 加深交换链，用于在保持 vsync 的前提下
@@ -86,6 +98,12 @@ impl Presenter {
             #[cfg(feature = "logging")]
             apex_log::info!(target: "apex.render", "GPU presenter initialized");
             return Ok(Self::Gpu(Box::new(surface)));
+        }
+        // 未编译 GPU 后端时，显式要求 GPU 的调用必须得到明确错误而不是静默降级。
+        #[cfg(not(feature = "gpu"))]
+        if backend == Backend::Gpu {
+            let _ = vsync;
+            return Err(RenderError::GpuUnavailable);
         }
         Self::software(window, sample_stages)
     }
@@ -105,6 +123,7 @@ impl Presenter {
 
     pub(crate) fn sampled_prepare(&self) -> Option<SoftwarePrepareTiming> {
         match self {
+            #[cfg(feature = "gpu")]
             Self::Gpu(_) => None,
             Self::Software(presenter) => presenter.sampled_prepare,
         }
@@ -119,6 +138,7 @@ impl Presenter {
     ) -> Result<Draw, RenderError> {
         #[cfg(feature = "logging")]
         let _submit_span = apex_log::span!(apex_log::Level::Debug, "apex.render.submit").enter();
+        #[cfg(feature = "gpu")]
         if let Self::Gpu(surface) = self {
             return Ok(
                 match surface.draw_with_damage(

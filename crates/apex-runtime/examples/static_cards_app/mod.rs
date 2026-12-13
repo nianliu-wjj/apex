@@ -9,6 +9,8 @@ use apex_runtime::{
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
 const BENCH_SIZE: PhysicalSize = PhysicalSize::new(1920, 1080);
+/// 基准预热帧数：首帧要上传纹理与实例，不计入采样。
+#[cfg(feature = "gpu")]
 const WARMUP: u64 = 12;
 const SAMPLES: usize = 150;
 const BACKGROUND: Color = Color::rgb(245, 246, 250);
@@ -80,13 +82,8 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                     failure = Some(error.into());
                 }
             } else if check && !checked {
-                checked = stats.last_gpu_frame().is_some_and(|frame| {
-                    // Cards and shadows share one untextured quad batch, in painter order.
-                    *frame.draw_calls() == 1
-                        && *frame.instances() == 200
-                        && *frame.instance_upload_bytes() == 80
-                        && *frame.texture_upload_bytes() == 0
-                });
+                // `--check-gpu` 断言的是 GPU 绘制统计；无 `gpu` feature 时该断言不可能成立。
+                checked = expect_single_quad_batch(stats);
                 if !checked {
                     failure = Some(anyhow::anyhow!(
                         "Expected 200 instances in one draw, an 80-byte instance update and no texture uploads, got {stats:?}"
@@ -123,41 +120,73 @@ fn sample(samples: &mut Vec<Duration>, size: PhysicalSize, stats: FrameStats) ->
         size == BENCH_SIZE,
         "Benchmark requires a 1920x1080 physical window; got {size:?}"
     );
-    let frame = stats
-        .last_gpu_frame()
-        .context("Benchmark requires the GPU presenter")?;
-    ensure!(
-        *frame.draw_calls() < 20,
-        "100 cards exceeded the draw budget: {frame:?}"
-    );
-    if stats.frames() <= WARMUP {
-        return Ok(false);
+    // 基准只在编译了 `gpu` feature 的构建里有意义：没有 wgpu 时不存在
+    // `FrameStats::last_gpu_frame()`，此时给出明确错误而不是让示例无法编译。
+    #[cfg(not(feature = "gpu"))]
+    {
+        let _ = (&mut *samples, stats);
+        bail!("Benchmark requires a build with the `gpu` feature")
     }
-    ensure!(
-        *frame.instance_upload_bytes() == 0,
-        "Static scene reuploaded instances: {frame:?}"
-    );
-    samples.push(stats.last_render_time());
-    if samples.len() < SAMPLES {
-        return Ok(false);
+
+    #[cfg(feature = "gpu")]
+    {
+        let frame = stats
+            .last_gpu_frame()
+            .context("Benchmark requires the GPU presenter")?;
+        ensure!(
+            *frame.draw_calls() < 20,
+            "100 cards exceeded the draw budget: {frame:?}"
+        );
+        if stats.frames() <= WARMUP {
+            return Ok(false);
+        }
+        ensure!(
+            *frame.instance_upload_bytes() == 0,
+            "Static scene reuploaded instances: {frame:?}"
+        );
+        samples.push(stats.last_render_time());
+        if samples.len() < SAMPLES {
+            return Ok(false);
+        }
+        samples.sort_unstable();
+        let p50 = samples[SAMPLES.div_ceil(2) - 1];
+        let p99 = samples[(SAMPLES * 99).div_ceil(100) - 1];
+        apex_log::info!(
+            target: "apex.example.static_cards",
+            size = ?size,
+            frames = samples.len(),
+            p50 = ?p50,
+            p99 = ?p99,
+            draw_calls = *frame.draw_calls(),
+            "Static cards render benchmark"
+        );
+        ensure!(
+            p50 < Duration::from_millis(3) && p99 < Duration::from_millis(8),
+            "1080p render time over budget: p50={p50:?}, p99={p99:?}"
+        );
+        Ok(true)
     }
-    samples.sort_unstable();
-    let p50 = samples[SAMPLES.div_ceil(2) - 1];
-    let p99 = samples[(SAMPLES * 99).div_ceil(100) - 1];
-    apex_log::info!(
-        target: "apex.example.static_cards",
-        size = ?size,
-        frames = samples.len(),
-        p50 = ?p50,
-        p99 = ?p99,
-        draw_calls = *frame.draw_calls(),
-        "Static cards render benchmark"
-    );
-    ensure!(
-        p50 < Duration::from_millis(3) && p99 < Duration::from_millis(8),
-        "1080p render time over budget: p50={p50:?}, p99={p99:?}"
-    );
-    Ok(true)
+}
+
+/// `--check-gpu` 的核心断言：100 张卡片与其阴影应合并为 1 次绘制、200 个实例，
+/// 更新帧只上传 80 字节实例数据、不重传纹理。
+///
+/// 未编译 `gpu` feature 时没有 `FrameStats::last_gpu_frame()`，该断言不可能成立，返回 `false`。
+#[cfg(feature = "gpu")]
+fn expect_single_quad_batch(stats: FrameStats) -> bool {
+    stats.last_gpu_frame().is_some_and(|frame| {
+        // Cards and shadows share one untextured quad batch, in painter order.
+        *frame.draw_calls() == 1
+            && *frame.instances() == 200
+            && *frame.instance_upload_bytes() == 80
+            && *frame.texture_upload_bytes() == 0
+    })
+}
+
+/// 无 GPU 后端构建下的降级实现：始终不满足 GPU 绘制统计断言。
+#[cfg(not(feature = "gpu"))]
+const fn expect_single_quad_batch(_stats: FrameStats) -> bool {
+    false
 }
 
 fn cards() -> Result<(Scene, NodeId, Node)> {

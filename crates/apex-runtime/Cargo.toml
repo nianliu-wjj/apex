@@ -10,6 +10,7 @@ workspace = true
 
 [features]
 default = []
+gpu = ["apex-render/gpu"]
 native-webview = ["dep:wry"]
 logging = ["dep:apex-log", "apex-components/logging", "apex-platform/logging", "apex-render/logging"]
 

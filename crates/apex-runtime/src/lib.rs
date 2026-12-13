@@ -77,6 +77,7 @@ pub use apex_platform::{
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
 };
+#[cfg(feature = "gpu")]
 pub use apex_render::{
     GpuFrame, GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions,
     TextureResidencyStats,

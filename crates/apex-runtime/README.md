@@ -2,6 +2,53 @@
 
 Apex 是原生 Rust UI 框架。源码、示例和测试均在 `crates/`。开发工具链由根目录 `rust-toolchain.toml` 锁定。
 
+## 模块作用
+
+`apex-runtime` 是运行时宿主层：把响应式组件树、保留 `Scene`、呈现后端和平台窗口接成可运行的宿主。它不自带布局或光栅算法，只负责编排各层的执行时机与错误边界。
+
+| 类型 | 职责 |
+| --- | --- |
+| `ViewHost` / `run_view` | 在 `Reactive` 图中驱动 `Element` 构建；`sync_budgeted` 把视图差异写入同一份 `Scene`；`ViewObserver` 暴露帧前、布局后与呈现后回调 |
+| `Presenter`（crate 私有） | 单窗口呈现器：按 `Backend` 选择 `GpuSurface` 或 `SoftwarePresenter`，把 `&[PaintItem]` + `DamageTracker` 变成 `Draw::{Presented, Retry, Idle}` |
+| `App`（crate 私有） | 实现 `apex_platform::DesktopApp`，持有 `Scene`、`Presenter`、`FrameStats` 与回调；`run` / `run_with` 是单窗口入口 |
+| `run_views_with_observer` | 基于 `run_multi_dynamic_with_options` 的多窗口入口；每个窗口有独立 `ViewHost`、`Scene` 与弱引用 `FrameRequester` |
+| `FramePacer` / `RedrawGate` | 高刷节拍工具：固定截止时间的 `schedule` 与同轮重绘合并；由应用或宿主自行驱动，`pacer.rs` 同时提供 `LayoutCache` 与 `RenderSurface` |
+
+## 实现原理
+
+**双后端与帧统计。** `Backend::{Auto, Gpu, Software}` 正交于平台层：`Auto`（默认）直接走软件呈现、不创建设备，`Gpu` 强制走 wgpu。`Presenter::new` 在 `gpu` feature 下用 `pollster::block_on(GpuSurface::new_with_options(...))` 建立表面，`SurfaceOptions` 携带 `with_vsync`，并允许 `APEX_GPU_FRAME_LATENCY` 覆盖 `with_frame_latency`；未编译 GPU 时对 `Backend::Gpu` 返回 `RenderError::GpuUnavailable`，绝不静默降级。`Draw` 的 GPU 载荷在 `gpu` 构建下是 `Option<GpuFrame>`，否则是 `Option<()>`，让上层无需条件编译即可统一处理。`FrameStats::record` 因此有两套签名：有 GPU 时保存 `last_gpu_frame` 并按 `gpu.is_some()` 累加 `gpu_submissions`，无 GPU 时只累加 `frames`；`ViewSyncTiming` 另记 build/reconcile/layout/paint 四段 CPU 耗时。
+
+**性能采样。** `DesktopApp::benchmark_frame_sampling` 仅在设置 `APEX_BENCHMARK_FRAMES_CSV` 时开启；平台层随后在 `new_events` 中回传 `benchmark_wake_observed`（winit 的 wait 起点与唤醒时刻），在定时器到期时回传 `benchmark_redraw_requested`（截止时间与实际请求时刻），`App` 把它们拼成 `ScheduledRedrawSample`。`BenchmarkFrameSample::new` 从这些 `Instant` 用 `checked_duration_since` 求出 `deadline_to_request`、`request_to_redraw`、`wake_to_request`、`wait_to_deadline`、`wait_to_wake`，其中任一步骤时间倒退就返回 `None` 而不是伪造数值；软件后端另外附带 `SoftwarePrepareTiming` 的 resize / acquire / damage / raster 四段。样本存放在 `FrameSampleScope` 的 thread-local 中，并在 `drop` 时恢复外层值，`benchmark_frame_sample(stats)` 只有在传入的 `FrameStats` 与采样时逐项相等时才返回样本，因此不会把上一次调用的测量误配给新帧。
+
+**帧调度与背压。** `FramePacer::new(fps)` 将目标夹到 `1..=1000` Hz 并预计算固定 `interval`；`with_vsync_cap` 在开启 vsync 时按显示器刷新率封顶。`schedule(previous, now)` 的结果始终落在 `previous + n×interval` 上，落后时整周期跳跃而不突发补帧，因此没有累积漂移。`RedrawGate::request` 只在干净→脏的跳变返回 `true`，同一事件循环轮次内的重复请求被合并。桌面循环本身由 `WindowContext::schedule_frame_at` 写入的 `animation_at` 驱动：`view_callback` 在每次呈现后用 `combine_deadlines` 取输入截止时间、UI 动画截止时间与观察者截止时间的最早值，平台层据此设置 `ControlFlow::WaitUntil`；没有截止时间也没有 `request_redraw` 时窗口回到零帧等待。GPU 侧另有 `apex-render` 的 crate 私有 `FrameGate`（`MAX_IN_FLIGHT = 3`，表面重配要求 `in_flight == 0`）；交换链深度由 `SurfaceOptions::frame_latency`（默认 1 即双缓冲，`with_frame_latency` 夹到 `MAX_FRAME_LATENCY = 4`）写入 `desired_maximum_frame_latency`。`Draw::Retry` 会安排 8 ms 后重试，被遮挡或不可绘制时只跑逻辑回调、不进入绘制。
+
+**ViewHost 与响应式挂载。** `ViewHost::new` 在 `Owner` 下注册一个 effect，把 `build()` 的产物写入 `Rc<RefCell<Option<Element>>>`，只有被跟踪的读取变化才重新执行。`sync_budgeted(scene, size, scale, max_callbacks, time_budget)` 先 drain 外部事件，再调用 `Reactive::flush_with_budget` 并取走最新视图；首次挂载用 `Ui::with_reactive(scene, TextSystem::new(), graph.clone())` 直接绑定同一份 `Scene`，随后 `set_view` → `apply_component_updates` → `Ui::sync_at`。`run_view` 以 `EFFECT_BUDGET = 4096` 与 `FRAME_REACTIVE_BUDGET = 4ms` 调用它，预算耗尽则留到下一帧续跑并立即预约帧。`ViewObserver::on_frame` / `animate_view` / `on_presented` 分别对应帧前、属性动画与呈现后，`combine_deadlines` 取输入、动画、观察者截止时间的最早值。
+
+**软件局部损伤与任务错误边界。** `SoftwareDamageState::for_buffer` 在 `(size, background, scale)` 变化时返回全量脏区；`buffer_age == 1` 时零分配借用当前 `DamageTracker`，更老的缓冲用 `MultiBufferDamage::resolve_with_current` 求并集。`physical_present_damage` 把逻辑脏区按与 `Framebuffer::draw_to` 一致的 ±1 物理像素抗锯齿外扩换算成 `softbuffer::Rect`，遇到全量重绘、非法缩放、空脏区或覆盖整屏时返回 `None` 回退整帧 `present()`，否则调用 `Buffer::present_with_damage`（Windows 上由 softbuffer 落成局部 `BitBlt`）；任何失败或 `Idle` 帧都会重置损伤历史以避免残影。`orchestrator::BlockingPool` 用 `catch_unwind(AssertUnwindSafe(job))` 包住 IO worker 与 `spawn_blocking` 任务：单个任务 panic 不会让 IO 线程池减员，阻塞任务 panic 时结果通道直接断开，由调用方感知失败。
+
+```mermaid
+sequenceDiagram
+    participant OS as winit event loop
+    participant App as App (desktop.rs)
+    participant Host as ViewHost
+    participant Scene as Scene
+    participant P as Presenter
+    participant Sink as GpuSurface / softbuffer
+    OS->>App: Redraw（截止时间到期或 request_redraw）
+    App->>App: drawable / occluded / retry_at 检查
+    App->>Host: AppEvent::Frame → sync_budgeted(4ms)
+    Host->>Scene: set_view / apply_component_updates / sync_at
+    App->>Scene: collect_paint_items_with_scratch
+    App->>P: draw(window, color, items, damage)
+    alt gpu feature 且 Backend::Gpu
+        P->>Sink: GpuSurface::draw_with_damage
+    else Backend::Software / Auto
+        P->>Sink: Framebuffer::draw_to + present(_with_damage)
+    end
+    Sink-->>App: Presented / Retry(8ms) / Idle
+    App->>Host: FrameStats::record + AppEvent::Presented
+```
+
 ## 快速验证：M0 窗口和第一帧
 
 ```sh
@@ -194,7 +241,6 @@ cargo test --locked -p apex-runtime --test virtual_list
 
 `Element::virtual_list` 固定行高；示例使用 `Element::virtual_list_dynamic` 滚动浏览 10 万条不同高度的记录。只在窗口变化或数据视图重建时构建行（视口两侧各最多预挂载 4 行）。重叠行复用键控身份；离开窗口后行会卸载，重要状态应保存在数据层。远距离跳转先将逻辑偏移换算为视口附近的坐标，不会把整个列表作为巨大布局节点提交。测试覆盖从首行到末行、滚动不跨窗口时不增加布局、以及语义树的逻辑总数、位置和增量。动态版按 Taffy 实测高度更新索引；在 150% DPI 的用例中，视口上方的行增高 20 逻辑像素，偏移同步增大 20 像素，领先行仍在 y = −4，并验证列表尾端及同帧并存的第二个列表。行间距放入每行内部，提供贴近实际的初始高度；调整宽度后离屏行在再次挂载时重测，重排数据时请换列表键以清除旧测量。跨未挂载行的键盘导航和桌面辅助技术尚未验收；这里不是完整数据表格，也未计入 `< 4 ms` 验收。
 
-
 ## 虚拟数据表格
 
 ```sh
@@ -213,7 +259,6 @@ Windows Release 记录（i7-14700HX，960 × 540 物理像素，150% DPI）：�
 | 每次跳 211 行 | 2.21 ms | 4.13 ms | 4.87 ms | 7.96 ms |
 
 此测量不等于整帧 `< 4 ms` 验收，远跳的高分位也已超过 4 ms。
-
 
 ## 虚拟树
 

@@ -1,0 +1,48 @@
+{
+  "path": "target/release/apex-workbench.exe",
+  "size_bytes": 7365632,
+  "sha256": "2cbbcf68505507e0030b87508c711f78da33ce2f1a724aa60654aa890523fc70",
+  "pe_offset": 248,
+  "machine": "0x8664",
+  "optional_magic": "0x20b",
+  "subsystem": 3,
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_size": 3321112,
+      "raw_size": 3321344,
+      "raw_ptr": 1024,
+      "characteristics": "0x60000020"
+    },
+    {
+      "name": ".rdata",
+      "virtual_size": 3901858,
+      "raw_size": 3901952,
+      "raw_ptr": 3322368,
+      "characteristics": "0x40000040"
+    },
+    {
+      "name": ".data",
+      "virtual_size": 12912,
+      "raw_size": 12800,
+      "raw_ptr": 7224320,
+      "characteristics": "0xc0000040"
+    },
+    {
+      "name": ".pdata",
+      "virtual_size": 116424,
+      "raw_size": 116736,
+      "raw_ptr": 7237120,
+      "characteristics": "0x40000040"
+    },
+    {
+      "name": ".reloc",
+      "virtual_size": 11376,
+      "raw_size": 11776,
+      "raw_ptr": 7353856,
+      "characteristics": "0x42000040"
+    }
+  ],
+  "section_raw_sum": 7364608,
+  "header_and_overlay": 1024
+}
