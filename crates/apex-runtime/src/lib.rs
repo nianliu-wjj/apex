@@ -40,10 +40,10 @@ pub use animation::{
 };
 pub use animation_v2::{
     Animatable, AnimationScope, BaseWave, CollapseTransition, CompletionHandle, CompositionV2,
-    Gesture, GestureRecognizer, IconSwitchFrame, IconSwitchTransition, LayoutTransition,
-    MotionPath, NumberAnimation, PositionSpec, SplitMode, SplitTextItem, StaggerAxis, StaggerFrom,
-    SvgDrawable, SvgMorph, TextScramble, TimelineDsl, WaveFrame, compose_property_values,
-    split_text,
+    CursorDot, CursorDotFrame, Gesture, GestureRecognizer, IconSwitchFrame, IconSwitchTransition,
+    KnobRing, KnobRingFrame, LayoutTransition, MotionPath, NumberAnimation, PositionSpec,
+    SplitMode, SplitTextItem, StaggerAxis, StaggerFrom, SvgDrawable, SvgMorph, TextScramble,
+    TimelineDsl, WaveFrame, compose_property_values, split_text,
 };
 pub use apex_components::widgets::SharedElement;
 pub use apex_components::{

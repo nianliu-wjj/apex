@@ -930,6 +930,268 @@ impl BaseWave {
     }
 }
 
+/// 一次「光标点」反馈的采样帧（Mirui `input_feedback` 对标）。
+///
+/// 与 [`BaseWave`] 的区别：`BaseWave` 从控件中心向外扩张，用于按钮/焦点的
+/// 点击涟漪；光标点则锚定在**按下位置**，以一个小圆点先短暂停留再淡出，
+/// 用于指示「这里确实被点到了」，不改变控件自身的视觉状态。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CursorDotFrame {
+    center: Point,
+    radius: f32,
+    opacity: f32,
+}
+
+impl CursorDotFrame {
+    /// 按下位置（逻辑像素，相对父控件左上角）。
+    #[must_use]
+    pub const fn center(self) -> Point {
+        self.center
+    }
+
+    /// 当前半径（逻辑像素）。起始 `base_radius`，末态收缩到 `base_radius * 0.5`。
+    #[must_use]
+    pub const fn radius(self) -> f32 {
+        self.radius
+    }
+
+    /// 当前不透明度，`1.0` → `0.0`。
+    #[must_use]
+    pub const fn opacity(self) -> f32 {
+        self.opacity
+    }
+}
+
+/// 光标点反馈：按下位置的小圆点，停留后淡出。
+///
+/// 时序分两段：前 [`CursorDot::hold_ratio`] 比例内保持满不透明度并轻微扩张，
+/// 之后线性淡出。这段「停留」是它与纯淡出动画的差别——短按也能被看见。
+#[derive(Debug, Clone)]
+pub struct CursorDot {
+    base_radius: f32,
+    duration: Duration,
+    hold_ratio: f32,
+    anchor: Option<(Point, Instant)>,
+}
+
+impl CursorDot {
+    /// 创建一个默认 `420 ms`、停留占比 `0.35`、半径 `6.0` 逻辑像素的光标点。
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            base_radius: 6.0,
+            duration: Duration::from_millis(420),
+            hold_ratio: 0.35,
+            anchor: None,
+        }
+    }
+
+    /// 自定义半径与时长。
+    #[must_use]
+    pub fn with_style(mut self, base_radius: f32, duration: Duration) -> Self {
+        self.base_radius = base_radius.max(0.0);
+        self.duration = duration;
+        self
+    }
+
+    /// 停留阶段占整段时长的比例（会被夹到 `0.0..=1.0`）。
+    #[must_use]
+    pub fn with_hold_ratio(mut self, ratio: f32) -> Self {
+        self.hold_ratio = ratio.clamp(0.0, 1.0);
+        self
+    }
+
+    /// 在 `at` 位置、`now` 时刻触发一次。重复触发会替换未完成的锚点。
+    pub fn trigger(&mut self, at: Point, now: Instant, policy: MotionPolicy) {
+        let eff = policy.duration(self.duration);
+        self.anchor = (!eff.is_zero()).then_some((at, now));
+        self.duration = eff;
+    }
+
+    /// 采样当前帧；空闲或已完成时返回 `None`。
+    #[must_use]
+    pub fn sample(&mut self, now: Instant) -> Option<CursorDotFrame> {
+        let (center, started) = self.anchor?;
+        let elapsed = now.saturating_duration_since(started);
+        if self.duration.is_zero() || elapsed >= self.duration {
+            self.anchor = None;
+            return None;
+        }
+        let p = (elapsed.as_secs_f64() / self.duration.as_secs_f64()).clamp(0.0, 1.0) as f32;
+        let hold = self.hold_ratio;
+        if p <= hold {
+            // 停留段：轻微扩张，保持满不透明度。
+            let expansion = if hold > 0.0 { p / hold } else { 1.0 };
+            Some(CursorDotFrame {
+                center,
+                radius: self.base_radius * (1.0 + 0.25 * expansion),
+                opacity: 1.0,
+            })
+        } else {
+            // 淡出段：半径收缩到一半，不透明度线性归零。
+            let fade = if (1.0 - hold) > 0.0 {
+                (p - hold) / (1.0 - hold)
+            } else {
+                1.0
+            };
+            Some(CursorDotFrame {
+                center,
+                radius: self.base_radius * (1.25 - 0.75 * fade),
+                opacity: 1.0 - fade,
+            })
+        }
+    }
+
+    /// 是否有正在进行的反馈。
+    #[must_use]
+    pub const fn is_running(&self) -> bool {
+        self.anchor.is_some()
+    }
+}
+
+impl Default for CursorDot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 旋钮（knob）旋转时的环形水波反馈采样帧。
+///
+/// 与 [`BaseWave`] 的实心扩张不同，旋钮反馈是一圈**描边环**：半径随进度外扩，
+/// 环宽随进度收窄，不透明度衰减。方向由旋钮的旋转增量决定，用于表现「往哪个方向拧」。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KnobRingFrame {
+    radius: f32,
+    thickness: f32,
+    opacity: f32,
+    clockwise: bool,
+}
+
+impl KnobRingFrame {
+    /// 环外半径（逻辑像素）。
+    #[must_use]
+    pub const fn radius(self) -> f32 {
+        self.radius
+    }
+
+    /// 环宽（逻辑像素）。
+    #[must_use]
+    pub const fn thickness(self) -> f32 {
+        self.thickness
+    }
+
+    /// 环的不透明度。
+    #[must_use]
+    pub const fn opacity(self) -> f32 {
+        self.opacity
+    }
+
+    /// 环的旋转方向：`true` 表示顺时针（旋钮值增大）。
+    #[must_use]
+    pub const fn clockwise(self) -> bool {
+        self.clockwise
+    }
+}
+
+/// 旋钮环形反馈控制器。
+///
+/// 旋钮本身由 `apex-components::widgets` 的数值控件绘制；本控制器只负责
+/// **旋转时的环状反馈**，并通过 [`KnobRing::with_arc`] 把环限制在旋转发生的
+/// 角度扇区，避免整圈闪烁。
+#[derive(Debug, Clone)]
+pub struct KnobRing {
+    base_radius: f32,
+    base_thickness: f32,
+    duration: Duration,
+    arc_degrees: f32,
+    state: Option<(Instant, bool)>,
+}
+
+impl KnobRing {
+    /// 默认半径 `28.0`、环宽 `3.0`、时长 `260 ms`、扇区 `120°`。
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            base_radius: 28.0,
+            base_thickness: 3.0,
+            duration: Duration::from_millis(260),
+            arc_degrees: 120.0,
+            state: None,
+        }
+    }
+
+    /// 自定义半径与环宽。
+    #[must_use]
+    pub fn with_style(mut self, base_radius: f32, base_thickness: f32) -> Self {
+        self.base_radius = base_radius.max(0.0);
+        self.base_thickness = base_thickness.max(0.0);
+        self
+    }
+
+    /// 自定义反馈时长与扇区角度（角度会被夹到 `1.0..=360.0`）。
+    #[must_use]
+    pub fn with_arc(mut self, duration: Duration, arc_degrees: f32) -> Self {
+        self.duration = duration;
+        self.arc_degrees = arc_degrees.clamp(1.0, 360.0);
+        self
+    }
+
+    /// 扇区角度（度）。
+    #[must_use]
+    pub const fn arc_degrees(&self) -> f32 {
+        self.arc_degrees
+    }
+
+    /// 按 `delta` 的符号触发一次反馈：正值顺时针，负值逆时针，零不触发。
+    ///
+    /// 返回是否真的触发了新反馈。
+    pub fn nudge(&mut self, delta: f32, now: Instant, policy: MotionPolicy) -> bool {
+        if !delta.is_finite() || delta == 0.0 {
+            return false;
+        }
+        let eff = policy.duration(self.duration);
+        if eff.is_zero() {
+            return false;
+        }
+        self.duration = eff;
+        self.state = Some((now, delta > 0.0));
+        true
+    }
+
+    /// 采样当前帧；空闲或已完成时返回 `None`。
+    #[must_use]
+    pub fn sample(&mut self, now: Instant) -> Option<KnobRingFrame> {
+        let (started, clockwise) = self.state?;
+        let elapsed = now.saturating_duration_since(started);
+        if self.duration.is_zero() || elapsed >= self.duration {
+            self.state = None;
+            return None;
+        }
+        let p = (elapsed.as_secs_f64() / self.duration.as_secs_f64()).clamp(0.0, 1.0) as f32;
+        // 先快后慢的缓出，让环在起手时最明显。
+        let eased = 1.0 - (1.0 - p).powi(2);
+        Some(KnobRingFrame {
+            radius: self.base_radius * (1.0 + 0.35 * eased),
+            // 环宽从基准收窄到 30%，与半径外扩形成「向外扩散」的观感。
+            thickness: self.base_thickness * (1.0 - 0.7 * eased),
+            opacity: 0.7 * (1.0 - eased),
+            clockwise,
+        })
+    }
+
+    /// 是否有正在进行的反馈。
+    #[must_use]
+    pub const fn is_running(&self) -> bool {
+        self.state.is_some()
+    }
+}
+
+impl Default for KnobRing {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Smooth height-folding accordion/panel transition (`CollapseTransition`).
 #[derive(Debug, Clone)]
 pub struct CollapseTransition {
