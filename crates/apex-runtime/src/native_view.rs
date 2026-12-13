@@ -97,11 +97,13 @@ impl NativeView {
 
     /// Creates a desktop layout observer owning the native child. Use it with
     /// [`crate::run_view_with_observer`] or forward [`ViewObserver::on_view_layout`] from an
-    /// application observer. The factory is only called for a fully visible slot and is not retried
-    /// after failure until the slot is removed and mounted again.
+    /// application observer. The factory is only called for a slot whose visible area reaches
+    /// [`crate::DEFAULT_MIN_VISIBLE_RATIO`] after subtracting active modal regions, and is not
+    /// retried after failure until the slot is removed and mounted again.
     ///
-    /// A child is not an Apex-composited surface: clipped slots and active Apex modals use the
-    /// fallback. Keep other Apex elements from overlapping the slot.
+    /// A child is not an Apex-composited surface: it is a rectangular OS window, so a partially
+    /// occluded slot either keeps the whole child (when enough area remains) or the child is
+    /// hidden. Use [`crate::EmbeddedViewPlan`] directly when per-region input routing is needed.
     pub fn host<C: NativeChild, F: FnMut(&Window) -> Result<C, C::Error>>(
         &self,
         create: F,
@@ -189,15 +191,24 @@ impl<C: NativeChild, F: FnMut(&Window) -> Result<C, C::Error>> Host<C, F> {
 
 fn visible_placement(ui: &Ui, node: NodeId, scale_factor: f64) -> Option<NativePlacement> {
     let bounds = ui.bounds(node)?;
-    // shortcut: hide rectangular OS children under any modal/clip until the compositor can occlude them.
-    (!ui.modal_active()
-        && scale_factor.is_finite()
-        && scale_factor > 0.0
-        && ui.visible_bounds(node) == Some(bounds))
-    .then_some(NativePlacement {
-        bounds,
-        scale_factor,
-    })
+    if !scale_factor.is_finite() || scale_factor <= 0.0 {
+        return None;
+    }
+    let visible = ui.visible_bounds(node)?;
+    // 祖先裁剪会缩小 `visible_bounds`。原生子视图是矩形 OS 窗口，只能按完整 `bounds` 放置，
+    // 若已被裁剪就必须退回 Apex 内容，否则原生窗口会溢出裁剪区盖住其它控件。
+    if visible != bounds {
+        return None;
+    }
+    // 遮挡来源是当前所有模态层。与原实现「存在任意模态即整体隐藏」不同，这里按面积判定：
+    // 只有当模态层盖住的面积超过 75% 时才退回，避免一个角落 tooltip 清空整个 WebView。
+    let occluders = ui.modal_regions();
+    let plan = crate::EmbeddedViewPlan::resolve(visible, &occluders);
+    plan.keeps_native_child_default()
+        .then_some(NativePlacement {
+            bounds,
+            scale_factor,
+        })
 }
 
 /// A WebView2 child for Windows. Requires the `native-webview` feature and an installed runtime.

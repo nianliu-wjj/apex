@@ -10,6 +10,7 @@ mod benchmark_sample;
 mod clipboard;
 mod desktop;
 pub mod dnd;
+mod embedded_view;
 mod ext_event;
 mod headless;
 mod hotswap;
@@ -87,6 +88,7 @@ pub use apex_scene::{
 pub use benchmark_sample::{BenchmarkFrameSample, benchmark_frame_sample};
 pub use desktop::{AppEvent, FrameRequester, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
+pub use embedded_view::{EmbeddedViewPlan, InputOwner, occlusion_regions, resolve_input_owner};
 pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use input::PointerCoalescer;

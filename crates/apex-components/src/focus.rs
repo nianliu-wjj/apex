@@ -68,6 +68,19 @@ impl Ui {
         self.traps.last().is_some_and(|trap| trap.declared)
     }
 
+    /// 当前所有声明的模态层实际占据的窗口矩形。
+    ///
+    /// 用于让原生子视图判断自己有多少面积被模态层盖住：模态层以外的部分仍可显示原生内容，
+    /// 而不是只要存在模态就整体退回。没有可见模态时返回空列表。
+    #[must_use]
+    pub fn modal_regions(&self) -> Vec<Rect> {
+        self.traps
+            .iter()
+            .filter(|trap| trap.declared)
+            .filter_map(|trap| self.visible_bounds(trap.root))
+            .collect()
+    }
+
     /// Invokes the active authored dialog's cancel action, if it allows cancellation.
     pub fn dismiss_modal(&self) -> bool {
         self.traps
