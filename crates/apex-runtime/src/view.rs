@@ -7,6 +7,11 @@ use apex_text::TextSystem;
 
 use crate::desktop::{App, run_with};
 use crate::ext_event::ExternalEvents;
+
+/// 单次外部泵最多处理的回调数。
+const EXTERNAL_DRAIN_BATCH: usize = 64;
+/// 单次外部泵的时间预算，避免后台洪峰阻塞帧。
+const EXTERNAL_DRAIN_BUDGET: std::time::Duration = std::time::Duration::from_millis(2);
 use crate::input::NativeInput;
 use crate::{
     Accessibility, AccessibilityEvent, AppEvent, Backend, Color, Element, Event, FrameRequester,
@@ -270,6 +275,82 @@ impl ViewHost {
     }
 
     /// Mutable input state for embedders and synthetic events.
+    /// 把外部通道（后台线程、异步资源）送达的值应用到响应图并刷新观察者。
+    ///
+    /// 无头测试与不跑窗口循环的宿主需要显式调用它；桌面循环里由 `sync_at` 自行驱动。
+    /// 返回本次处理的回调数。
+    ///
+    /// # Errors
+    /// 通道接收线程失败或回调执行出错时返回 I/O 错误。
+    pub fn pump_external(&mut self) -> std::io::Result<usize> {
+        Ok(self.external.drain(
+            &self.graph,
+            EXTERNAL_DRAIN_BATCH,
+            std::time::Instant::now(),
+            EXTERNAL_DRAIN_BUDGET,
+        ))
+    }
+
+    /// 创建一个异步资源，并在后台线程运行 `load`，结果通过本宿主的通道回到 UI 线程。
+    ///
+    /// 加载函数在独立线程执行，因此 `load` 必须 `Send + 'static`；结果 `T` 也需
+    /// `Send`。返回的 [`apex_reactive::Resource`] 立即可用（状态为 Loading），
+    /// 每次通道送达都会 `settle`。重新调用 [`apex_reactive::Resource::reload`] 会
+    /// 让旧结果失效。
+    ///
+    /// # Errors
+    /// 通道接线失败（无法启动接收线程）时返回 I/O 错误。
+    pub fn resource<T, F>(
+        &mut self,
+        owner: &crate::Owner,
+        load: F,
+    ) -> std::io::Result<apex_reactive::Resource<T>>
+    where
+        T: Send + Clone + PartialEq + 'static,
+        F: FnOnce() -> Result<T, String> + Send + 'static,
+    {
+        use std::sync::mpsc;
+        let resource = apex_reactive::Resource::new(&self.graph, owner);
+        let generation = resource.generation();
+        let (sender, receiver) = mpsc::channel::<Result<T, String>>();
+        // 后台线程：把结果送回；接收端由本宿主的通道泵驱动。
+        std::thread::spawn(move || {
+            let outcome = load();
+            let _ = sender.send(outcome);
+        });
+        let sink = resource.clone();
+        self.install_resource_pump(owner, receiver, sink, generation)?;
+        Ok(resource)
+    }
+
+    /// 把资源状态接到外部通道：每收到一个结果就按代际号结算。
+    fn install_resource_pump<T>(
+        &mut self,
+        owner: &crate::Owner,
+        receiver: std::sync::mpsc::Receiver<Result<T, String>>,
+        resource: apex_reactive::Resource<T>,
+        generation: u64,
+    ) -> std::io::Result<()>
+    where
+        T: Send + Clone + PartialEq + 'static,
+    {
+        // 复用既有通道基建：把结果装进 `Option` 信号，再由 effect 结算到资源上。
+        let feeds = self.create_signal_from_channel(owner, receiver)?;
+        // 注意：effect 必须挂在**调用方持有的 owner** 上。若挂在本函数内创建的
+        // `owner.child()`，那个 child 在函数返回时被 drop，effect 会立刻销毁，
+        // 表现为「通道有数据但资源永远停在 Loading」。
+        let graph = self.graph.clone();
+        graph.effect(owner, move || {
+            // 每次通道送达都会让 `feeds` 变化。
+            if let Some(Ok(value)) = feeds.get() {
+                let _ = resource.settle(generation, value);
+            } else if let Some(Err(message)) = feeds.get() {
+                let _ = resource.fail(generation, message);
+            }
+        });
+        Ok(())
+    }
+
     /// 取走字形图集脏区（附带所属页位图），供 GPU 宿主增量上传。
     ///
     /// 未挂载视图时返回空。每一项对应 `GpuSurface::upload_atlas_dirty_rects` 的一次调用。

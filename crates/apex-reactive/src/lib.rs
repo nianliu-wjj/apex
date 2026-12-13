@@ -4,6 +4,7 @@ mod cascade;
 mod graph;
 mod owner;
 mod reactive;
+mod resource;
 mod trigger;
 
 pub use cascade::{
@@ -13,4 +14,5 @@ pub use cascade::{
 };
 pub use owner::Owner;
 pub use reactive::{Computed, Effect, EffectPriority, Flush, Reactive, ReactiveError, Signal};
+pub use resource::{Resource, ResourceState};
 pub use trigger::Trigger;
