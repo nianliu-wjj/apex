@@ -108,6 +108,24 @@ pub enum Command {
         /// Target output directory for generated `components.md` and `index.html`.
         out_dir: PathBuf,
     },
+    /// `apex run [--release] [--manifest-path <path>] [--bin <name>] [-- <args>...]`
+    Run {
+        /// Run the release profile.
+        release: bool,
+        /// Optional Cargo.toml manifest path.
+        manifest_path: Option<PathBuf>,
+        /// Optional explicit binary name.
+        bin: Option<String>,
+        /// Program arguments forwarded after `--`.
+        program_args: Vec<String>,
+    },
+    /// `apex test [--manifest-path <path>] [-- <args>...]`
+    Test {
+        /// Optional Cargo.toml manifest path.
+        manifest_path: Option<PathBuf>,
+        /// Test harness arguments forwarded after `--`.
+        program_args: Vec<String>,
+    },
     /// `apex css build|check --input <css> [--out <path>] [--no-preflight]`
     Css {
         /// `build` 写出 CSS，`check` 只报告未知类。
@@ -279,6 +297,62 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 out_path.display()
             ))
         }
+        Command::Run {
+            release,
+            manifest_path,
+            bin,
+            program_args,
+        } => {
+            let mut cmd = ProcessCommand::new("cargo");
+            cmd.arg("run");
+            if release {
+                cmd.arg("--release");
+            }
+            if let Some(manifest) = manifest_path.as_ref() {
+                cmd.arg("--manifest-path").arg(manifest);
+            }
+            if let Some(name) = bin.as_deref() {
+                cmd.arg("--bin").arg(name);
+            }
+            if !program_args.is_empty() {
+                cmd.arg("--");
+                cmd.args(&program_args);
+            }
+            let status = cmd.status().map_err(|source| CliError::Io {
+                path: String::from("cargo run"),
+                source,
+            })?;
+            if !status.success() {
+                return Err(CliError::InvalidArgs(format!(
+                    "cargo run exited with status {status}"
+                )));
+            }
+            Ok(String::from("cargo run succeeded"))
+        }
+        Command::Test {
+            manifest_path,
+            program_args,
+        } => {
+            let mut cmd = ProcessCommand::new("cargo");
+            cmd.arg("test");
+            if let Some(manifest) = manifest_path.as_ref() {
+                cmd.arg("--manifest-path").arg(manifest);
+            }
+            if !program_args.is_empty() {
+                cmd.arg("--");
+                cmd.args(&program_args);
+            }
+            let status = cmd.status().map_err(|source| CliError::Io {
+                path: String::from("cargo test"),
+                source,
+            })?;
+            if !status.success() {
+                return Err(CliError::InvalidArgs(format!(
+                    "cargo test exited with status {status}"
+                )));
+            }
+            Ok(String::from("cargo test succeeded"))
+        }
         Command::Css {
             build,
             input,
@@ -416,6 +490,22 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             release: args.iter().any(|a| a == "--release"),
             manifest_path: find_flag(args, "--manifest-path").map(PathBuf::from),
         }),
+        "run" => {
+            let (own, forwarded) = split_program_args(args);
+            Ok(Command::Run {
+                release: own.iter().any(|a| a == "--release"),
+                manifest_path: find_flag(&own, "--manifest-path").map(PathBuf::from),
+                bin: find_flag(&own, "--bin"),
+                program_args: forwarded,
+            })
+        }
+        "test" => {
+            let (own, forwarded) = split_program_args(args);
+            Ok(Command::Test {
+                manifest_path: find_flag(&own, "--manifest-path").map(PathBuf::from),
+                program_args: forwarded,
+            })
+        }
         "css" => {
             let mode = args.get(1).ok_or_else(|| {
                 CliError::InvalidArgs(String::from("usage: apex css <build|check> --input <css>"))
@@ -523,6 +613,16 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
         other => Err(CliError::InvalidArgs(format!(
             "unknown subcommand '{other}'"
         ))),
+    }
+}
+
+/// 把参数分成「apex 自己的」与「`--` 之后转发给程序的」两部分。
+///
+/// 只用第一个 `--` 作分隔符：转发参数里再出现 `--` 应原样交给程序，而不是再切一次。
+fn split_program_args(args: &[String]) -> (Vec<String>, Vec<String>) {
+    match args.iter().position(|arg| arg == "--") {
+        Some(index) => (args[..index].to_vec(), args[index + 1..].to_vec()),
+        None => (args.to_vec(), Vec::new()),
     }
 }
 
