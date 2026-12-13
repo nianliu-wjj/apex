@@ -32,6 +32,7 @@ mod table_state;
 mod text_input_client;
 mod theme;
 mod theme_editor;
+mod theme_import;
 mod tokens;
 mod touch_select;
 mod traits;
@@ -105,6 +106,7 @@ pub use theme::{
     Theme, ThemeMetrics, ThemePriorityResolver,
 };
 pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
+pub use theme_import::{AdaptiveColor, ImportedTheme, ThemeImportError, import_shadcn_theme};
 pub use tokens::{
     BoxShadow, ControlMetrics, CubicBezier, Elevation, MotionTokens, ShadowSpec, TokenSet,
     TypeRole, TypeSpec,
