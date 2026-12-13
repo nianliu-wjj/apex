@@ -60,7 +60,33 @@
 继续达标的唯一路径是绕开 `WM_PAINT` 驱动，改用独立的高精度节拍源（例如等待相机 vblank 或
 自建 `WaitableTimer` 直接触发提交）。这属于渲染宿主架构变更，需要独立设计与实测，本次未做。
 
-## 5. 生产默认值与两个门槛的冲突
+## 5. 唤醒链路精确归因
+
+同一轮 `latency=3 + MAX_IN_FLIGHT=3` 采集同时输出了逐帧 stages（`apex-gate-lat3.stages.csv`），
+它把一帧拆成可加分的原生观测段：
+
+| 段 | 含义 | p50 | p95 | p99 |
+| --- | --- | ---: | ---: | ---: |
+| `wait_to_deadline` | 等待开始 → 定时器到期 | 3.969 ms | 4.811 ms | 5.083 ms |
+| `deadline_to_request` | 定时器到期 → 发出重绘请求 | **0.439 ms** | **1.206 ms** | 1.997 ms |
+| `request_to_redraw` | 发出请求 → 进入渲染 | 0.050 ms | 0.424 ms | 1.053 ms |
+| `frame` | 渲染回调 | 1.425 ms | 3.420 ms | 4.789 ms |
+
+其余渲染段已不成比例：`paint_list` p95 仅 0.129 ms，`present` p95 0.356 ms，`prepare` p95 0.414 ms。
+
+可见间隔超标由三段共同构成，且**没有一段还能在 Apex 层压缩**：
+
+1. `wait_to_deadline` 由 `MsgWaitForMultipleObjectsEx` 的高精度定时器精度决定，winit 已启用
+   `CreateWaitableTimerHighResolution`。
+2. `deadline_to_request` 是 winit 在 `new_events` 中构造 `StartCause` 并分发的开销，属于
+   winit ↔ Win32 消息循环的固有路径，Apex 无法介入。
+3. `frame` 是 Apex 自身的同步与提交，已从 10.86 ms 优化到 1.30 ms（render p95）。
+
+因此 1.4 ms 的固定多出并非渲染成本，而是 **`deadline_to_request` 的调度延迟**。要消除它必须
+替换事件循环驱动方式（例如改用 `DwmFlush`/vblank 等待或自建 `WaitableTimer` 直接进入提交），
+这属于渲染宿主架构变更，不在本轮范围内。
+
+## 6. 生产默认值与两个门槛的冲突
 
 证据支持 `latency=3` + `MAX_IN_FLIGHT=3`，但**不把它设为生产默认**，原因是一个真实的门槛冲突：
 
@@ -81,7 +107,7 @@
 
 追求帧率而非最低延迟的宿主可显式设置 `APEX_GPU_FRAME_LATENCY=3`。
 
-## 6. 未通过项
+## 7. 未通过项
 
 - 165 Hz 严格门禁**仍未通过**：FPS 在 `latency=3` 下达标（164.26 ≥ 148.5），但间隔 p95
   仍为 7.96 ms；生产默认（`latency=1`）下 FPS 152.02 亦未达标。
@@ -91,7 +117,7 @@
 - 冷启动、RSS、3.9 GB 编辑器、发布体积不受本次改动影响。
 - 十框架与组件生态完整验收仍为 0/3。
 
-## 7. 复现
+## 8. 复现
 
 原始逐帧记录（均 `coverage=whole60`、`complete=true`）：
 
