@@ -1,6 +1,7 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
 mod agenda;
+pub mod shadcn_structural;
 pub use agenda::{AgendaEntry, AgendaEvent, AgendaView};
 pub(crate) mod animated_container;
 pub use animated_container::AnimatedContainer;
@@ -315,3 +316,8 @@ pub use layout::{
     tooltip_view,
 };
 pub use search::{SearchBoxEvent, SearchBoxModel, search_box_view};
+
+pub use shadcn_structural::{
+    ToggleGroupMode, ToggleItem, apply_toggle, aspect_ratio_view, label_section_view, label_view,
+    toggle_group_view,
+};
