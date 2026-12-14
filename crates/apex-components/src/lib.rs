@@ -28,6 +28,7 @@ mod response;
 mod rich_text;
 mod section_list;
 mod state_matrix;
+mod sticky;
 mod table;
 mod table_state;
 mod text_input_client;
@@ -100,6 +101,7 @@ pub use section_list::{ListSection, SectionList, SectionListEvent};
 pub use state_matrix::{
     CoreWidgetKind, StateMatrixAudit, StateMatrixCell, ThemePreset, WidgetStateKind,
 };
+pub use sticky::{StickyAxis, StickyRect, sticky_translation};
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use table_state::{HeaderSort, SelectionSource, TableSelection, TableSortState, TableState};
 pub use text_input_client::{

@@ -232,6 +232,8 @@ pub(crate) struct Mounted {
     pub(crate) max_height: Option<f32>,
     /// 行数限制的原始行数，用于在整形层截断。
     pub(crate) max_rows: Option<u16>,
+    /// `sticky_top` 的纵向贴附约束。
+    pub(crate) sticky: Option<crate::StickyAxis>,
     /// `text-*` 四态水平对齐。
     pub(crate) alignment: Option<apex_text::LineAlignment>,
     pub(crate) classes: Option<Rc<str>>,
@@ -279,6 +281,37 @@ impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
+    /// 计算某节点的 sticky 平移量（若它是 sticky 元素）。
+    ///
+    /// 全部使用**窗口坐标**：`bounds()` 已经包含滚动平移，因此只需把元素矩形与滚动
+    /// 容器可视矩形一起交给 [`crate::sticky_translation`]，无需再做内容坐标换算。
+    /// （最初版本把可视区减掉了滚动偏移，导致两个矩形处于不同坐标系，未滚动时也会
+    /// 误判为「贴住」。）
+    ///
+    /// 没有 sticky 约束或没有滚动祖先时返回 `None`。
+    #[must_use]
+    pub fn sticky_offset(&self, id: NodeId) -> Option<crate::StickyRect> {
+        let axis = self.nodes.get(&id)?.sticky?;
+        let bounds = self.bounds(id)?;
+        // 向上找最近的滚动祖先。
+        let mut cursor = self.nodes.get(&id)?.parent;
+        while let Some(ancestor) = cursor {
+            let node = self.nodes.get(&ancestor)?;
+            if node.is_scrollable()
+                && let Some(viewport) = self.visible_bounds(ancestor)
+            {
+                return Some(crate::sticky_translation(
+                    bounds,
+                    viewport,
+                    axis,
+                    crate::StickyAxis::default(),
+                ));
+            }
+            cursor = node.parent;
+        }
+        None
+    }
+
     /// 读取某个节点的交互结果快照。
     ///
     /// 聚合 `Ui` 内部已经维护的悬停/按下/焦点/禁用状态，供自定义控件与测试以一致
@@ -1076,6 +1109,10 @@ impl Ui {
             self.layout_dirty = true;
             self.geometry_dirty = true;
         }
+        if node.sticky != element.pending_sticky {
+            node.sticky = element.pending_sticky;
+            self.geometry_dirty = true;
+        }
         if node.alignment != element.alignment {
             node.alignment = element.alignment;
             self.paint_dirty.insert(id);
@@ -1626,6 +1663,7 @@ impl Mounted {
             context,
             style,
             max_height,
+            sticky: element.pending_sticky,
             max_rows: if element.truncate {
                 Some(1)
             } else {

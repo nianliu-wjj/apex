@@ -172,6 +172,8 @@ pub struct Element {
     pub(crate) truncate: bool,
     /// `text-*` 四态水平对齐。
     pub(crate) alignment: Option<apex_text::LineAlignment>,
+    /// `sticky_top` 记录的纵向贴附约束。
+    pub(crate) pending_sticky: Option<crate::StickyAxis>,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -479,6 +481,7 @@ impl Element {
             line_clamp: None,
             truncate: false,
             alignment: None,
+            pending_sticky: None,
         }
     }
 
@@ -760,6 +763,22 @@ impl Element {
     pub fn height(mut self, height: f32) -> Self {
         self.style.size.height = length(positive(height));
         self
+    }
+
+    /// 设为 sticky 元素：在滚动容器内向上滚动时贴住距顶部 `inset` 的位置。
+    ///
+    /// 只记录约束；实际平移由布局后调用
+    /// [`crate::sticky_translation`] 结合滚动位置计算（Taffy 明确把 sticky 偏移留给调用方）。
+    pub fn sticky_top(mut self, inset: f32) -> Self {
+        self.style.position = apex_layout::style::Position::Sticky;
+        self.pending_sticky = Some(crate::StickyAxis::new(inset));
+        self
+    }
+
+    /// 当前 sticky 约束（若设置了 [`Self::sticky_top`]）。
+    #[must_use]
+    pub const fn sticky_axis(&self) -> Option<crate::StickyAxis> {
+        self.pending_sticky
     }
 
     /// 设置宽高比（`width / height`），对应 CSS `aspect-ratio`。
