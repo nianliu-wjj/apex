@@ -79,6 +79,12 @@ impl Default for TransitionSpec {
 }
 
 impl TransitionSpec {
+    /// 是否至少启用了一条通道（`transition-none` 时全为假）。
+    #[must_use]
+    pub const fn has_transition(self) -> bool {
+        self.colors || self.opacity || self.transform
+    }
+
     /// 是否过渡颜色通道。
     #[must_use]
     pub const fn colors(self) -> bool {
@@ -309,6 +315,14 @@ impl Default for CssTransitionState {
 }
 
 impl CssTransitionState {
+    /// 是否仍在插值中。
+    ///
+    /// `advance` 结束时会把 `started` 置空，因此这里只需看该字段。
+    #[must_use]
+    pub const fn is_advancing(&self) -> bool {
+        self.started.is_some()
+    }
+
     /// Advances the state to `now` with new targets/spec and returns the sampled values.
     pub fn advance(
         &mut self,

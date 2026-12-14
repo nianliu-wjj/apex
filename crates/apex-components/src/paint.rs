@@ -45,6 +45,60 @@ impl Ui {
     /// Like [`Self::sync`], using a timestamp from the host's monotonic clock for animations.
     /// # Errors
     /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
+    /// 推进所有 `transition-*` 节点的过渡状态并缓存本帧采样。
+    ///
+    /// 每个节点维护自己的 [`crate::css::CssTransitionState`]：目标值来自该节点当前
+    /// 解析出的视觉属性，变化时从当前采样值起步插值。结束时删除状态机，避免长期占位。
+    ///
+    /// 返回是否仍有过渡在进行（调用方据此请求下一帧）。
+    pub fn advance_transitions(&mut self, now: Instant) -> bool {
+        // 先收集有过渡配置的节点，避免在遍历 `self.nodes` 时再可变借用它。
+        let ids: Vec<NodeId> = self
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.paint.transition.is_some())
+            .map(|(&id, _)| id)
+            .collect();
+        let mut running = false;
+        for id in ids {
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
+            let Some(spec) = node.paint.transition else {
+                continue;
+            };
+            let targets = crate::css::TransitionTargets::new(
+                node.paint.transition_opacity,
+                node.paint.transition_translate,
+                node.paint.transition_scale,
+                node.paint.transition_background,
+                node.paint.transition_foreground,
+                node.paint.transition_border,
+            );
+            let reduced_motion = node.paint.reduced_motion;
+            let state = self.transition_tracks.entry(id).or_default();
+            let sample = state.advance(&targets, spec, now, reduced_motion);
+            if state.is_advancing() {
+                running = true;
+            }
+            if let Some(node) = self.nodes.get_mut(&id) {
+                node.transition_sample = Some(sample);
+            }
+        }
+        // 注意：**不能**在未推进时删除状态机。状态机保存「上一次的目标值」，
+        // 删掉后下一次 sync 会重新初始化并直接吸附到新目标——过渡永远不发生。
+        // 状态机随节点卸载一起清理（见 `Mounted` 移除路径）。
+        //
+        // 过渡没有固定总时长（每条通道可独立起止），因此有过渡进行时按 16 ms 步进
+        // 请求重绘，直到全部吸附。这与浏览器每帧推进一次的实现一致。
+        self.transition_deadline = running.then(|| now + Duration::from_millis(16));
+        running
+    }
+
+    /// Projects the retained UI at `now`, driving animations and CSS transitions.
+    ///
+    /// # Errors
+    /// Returns an error on invalid scale, layout failure or unavailable glyph resources.
     pub fn sync_at(
         &mut self,
         scene: &mut Scene,
@@ -225,6 +279,9 @@ impl Ui {
         if painted_watermark || self.fixed_portal_count != 0 || self.watermark_portal_count != 0 {
             self.order_watermark_portals(scene)?;
         }
+        // CSS 过渡必须在本帧 reconcile 与布局之后推进——否则读到的是上一帧的目标值，
+        // 首次切换颜色时会出现「目标没变」的假象。
+        self.advance_transitions(now);
         self.sample_particle_systems(scene, now)?;
         if let Some(started) = paint_started {
             self.stats.set_last_paint_time(started.elapsed());
@@ -259,6 +316,7 @@ impl Ui {
             .chain(self.shared_deadline)
             .chain(self.number_deadline)
             .chain(self.container_deadline)
+            .chain(self.transition_deadline)
             .chain(self.layout_deadline)
             .chain(self.particle_deadline)
             .min()
@@ -789,11 +847,18 @@ fn paint(
     let filter = utility_style
         .as_ref()
         .map_or_else(Default::default, |u| u.filter());
-    let foreground = filter.apply(
-        utility_style
-            .as_ref()
-            .and_then(|u| u.foreground())
-            .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink))),
+    // 过渡采样优先于静态配色：过渡进行中时用它给出的中间值。
+    let sample = node.effective_transition_sample();
+    let foreground = sample.map_or_else(
+        || {
+            filter.apply(
+                utility_style
+                    .as_ref()
+                    .and_then(|u| u.foreground())
+                    .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink))),
+            )
+        },
+        |sample| sample.foreground(),
     );
     let focused = appearance.focused;
     let focus_ring = node.paint.focus_ring.filter(|(_, keyboard_only)| {
@@ -827,11 +892,16 @@ fn paint(
         .and_then(|u| u.radius())
         .unwrap_or(node.paint.radius)
         * transform.radius_factor();
-    let effective_bg = utility_style
-        .as_ref()
-        .and_then(|u| u.background_fill())
-        .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)))
-        .map(|fill| apply_filter_to_fill(&filter, fill));
+    let effective_bg = sample
+        .and_then(|sample| sample.background())
+        .map(Fill::Solid)
+        .or_else(|| {
+            utility_style
+                .as_ref()
+                .and_then(|u| u.background_fill())
+                .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)))
+                .map(|fill| apply_filter_to_fill(&filter, fill))
+        });
     let mut draw = geometry
         .bounds
         .zip(effective_bg)

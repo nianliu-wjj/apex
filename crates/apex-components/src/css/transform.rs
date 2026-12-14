@@ -132,6 +132,14 @@ impl TransformSpec {
         )
     }
 
+    /// 只取像素部分的位移与缩放（不解析分数位移）。
+    ///
+    /// 用于类名解析阶段：此时还没有元素尺寸，分数位移无法换算。
+    #[must_use]
+    pub fn pixel_components(&self) -> ([f32; 2], [f32; 2]) {
+        ([self.translate[0].px(), self.translate[1].px()], self.scale)
+    }
+
     /// Builds a transform from already-resolved pixel translation and scale.
     #[must_use]
     pub const fn from_px(translate: [f32; 2], scale: [f32; 2]) -> Self {

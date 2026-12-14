@@ -154,6 +154,10 @@ pub struct Ui {
     // The animation epoch and last sampled instant for visible placeholders.
     pub(crate) shimmer_times: Option<(Instant, Instant)>,
     pub(crate) container_tracks: BTreeMap<NodeId, ContainerTrack>,
+    /// 每个有 `transition-*` 配置的节点的过渡状态机。
+    pub(crate) transition_tracks: BTreeMap<NodeId, crate::css::CssTransitionState>,
+    /// 过渡的下一次采样截止时刻。
+    pub(crate) transition_deadline: Option<Instant>,
     pub(crate) container_deadline: Option<Instant>,
     pub(crate) layout_groups: BTreeMap<NodeId, LayoutGroup>,
     pub(crate) layout_flips: BTreeMap<NodeId, LayoutFlip>,
@@ -234,6 +238,8 @@ pub(crate) struct Mounted {
     pub(crate) max_rows: Option<u16>,
     /// `sticky_top` 的纵向贴附约束。
     pub(crate) sticky: Option<crate::StickyAxis>,
+    /// 本帧的过渡采样结果（由 `Ui::sync` 写入，绘制路径读取）。
+    pub(crate) transition_sample: Option<crate::css::TransitionSample>,
     /// `text-*` 四态水平对齐。
     pub(crate) alignment: Option<apex_text::LineAlignment>,
     pub(crate) classes: Option<Rc<str>>,
@@ -281,6 +287,18 @@ impl Ui {
     /// Creates an empty UI with a private root in the supplied scene. To drive reactive components, use [`Self::with_reactive`].
     /// # Errors
     /// Returns an error if either the scene or the layout engine rejects the root.
+    /// 读取某节点当前的过渡**目标**背景色（用于诊断与测试）。
+    #[must_use]
+    pub fn transition_target_background(&self, id: NodeId) -> Option<apex_core::Rgba> {
+        self.nodes.get(&id)?.paint.transition_background
+    }
+
+    /// 读取某节点本帧的过渡采样；没有过渡或不存在的节点返回 `None`。
+    #[must_use]
+    pub fn transition_sample(&self, id: NodeId) -> Option<crate::css::TransitionSample> {
+        self.nodes.get(&id)?.transition_sample
+    }
+
     /// 计算某节点的 sticky 平移量（若它是 sticky 元素）。
     ///
     /// 全部使用**窗口坐标**：`bounds()` 已经包含滚动平移，因此只需把元素矩形与滚动
@@ -405,6 +423,8 @@ impl Ui {
             shimmers: BTreeSet::new(),
             shimmer_times: None,
             container_tracks: BTreeMap::new(),
+            transition_tracks: BTreeMap::new(),
+            transition_deadline: None,
             container_deadline: None,
             layout_groups: BTreeMap::new(),
             layout_flips: BTreeMap::new(),
@@ -1513,6 +1533,7 @@ impl Ui {
         self.shared_tracks.remove(&id);
         self.number_tracks.remove(&id);
         self.container_tracks.remove(&id);
+        self.transition_tracks.remove(&id);
         self.remove_layout_child(id, node.parent);
         self.particle_tracks.remove(&id);
         if node.role == Role::Dialog {
@@ -1586,6 +1607,15 @@ fn layout_style_for(element: &Element) -> (Style, Option<f32>) {
 }
 
 impl Mounted {
+    /// 本帧的过渡采样；没有正在进行的过渡时返回 `None`。
+    ///
+    /// 单独包一层是为了让绘制路径不必知道「过渡状态机是否运行」——`None` 表示
+    /// 直接使用静态配色。
+    #[must_use]
+    pub(crate) const fn effective_transition_sample(&self) -> Option<crate::css::TransitionSample> {
+        self.transition_sample
+    }
+
     pub(crate) fn clips_children(&self) -> bool {
         self.paint.clip || self.is_scrollable()
     }
@@ -1664,6 +1694,7 @@ impl Mounted {
             style,
             max_height,
             sticky: element.pending_sticky,
+            transition_sample: None,
             max_rows: if element.truncate {
                 Some(1)
             } else {

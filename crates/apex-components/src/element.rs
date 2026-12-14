@@ -239,6 +239,22 @@ pub(crate) struct PaintStyle {
     pub(crate) fixed_watermark_container: Option<i32>,
     /// 是否对该节点及其子树禁用物理像素网格吸附，保留精确的逻辑子像素边界。
     pub(crate) subpixel_layout: bool,
+    /// `transition-*` 配置；`None` 表示不做过渡。
+    pub(crate) transition: Option<crate::css::TransitionSpec>,
+    /// 过渡的目标透明度。
+    pub(crate) transition_opacity: f32,
+    /// 过渡的目标位移。
+    pub(crate) transition_translate: [f32; 2],
+    /// 过渡的目标缩放。
+    pub(crate) transition_scale: [f32; 2],
+    /// 过渡的目标背景色（仅实色）。
+    pub(crate) transition_background: Option<Rgba>,
+    /// 过渡的目标前景色。
+    pub(crate) transition_foreground: Rgba,
+    /// 过渡的目标边框色。
+    pub(crate) transition_border: Option<Rgba>,
+    /// 系统是否要求减少动态效果（过渡会立即吸附）。
+    pub(crate) reduced_motion: bool,
 }
 
 impl Element {
@@ -470,6 +486,14 @@ impl Element {
                 watermark: None,
                 fixed_watermark_container: None,
                 subpixel_layout: false,
+                transition: None,
+                transition_opacity: 1.0,
+                transition_translate: [0.0; 2],
+                transition_scale: [1.0; 2],
+                transition_background: None,
+                transition_foreground: Rgba::default(),
+                transition_border: None,
+                reduced_motion: false,
             },
             font_size: 16.0,
             font_weight: 400,
@@ -644,6 +668,26 @@ impl Element {
         }
         if let Some(mult) = base.leading() {
             self.line_height = TextLineHeight::relative(mult);
+        }
+        // 过渡配置与目标值：目标取自本次解析出的静态视觉属性。实际插值由
+        // `Ui::advance_transitions` 在每帧推进。
+        //
+        // 位移目标只用**像素**部分：`components` 需要元素实际尺寸才能解析分数位移，
+        // 而类名解析阶段还没有布局结果。分数位移在过渡期间按 0 处理，是明确记录的限制。
+        if base.transition().has_transition() {
+            self.paint.transition = Some(base.transition());
+            self.paint.transition_opacity = base.opacity().unwrap_or(1.0);
+            let (translate, scale) = base.transform().pixel_components();
+            self.paint.transition_translate = translate;
+            self.paint.transition_scale = scale;
+            self.paint.transition_background = match base.background_fill() {
+                Some(apex_scene::Fill::Solid(color)) => Some(color),
+                _ => None,
+            };
+            if let Some(color) = base.foreground() {
+                self.paint.transition_foreground = color;
+            }
+            self.paint.transition_border = None;
         }
         if base.truncate() {
             self.truncate = true;
