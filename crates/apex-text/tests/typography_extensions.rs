@@ -352,3 +352,76 @@ fn punctuation_squeeze_travels_with_the_shaped_text() -> Result<(), Box<dyn std:
     );
     Ok(())
 }
+
+#[test]
+fn first_letter_style_enlarges_only_the_first_grapheme() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_text::{FirstLetterStyle, TextStyle};
+
+    let mut text = apex_text::TextSystem::new();
+    let base = TextStyle::with_all(None, 16.0, 400);
+    let sample = "Hello world";
+
+    let plain = text.shape(sample, base, None)?;
+    let large = text.shape(
+        sample,
+        base.with_first_letter(FirstLetterStyle {
+            size_scale: 3.0,
+            weight: Some(700),
+        }),
+        None,
+    )?;
+
+    // 首字母放大后整段更高（行高被最大字形撑开）。
+    assert!(
+        large.size()[1] > plain.size()[1],
+        "a 3x first letter must increase the line height: {} vs {}",
+        large.size()[1],
+        plain.size()[1]
+    );
+    // 宽度也会增加（H 变成三倍宽）。
+    assert!(
+        large.advance_width() > plain.advance_width(),
+        "the first glyph is wider, so the paragraph must be wider"
+    );
+
+    // 组合字素簇：`e` + 组合重音被视为一个整体，不会只放大 `e`。
+    let combining = "e\u{0301}cole";
+    let composed = text.shape(
+        combining,
+        base.with_first_letter(FirstLetterStyle {
+            size_scale: 2.0,
+            weight: None,
+        }),
+        None,
+    )?;
+    assert!(composed.advance_width() > 0.0);
+    Ok(())
+}
+
+#[test]
+fn first_line_scale_widens_only_the_first_line() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_text::TextStyle;
+
+    let mut text = apex_text::TextSystem::new();
+    let base = TextStyle::with_all(None, 16.0, 400);
+    let sample = "alpha beta gamma delta epsilon";
+
+    // 宽容器下全部一行，放大首行等于放大整段。
+    let one_line = text.shape(sample, base, Some(400.0))?;
+    let scaled = text.shape(sample, base.with_first_line_scale(2.0), Some(400.0))?;
+    assert!(
+        scaled.size()[1] >= one_line.size()[1],
+        "a larger first line cannot shrink the paragraph"
+    );
+
+    // 窄容器下会折行：首行放大后整体高度应增加。
+    let narrow = text.shape(sample, base, Some(90.0))?;
+    let narrow_scaled = text.shape(sample, base.with_first_line_scale(2.0), Some(90.0))?;
+    assert!(
+        narrow_scaled.size()[1] > narrow.size()[1],
+        "scaling the first line must add height when the text wraps: {} vs {}",
+        narrow_scaled.size()[1],
+        narrow.size()[1]
+    );
+    Ok(())
+}

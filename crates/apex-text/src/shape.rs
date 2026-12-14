@@ -101,6 +101,27 @@ impl TextLineHeight {
     }
 }
 
+/// 首个字素簇的结束字节偏移（`::first-letter` 的作用范围）。
+///
+/// 用字素簇而不是「第一个 char」：`e` + 组合重音应作为一个整体放大，
+/// emoji 的 ZWJ 序列同理。
+fn first_grapheme_end(text: &str) -> Option<usize> {
+    use unicode_segmentation::UnicodeSegmentation;
+    text.grapheme_indices(true).nth(1).map(|(end, _)| end)
+}
+
+/// `::first-letter` 的样式覆盖。
+///
+/// 只改字号与字重两项——这是首字下沉（drop cap）最常用的组合，也是唯一能保证
+/// 整形后行高仍可预测的组合。其他属性（颜色、装饰）仍走整段样式。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FirstLetterStyle {
+    /// 字号倍数（相对于段落字号）。
+    pub size_scale: f32,
+    /// 字重覆盖（`None` 保持段落字重）。
+    pub weight: Option<u16>,
+}
+
 /// 行内水平对齐（渲染层可用的四态）。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum LineAlignment {
@@ -160,6 +181,10 @@ pub struct TextStyle<'a> {
     max_rows: Option<usize>,
     /// CJK 标点挤压强度（`text-spacing-trim` 对标）。
     punctuation_squeeze: crate::PunctuationSqueeze,
+    /// `::first-letter` 覆盖。
+    first_letter: Option<FirstLetterStyle>,
+    /// `::first-line` 的字号倍数。
+    first_line_scale: Option<f32>,
 }
 
 impl<'a> TextStyle<'a> {
@@ -179,6 +204,8 @@ impl<'a> TextStyle<'a> {
             alignment: None,
             max_rows: None,
             punctuation_squeeze: crate::PunctuationSqueeze::None,
+            first_letter: None,
+            first_line_scale: None,
         }
     }
 
@@ -200,6 +227,20 @@ impl<'a> TextStyle<'a> {
     #[must_use]
     pub const fn with_line_height(mut self, line_height: TextLineHeight) -> Self {
         self.line_height = line_height;
+        self
+    }
+
+    /// 设置 `::first-letter` 覆盖（首字下沉）。
+    #[must_use]
+    pub const fn with_first_letter(mut self, style: FirstLetterStyle) -> Self {
+        self.first_letter = Some(style);
+        self
+    }
+
+    /// 设置 `::first-line` 的字号倍数。
+    #[must_use]
+    pub const fn with_first_line_scale(mut self, scale: f32) -> Self {
+        self.first_line_scale = Some(scale);
         self
     }
 
@@ -564,6 +605,10 @@ struct ShapeKey {
     max_rows: Option<usize>,
     /// 标点挤压强度参与缓存键：`ShapedText` 会带出该值供布局层使用。
     punctuation_squeeze: u8,
+    /// 首字母样式参与缓存键（字号位 + 字重）。
+    first_letter: Option<(u32, u16)>,
+    /// 首行缩放参与缓存键。
+    first_line_scale: Option<u32>,
     wrap: Option<u32>,
 }
 
@@ -761,6 +806,13 @@ impl TextSystem {
         self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
         self.lookup.max_rows = style.max_rows;
         self.lookup.punctuation_squeeze = style.punctuation_squeeze as u8;
+        // 注意：任何影响整形结果的 TextStyle 字段都必须写进 ShapeKey，否则不同参数
+        // 会命中同一条缓存（本轮已连续三次踩到：letter_spacing/alignment/max_rows，
+        // 以及现在的 first_letter/first_line）。
+        self.lookup.first_letter = style
+            .first_letter
+            .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
+        self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -938,6 +990,17 @@ impl TextSystem {
             self.lookup.alignment = style.alignment.map(|alignment| alignment as u8);
             self.lookup.max_rows = style.max_rows;
             self.lookup.punctuation_squeeze = style.punctuation_squeeze as u8;
+            self.lookup.first_letter = style
+                .first_letter
+                .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
+            self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
+            // 注意：任何影响整形结果的 TextStyle 字段都必须写进 ShapeKey，否则不同参数
+            // 会命中同一条缓存（本轮已连续三次踩到：letter_spacing/alignment/max_rows，
+            // 以及现在的 first_letter/first_line）。
+            self.lookup.first_letter = style
+                .first_letter
+                .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
+            self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -964,8 +1027,62 @@ impl TextSystem {
         for (range, color) in foregrounds {
             builder.push(StyleProperty::Brush(Some(*color)), range.clone());
         }
+        // `::first-letter`：只覆盖首个字素簇的字号/字重。字素簇边界用
+        // `unicode_segmentation` 求，避免把组合字符或代理对切开。
+        if let Some(first) = style.first_letter
+            && let Some(end) = first_grapheme_end(text)
+        {
+            let scale = if first.size_scale.is_finite() && first.size_scale > 0.0 {
+                first.size_scale.clamp(0.5, 8.0)
+            } else {
+                1.0
+            };
+            if (scale - 1.0).abs() > f32::EPSILON {
+                let size = (style.size * scale).clamp(0.5, 128.0);
+                builder.push(StyleProperty::FontSize(size), 0..end);
+            }
+            if let Some(weight) = first.weight {
+                builder.push(
+                    StyleProperty::FontWeight(FontWeight::new(f32::from(weight.clamp(1, 1000)))),
+                    0..end,
+                );
+            }
+        }
         let mut layout = builder.build(text);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
+        layout.break_all_lines(wrap);
+        // `::first-line`：行边界只有断行后才知道，因此需要两遍——先断一次求出首行
+        // 的字节范围，再带着范围样式重建。只有显式请求时才付这个代价。
+        let mut layout = if let Some(scale) = style.first_line_scale
+            && scale.is_finite()
+            && (scale - 1.0).abs() > f32::EPSILON
+        {
+            // 先取出范围再消费 layout，避免同时借用与移动。
+            let first_line = layout.lines().next().map(|line| line.text_range());
+            match first_line {
+                Some(range) if !range.is_empty() => {
+                    let mut builder = self.context.ranged_builder(
+                        &mut self.fonts,
+                        text,
+                        1.0,
+                        style.quantized_layout,
+                    );
+                    builder.push_default(FontFamily::from(family));
+                    // 段落级样式需要重放一遍：这里只重放与字号/行高相关的部分，
+                    // 其余（颜色、装饰）由绘制期处理。
+                    let size = (style.size * scale.clamp(0.5, 8.0)).clamp(0.5, 128.0);
+                    builder.push(StyleProperty::FontSize(size), range.clone());
+                    let mut second = builder.build(text);
+                    apply_alignment(&mut second, style.alignment, style.centered_lines);
+                    second.break_all_lines(wrap);
+                    second
+                }
+                _ => layout,
+            }
+        } else {
+            layout
+        };
+        let _ = &mut layout;
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText {
             layout,

@@ -19,6 +19,6 @@ pub use perf_v5::{
 };
 pub use punctuation::{PunctuationSqueeze, squeeze_advances, squeeze_positions};
 pub use shape::{
-    LineAlignment, MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration, TextError,
-    TextLineHeight, TextStyle, TextSystem,
+    FirstLetterStyle, LineAlignment, MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration,
+    TextError, TextLineHeight, TextStyle, TextSystem,
 };
