@@ -22,6 +22,10 @@
 - **行级缓存**：`LineLayoutCache::new(capacity)` + `get_or_shape(system, line, style, wrap)` 以 HashMap + VecDeque 实现 LRU，暴露 `hits` / `misses`。
 - **V5 布局测量缓存**：`MeasurementCache` 以 `MeasureCacheKey(node, content_rev, known_width, known_height, avail_width, avail_height)` 为键（尺寸量化到 1/16 逻辑像素），支持 `invalidate_node`、`hit_rate`；`SegmentedDocumentShaper` 按换行与 2048 字节上限切段，`shape_visible` 只为视口 ± overscan 内的段落塑形。
 - **统计**：`TextCacheStats` 暴露 `shape_hits` / `shape_misses` / `glyph_hits` / `glyph_misses` / `atlas_evictions` 五个累计计数器。
+- **行内对齐与行数上限**：`TextStyle::with_alignment(LineAlignment::{Start,Center,End,Justify})` 是完整四态；`with_centered_lines` 保留为旧的两态回退。`with_max_rows(n)` 在整形层截断可见行——`ShapedText::size`、`line_ranges`、`decoration_rects` 与图集光栅都遵守该上限，因此 `line-clamp` 不会留下被裁一半的行。
+- **字形矢量轮廓**：`ShapedText::glyph_outlines(size_scale)` 用 swash 的 `scale_outline` 导出每个字形的 `OutlineCommand`（MoveTo/LineTo/QuadTo/CurveTo/Close）序列，坐标相对基线原点；`GlyphOutline::to_svg_path(dx, dy)` 直接产出 SVG `d` 属性。颜色字形没有单一轮廓，会被跳过。
+- **CJK 标点挤压**：`punctuation::{squeeze_advances, squeeze_positions}` 把连续全角标点（`，。`）、开括号+句读（`「，`）的一侧空白压缩到一半或全部；孤立标点不压缩。`TextStyle::with_punctuation_squeeze` 记录强度并随 `ShapedText` 带出，供布局层计算行内位置。
+- **图集脏区的位图关联**：`TextSystem::take_atlas_dirty_regions()` 返回 `(Bitmap, AtlasDirtyRect)`，把页索引解析成目标纹理，供 GPU 宿主直接调用 `upload_atlas_dirty_rects` 做增量上传。
 
 ## 实现原理
 

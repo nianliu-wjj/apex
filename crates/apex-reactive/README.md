@@ -19,6 +19,13 @@
 - `batch(f)`：聚合写入，批内 `flush` 被推迟；支持嵌套并恢复上一次 batching 状态。`flush(budget)` / `flush_until(budget, should_continue)` / `flush_with_budget(max_callbacks, time_budget)`：有界、防重入、按 `(EffectPriority, depth, ticket)` 出队；返回 `Flush`（`ran()` 为执行数、`is_pending()` 表示仍有排队）。`has_pending()` 查询是否有排队效果。
 - `EffectPriority`：`Input` > `Normal`（默认）> `Idle`；派生 `Ord` 使 `Input` 排最小，配合 `BTreeMap::pop_first()` 先执行。`ReactiveError`：`Closed`、`Cycle`，`#[non_exhaustive]`。
 
+### 新增原语（2026-12-14）
+
+- **`untrack(f)`**：在作用域内读取信号不建立依赖边；支持嵌套，内层退出后外层仍抑制。用于 effect 中的记录/上报型读取。
+- **`Trigger`**（Floem 对标）：只通知变更、不携带值。`track()` 在 effect 内订阅，`notify()` 使读者失效；多次 `notify` 在 flush 前合并为一次重跑。
+- **`SyncSignal` / `SyncUpdater`**（Floem 对标）：图仍然是单线程的，写端是 `Send + Sync`，可跨线程 `set`；UI 线程调用 `sync()` 才写入响应式信号。只保留最新值、写入相同值不触发下游重算。
+- **`Resource` / `ResourceState`**（Floem 对标）：`Loading`（带 `reloading` 标记）/`Ready`/`Failed` 三态 + 代际号。连续加载时旧请求晚到会被 `settle` 的代际校验丢弃；`apex-runtime::ViewHost::resource` 已把它接到后台线程。
+
 ### 值句柄与所有权（`reactive.rs` / `owner.rs`）
 
 - `Signal<T>`：`with` / `try_with`（无需 `T: Clone`，读前释放内部借用，回调内可重入 `replace`/`dispose`）；`get` / `try_get` / `set`（仅值变化才失效）/ `update` / `replace`（无条件失效）/ `dispose`（幂等）。
