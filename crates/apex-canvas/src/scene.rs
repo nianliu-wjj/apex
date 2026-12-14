@@ -38,6 +38,17 @@ impl PaintStyle {
         }
     }
 
+    /// Creates a style with no fill (stroke-only shapes, or `fill="none"`).
+    #[must_use]
+    pub const fn no_fill() -> Self {
+        Self {
+            fill: None,
+            stroke: None,
+            stroke_width: 0.0,
+            fill_rule: FillRule::NonZero,
+        }
+    }
+
     /// Adds a stroke color and width.
     #[must_use]
     pub const fn with_stroke(mut self, color: Rgba, width: f32) -> Self {
