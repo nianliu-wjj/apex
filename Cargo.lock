@@ -256,6 +256,7 @@ dependencies = [
  "apex-log",
  "apex-macros",
  "apex-markdown",
+ "apex-scene",
 ]
 
 [[package]]
