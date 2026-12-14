@@ -214,3 +214,227 @@ mod tests {
         assert_eq!(item.label(), "粗体");
     }
 }
+
+// ---------------------------------------------------------------------------
+// ScrollArea
+// ---------------------------------------------------------------------------
+
+/// 带常显滚动条的滚动区（shadcn `ScrollArea`）。
+///
+/// 与 `Element::scroll` 的区别只是把「显示滚动条」固定下来——shadcn 的
+/// ScrollArea 语义就是「滚动区域总有可见的轨道」，而不是按需出现。
+pub fn scroll_area_view(child: Element, height: f32) -> Element {
+    Element::scroll([child])
+        .height(height)
+        .scrollbar(true)
+        .key("scroll-area")
+}
+
+// ---------------------------------------------------------------------------
+// HoverCard
+// ---------------------------------------------------------------------------
+
+/// `HoverCard` 的打开/关闭时序。
+///
+/// 悬停卡片需要两个延时：进入后**等待** `open_delay` 才展开（避免划过时闪烁），
+/// 离开后**等待** `close_delay` 才收起（让指针能移进卡片内部）。
+/// 两个延时都可以为零，此时立即响应。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HoverCardTiming {
+    open_delay_ms: u64,
+    close_delay_ms: u64,
+}
+
+impl Default for HoverCardTiming {
+    fn default() -> Self {
+        // 与 Radix HoverCard 的默认值一致：打开 200ms、关闭 300ms。
+        Self {
+            open_delay_ms: 200,
+            close_delay_ms: 300,
+        }
+    }
+}
+
+impl HoverCardTiming {
+    /// 用两个延时（毫秒）创建。
+    #[must_use]
+    pub const fn new(open_delay_ms: u64, close_delay_ms: u64) -> Self {
+        Self {
+            open_delay_ms,
+            close_delay_ms,
+        }
+    }
+
+    /// 打开延时。
+    #[must_use]
+    pub const fn open_delay_ms(self) -> u64 {
+        self.open_delay_ms
+    }
+
+    /// 关闭延时。
+    #[must_use]
+    pub const fn close_delay_ms(self) -> u64 {
+        self.close_delay_ms
+    }
+}
+
+/// `HoverCard` 的可见性状态机。
+///
+/// 状态：`Closed` → （指针进入）`Opening{deadline}` → `Open` → （指针离开）
+/// `Closing{deadline}` → `Closed`。指针在 `Opening`/`Closing` 期间反向移动会取消
+/// 对应转换——这是 HoverCard 不闪烁的关键。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum HoverCardState {
+    /// 不显示。
+    #[default]
+    Closed,
+    /// 已悬停，等待延时到期。
+    Opening {
+        /// 到期后应转为 `Open` 的时刻（毫秒，相对调用方时钟）。
+        deadline_ms: u64,
+    },
+    /// 已展开。
+    Open,
+    /// 已离开，等待延时到期后关闭。
+    Closing {
+        /// 到期后应转为 `Closed` 的时刻（毫秒）。
+        deadline_ms: u64,
+    },
+}
+
+impl HoverCardState {
+    /// 当前是否应该显示卡片。
+    #[must_use]
+    pub const fn is_visible(self) -> bool {
+        matches!(self, Self::Open | Self::Closing { .. })
+    }
+
+    /// 指针进入触发器。
+    pub fn enter(self, now_ms: u64, timing: HoverCardTiming) -> Self {
+        match self {
+            // 已经可见：进入不改变状态（Closing 时取消关闭）。
+            Self::Open | Self::Closing { .. } => Self::Open,
+            Self::Closed | Self::Opening { .. } => {
+                if timing.open_delay_ms == 0 {
+                    Self::Open
+                } else {
+                    Self::Opening {
+                        deadline_ms: now_ms.saturating_add(timing.open_delay_ms),
+                    }
+                }
+            }
+        }
+    }
+
+    /// 指针离开触发器。
+    pub fn leave(self, now_ms: u64, timing: HoverCardTiming) -> Self {
+        match self {
+            Self::Closed | Self::Closing { .. } => self,
+            Self::Opening { .. } => Self::Closed,
+            Self::Open => {
+                if timing.close_delay_ms == 0 {
+                    Self::Closed
+                } else {
+                    Self::Closing {
+                        deadline_ms: now_ms.saturating_add(timing.close_delay_ms),
+                    }
+                }
+            }
+        }
+    }
+
+    /// 推进到 `now_ms`，把到期的 `Opening`/`Closing` 结算成 `Open`/`Closed`。
+    #[must_use]
+    pub const fn tick(self, now_ms: u64) -> Self {
+        match self {
+            Self::Opening { deadline_ms } if now_ms >= deadline_ms => Self::Open,
+            Self::Closing { deadline_ms } if now_ms >= deadline_ms => Self::Closed,
+            other => other,
+        }
+    }
+
+    /// 下一次需要推进的时刻（没有待结算的转换时为 `None`）。
+    #[must_use]
+    pub const fn deadline_ms(self) -> Option<u64> {
+        match self {
+            Self::Opening { deadline_ms } | Self::Closing { deadline_ms } => Some(deadline_ms),
+            Self::Open | Self::Closed => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod hover_tests {
+    use super::*;
+
+    const TIMING: HoverCardTiming = HoverCardTiming::new(200, 300);
+
+    #[test]
+    fn enter_waits_for_the_open_delay() {
+        let state = HoverCardState::Closed.enter(0, TIMING);
+        assert_eq!(state, HoverCardState::Opening { deadline_ms: 200 });
+        assert!(!state.is_visible(), "not visible until the delay elapses");
+        // 未到期仍是 Opening。
+        assert_eq!(
+            state.tick(199),
+            HoverCardState::Opening { deadline_ms: 200 }
+        );
+        // 到期后展开。
+        assert_eq!(state.tick(200), HoverCardState::Open);
+        assert!(state.tick(200).is_visible());
+    }
+
+    #[test]
+    fn leaving_while_opening_cancels_without_showing() {
+        let opening = HoverCardState::Opening { deadline_ms: 200 };
+        let closed = opening.leave(50, TIMING);
+        assert_eq!(closed, HoverCardState::Closed);
+        assert!(!closed.is_visible(), "a cancelled open must never flash");
+    }
+
+    #[test]
+    fn leaving_while_open_delays_the_close() {
+        let open = HoverCardState::Open;
+        let closing = open.leave(1000, TIMING);
+        assert_eq!(closing, HoverCardState::Closing { deadline_ms: 1300 });
+        assert!(closing.is_visible(), "still visible during the close delay");
+        assert_eq!(
+            closing.tick(1299),
+            HoverCardState::Closing { deadline_ms: 1300 }
+        );
+        assert_eq!(closing.tick(1300), HoverCardState::Closed);
+    }
+
+    #[test]
+    fn reentering_during_close_reopens_immediately() {
+        let closing = HoverCardState::Closing { deadline_ms: 1300 };
+        assert_eq!(closing.enter(1200, TIMING), HoverCardState::Open);
+    }
+
+    #[test]
+    fn zero_delays_are_immediate() {
+        let timing = HoverCardTiming::new(0, 0);
+        assert_eq!(
+            HoverCardState::Closed.enter(0, timing),
+            HoverCardState::Open
+        );
+        assert_eq!(
+            HoverCardState::Open.leave(0, timing),
+            HoverCardState::Closed
+        );
+    }
+
+    #[test]
+    fn deadline_reports_pending_transitions_only() {
+        assert_eq!(HoverCardState::Open.deadline_ms(), None);
+        assert_eq!(HoverCardState::Closed.deadline_ms(), None);
+        assert_eq!(
+            HoverCardState::Opening { deadline_ms: 5 }.deadline_ms(),
+            Some(5)
+        );
+        assert_eq!(
+            HoverCardState::Closing { deadline_ms: 9 }.deadline_ms(),
+            Some(9)
+        );
+    }
+}
