@@ -784,10 +784,17 @@ fn paint(
                 .with_pressed(state.is_pressed() || appearance.pressed),
         )
     });
-    let foreground = utility_style
+    // 滤镜链烘焙到该节点自身的颜色上（背景/前景/边框），不作用于子节点与纹理，
+    // 这与 CSS 的 filter 语义有差距，但避免了离屏合成的开销——已在 README 记录。
+    let filter = utility_style
         .as_ref()
-        .and_then(|u| u.foreground())
-        .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink)));
+        .map_or_else(Default::default, |u| u.filter());
+    let foreground = filter.apply(
+        utility_style
+            .as_ref()
+            .and_then(|u| u.foreground())
+            .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink))),
+    );
     let focused = appearance.focused;
     let focus_ring = node.paint.focus_ring.filter(|(_, keyboard_only)| {
         if *keyboard_only {
@@ -823,7 +830,8 @@ fn paint(
     let effective_bg = utility_style
         .as_ref()
         .and_then(|u| u.background_fill())
-        .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)));
+        .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)))
+        .map(|fill| apply_filter_to_fill(&filter, fill));
     let mut draw = geometry
         .bounds
         .zip(effective_bg)
@@ -1433,6 +1441,17 @@ fn field_decoration(
     });
     edit.cursor_rect = caret.and_then(|rect| rect.intersect(content));
     caret.filter(|_| appearance.focused)
+}
+
+/// 对填充应用颜色滤镜。
+///
+/// 只处理实色：渐变需要对每个色标分别过滤并重建填充，代价更高且当前需求不足以
+/// 证明其必要性；渐变保持原样而不是悄悄返回错误颜色。
+fn apply_filter_to_fill(filter: &crate::css::FilterSpec, fill: Fill) -> Fill {
+    match fill {
+        Fill::Solid(color) => Fill::Solid(filter.apply(color)),
+        other => other,
+    }
 }
 
 fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {

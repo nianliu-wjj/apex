@@ -82,3 +82,56 @@ fn scale_grows_the_painted_area() -> Result<(), Box<dyn std::error::Error>> {
     );
     Ok(())
 }
+
+#[test]
+fn grayscale_filter_removes_color_from_the_painted_box() -> Result<(), Box<dyn std::error::Error>> {
+    let colored = render("")?;
+    let gray = render("grayscale")?;
+    // 红色方块经过灰度后 R≈G≈B，通道差应显著变小。
+    let max_channel_spread = |pixels: &[u32]| -> u32 {
+        let white = WHITE().rgb32();
+        pixels
+            .iter()
+            .filter(|&&pixel| pixel != white)
+            .map(|&pixel| {
+                let r = (pixel >> 16) & 0xFF;
+                let g = (pixel >> 8) & 0xFF;
+                let b = pixel & 0xFF;
+                r.max(g).max(b) - r.min(g).min(b)
+            })
+            .max()
+            .unwrap_or(0)
+    };
+    assert!(
+        max_channel_spread(&colored) > 100,
+        "baseline red box should be saturated, got {}",
+        max_channel_spread(&colored)
+    );
+    assert!(
+        max_channel_spread(&gray) < 20,
+        "grayscale must collapse the channel spread, got {}",
+        max_channel_spread(&gray)
+    );
+    Ok(())
+}
+
+#[test]
+fn brightness_filter_changes_the_painted_box() -> Result<(), Box<dyn std::error::Error>> {
+    let dim = render("brightness-50")?;
+    let normal = render("")?;
+    let luma = |pixels: &[u32]| -> u64 {
+        let white = WHITE().rgb32();
+        pixels
+            .iter()
+            .filter(|&&pixel| pixel != white)
+            .map(|&pixel| u64::from((pixel >> 16) & 0xFF))
+            .sum()
+    };
+    assert!(
+        luma(&dim) < luma(&normal),
+        "brightness-50 must darken the box: {} vs {}",
+        luma(&dim),
+        luma(&normal)
+    );
+    Ok(())
+}
