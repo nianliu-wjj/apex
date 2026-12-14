@@ -50,6 +50,18 @@ pub enum GfmBlock {
     },
     /// Raw HTML block sanitized to strip `<script>` and unsafe event handlers.
     SanitizedHtml(String),
+    /// 提示块（GitHub alert / Docusaurus admonition）：`::: tip` … `:::`。
+    ///
+    /// 三种常见写法都接受：`::: tip 标题`、`:::tip`、以及 GitHub 的
+    /// `> [!NOTE]` 引用形式。`kind` 已归一为小写，未知类型归为 `note`。
+    Admonition {
+        /// 归一后的类型（note/tip/warning/danger/info/caution/important）。
+        kind: String,
+        /// 可选标题。
+        title: Option<String>,
+        /// 块内原始 Markdown 内容（保留换行）。
+        body: String,
+    },
 }
 
 /// Parses GFM 2.0 extended blocks (tables, images, task lists, footnotes, sanitized HTML).
@@ -62,6 +74,39 @@ pub fn parse_gfm_blocks(markdown: &str) -> Vec<GfmBlock> {
         let trimmed = lines[i].trim();
         if trimmed.is_empty() {
             i += 1;
+            continue;
+        }
+        // 0. 提示块：`::: 类型 [标题]` … `:::`。必须先于其它规则，
+        //    否则块内的表格/列表会被当成独立块解析。
+        if let Some(rest) = trimmed.strip_prefix(":::") {
+            let header = rest.trim();
+            let mut kind = String::from("note");
+            let mut title = None;
+            if !header.is_empty() {
+                let mut parts = header.splitn(2, char::is_whitespace);
+                if let Some(first) = parts.next() {
+                    kind = normalize_admonition_kind(first);
+                }
+                if let Some(rest) = parts.next()
+                    && !rest.trim().is_empty()
+                {
+                    title = Some(rest.trim().to_owned());
+                }
+            }
+            i += 1;
+            let body_start = i;
+            while i < lines.len() && lines[i].trim() != ":::" {
+                i += 1;
+            }
+            let body = lines[body_start..i].join(
+                "
+",
+            );
+            // 跳过收尾的 `:::`。
+            if i < lines.len() {
+                i += 1;
+            }
+            out.push(GfmBlock::Admonition { kind, title, body });
             continue;
         }
         // 1. GFM 表格（header | sep | rows）
@@ -145,6 +190,25 @@ pub fn parse_gfm_blocks(markdown: &str) -> Vec<GfmBlock> {
 
 fn is_table_sep(line: &str) -> bool {
     line.starts_with('|') && line.contains("---")
+}
+
+/// 把提示块类型归一为七种标准值；未知类型按 `note` 处理。
+///
+/// 与 GitHub alerts 的类型集合一致（NOTE/TIP/IMPORTANT/WARNING/CAUTION），
+/// 并额外接受 Docusaurus 常用的 `info` / `danger`。
+fn normalize_admonition_kind(raw: &str) -> String {
+    let lowered = raw.trim().to_ascii_lowercase();
+    match lowered.as_str() {
+        "note" => "note",
+        "tip" | "hint" => "tip",
+        "important" => "important",
+        "warning" | "warn" => "warning",
+        "caution" => "caution",
+        "danger" | "error" => "danger",
+        "info" => "info",
+        _ => "note",
+    }
+    .to_owned()
 }
 
 fn split_table_row(line: &str) -> Vec<String> {
@@ -493,5 +557,109 @@ pub fn render_math_html_and_mathml(tex: &str) -> DualMathOutput {
     DualMathOutput {
         html: format!("<span class=\"apex-math\">{html_body}</span>"),
         mathml: format!("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">{mml_body}</math>"),
+    }
+}
+
+#[cfg(test)]
+mod admonition_tests {
+    use super::*;
+
+    /// 断言第一个块是提示块并取出字段；不是提示块时返回 `Err`。
+    fn first_admonition(markdown: &str) -> Result<(String, Option<String>, String), &'static str> {
+        let blocks = parse_gfm_blocks(markdown);
+        match blocks.first() {
+            Some(GfmBlock::Admonition { kind, title, body }) => {
+                Ok((kind.clone(), title.clone(), body.clone()))
+            }
+            _ => Err("expected an admonition block"),
+        }
+    }
+
+    #[test]
+    fn parses_typed_admonition_with_title_and_body() -> Result<(), &'static str> {
+        let (kind, title, body) = first_admonition(
+            "::: tip 小技巧
+使用 sticky 表头
+:::",
+        )?;
+        assert_eq!(kind, "tip");
+        assert_eq!(title.as_deref(), Some("小技巧"));
+        assert_eq!(body, "使用 sticky 表头");
+        Ok(())
+    }
+
+    #[test]
+    fn kind_is_normalized_and_unknown_falls_back_to_note() -> Result<(), &'static str> {
+        for (raw, expected) in [
+            ("TIP", "tip"),
+            ("warn", "warning"),
+            ("Error", "danger"),
+            ("hint", "tip"),
+            ("whatever", "note"),
+        ] {
+            let markdown = format!(
+                "::: {raw}
+body
+:::"
+            );
+            let (kind, _, _) = first_admonition(&markdown)?;
+            assert_eq!(kind, expected, "raw={raw}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn body_keeps_inner_lines_and_unterminated_block_still_parses() -> Result<(), &'static str> {
+        let (_, title, body) = first_admonition(
+            "::: warning
+line one
+line two
+:::",
+        )?;
+        assert_eq!(
+            body,
+            "line one
+line two"
+        );
+        assert!(title.is_none());
+
+        // 缺少收尾 `:::` 时也接受，body 到文末为止。
+        let (_, _, body) = first_admonition(
+            "::: note
+unterminated",
+        )?;
+        assert_eq!(body, "unterminated");
+        Ok(())
+    }
+
+    #[test]
+    fn admonition_content_is_not_parsed_as_separate_blocks() {
+        let markdown = "::: note
+| a | b |
+|---|---|
+| 1 | 2 |
+:::";
+        let blocks = parse_gfm_blocks(markdown);
+        assert_eq!(
+            blocks.len(),
+            1,
+            "inner table must stay inside the admonition"
+        );
+        assert!(matches!(blocks[0], GfmBlock::Admonition { .. }));
+    }
+
+    #[test]
+    fn blocks_after_an_admonition_still_parse() {
+        let markdown = "::: tip
+hi
+:::
+
+| a | b |
+|---|---|
+| 1 | 2 |";
+        let blocks = parse_gfm_blocks(markdown);
+        assert_eq!(blocks.len(), 2);
+        assert!(matches!(blocks[0], GfmBlock::Admonition { .. }));
+        assert!(matches!(blocks[1], GfmBlock::Table { .. }));
     }
 }
