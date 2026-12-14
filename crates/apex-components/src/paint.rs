@@ -798,10 +798,28 @@ fn paint(
     });
     let has_outer_focus =
         focus_ring.is_some_and(|(ring, _)| ring.offset() > 0.0 || ring.halo().is_some());
+    // CSS 变换只影响该节点自身绘制的图元，不移动子节点布局（与 CSS 一致）：
+    // 这里把 bounds/content 映射到变换后的位置，后续 Quad / 边框 / 文本都基于它。
+    // 恒等变换时 map_rect 直接返回原矩形，没有额外开销。
+    let transform = utility_style
+        .as_ref()
+        .map_or_else(Default::default, |u| u.transform());
+    let geometry = if transform.is_identity() {
+        geometry
+    } else {
+        let mapped = geometry.bounds.map(|bounds| Geometry {
+            bounds: transform.map_rect(bounds, bounds),
+            content: geometry
+                .content
+                .and_then(|content| transform.map_rect(bounds, content)),
+        });
+        mapped.unwrap_or(geometry)
+    };
     let effective_radius = utility_style
         .as_ref()
         .and_then(|u| u.radius())
-        .unwrap_or(node.paint.radius);
+        .unwrap_or(node.paint.radius)
+        * transform.radius_factor();
     let effective_bg = utility_style
         .as_ref()
         .and_then(|u| u.background_fill())

@@ -416,3 +416,58 @@ fn text_alignment_reaches_the_shaper_for_all_four_modes() -> Result<(), Box<dyn 
     }
     Ok(())
 }
+
+#[test]
+fn transform_filter_and_transition_utilities_resolve() -> Result<(), Box<dyn std::error::Error>> {
+    use apex_components::css::{FilterOp, TransformOp, TransitionOp};
+    let bounds = apex_core::Rect::from_xywh(0.0, 0.0, 100.0, 100.0).ok_or("bounds")?;
+    let small = apex_core::Rect::from_xywh(0.0, 0.0, 10.0, 10.0).ok_or("small")?;
+
+    // translate：间距键按 4px 基数（4 → 16px）。
+    let moved = evaluate("translate-x-4 translate-y-2");
+    let (translate, scale) = moved.transform().components(bounds);
+    assert_eq!(translate, [16.0, 8.0]);
+    assert_eq!(scale, [1.0, 1.0]);
+
+    // 分数形式：1/2 表示元素宽的一半。
+    let half = evaluate("translate-x-1/2");
+    let (translate, _) = half.transform().components(bounds);
+    assert_eq!(
+        translate[0], 50.0,
+        "fractional translate is 1/2 of the width"
+    );
+
+    // scale：百分数书写。
+    let scaled = evaluate("scale-125");
+    let (_, scale) = scaled.transform().components(small);
+    assert!((scale[0] - 1.25).abs() < 1e-6);
+    assert!((scale[1] - 1.25).abs() < 1e-6);
+
+    // 单轴缩放不影响另一轴。
+    let axis_scaled = evaluate("scale-x-50");
+    let (_, scale) = axis_scaled.transform().components(small);
+    assert!((scale[0] - 0.5).abs() < 1e-6);
+    assert!((scale[1] - 1.0).abs() < 1e-6, "scale-x must not touch y");
+
+    // filter 链。
+    let filtered = evaluate("grayscale blur-md");
+    assert!(filtered.filter().grayscale() > 0.9);
+    assert!(filtered.filter().blur() > 0.0);
+
+    // transition。
+    let transitioned = evaluate("transition-colors duration-200 ease-out");
+    assert!(transitioned.transition().colors());
+    assert!(!transitioned.transition().transform());
+
+    // 无法解析的值不应误命中。
+    assert!(evaluate("translate-x-nonsense").transform().is_identity());
+    let _ = (
+        TransformOp::Translate {
+            axis: 0,
+            shift: apex_components::css::AxisShift::new(0.0, 0.0),
+        },
+        FilterOp::None,
+        TransitionOp::All,
+    );
+    Ok(())
+}

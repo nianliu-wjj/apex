@@ -79,6 +79,24 @@ impl Default for TransitionSpec {
 }
 
 impl TransitionSpec {
+    /// 是否过渡颜色通道。
+    #[must_use]
+    pub const fn colors(self) -> bool {
+        self.colors
+    }
+
+    /// 是否过渡透明度。
+    #[must_use]
+    pub const fn opacity(self) -> bool {
+        self.opacity
+    }
+
+    /// 是否过渡变换。
+    #[must_use]
+    pub const fn transform(self) -> bool {
+        self.transform
+    }
+
     /// Merges one utility contribution.
     pub fn apply_op(&mut self, op: TransitionOp) {
         match op {

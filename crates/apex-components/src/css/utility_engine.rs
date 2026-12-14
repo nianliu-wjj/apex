@@ -864,7 +864,14 @@ impl Candidate {
         let (utility, alpha_modifier) = if !body.contains('[')
             && let Some((lhs, rhs)) = body.rsplit_once('/')
             && let Ok(pct) = rhs.parse::<f32>()
+            // 这些前缀里的 `/` 是**分数**（`translate-x-1/2` = 宽度的一半、
+            // `w-1/2` = 50% 宽），不是颜色透明度修饰。误判会让位移变成 4px。
             && !lhs.starts_with("text-")
+            && !lhs.starts_with("translate-")
+            && !lhs.starts_with("scale-")
+            && !lhs.starts_with("w-")
+            && !lhs.starts_with("h-")
+            && !lhs.starts_with("basis-")
         {
             (lhs.to_owned(), Some((pct / 100.0).clamp(0.0, 1.0)))
         } else {
@@ -1042,6 +1049,9 @@ pub struct ResolvedUtilityStyle {
     tracking: Option<f32>,
     decoration: Option<DecorationKind>,
     italic: Option<bool>,
+    transform: crate::css::TransformSpec,
+    filter: crate::css::FilterSpec,
+    transition: crate::css::TransitionSpec,
 }
 
 impl ResolvedUtilityStyle {
@@ -1268,6 +1278,24 @@ impl ResolvedUtilityStyle {
     #[must_use]
     pub const fn decoration(&self) -> Option<DecorationKind> {
         self.decoration
+    }
+
+    /// 累积的 translate / scale 变换。
+    #[must_use]
+    pub const fn transform(&self) -> crate::css::TransformSpec {
+        self.transform
+    }
+
+    /// 累积的滤镜链。
+    #[must_use]
+    pub const fn filter(&self) -> crate::css::FilterSpec {
+        self.filter
+    }
+
+    /// 累积的过渡配置。
+    #[must_use]
+    pub const fn transition(&self) -> crate::css::TransitionSpec {
+        self.transition
     }
 
     /// Resolved italic flag.
@@ -1550,6 +1578,12 @@ enum CompiledDecl {
     Decoration(DecorationKind),
     /// `italic` / `not-italic`。
     Italic(bool),
+    /// `translate-*` / `scale-*` 的一次贡献。
+    Transform(crate::css::TransformOp),
+    /// `grayscale` / `blur-*` 等滤镜的一次贡献。
+    Filter(crate::css::FilterOp),
+    /// `transition[-*]` / `duration-*` / `delay-*` / `ease-*` 的一次贡献。
+    Transition(crate::css::TransitionOp),
 }
 
 impl CompiledDecl {
@@ -1597,6 +1631,9 @@ impl CompiledDecl {
             Self::Tracking(_) => "letter-spacing",
             Self::Decoration(_) => "text-decoration",
             Self::Italic(_) => "font-style",
+            Self::Transform(_) => "transform",
+            Self::Filter(_) => "filter",
+            Self::Transition(_) => "transition",
         }
     }
 }
@@ -1758,6 +1795,9 @@ impl UtilityCompiler {
                 CompiledDecl::Tracking(px) => resolved.tracking = Some(px),
                 CompiledDecl::Decoration(decoration) => resolved.decoration = Some(decoration),
                 CompiledDecl::Italic(italic) => resolved.italic = Some(italic),
+                CompiledDecl::Transform(op) => resolved.transform.apply_op(op),
+                CompiledDecl::Filter(op) => resolved.filter.apply_op(op),
+                CompiledDecl::Transition(op) => resolved.transition.apply_op(op),
             }
         }
         if let Some(w) = ring_width
@@ -1907,7 +1947,85 @@ impl UtilityCompiler {
         if let Some(decl) = compile_layout_utility(u) {
             return Some(decl);
         }
+        // 变换需要间距表（`translate-x-4` 的 4 是 spacing scale 的键），
+        // 因此用本编译器的方法而不是 transform 模块的自由函数。
+        if let Some(decl) = self.compile_transform_utility(u) {
+            return Some(decl);
+        }
+        if let Some(op) = crate::css::parse_filter_utility(u) {
+            return Some(CompiledDecl::Filter(op));
+        }
+        if let Some(op) = crate::css::parse_transition_utility(u) {
+            return Some(CompiledDecl::Transition(op));
+        }
         self.compile_visual_utility(u, cand.alpha_modifier())
+    }
+
+    /// 解析 `translate-*` / `scale-*`。
+    ///
+    /// 与 [`compile_layout_utility`] 的分工：布局类映射到 Taffy，变换类映射到绘制期的
+    /// 几何映射（[`crate::css::TransformSpec::map_rect`]），不影响布局盒。
+    fn compile_transform_utility(&self, u: &str) -> Option<CompiledDecl> {
+        use crate::css::{AxisShift, TransformOp};
+        // translate-x-* / translate-y-*
+        if let Some(rest) = u.strip_prefix("translate-x-") {
+            let shift = self.parse_translate_shift(rest)?;
+            return Some(CompiledDecl::Transform(TransformOp::Translate {
+                axis: 0,
+                shift,
+            }));
+        }
+        if let Some(rest) = u.strip_prefix("translate-y-") {
+            let shift = self.parse_translate_shift(rest)?;
+            return Some(CompiledDecl::Transform(TransformOp::Translate {
+                axis: 1,
+                shift,
+            }));
+        }
+        // scale / scale-x-* / scale-y-*
+        if u == "scale" {
+            return Some(CompiledDecl::Transform(TransformOp::Scale {
+                axis: None,
+                factor: 1.0,
+            }));
+        }
+        if let Some(rest) = u.strip_prefix("scale-x-") {
+            return parse_scale_factor(rest).map(|factor| {
+                CompiledDecl::Transform(TransformOp::Scale {
+                    axis: Some(0),
+                    factor,
+                })
+            });
+        }
+        if let Some(rest) = u.strip_prefix("scale-y-") {
+            return parse_scale_factor(rest).map(|factor| {
+                CompiledDecl::Transform(TransformOp::Scale {
+                    axis: Some(1),
+                    factor,
+                })
+            });
+        }
+        if let Some(rest) = u.strip_prefix("scale-") {
+            return parse_scale_factor(rest)
+                .map(|factor| CompiledDecl::Transform(TransformOp::Scale { axis: None, factor }));
+        }
+        let _ = AxisShift::new(0.0, 0.0);
+        None
+    }
+
+    /// `translate-*` 的位移值：支持间距键、任意像素与分数（`-1/2`）。
+    fn parse_translate_shift(&self, raw: &str) -> Option<crate::css::AxisShift> {
+        // 分数形式：`1/2`、`-1/2`、`2/3`。
+        if let Some((numerator, denominator)) = raw.split_once('/') {
+            let n: f32 = numerator.parse().ok()?;
+            let d: f32 = denominator.parse().ok()?;
+            if d == 0.0 {
+                return None;
+            }
+            return Some(crate::css::AxisShift::new(0.0, n / d));
+        }
+        self.parse_spacing_val(raw)
+            .map(|px| crate::css::AxisShift::new(px, 0.0))
     }
 
     fn compile_visual_utility(&self, u: &str, alpha: Option<f32>) -> Option<CompiledDecl> {
@@ -2168,6 +2286,20 @@ fn compile_layout_utility(u: &str) -> Option<CompiledDecl> {
         "not-italic" => Some(CompiledDecl::Italic(false)),
         _ => None,
     }
+}
+
+/// `scale-*` 的倍数：`0`、`50`、`75`、`90`、`95`、`100`、`105`、`110`、`125`、`150`
+/// 或任意小数（`1.5`）。
+fn parse_scale_factor(raw: &str) -> Option<f32> {
+    if raw.is_empty() {
+        return None;
+    }
+    let value: f32 = raw.parse().ok()?;
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    // Tailwind 用百分数书写（scale-125 = 1.25）；小于 10 的值视为已是倍数。
+    Some(if value >= 10.0 { value / 100.0 } else { value })
 }
 
 /// `leading-*`：支持倍数（`tight`/`normal`/`relaxed` 等）与任意数值。

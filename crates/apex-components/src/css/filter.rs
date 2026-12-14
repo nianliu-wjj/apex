@@ -91,7 +91,13 @@ impl FilterSpec {
 
     /// Applies the color chain in Tailwind order (brightness contrast grayscale
     /// hue-rotate invert saturate sepia) to an sRGB color; alpha is preserved.
+    /// 灰度强度（`0.0..=1.0`）。
     #[must_use]
+    pub const fn grayscale(self) -> f32 {
+        self.grayscale
+    }
+
+    /// 对 `color` 应用整条滤镜链。
     pub fn apply(&self, color: Rgba) -> Rgba {
         if self.is_identity() {
             return color;
