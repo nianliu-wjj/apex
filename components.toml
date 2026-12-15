@@ -191,9 +191,9 @@ tests = ["apex_components::widgets::inputs"]
 id = "multi-select-combobox"
 aliases = ["multiselect"]
 sources = ["fluent-qt", "viva"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::multi_select_filters_selects_all_and_backspaces_chips"]
 
 [[component]]
 id = "tag-input"
@@ -253,9 +253,9 @@ tests = []
 id = "form-fieldset"
 aliases = ["form", "field", "fieldset", "input-group"]
 sources = ["fluent-qt", "mygo", "viva", "cpui"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = ["apex_components::form"]
+tests = ["apex_components::form", "apex_components::widgets::p0_views::tests::form_fieldset_reports_first_invalid_field_for_focus"]
 
 [[component]]
 id = "list-table-datagrid"
@@ -488,23 +488,23 @@ tests = ["apex_editor"]
 [[component]]
 id = "find-bar"
 sources = ["viva", "mygo"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::find_model_cycles_matches_and_replaces_accurately"]
 
 [[component]]
 id = "markdown-view"
 sources = ["mygo", "viva", "fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::markdown_view_sanitizes_javascript_urls_and_preserves_safe_links"]
 
 [[component]]
 id = "terminal-view"
 sources = ["mygo", "apex"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::terminal_view_tracks_scrollback_and_viewport_window"]
 
 [[component]]
 id = "svg-view"
@@ -518,9 +518,9 @@ tests = ["apex_components::svg_view_tests"]
 id = "chart-view"
 aliases = ["chart"]
 sources = ["fluent-qt", "mygo", "viva"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::chart_view_renders_real_vector_paths_and_exposes_a11y_summary"]
 
 [[component]]
 id = "image-icon-canvas-shaders"
@@ -565,9 +565,9 @@ tests = ["apex_components::widgets::spatial_scene"]
 id = "floem-view-primitives"
 aliases = ["dyn-stack", "dyn-container", "dyn-view", "value-container", "decorator", "stem", "custom"]
 sources = ["floem", "cpui"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::floem_view_primitives_mount_and_react_to_signals"]
 
 [[component]]
 id = "qml-bridge"

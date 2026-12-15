@@ -118,6 +118,25 @@ impl VectorFrame {
         }
     }
 
+    /// 直接从已构建的 [`apex_canvas::CanvasScene`]（例如图表或矢量画布）构造矢量帧。
+    #[must_use]
+    pub fn from_canvas_scene(scene: &apex_canvas::CanvasScene, logical_size: [f32; 2]) -> Self {
+        let source_size = if logical_size[0].is_finite()
+            && logical_size[1].is_finite()
+            && logical_size[0] > 0.0
+            && logical_size[1] > 0.0
+        {
+            logical_size
+        } else {
+            [1.0, 1.0]
+        };
+        let shapes = flatten_shapes(scene, CanvasToPaths::default());
+        Self {
+            shapes: Rc::from(shapes),
+            source_size,
+        }
+    }
+
     /// 原始逻辑尺寸（`viewBox` 或文档宽高）。
     #[must_use]
     pub const fn source_size(&self) -> [f32; 2] {
@@ -332,6 +351,25 @@ pub fn svg_view_with_options(source: &str, options: SvgOptions) -> Element {
     element.vector = Some(VectorSpec {
         frame,
         tint: options.tint,
+    });
+    element
+}
+
+/// 直接挂载一个已构建好的 [`VectorFrame`]（供图表/画布/自定义矢量视图复用同一渲染通路）。
+pub fn vector_frame_view(
+    frame: VectorFrame,
+    width: f32,
+    height: f32,
+    tint: impl Into<ColorSourceChoice>,
+) -> Element {
+    let mut element = Element::column([])
+        .with_role(Role::Image)
+        .width(sanitize(width))
+        .height(sanitize(height))
+        .clip(true);
+    element.vector = Some(VectorSpec {
+        frame,
+        tint: tint.into(),
     });
     element
 }

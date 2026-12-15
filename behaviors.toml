@@ -107,9 +107,9 @@ component = "form-fieldset"
 kind = "a11y"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::form_fieldset_reports_first_invalid_field_for_focus"]
 
 [[behavior]]
 id = "findbar.match.next-prev-replace"
@@ -117,9 +117,9 @@ component = "find-bar"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::find_model_cycles_matches_and_replaces_accurately"]
 
 [[behavior]]
 id = "markdown.sanitize.no-script-url"
@@ -127,9 +127,9 @@ component = "markdown-view"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::markdown_view_sanitizes_javascript_urls_and_preserves_safe_links"]
 
 [[behavior]]
 id = "terminal.scrollback.viewport-sync"
@@ -137,9 +137,9 @@ component = "terminal-view"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::terminal_view_tracks_scrollback_and_viewport_window"]
 
 [[behavior]]
 id = "chart.tooltip.hit-test-and-a11y-table"
@@ -147,9 +147,9 @@ component = "chart-view"
 kind = "a11y"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::widgets::p0_views::tests::chart_view_renders_real_vector_paths_and_exposes_a11y_summary"]
 
 [[behavior]]
 id = "platform.capabilities.explicit-unsupported"

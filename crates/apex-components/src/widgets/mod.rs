@@ -27,6 +27,14 @@ pub(crate) mod particle_system;
 #[doc(hidden)]
 pub use number_animation::sample_number;
 pub use particle_system::{ParticleEmitter, ParticleSystem};
+pub mod p0_views;
+pub use p0_views::{
+    ChartKind, ChartViewModel, FieldsetProps, FindMatch, FindModel, InputGroupProps,
+    MarkdownViewModel, MultiSelectModel, MultiSelectOption, TerminalLineSnapshot,
+    TerminalViewModel, chart_view, decorator, dyn_container, dyn_stack, dyn_view, fieldset,
+    find_bar_view, form_view, input_group, markdown_view, multi_select_combobox_view, stem,
+    terminal_view, validate_and_first_invalid_field, value_container,
+};
 pub mod primitives_v2;
 mod qr_code;
 pub use qr_code::{

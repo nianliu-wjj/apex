@@ -129,7 +129,7 @@ pub use state_matrix::{
 pub use sticky::{StickyAxis, StickyRect, sticky_translation};
 pub use svg_view::{
     ColorSourceChoice, SvgLimits, SvgOptions, VectorFrame, svg_view, svg_view_auto,
-    svg_view_shared, svg_view_with_options,
+    svg_view_shared, svg_view_with_options, vector_frame_view,
 };
 pub use table::{ColumnResizeState, SortOrder, TableColumn, TableQuery};
 pub use table_state::{HeaderSort, SelectionSource, TableSelection, TableSortState, TableState};

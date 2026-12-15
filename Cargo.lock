@@ -285,6 +285,7 @@ dependencies = [
  "apex-layout",
  "apex-log",
  "apex-macros",
+ "apex-markdown",
  "apex-reactive",
  "apex-scene",
  "apex-software",
