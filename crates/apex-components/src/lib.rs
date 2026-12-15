@@ -43,6 +43,7 @@ mod touch_select;
 mod traits;
 mod tree;
 mod tree_view;
+pub mod tw;
 mod virtual_list;
 mod virtual_tree;
 pub mod widgets;
@@ -135,4 +136,5 @@ pub use traits::{
 };
 pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
 pub use tree_view::{TreeView, TreeViewEvent};
+pub use tw::{TailwindStyle, TwColor, scale as tw_scale};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

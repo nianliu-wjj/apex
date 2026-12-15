@@ -57,9 +57,9 @@ component = "tailwind-api"
 kind = "pixel"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::tw_chained_api::tailwind_chained_api_is_bit_identical_to_explicit_style_methods"]
 
 [[behavior]]
 id = "reconcile.lis.minimal-moves"

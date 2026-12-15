@@ -39,9 +39,9 @@ tests = ["apex_render::kawase::tests"]
 [[feature]]
 id = "style.tailwind-chained-api"
 sources = ["floem", "apex-spec-4"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::tw_chained_api"]
 
 [[feature]]
 id = "core.dual-authoring-and-lis-diff"

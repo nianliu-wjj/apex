@@ -257,7 +257,16 @@ pub(crate) struct PaintStyle {
     pub(crate) transition_border: Option<Rgba>,
     /// 系统是否要求减少动态效果（过渡会立即吸附）。
     pub(crate) reduced_motion: bool,
+    /// 由 Tailwind 链式 API 显式写入的属性位掩码（保证「链式方法 > style! > CSS 类」优先级，见 §4.3）。
+    pub(crate) tw_overrides: u8,
 }
+
+/// Tailwind 链式属性覆盖位掩码常量。
+pub(crate) const TW_OVERRIDE_BG: u8 = 0b0000_0001;
+pub(crate) const TW_OVERRIDE_FG: u8 = 0b0000_0010;
+pub(crate) const TW_OVERRIDE_RADIUS: u8 = 0b0000_0100;
+pub(crate) const TW_OVERRIDE_RING: u8 = 0b0000_1000;
+pub(crate) const TW_OVERRIDE_SHADOW: u8 = 0b0001_0000;
 
 impl Element {
     /// Creates a horizontal flex container.
@@ -497,6 +506,7 @@ impl Element {
                 transition_foreground: Rgba::default(),
                 transition_border: None,
                 reduced_motion: false,
+                tw_overrides: 0,
             },
             font_size: 16.0,
             font_weight: 400,

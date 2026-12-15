@@ -849,12 +849,14 @@ fn paint(
         .map_or_else(Default::default, |u| u.filter());
     // 过渡采样优先于静态配色：过渡进行中时用它给出的中间值。
     let sample = node.effective_transition_sample();
+    let tw_mask = node.paint.tw_overrides;
     let foreground = sample.map_or_else(
         || {
+            let class_fg = (tw_mask & crate::element::TW_OVERRIDE_FG == 0)
+                .then(|| utility_style.as_ref().and_then(|u| u.foreground()))
+                .flatten();
             filter.apply(
-                utility_style
-                    .as_ref()
-                    .and_then(|u| u.foreground())
+                class_fg
                     .unwrap_or_else(|| appearance.foreground(node, palette.map(|(_, ink)| ink))),
             )
         },
@@ -887,18 +889,22 @@ fn paint(
         });
         mapped.unwrap_or(geometry)
     };
-    let effective_radius = utility_style
-        .as_ref()
-        .and_then(|u| u.radius())
-        .unwrap_or(node.paint.radius)
-        * transform.radius_factor();
+    let effective_radius = if tw_mask & crate::element::TW_OVERRIDE_RADIUS != 0 {
+        node.paint.radius
+    } else {
+        utility_style
+            .as_ref()
+            .and_then(|u| u.radius())
+            .unwrap_or(node.paint.radius)
+    } * transform.radius_factor();
     let effective_bg = sample
         .and_then(|sample| sample.background())
         .map(Fill::Solid)
         .or_else(|| {
-            utility_style
-                .as_ref()
-                .and_then(|u| u.background_fill())
+            let class_bg = (tw_mask & crate::element::TW_OVERRIDE_BG == 0)
+                .then(|| utility_style.as_ref().and_then(|u| u.background_fill()))
+                .flatten();
+            class_bg
                 .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)))
                 .map(|fill| apply_filter_to_fill(&filter, fill))
         });
@@ -918,38 +924,48 @@ fn paint(
         node.watermark_cache = None;
     }
     if let Some(bounds) = geometry.bounds {
-        let ring_draw = utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
+        let ring_draw = if tw_mask & crate::element::TW_OVERRIDE_RING != 0 {
             node.paint
                 .ring
                 .map(|(src, w)| (src.resolve(appearance.theme), w))
-        });
-        let single = utility_style
-            .as_ref()
-            .and_then(|u| u.shadow())
-            .map(|(spec, inset)| {
-                if inset {
-                    BoxShadow::Inset(spec)
-                } else {
-                    BoxShadow::Outset(spec)
-                }
+        } else {
+            utility_style.as_ref().and_then(|u| u.ring()).or_else(|| {
+                node.paint
+                    .ring
+                    .map(|(src, w)| (src.resolve(appearance.theme), w))
             })
-            .or_else(|| {
-                let lvl = node
-                    .paint
-                    .elevation
-                    .filter(|&lvl| lvl != 0 && node.paint.shadow.is_none())?;
-                let is_dark = appearance
-                    .theme
-                    .color(ColorToken::Canvas)
-                    .relative_luminance()
-                    < 0.25;
-                let elev = if is_dark {
-                    Elevation::dark()
-                } else {
-                    Elevation::light()
-                };
-                Some(BoxShadow::Outset(elev.level(usize::from(lvl))))
-            });
+        };
+        let single = if tw_mask & crate::element::TW_OVERRIDE_SHADOW != 0 {
+            None
+        } else {
+            utility_style
+                .as_ref()
+                .and_then(|u| u.shadow())
+                .map(|(spec, inset)| {
+                    if inset {
+                        BoxShadow::Inset(spec)
+                    } else {
+                        BoxShadow::Outset(spec)
+                    }
+                })
+        }
+        .or_else(|| {
+            let lvl = node
+                .paint
+                .elevation
+                .filter(|&lvl| lvl != 0 && node.paint.shadow.is_none())?;
+            let is_dark = appearance
+                .theme
+                .color(ColorToken::Canvas)
+                .relative_luminance()
+                < 0.25;
+            let elev = if is_dark {
+                Elevation::dark()
+            } else {
+                Elevation::light()
+            };
+            Some(BoxShadow::Outset(elev.level(usize::from(lvl))))
+        });
         let shadows = if single.is_some() {
             single.as_slice()
         } else {
