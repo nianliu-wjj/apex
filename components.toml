@@ -45,17 +45,17 @@ tests = ["apex_components::overlay"]
 id = "gpui-layout-primitives"
 aliases = ["deferred", "surface", "anchored", "container-query", "uniform-list"]
 sources = ["gpui", "floem"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_components::widgets::surface"]
+tests = ["apex_components::widgets::surface", "apex_components::widgets::p1_layout_inputs"]
 
 [[component]]
 id = "window-chrome"
 aliases = ["title-bar", "window-backdrop", "scroll-bar", "layer-shell", "window-shadow"]
 sources = ["floem", "fluent-qt", "gpui", "mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_components::widgets::window"]
+tests = ["apex_components::widgets::window", "apex_components::widgets::p1_layout_inputs"]
 
 [[component]]
 id = "accordion-collapsible"
@@ -68,39 +68,39 @@ tests = ["apex_components::widgets::inputs"]
 [[component]]
 id = "expander"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs"]
 
 [[component]]
 id = "attach"
 sources = ["mygo"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::attach_nav_stack_and_menu_button_contracts_work"]
 
 [[component]]
 id = "navigation-stack"
 aliases = ["pages", "stack-view"]
 sources = ["mygo", "fluent-qt", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::attach_nav_stack_and_menu_button_contracts_work"]
 
 [[component]]
 id = "window-drag-area"
 aliases = ["drag-window-area", "window-resize-area"]
 sources = ["floem"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs"]
 
 [[component]]
 id = "status-bar"
 sources = ["gpui", "fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs"]
 
 [[component]]
 id = "page-header"
@@ -121,9 +121,9 @@ tests = ["apex_components::widgets::inputs"]
 id = "menu-button"
 aliases = ["split-button", "compound-button", "dropdown-button"]
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::attach_nav_stack_and_menu_button_contracts_work"]
 
 [[component]]
 id = "toggle-group"
@@ -151,17 +151,17 @@ tests = ["apex_components::widgets::inputs"]
 [[component]]
 id = "color-picker"
 sources = ["cpui", "mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "number-input"
 aliases = ["decimal-input"]
 sources = ["mygo", "viva", "fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "text-inputs"
@@ -175,9 +175,9 @@ tests = ["apex_components::tests"]
 id = "auto-suggest-box"
 aliases = ["autocomplete"]
 sources = ["fluent-qt", "mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "select-family"
@@ -199,9 +199,9 @@ tests = ["apex_components::widgets::p0_views::tests::multi_select_filters_select
 id = "tag-input"
 aliases = ["token-field", "input-tag"]
 sources = ["viva", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "input-otp"
@@ -230,24 +230,24 @@ tests = ["apex_components::widgets::inputs"]
 [[component]]
 id = "shortcut-recorder"
 sources = ["viva", "mygo"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "file-drop-zone"
 aliases = ["upload", "attachment"]
 sources = ["fluent-qt", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "questionnaire"
 sources = ["viva"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p1_layout_inputs::tests::color_number_suggest_token_shortcut_dropzone_and_questionnaire_contracts_work"]
 
 [[component]]
 id = "form-fieldset"
@@ -276,9 +276,9 @@ tests = ["apex_components::tree_view"]
 [[component]]
 id = "outline"
 sources = ["viva"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "data-display-family"
@@ -292,47 +292,47 @@ tests = ["apex_components::widgets::catalog_v2"]
 id = "data-source"
 aliases = ["data"]
 sources = ["mygo"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "pips-pager"
 aliases = ["annotated-scroll-bar"]
 sources = ["fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "carousel-flip-view"
 aliases = ["carousel", "flip-view"]
 sources = ["viva", "fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "reorder-list-grid"
 aliases = ["reorder-list", "reorder-grid"]
 sources = ["viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "file-list-view"
 sources = ["fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[component]]
 id = "data-grid-toolbar"
 sources = ["fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "tabs-pivot-steps"
@@ -345,9 +345,9 @@ tests = ["apex_components::widgets::navigation"]
 [[component]]
 id = "sidebar"
 sources = ["viva", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "menu-command-family"
@@ -360,17 +360,17 @@ tests = ["apex_components::widgets::navigation"]
 [[component]]
 id = "command-bar-flyout"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "history-buttons"
 aliases = ["back-forward"]
 sources = ["mygo", "viva"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "dialog-sheet-drawer"
@@ -383,24 +383,24 @@ tests = ["apex_components::widgets::layout"]
 [[component]]
 id = "content-dialog"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "flyout"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "hover-card"
 aliases = ["preview-card"]
 sources = ["cpui", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_components::widgets::shadcn_structural"]
+tests = ["apex_components::widgets::shadcn_structural", "apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "tooltip-toast-notification"
@@ -413,9 +413,9 @@ tests = ["apex_components::widgets::catalog_v2"]
 [[component]]
 id = "teaching-tip"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "alert-badge-avatar"
@@ -428,46 +428,46 @@ tests = ["apex_components::widgets::display"]
 [[component]]
 id = "info-badge"
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "avatar-editor"
 sources = ["viva"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "progress-ring-shimmer-meter"
 aliases = ["progress-ring", "shimmer", "meter"]
 sources = ["fluent-qt", "viva"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::feedback_chat_prompt_video_gif_and_meter_contracts_work"]
 
 [[component]]
 id = "thought-chain"
 sources = ["fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "chat-list"
 aliases = ["bubble", "message"]
 sources = ["mygo", "viva"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::feedback_chat_prompt_video_gif_and_meter_contracts_work"]
 
 [[component]]
 id = "prompt-composer"
 sources = ["fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p2"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::feedback_chat_prompt_video_gif_and_meter_contracts_work"]
 
 [[component]]
 id = "text-and-rich-text"
@@ -533,33 +533,33 @@ tests = ["apex_components::widgets::qr_code"]
 [[component]]
 id = "video-player"
 sources = ["mygo", "viva", "fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::feedback_chat_prompt_video_gif_and_meter_contracts_work"]
 
 [[component]]
 id = "gif-player"
 aliases = ["gif-viewer", "animated-webp"]
 sources = ["gpui", "viva", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::widgets::p2_data_feedback_media::tests::feedback_chat_prompt_video_gif_and_meter_contracts_work"]
 
 [[component]]
 id = "particle-view"
 aliases = ["particles"]
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p2"
-tests = ["apex_components::widgets::particle_system"]
+tests = ["apex_components::widgets::particle_system", "apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "spatial-view"
 aliases = ["spatial-3d"]
 sources = ["fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p2"
-tests = ["apex_components::widgets::spatial_scene"]
+tests = ["apex_components::widgets::spatial_scene", "apex_components::widgets::p2_data_feedback_media"]
 
 [[component]]
 id = "floem-view-primitives"

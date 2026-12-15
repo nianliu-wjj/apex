@@ -28,12 +28,38 @@ pub(crate) mod particle_system;
 pub use number_animation::sample_number;
 pub use particle_system::{ParticleEmitter, ParticleSystem};
 pub mod p0_views;
+pub mod p1_layout_inputs;
+pub mod p2_data_feedback_media;
 pub use p0_views::{
     ChartKind, ChartViewModel, FieldsetProps, FindMatch, FindModel, InputGroupProps,
     MarkdownViewModel, MultiSelectModel, MultiSelectOption, TerminalLineSnapshot,
     TerminalViewModel, chart_view, decorator, dyn_container, dyn_stack, dyn_view, fieldset,
     find_bar_view, form_view, input_group, markdown_view, multi_select_combobox_view, stem,
     terminal_view, validate_and_first_invalid_field, value_container,
+};
+pub use p1_layout_inputs::{
+    AttachSide, AttachSpec, AttachmentEntry, AttachmentStatus, AutoSuggestModel, DecimalInputModel,
+    ExpanderModel, FileDropZoneModel, HsvColor, HsvColorPickerModel, LayerShellLayer,
+    MenuButtonItem, MenuButtonModel, NavigationRoute, NavigationStackModel, NumberFormat,
+    QuestionKind, QuestionStep, QuestionnaireModel, ShortcutRecorderModel, StatusBarSlots,
+    SuggestStatus, TokenFieldModel, WindowBackdropCapability, WindowResizeEdge, anchored_view,
+    attach_rect, attach_view, auto_suggest_box_view, container_query_view, decimal_input_view,
+    deferred_view, expander_view, file_drop_zone_view, hsv_color_picker_view, menu_button_view,
+    navigation_stack_view, questionnaire_view, scroll_bar_view, shortcut_recorder_view,
+    status_bar_view, token_field_view, uniform_list_view, window_drag_area, window_resize_area,
+};
+pub use p2_data_feedback_media::{
+    AvatarCropState, ChatListModel, ChatMessage, DataGridToolbarState, DataListModel, DataSource,
+    DialogResult, FileEntry, FileListModel, FileSortColumn, FlipViewModel, FlyoutModel,
+    GifPlayerModel, HistoryControls, InfoBadgeKind, MeterSpec, OutlineItem, OutlineModel,
+    PipsPagerModel, ProgressRing, PromptComposerModel, ReorderModel, ScrollAnnotation, SidebarItem,
+    SidebarModel, TeachingTipModel, TeachingTipStep, ThoughtChainStep, ThoughtStepStatus,
+    VideoPlayerModel, annotated_scroll_bar_view, avatar_editor_view, chat_list_view,
+    command_bar_flyout_view, content_dialog_view, data_grid_toolbar_view, file_list_view,
+    flip_view, flyout_view, gif_player_view, history_buttons, hover_card_view, info_badge_view,
+    meter_view, outline_view, particle_view, pips_pager_view, preview_card_view,
+    progress_ring_view, prompt_composer_view, reorder_list_view, shimmer_view, sidebar_view,
+    spatial_view, teaching_tip_view, thought_chain_view, video_player_view,
 };
 pub mod primitives_v2;
 mod qr_code;
