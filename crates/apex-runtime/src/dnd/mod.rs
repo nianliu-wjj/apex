@@ -2,6 +2,7 @@
 
 mod activation;
 mod collision;
+mod cross_window;
 mod feedback;
 mod manager;
 mod modifier;
@@ -11,6 +12,7 @@ mod sortable;
 
 pub use activation::{Activation, ActivationDecision};
 pub use collision::{Collision, CollisionKind, detect_collision, resolve_best_collision};
+pub use cross_window::{CrossWindowDragCoordinator, CrossWindowDragSession, CrossWindowPayload};
 pub use feedback::DragFeedback;
 pub use manager::{DndManager, DropOutcome, FrameCommitBarrier, KeyboardDragKey};
 pub use modifier::{DragModifier, apply_modifiers};

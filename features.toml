@@ -123,16 +123,16 @@ tests = ["apex_editor::commands::tests"]
 [[feature]]
 id = "i18n.fluent-rtl-bidi"
 sources = ["floem", "cpui", "viva", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_app::i18n"]
+tests = ["apex_app::i18n", "apex_app::webview_ext::tests::plugin_sandbox_permissions_and_rtl_i18n_helpers_work"]
 
 [[feature]]
 id = "dnd.cross-window-and-reorder"
 sources = ["floem", "cpui", "gpui", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_runtime::dnd"]
+tests = ["apex_runtime::dnd::cross_window::tests", "apex_components::widgets::p2_data_feedback_media::tests::data_source_outline_pips_flip_reorder_and_filelist_work"]
 
 [[feature]]
 id = "platform.system-services-ext"
@@ -151,30 +151,30 @@ tests = ["apex_platform::services_ext::tests::headless_services_ext_supports_all
 [[feature]]
 id = "platform.webview-bridge-ext"
 sources = ["mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_runtime::web_lifecycle"]
+tests = ["apex_runtime::web_lifecycle", "apex_app::webview_ext::tests::webview_bridge_ext_enforces_scheme_whitelist_caller_window_and_storage_isolation"]
 
 [[feature]]
 id = "platform.audio-output-service"
 sources = ["mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_audio"]
+tests = ["apex_audio", "apex_platform::media_service::tests::video_and_audio_services_enforce_security_and_playback_contracts"]
 
 [[feature]]
 id = "platform.video-service-trait"
 sources = ["mygo", "viva", "fluent-qt"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_platform::media_service::tests::video_and_audio_services_enforce_security_and_playback_contracts"]
 
 [[feature]]
 id = "platform.trait-hierarchy-mobile-harmony"
 sources = ["apex-spec-7"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_platform::platform_trait::tests::platform_trait_hierarchy_covers_desktop_and_reserved_mobile_harmony_targets"]
 
 [[feature]]
 id = "core.ui-local-and-image-cache"
@@ -193,9 +193,9 @@ tests = ["apex_components::reconcile::tests::move_node_between_windows_preserves
 [[feature]]
 id = "plugin.host-api-and-permissions"
 sources = ["fluent-qt", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = ["apex_app::plugin"]
+tests = ["apex_app::plugin", "apex_app::webview_ext::tests::plugin_sandbox_permissions_and_rtl_i18n_helpers_work"]
 
 [[feature]]
 id = "toolchain.inspector-headless-bench-cli"

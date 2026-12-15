@@ -26,6 +26,7 @@ mod store;
 mod store_v2;
 mod web_bridge;
 mod web_runner;
+mod webview_ext;
 mod workspace;
 
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
@@ -83,5 +84,10 @@ pub use web_bridge::{
 };
 pub use web_runner::{
     A11yMirrorNode, CanvasMetrics, ResizeSource, RunnerState, TextAgentFocus, WebRunner,
+};
+pub use webview_ext::{
+    BridgeExtError, CallerWindow, DevServerOpts, PluginPermission, PluginPermissionSet,
+    StoragePartition, UriHandler, UriResponse, WebViewBridgeHub, is_plugin_version_compatible,
+    is_safe_custom_scheme, pseudo_localize, should_mirror_icon_in_rtl,
 };
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};

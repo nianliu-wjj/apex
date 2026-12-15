@@ -6,8 +6,10 @@ mod clipboard;
 mod desktop;
 mod dispatcher;
 mod event;
+mod media_service;
 mod multi_window;
 mod now_playing;
+mod platform_trait;
 mod services;
 mod services_ext;
 mod surface_ext;
@@ -27,11 +29,20 @@ pub use clipboard::{Clipboard, SystemClipboard};
 pub use desktop::{DesktopApp, DesktopError, run_window};
 pub use dispatcher::{DispatchError, Dispatcher};
 pub use event::{Event, PlatformTouchPhase, ScrollDelta, TouchInput, caps_lock_observation};
+pub use media_service::{
+    AudioDeviceInfo, AudioOutputService, FrameSurface, HeadlessAudioOutput, HeadlessVideoService,
+    MediaError, MediaSource, VideoHandle, VideoService,
+};
 pub use multi_window::{
     MultiWindowControl, WindowCommand, WindowSlotTracker, run_multi_dynamic,
     run_multi_dynamic_with_options,
 };
 pub use now_playing::{MediaControl, NowPlayingSession, PlaybackState, TrackMetadata};
+pub use platform_trait::{
+    AccessibilityBackend, DesktopPlatformProfile, FrameClock, GpuProvider, InputBackend, Platform,
+    PlatformLifecycle, PlatformSafeArea, PlatformTarget, SoftKeyboardMetrics, TextProvider,
+    WindowBackend,
+};
 pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
     MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
