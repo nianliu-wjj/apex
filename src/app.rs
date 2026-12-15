@@ -346,8 +346,10 @@ impl DesktopBenchmark {
                     },
                     backend: match backend {
                         Backend::Gpu => "Gpu",
+                        Backend::GpuPreferred => "GpuPreferred",
                         Backend::Software => "Software",
                         Backend::Auto => "Auto",
+                        Backend::Policy { .. } => "Policy",
                     },
                     effective_hz: rate,
                     elapsed,
@@ -384,9 +386,11 @@ impl DesktopBenchmark {
             && self.frame_cadence.p95_ms() <= 1000.0 / f64::from(rate)
             && self.max_consecutive_late_intervals < 2
             && match backend {
-                Backend::Gpu => self.gpu_frames == self.frames && self.max_draws < 20,
+                Backend::Gpu | Backend::GpuPreferred => {
+                    self.gpu_frames == self.frames && self.max_draws < 20
+                }
                 Backend::Software => self.gpu_frames == 0,
-                Backend::Auto => false,
+                Backend::Auto | Backend::Policy { .. } => false,
             }
             && (self.scenario != BenchmarkScenario::Table
                 || self.scrolled_frames * 100 >= self.frames * 95)

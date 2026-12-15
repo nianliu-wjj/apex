@@ -4,16 +4,16 @@
 [[feature]]
 id = "render.policy-and-probe"
 sources = ["floem", "apex-spec-3"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_runtime::render_policy::tests", "apex_runtime::render_env::tests"]
 
 [[feature]]
 id = "render.pluggable-gpu-backend"
 sources = ["floem", "apex-spec-3.2.1"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_render::backend::tests"]
 
 [[feature]]
 id = "render.gpu-layer-isolation"

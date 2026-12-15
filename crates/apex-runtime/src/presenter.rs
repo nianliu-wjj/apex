@@ -11,6 +11,8 @@ use softbuffer::{Context, Rect as SoftbufferRect, SoftBufferError, Surface};
 use thiserror::Error;
 
 use crate::benchmark_sample::SoftwarePrepareTiming;
+use crate::render_env::RenderOverrides;
+use crate::render_policy::{BackendChoice, BackendDecision, GpuProbe, RenderPolicy, WindowProfile};
 use crate::{Color, PhysicalSize};
 
 /// Preferred renderer for a native window.
@@ -21,8 +23,41 @@ pub enum Backend {
     Auto,
     /// Require wgpu; return GPU failures instead of switching renderers.
     Gpu,
+    /// Prefer GPU when available and fall back to software on creation or device-lost failure
+    /// (Floem-style automatic fallback).
+    GpuPreferred,
     /// Use software presentation without creating a GPU device.
     Software,
+    /// Resolve renderer from explicit [`RenderPolicy`] and [`WindowProfile`] (M1 spec §3.3).
+    Policy {
+        /// Render backend policy.
+        policy: RenderPolicy,
+        /// Window content profile.
+        profile: WindowProfile,
+    },
+}
+
+impl Backend {
+    /// 将 [`Backend`] 规范化为 `(RenderPolicy, WindowProfile)`，供决策引擎统一求值。
+    #[must_use]
+    pub const fn to_policy(self) -> (RenderPolicy, WindowProfile) {
+        match self {
+            // 保留传统 `Backend::Auto` 默认表单/工具软件优先行为，避免破坏既有无头/桌面调用方；
+            // 需要严格按画像走未知→GPU 的场景请使用 `Backend::Policy { policy: RenderPolicy::Auto, profile }`。
+            Self::Auto => (RenderPolicy::Auto, WindowProfile::Form),
+            Self::Gpu => (RenderPolicy::GpuRequired, WindowProfile::Media),
+            Self::GpuPreferred => (RenderPolicy::GpuPreferred, WindowProfile::Media),
+            Self::Software => (RenderPolicy::CpuOnly, WindowProfile::Form),
+            Self::Policy { policy, profile } => (policy, profile),
+        }
+    }
+
+    /// 结合环境变量覆盖与 GPU 探测结果计算最终渲染决策。
+    #[must_use]
+    pub fn resolve_with_env(self, overrides: RenderOverrides, probe: GpuProbe) -> BackendDecision {
+        let (policy, profile) = self.to_policy();
+        overrides.resolve(policy, profile, probe)
+    }
 }
 
 /// Native frame initialization or presentation failure.
@@ -82,30 +117,78 @@ impl Presenter {
         vsync: bool,
         sample_stages: bool,
     ) -> Result<Self, RenderError> {
-        #[cfg(feature = "gpu")]
-        if backend == Backend::Gpu {
-            let mut options = SurfaceOptions::default().with_vsync(vsync);
-            // 诊断开关：`APEX_GPU_FRAME_LATENCY=N` 加深交换链，用于在保持 vsync 的前提下
-            // 测量「提交抖动是否被双缓冲放大」这一假设。未设置时保持生产默认（双缓冲）。
-            if let Some(latency) = std::env::var("APEX_GPU_FRAME_LATENCY")
-                .ok()
-                .and_then(|value| value.trim().parse::<u32>().ok())
-            {
-                options = options.with_frame_latency(latency);
+        let overrides = RenderOverrides::from_env();
+        let (base_policy, profile) = backend.to_policy();
+        let effective_policy = overrides.policy.unwrap_or(base_policy);
+        let probe = if BackendDecision::should_probe_gpu(effective_policy, profile) {
+            GpuProbe::compiled_default(overrides.backend)
+        } else {
+            // 表单/工具/CpuOnly 路径彻底跳过 GPU 探测与设备创建。
+            GpuProbe::unavailable(
+                overrides
+                    .backend
+                    .unwrap_or_else(crate::render_policy::GpuBackend::platform_default),
+            )
+        };
+        let decision = overrides.resolve(base_policy, profile, probe);
+
+        #[cfg(feature = "logging")]
+        apex_log::info!(
+            target: "apex.render",
+            choice = ?decision.choice,
+            reason = ?decision.reason,
+            "resolved window presenter backend"
+        );
+
+        match decision.choice {
+            BackendChoice::Software => Self::software(window, sample_stages),
+            BackendChoice::Unavailable => {
+                let _ = vsync;
+                Err(RenderError::GpuUnavailable)
             }
-            let surface =
-                pollster::block_on(GpuSurface::new_with_options(window.clone(), options))?;
-            #[cfg(feature = "logging")]
-            apex_log::info!(target: "apex.render", "GPU presenter initialized");
-            return Ok(Self::Gpu(Box::new(surface)));
+            BackendChoice::Gpu(_gpu_backend) => {
+                #[cfg(feature = "gpu")]
+                {
+                    let mut options = SurfaceOptions::default().with_vsync(vsync);
+                    // 诊断开关：`APEX_GPU_FRAME_LATENCY=N` 加深交换链，用于在保持 vsync 的前提下
+                    // 测量「提交抖动是否被双缓冲放大」这一假设。未设置时保持生产默认（双缓冲）。
+                    if let Some(latency) = std::env::var("APEX_GPU_FRAME_LATENCY")
+                        .ok()
+                        .and_then(|value| value.trim().parse::<u32>().ok())
+                    {
+                        options = options.with_frame_latency(latency);
+                    }
+                    match pollster::block_on(GpuSurface::new_with_options(window.clone(), options))
+                    {
+                        Ok(surface) => {
+                            #[cfg(feature = "logging")]
+                            apex_log::info!(target: "apex.render", "GPU presenter initialized");
+                            Ok(Self::Gpu(Box::new(surface)))
+                        }
+                        Err(err) if effective_policy == RenderPolicy::GpuPreferred => {
+                            #[cfg(feature = "logging")]
+                            apex_log::warn!(
+                                target: "apex.render",
+                                error = %err,
+                                "GPU initialization failed under GpuPreferred; falling back to software"
+                            );
+                            let _ = err;
+                            Self::software(window, sample_stages)
+                        }
+                        Err(err) => Err(RenderError::Gpu(err)),
+                    }
+                }
+                #[cfg(not(feature = "gpu"))]
+                {
+                    let _ = vsync;
+                    if effective_policy == RenderPolicy::GpuPreferred {
+                        Self::software(window, sample_stages)
+                    } else {
+                        Err(RenderError::GpuUnavailable)
+                    }
+                }
+            }
         }
-        // 未编译 GPU 后端时，显式要求 GPU 的调用必须得到明确错误而不是静默降级。
-        #[cfg(not(feature = "gpu"))]
-        if backend == Backend::Gpu {
-            let _ = vsync;
-            return Err(RenderError::GpuUnavailable);
-        }
-        Self::software(window, sample_stages)
     }
 
     fn software(window: &Window, sample_stages: bool) -> Result<Self, RenderError> {

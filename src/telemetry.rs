@@ -618,7 +618,7 @@ impl FpsTracker {
         self.backend_label = match backend {
             Backend::Gpu => "GPU",
             Backend::Software => "Software",
-            Backend::Auto => {
+            Backend::Auto | Backend::GpuPreferred | Backend::Policy { .. } => {
                 if gpu_submissions > 0 {
                     "GPU"
                 } else {

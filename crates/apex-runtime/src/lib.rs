@@ -24,6 +24,8 @@ mod orchestrator;
 mod pacer;
 mod presence;
 mod presenter;
+mod render_env;
+mod render_policy;
 mod snapshot;
 mod stats;
 mod task_scope;
@@ -80,10 +82,11 @@ pub use apex_platform::{
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
 };
+pub use apex_render::{GpuBackendCapabilities, GpuBackendKind};
 #[cfg(feature = "gpu")]
 pub use apex_render::{
-    GpuFrame, GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode, SurfaceOptions,
-    TextureResidencyStats,
+    GpuFrame, GpuRasterBackend, GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode,
+    SurfaceOptions, TextureResidencyStats,
 };
 pub use apex_scene::{
     AaVertex, Bitmap, BitmapError, BitmapFormat, DamageTracker, DirtyBoundary, DirtyFlags, Fill,
@@ -114,6 +117,11 @@ pub use orchestrator::{
 pub use pacer::{FramePacer, LayoutCache, LayoutSignatureEntry, RedrawGate, RenderSurface};
 pub use presence::{Presence, PresenceList};
 pub use presenter::{Backend, RenderError};
+pub use render_env::RenderOverrides;
+pub use render_policy::{
+    BackendChoice, BackendDecision, DecisionReason, GpuBackend, GpuProbe, RenderPolicy,
+    WindowProfile, decide, decide_device_lost,
+};
 pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
 pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};

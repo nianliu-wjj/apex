@@ -47,9 +47,9 @@ component = "render-policy"
 kind = "platform"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_runtime::render_policy::tests::exhaustive_4x4x2_decision_matrix_matches_spec_a3"]
 
 [[behavior]]
 id = "style.tw.pixel-parity-with-style-macro"

@@ -4,6 +4,7 @@
 //! 只有 `gpu` feature 开启时才会引入 `wgpu`。关闭时本 crate 仍保留与后端无关的类型
 //! （`Camera3D`、粒子模型），使宿主可以只链接软件后端而不把 wgpu/naga 打进产物。
 
+mod backend;
 #[cfg(feature = "gpu")]
 mod batch_v5;
 #[cfg(feature = "gpu")]
@@ -31,6 +32,9 @@ mod textures;
 
 pub use apex_core::Camera3D;
 pub use apex_scene::{Particle, ParticleEmitter, ParticleSystem};
+#[cfg(feature = "gpu")]
+pub use backend::GpuRasterBackend;
+pub use backend::{GpuBackendCapabilities, GpuBackendKind};
 #[cfg(feature = "gpu")]
 pub use batch_v5::{
     AtlasDirtyRegion, AtlasUploadPlanner, BatchKeyV2, BatchPlannerV2, PipelineCacheStore,

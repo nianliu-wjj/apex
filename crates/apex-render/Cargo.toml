@@ -10,9 +10,11 @@ publish.workspace = true
 workspace = true
 
 [features]
-default = []
+default = ["gpu-sdf"]
 logging = ["dep:apex-log"]
 gpu = ["dep:wgpu"]
+# 默认后端标识（不拉取额外外部依赖；可选 Vello/Skia 经独立审计后接入）
+gpu-sdf = []
 
 [dependencies]
 apex-core.workspace = true
