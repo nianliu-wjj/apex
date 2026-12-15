@@ -6,9 +6,11 @@ mod animation;
 mod css_in_js;
 mod directives_tw;
 mod filter;
+mod format;
 mod less;
 mod less_ext;
 mod media;
+mod patterns;
 mod preflight;
 mod runtime;
 mod selector;
@@ -22,11 +24,14 @@ pub use animation::{AnimationDirection, CssAnimationSpec, KeyframeStop, Keyframe
 pub use css_in_js::{CssInJs, CssInJsRule};
 pub use directives_tw::{DiagnosticKind, DirectiveDiagnostic, TailwindDirectives};
 pub use filter::{FilterOp, FilterSpec, parse_filter_utility};
+pub use format::{CssFormatOptions, format_css, format_css_with_options};
 pub use less::{
     ContainerQueryRule, CssLayerOrder, LessCompileOutput, LessCompiler, LessDependencyGraph,
     LessError, SourceMapEntry, SubpartStyleRule,
 };
+pub use less_ext::expand_less_advanced;
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
+pub use patterns::{CssPattern, GALAXY_PATTERNS, PatternFamily, find_pattern, pattern_css};
 pub use preflight::{PREFLIGHT_CSS, preflight_css};
 pub use runtime::{ResolvedRuntimeStyle, StyleEngine, StyleReason, compile_scss};
 pub use selector::{

@@ -26,6 +26,8 @@ pub enum DesignSystem {
     Tailwind,
     /// UnoCSS preset-mini / preset-wind4 token & shortcut engine.
     UnoCss,
+    /// shadcn/ui semantic variable-driven design tokens (`bg-primary`, `text-muted-foreground`, etc.).
+    Shadcn,
 }
 
 /// Numeric spacing scale anchored on `base_px` (default `4.0px` = `0.25rem`, `tw.token.spacing`).
@@ -1013,9 +1015,24 @@ impl TypographyPreset {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ResolvedUtilityStyle {
     padding: [Option<f32>; 4], // top, right, bottom, left
+    margin: [Option<f32>; 4],  // top, right, bottom, left
     gap: Option<f32>,
     width: Option<f32>,
     height: Option<f32>,
+    width_percent: Option<f32>,
+    height_percent: Option<f32>,
+    position: Option<apex_layout::style::Position>,
+    inset: [Option<f32>; 4], // top, right, bottom, left
+    aspect_ratio: Option<f32>,
+    object_fit: Option<&'static str>,
+    font_family: Option<&'static str>,
+    animation_preset: Option<&'static str>,
+    fill_color: Option<Rgba>,
+    stroke_color: Option<Rgba>,
+    space_x: Option<f32>,
+    space_y: Option<f32>,
+    column_start: Option<i16>,
+    row_start: Option<i16>,
     radius: Option<f32>,
     background: Option<Fill>,
     foreground: Option<Rgba>,
@@ -1059,6 +1076,96 @@ impl ResolvedUtilityStyle {
     #[must_use]
     pub const fn padding(&self) -> [Option<f32>; 4] {
         self.padding
+    }
+
+    /// Resolved `[top, right, bottom, left]` margin overrides.
+    #[must_use]
+    pub const fn margin(&self) -> [Option<f32>; 4] {
+        self.margin
+    }
+
+    /// Resolved relative width fraction (`0.0..=1.0`, e.g. `w-full` → `1.0`, `w-1/2` → `0.5`).
+    #[must_use]
+    pub const fn width_percent(&self) -> Option<f32> {
+        self.width_percent
+    }
+
+    /// Resolved relative height fraction (`0.0..=1.0`, e.g. `h-full` → `1.0`).
+    #[must_use]
+    pub const fn height_percent(&self) -> Option<f32> {
+        self.height_percent
+    }
+
+    /// Resolved CSS `position` (`static`/`relative`/`absolute`/`fixed`/`sticky`).
+    #[must_use]
+    pub const fn position(&self) -> Option<apex_layout::style::Position> {
+        self.position
+    }
+
+    /// Resolved `[top, right, bottom, left]` inset offsets in logical pixels.
+    #[must_use]
+    pub const fn inset(&self) -> [Option<f32>; 4] {
+        self.inset
+    }
+
+    /// Resolved `aspect-ratio` (`aspect-square` = 1.0, `aspect-video` = 16/9).
+    #[must_use]
+    pub const fn aspect_ratio(&self) -> Option<f32> {
+        self.aspect_ratio
+    }
+
+    /// Resolved `object-fit` keyword (`"contain"`, `"cover"`, `"fill"`, `"none"`, `"scale-down"`).
+    #[must_use]
+    pub const fn object_fit(&self) -> Option<&'static str> {
+        self.object_fit
+    }
+
+    /// Resolved generic font family (`"sans"`, `"serif"`, `"mono"`).
+    #[must_use]
+    pub const fn font_family(&self) -> Option<&'static str> {
+        self.font_family
+    }
+
+    /// Resolved built-in animation preset (`"spin"`, `"pulse"`, `"ping"`, `"bounce"`).
+    #[must_use]
+    pub const fn animation_preset(&self) -> Option<&'static str> {
+        self.animation_preset
+    }
+
+    /// Resolved SVG icon `fill-*` color.
+    #[must_use]
+    pub const fn fill_color(&self) -> Option<Rgba> {
+        self.fill_color
+    }
+
+    /// Resolved SVG icon `stroke-*` color.
+    #[must_use]
+    pub const fn stroke_color(&self) -> Option<Rgba> {
+        self.stroke_color
+    }
+
+    /// Resolved horizontal child spacing (`space-x-*`).
+    #[must_use]
+    pub const fn space_x(&self) -> Option<f32> {
+        self.space_x
+    }
+
+    /// Resolved vertical child spacing (`space-y-*`).
+    #[must_use]
+    pub const fn space_y(&self) -> Option<f32> {
+        self.space_y
+    }
+
+    /// Resolved `col-start-N`.
+    #[must_use]
+    pub const fn column_start(&self) -> Option<i16> {
+        self.column_start
+    }
+
+    /// Resolved `row-start-N`.
+    #[must_use]
+    pub const fn row_start(&self) -> Option<i16> {
+        self.row_start
     }
 
     /// Resolved flex/grid gap in logical pixels.
@@ -1335,6 +1442,8 @@ pub struct StylePreset {
     custom_utilities: BTreeMap<String, String>,
     /// `@theme` 收集的自定义属性（键含 `--` 前缀）。
     theme_variables: BTreeMap<String, String>,
+    /// `@custom-variant` 声明的自定义变体：变体名 → 条件表达式。
+    custom_variants: BTreeMap<String, String>,
 }
 
 impl Default for StylePreset {
@@ -1385,12 +1494,13 @@ impl StylePreset {
             shortcuts,
             custom_utilities: BTreeMap::new(),
             theme_variables: BTreeMap::new(),
+            custom_variants: BTreeMap::new(),
         }
     }
 
-    /// 导入一份解析好的 Tailwind v4 指令：`@theme` 变量与 `@utility` 类。
+    /// 导入一份解析好的 Tailwind v4 指令：`@theme` 变量、`@utility` 类与 `@custom-variant` 变体。
     ///
-    /// 返回导入的条目数（主题变量 + 自定义工具类）。
+    /// 返回导入的总条目数。
     pub fn import_directives(
         &mut self,
         directives: &super::directives_tw::TailwindDirectives,
@@ -1404,7 +1514,17 @@ impl StylePreset {
             self.custom_utilities.insert(class.clone(), body.clone());
             imported += 1;
         }
+        for (name, selector) in directives.variants() {
+            self.custom_variants.insert(name.clone(), selector.clone());
+            imported += 1;
+        }
         imported
+    }
+
+    /// 已导入的 `@custom-variant` 自定义变体表。
+    #[must_use]
+    pub const fn custom_variants(&self) -> &BTreeMap<String, String> {
+        &self.custom_variants
     }
 
     /// 已导入的主题变量（键含 `--` 前缀）。
@@ -1584,6 +1704,50 @@ enum CompiledDecl {
     Filter(crate::css::FilterOp),
     /// `transition[-*]` / `duration-*` / `delay-*` / `ease-*` 的一次贡献。
     Transition(crate::css::TransitionOp),
+    /// `m-*` / `mx-*` / `my-*` / `mt/mr/mb/ml-*`。
+    MarginAll(f32),
+    MarginX(f32),
+    MarginY(f32),
+    MarginTop(f32),
+    MarginRight(f32),
+    MarginBottom(f32),
+    MarginLeft(f32),
+    /// `w-full` / `w-1/2` 等百分比宽度（`0.0..=1.0`）。
+    WidthPercent(f32),
+    /// `h-full` / `h-1/2` 等百分比高度（`0.0..=1.0`）。
+    HeightPercent(f32),
+    /// `static` / `relative` / `absolute` / `fixed` / `sticky`。
+    Position(apex_layout::style::Position),
+    /// `top-*` / `right-*` / `bottom-*` / `left-*` / `inset-*`。
+    InsetAll(f32),
+    InsetTop(f32),
+    InsetRight(f32),
+    InsetBottom(f32),
+    InsetLeft(f32),
+    /// `aspect-square` / `aspect-video` / `aspect-[w/h]`。
+    AspectRatio(f32),
+    /// `object-contain` / `cover` / `fill` / `none` / `scale-down`。
+    ObjectFit(&'static str),
+    /// `font-sans` / `font-serif` / `font-mono`。
+    FontFamily(&'static str),
+    /// `animate-spin` / `pulse` / `ping` / `bounce`。
+    AnimationPreset(&'static str),
+    /// `fill-*` / `stroke-*` 图标颜色。
+    FillColor(Rgba),
+    StrokeColor(Rgba),
+    /// `space-x-*` / `space-y-*`。
+    SpaceX(f32),
+    SpaceY(f32),
+    /// `col-start-N` / `row-start-N`。
+    ColumnStart(i16),
+    RowStart(i16),
+    /// `bg-gradient-to-*` 方向与 `from-*` / `via-*` / `to-*` 色标。
+    GradientDir(f32),
+    GradientFrom(Rgba),
+    GradientVia(Rgba),
+    GradientTo(Rgba),
+    /// `@utility` 自定义声明体。
+    CustomBody(String),
 }
 
 impl CompiledDecl {
@@ -1596,9 +1760,35 @@ impl CompiledDecl {
             Self::PadRight(_) => "padding-right",
             Self::PadBottom(_) => "padding-bottom",
             Self::PadLeft(_) => "padding-left",
-            Self::Gap(_) => "gap",
-            Self::Width(_) => "width",
-            Self::Height(_) => "height",
+            Self::MarginAll(_)
+            | Self::MarginX(_)
+            | Self::MarginY(_)
+            | Self::MarginTop(_)
+            | Self::MarginRight(_)
+            | Self::MarginBottom(_)
+            | Self::MarginLeft(_) => "margin",
+            Self::Gap(_) | Self::SpaceX(_) | Self::SpaceY(_) => "gap",
+            Self::Width(_) | Self::WidthPercent(_) => "width",
+            Self::Height(_) | Self::HeightPercent(_) => "height",
+            Self::Position(_) => "position",
+            Self::InsetAll(_)
+            | Self::InsetTop(_)
+            | Self::InsetRight(_)
+            | Self::InsetBottom(_)
+            | Self::InsetLeft(_) => "inset",
+            Self::AspectRatio(_) => "aspect-ratio",
+            Self::ObjectFit(_) => "object-fit",
+            Self::FontFamily(_) => "font-family",
+            Self::AnimationPreset(_) => "animation",
+            Self::FillColor(_) => "fill",
+            Self::StrokeColor(_) => "stroke",
+            Self::ColumnStart(_) => "grid-column",
+            Self::RowStart(_) => "grid-row",
+            Self::GradientDir(_)
+            | Self::GradientFrom(_)
+            | Self::GradientVia(_)
+            | Self::GradientTo(_) => "background",
+            Self::CustomBody(_) => "custom",
             Self::Radius(_) => "border-radius",
             Self::Background(_) => "background",
             Self::Foreground(_) => "color",
@@ -1737,6 +1927,10 @@ impl UtilityCompiler {
         let mut resolved = ResolvedUtilityStyle::default();
         let mut ring_width: Option<f32> = None;
         let mut ring_color: Option<Rgba> = None;
+        let mut grad_dir: Option<f32> = None;
+        let mut grad_from: Option<Rgba> = None;
+        let mut grad_via: Option<Rgba> = None;
+        let mut grad_to: Option<Rgba> = None;
         for (_, decl) in active {
             match decl {
                 CompiledDecl::PadAll(v) => resolved.padding = [Some(v); 4],
@@ -1752,9 +1946,57 @@ impl UtilityCompiler {
                 CompiledDecl::PadRight(v) => resolved.padding[1] = Some(v),
                 CompiledDecl::PadBottom(v) => resolved.padding[2] = Some(v),
                 CompiledDecl::PadLeft(v) => resolved.padding[3] = Some(v),
+                CompiledDecl::MarginAll(v) => resolved.margin = [Some(v); 4],
+                CompiledDecl::MarginX(v) => {
+                    resolved.margin[1] = Some(v);
+                    resolved.margin[3] = Some(v);
+                }
+                CompiledDecl::MarginY(v) => {
+                    resolved.margin[0] = Some(v);
+                    resolved.margin[2] = Some(v);
+                }
+                CompiledDecl::MarginTop(v) => resolved.margin[0] = Some(v),
+                CompiledDecl::MarginRight(v) => resolved.margin[1] = Some(v),
+                CompiledDecl::MarginBottom(v) => resolved.margin[2] = Some(v),
+                CompiledDecl::MarginLeft(v) => resolved.margin[3] = Some(v),
                 CompiledDecl::Gap(v) => resolved.gap = Some(v),
                 CompiledDecl::Width(v) => resolved.width = Some(v),
                 CompiledDecl::Height(v) => resolved.height = Some(v),
+                CompiledDecl::WidthPercent(p) => resolved.width_percent = Some(p),
+                CompiledDecl::HeightPercent(p) => resolved.height_percent = Some(p),
+                CompiledDecl::Position(pos) => resolved.position = Some(pos),
+                CompiledDecl::InsetAll(v) => resolved.inset = [Some(v); 4],
+                CompiledDecl::InsetTop(v) => resolved.inset[0] = Some(v),
+                CompiledDecl::InsetRight(v) => resolved.inset[1] = Some(v),
+                CompiledDecl::InsetBottom(v) => resolved.inset[2] = Some(v),
+                CompiledDecl::InsetLeft(v) => resolved.inset[3] = Some(v),
+                CompiledDecl::AspectRatio(r) => resolved.aspect_ratio = Some(r),
+                CompiledDecl::ObjectFit(f) => resolved.object_fit = Some(f),
+                CompiledDecl::FontFamily(f) => resolved.font_family = Some(f),
+                CompiledDecl::AnimationPreset(a) => resolved.animation_preset = Some(a),
+                CompiledDecl::FillColor(c) => resolved.fill_color = Some(c),
+                CompiledDecl::StrokeColor(c) => resolved.stroke_color = Some(c),
+                CompiledDecl::SpaceX(v) => {
+                    resolved.space_x = Some(v);
+                    if resolved.gap.is_none() {
+                        resolved.gap = Some(v);
+                    }
+                }
+                CompiledDecl::SpaceY(v) => {
+                    resolved.space_y = Some(v);
+                    if resolved.gap.is_none() {
+                        resolved.gap = Some(v);
+                    }
+                }
+                CompiledDecl::ColumnStart(c) => resolved.column_start = Some(c),
+                CompiledDecl::RowStart(r) => resolved.row_start = Some(r),
+                CompiledDecl::GradientDir(deg) => grad_dir = Some(deg),
+                CompiledDecl::GradientFrom(c) => grad_from = Some(c),
+                CompiledDecl::GradientVia(c) => grad_via = Some(c),
+                CompiledDecl::GradientTo(c) => grad_to = Some(c),
+                CompiledDecl::CustomBody(body) => {
+                    apply_custom_utility_body(&body, &mut resolved, &self.preset.theme_variables)
+                }
                 CompiledDecl::Radius(v) => resolved.radius = Some(v),
                 CompiledDecl::Background(c) => resolved.background = Some(c),
                 CompiledDecl::Foreground(c) => resolved.foreground = Some(c),
@@ -1807,6 +2049,23 @@ impl UtilityCompiler {
                 .map_or_else(Rgba::default, |c| Rgba::new(c, 160));
             resolved.ring = Some((ring_color.unwrap_or(default_ring), w));
         }
+        // `bg-gradient-to-*` + `from-*` / `via-*` / `to-*` 三色标渐变自动合成为 Fill。
+        if grad_dir.is_some()
+            && let Some(from) = grad_from
+        {
+            let to = grad_to
+                .or(grad_via)
+                .unwrap_or_else(|| Rgba::new(*from.color(), 0));
+            let angle = grad_dir.unwrap_or(180.0);
+            let mut stops = vec![(0.0_f32, from)];
+            if let Some(mid) = grad_via {
+                stops.push((0.5_f32, mid));
+            }
+            stops.push((1.0_f32, to));
+            if let Some(lg) = LinearGradient::new(angle, stops) {
+                resolved.background = Some(Fill::LinearSrgb(lg));
+            }
+        }
         resolved
     }
 
@@ -1842,6 +2101,9 @@ impl UtilityCompiler {
     fn variant_matches(&self, variant: &str, s: &StyleState) -> bool {
         if let Some(inner) = variant.strip_prefix("not-") {
             return !self.variant_matches(inner, s);
+        }
+        if let Some(expr) = self.preset.custom_variants.get(variant) {
+            return eval_custom_variant_expr(expr, s);
         }
         if let Some(bp) = self.preset.breakpoints.min_width(variant) {
             return s.viewport_width >= bp;
@@ -1896,6 +2158,17 @@ impl UtilityCompiler {
 
     fn compile_utility(&self, cand: &Candidate) -> Option<CompiledDecl> {
         let u = cand.utility();
+        // 1. 优先匹配经 `@utility` 导入的自定义工具类。
+        if let Some(body) = self.preset.custom_utilities.get(u) {
+            return Some(CompiledDecl::CustomBody(body.clone()));
+        }
+        // 2. `@tailwindcss/forms` 基础表单样式快捷类。
+        if matches!(
+            u,
+            "form-input" | "form-select" | "form-checkbox" | "form-radio" | "form-textarea"
+        ) {
+            return Some(CompiledDecl::RingWidth(1.0));
+        }
         if u == "not-prose" {
             return Some(CompiledDecl::Prose(None));
         }
@@ -1938,11 +2211,104 @@ impl UtilityCompiler {
         if let Some(v) = u.strip_prefix("gap-") {
             return self.parse_spacing_val(v).map(CompiledDecl::Gap);
         }
+        if let Some(v) = u.strip_prefix("m-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginAll);
+        }
+        if let Some(v) = u.strip_prefix("mx-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginX);
+        }
+        if let Some(v) = u.strip_prefix("my-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginY);
+        }
+        if let Some(v) = u.strip_prefix("mt-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginTop);
+        }
+        if let Some(v) = u.strip_prefix("mr-").or_else(|| u.strip_prefix("me-")) {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginRight);
+        }
+        if let Some(v) = u.strip_prefix("mb-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginBottom);
+        }
+        if let Some(v) = u.strip_prefix("ml-").or_else(|| u.strip_prefix("ms-")) {
+            return self.parse_spacing_val(v).map(CompiledDecl::MarginLeft);
+        }
+        if let Some(v) = u.strip_prefix("space-x-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::SpaceX);
+        }
+        if let Some(v) = u.strip_prefix("space-y-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::SpaceY);
+        }
         if let Some(v) = u.strip_prefix("w-") {
+            if let Some(pct) = parse_size_fraction(v) {
+                return Some(CompiledDecl::WidthPercent(pct));
+            }
             return self.parse_spacing_val(v).map(CompiledDecl::Width);
         }
         if let Some(v) = u.strip_prefix("h-") {
+            if let Some(pct) = parse_size_fraction(v) {
+                return Some(CompiledDecl::HeightPercent(pct));
+            }
             return self.parse_spacing_val(v).map(CompiledDecl::Height);
+        }
+        if let Some(v) = u.strip_prefix("inset-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::InsetAll);
+        }
+        if let Some(v) = u.strip_prefix("top-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::InsetTop);
+        }
+        if let Some(v) = u.strip_prefix("right-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::InsetRight);
+        }
+        if let Some(v) = u.strip_prefix("bottom-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::InsetBottom);
+        }
+        if let Some(v) = u.strip_prefix("left-") {
+            return self.parse_spacing_val(v).map(CompiledDecl::InsetLeft);
+        }
+        if let Some(v) = u.strip_prefix("aspect-") {
+            return parse_aspect_ratio_val(v).map(CompiledDecl::AspectRatio);
+        }
+        if let Some(v) = u.strip_prefix("col-start-") {
+            return v.parse::<i16>().ok().map(CompiledDecl::ColumnStart);
+        }
+        if let Some(v) = u.strip_prefix("row-start-") {
+            return v.parse::<i16>().ok().map(CompiledDecl::RowStart);
+        }
+        if u == "flex-1" {
+            return Some(CompiledDecl::FlexGrow(1.0));
+        }
+        match u {
+            "static" | "relative" | "sticky" => {
+                return Some(CompiledDecl::Position(
+                    apex_layout::style::Position::Relative,
+                ));
+            }
+            "absolute" | "fixed" => {
+                return Some(CompiledDecl::Position(
+                    apex_layout::style::Position::Absolute,
+                ));
+            }
+            "object-contain" => return Some(CompiledDecl::ObjectFit("contain")),
+            "object-cover" => return Some(CompiledDecl::ObjectFit("cover")),
+            "object-fill" => return Some(CompiledDecl::ObjectFit("fill")),
+            "object-none" => return Some(CompiledDecl::ObjectFit("none")),
+            "object-scale-down" => return Some(CompiledDecl::ObjectFit("scale-down")),
+            "font-sans" => return Some(CompiledDecl::FontFamily("sans")),
+            "font-serif" => return Some(CompiledDecl::FontFamily("serif")),
+            "font-mono" => return Some(CompiledDecl::FontFamily("mono")),
+            "animate-spin" => return Some(CompiledDecl::AnimationPreset("spin")),
+            "animate-pulse" => return Some(CompiledDecl::AnimationPreset("pulse")),
+            "animate-ping" => return Some(CompiledDecl::AnimationPreset("ping")),
+            "animate-bounce" => return Some(CompiledDecl::AnimationPreset("bounce")),
+            "bg-gradient-to-b" => return Some(CompiledDecl::GradientDir(180.0)),
+            "bg-gradient-to-t" => return Some(CompiledDecl::GradientDir(0.0)),
+            "bg-gradient-to-r" => return Some(CompiledDecl::GradientDir(90.0)),
+            "bg-gradient-to-l" => return Some(CompiledDecl::GradientDir(270.0)),
+            "bg-gradient-to-br" => return Some(CompiledDecl::GradientDir(135.0)),
+            "bg-gradient-to-bl" => return Some(CompiledDecl::GradientDir(225.0)),
+            "bg-gradient-to-tr" => return Some(CompiledDecl::GradientDir(45.0)),
+            "bg-gradient-to-tl" => return Some(CompiledDecl::GradientDir(315.0)),
+            _ => {}
         }
         if let Some(decl) = compile_layout_utility(u) {
             return Some(decl);
@@ -2033,6 +2399,11 @@ impl UtilityCompiler {
             return self.preset.radii.get("md").map(CompiledDecl::Radius);
         }
         if let Some(v) = u.strip_prefix("rounded-") {
+            if let Some(raw_theme) = self.preset.theme_variables.get(&format!("--radius-{v}"))
+                && let Some(px) = parse_css_px_value(raw_theme)
+            {
+                return Some(CompiledDecl::Radius(px));
+            }
             return self
                 .preset
                 .radii
@@ -2042,11 +2413,39 @@ impl UtilityCompiler {
         }
         if let Some(v) = u.strip_prefix("bg-") {
             return parse_utility_gradient(v)
-                .or_else(|| parse_utility_color(v, alpha).map(Fill::Solid))
+                .or_else(|| self.resolve_color_with_theme(v, alpha).map(Fill::Solid))
                 .map(CompiledDecl::Background);
         }
+        if let Some(v) = u.strip_prefix("from-") {
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::GradientFrom);
+        }
+        if let Some(v) = u.strip_prefix("via-") {
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::GradientVia);
+        }
+        if let Some(v) = u.strip_prefix("to-") {
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::GradientTo);
+        }
+        if let Some(v) = u.strip_prefix("fill-") {
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::FillColor);
+        }
+        if let Some(v) = u.strip_prefix("stroke-") {
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::StrokeColor);
+        }
         if let Some(v) = u.strip_prefix("text-") {
-            return compile_text_utility(v, alpha);
+            return compile_text_utility(v, alpha).or_else(|| {
+                self.resolve_color_with_theme(v, alpha)
+                    .map(CompiledDecl::Foreground)
+            });
         }
         if let Some(v) = u.strip_prefix("font-") {
             return TypeScale::weight(v).map(CompiledDecl::FontWeight);
@@ -2059,10 +2458,40 @@ impl UtilityCompiler {
             return resolve_shadow_preset(v)
                 .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, l.is_inset()));
         }
+        if let Some(v) = u.strip_prefix("drop-shadow-") {
+            return resolve_shadow_preset(v)
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, false));
+        }
+        if u == "drop-shadow" {
+            return resolve_shadow_preset("sm")
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, false));
+        }
         if let Some(v) = u.strip_prefix("inset-shadow-") {
             let key = format!("inset-{v}");
             return resolve_shadow_preset(&key)
                 .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, true));
+        }
+        if u == "border" || u == "divide-x" || u == "divide-y" {
+            return Some(CompiledDecl::RingWidth(1.0));
+        }
+        if let Some(v) = u.strip_prefix("border-") {
+            if let Ok(w) = v.parse::<f32>() {
+                return Some(CompiledDecl::RingWidth(w.max(0.0)));
+            }
+            if let Some(px) = parse_arbitrary_px(v) {
+                return Some(CompiledDecl::RingWidth(px.max(0.0)));
+            }
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::RingColor);
+        }
+        if let Some(v) = u.strip_prefix("divide-") {
+            if let Ok(w) = v.parse::<f32>() {
+                return Some(CompiledDecl::RingWidth(w.max(0.0)));
+            }
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::RingColor);
         }
         if u == "ring" {
             return Some(CompiledDecl::RingWidth(3.0));
@@ -2071,7 +2500,9 @@ impl UtilityCompiler {
             if let Ok(w) = v.parse::<f32>() {
                 return Some(CompiledDecl::RingWidth(w.max(0.0)));
             }
-            return parse_utility_color(v, alpha).map(CompiledDecl::RingColor);
+            return self
+                .resolve_color_with_theme(v, alpha)
+                .map(CompiledDecl::RingColor);
         }
         if let Some(v) = u.strip_prefix("opacity-")
             && let Ok(pct) = v.parse::<f32>()
@@ -2091,6 +2522,11 @@ impl UtilityCompiler {
     }
 
     fn parse_spacing_val(&self, raw: &str) -> Option<f32> {
+        if let Some(theme_val) = self.preset.theme_variables.get(&format!("--spacing-{raw}"))
+            && let Some(px) = parse_css_px_value(theme_val)
+        {
+            return Some(px);
+        }
         if let Some(px) = parse_arbitrary_px(raw) {
             return Some(px);
         }
@@ -2098,6 +2534,216 @@ impl UtilityCompiler {
             return Some(named);
         }
         raw.parse::<f32>().ok().map(|n| self.preset.spacing.px(n))
+    }
+
+    /// 优先查询 `@theme --color-<token>`，其次查询 shadcn 语义色表，再回退 Tailwind 288 色盘。
+    fn resolve_color_with_theme(&self, token: &str, alpha: Option<f32>) -> Option<Rgba> {
+        if let Some(raw) = self.preset.theme_variables.get(&format!("--color-{token}"))
+            && let Some(rgba) = parse_color(raw)
+        {
+            return Some(match alpha {
+                Some(a) => rgba.with_alpha_fraction(a),
+                None => rgba,
+            });
+        }
+        if let Some(rgba) = resolve_shadcn_semantic_color(token) {
+            return Some(match alpha {
+                Some(a) => rgba.with_alpha_fraction(a),
+                None => rgba,
+            });
+        }
+        parse_utility_color(token, alpha)
+    }
+}
+
+/// 解析 `w-full` / `w-1/2` / `w-2/3` / `w-screen` 等比例宽度/高度值。
+fn parse_size_fraction(raw: &str) -> Option<f32> {
+    if raw == "full" || raw == "screen" {
+        return Some(1.0);
+    }
+    if let Some((n, d)) = raw.split_once('/') {
+        let num: f32 = n.parse().ok()?;
+        let den: f32 = d.parse().ok()?;
+        if den > 0.0 && num >= 0.0 {
+            return Some((num / den).clamp(0.0, 1.0));
+        }
+    }
+    None
+}
+
+/// 解析 `aspect-square` / `aspect-video` / `aspect-[16/9]`。
+fn parse_aspect_ratio_val(raw: &str) -> Option<f32> {
+    match raw {
+        "square" => Some(1.0),
+        "video" => Some(16.0 / 9.0),
+        other => {
+            let inner = other.strip_prefix('[')?.strip_suffix(']')?.trim();
+            if let Some((w, h)) = inner.split_once('/') {
+                let wf: f32 = w.trim().parse().ok()?;
+                let hf: f32 = h.trim().parse().ok()?;
+                (wf > 0.0 && hf > 0.0).then_some(wf / hf)
+            } else {
+                inner
+                    .parse::<f32>()
+                    .ok()
+                    .filter(|v| v.is_finite() && *v > 0.0)
+            }
+        }
+    }
+}
+
+/// 解析 `@theme` 变量里的像素或 rem 长度值（例如 `12px` / `1.5rem`）。
+fn parse_css_px_value(raw: &str) -> Option<f32> {
+    let trimmed = raw.trim();
+    if let Some(px) = trimmed.strip_suffix("px") {
+        return px.trim().parse::<f32>().ok().filter(|v| v.is_finite());
+    }
+    if let Some(rem) = trimmed.strip_suffix("rem") {
+        return rem
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(|r| r * 16.0);
+    }
+    trimmed.parse::<f32>().ok().filter(|v| v.is_finite())
+}
+
+/// 解析 shadcn/ui 语义工具类色彩（如 `bg-primary` / `text-muted-foreground` / `border-border`）。
+fn resolve_shadcn_semantic_color(name: &str) -> Option<Rgba> {
+    let hex = match name {
+        "background" => "#ffffff",
+        "foreground" => "#09090b",
+        "card" => "#ffffff",
+        "card-foreground" => "#09090b",
+        "popover" => "#ffffff",
+        "popover-foreground" => "#09090b",
+        "primary" => "#18181b",
+        "primary-foreground" => "#fafafa",
+        "secondary" => "#f4f4f5",
+        "secondary-foreground" => "#18181b",
+        "muted" => "#f4f4f5",
+        "muted-foreground" => "#71717a",
+        "accent" => "#f4f4f5",
+        "accent-foreground" => "#18181b",
+        "destructive" => "#ef4444",
+        "destructive-foreground" => "#fafafa",
+        "border" => "#e4e4e7",
+        "input" => "#e4e4e7",
+        "ring" => "#18181b",
+        _ => return None,
+    };
+    parse_color(hex)
+}
+
+/// 将 `@custom-variant` 选择器条件映射到当前 [`StyleState`] 求值。
+fn eval_custom_variant_expr(expr: &str, s: &StyleState) -> bool {
+    let lower = expr.to_ascii_lowercase();
+    if lower.contains("dark") {
+        return s.dark;
+    }
+    if lower.contains(":hover") {
+        return s.hovered && !s.disabled;
+    }
+    if lower.contains(":focus-visible") {
+        return s.focus_visible;
+    }
+    if lower.contains(":focus") {
+        return s.focused;
+    }
+    if lower.contains(":disabled") {
+        return s.disabled;
+    }
+    if lower.contains(":checked") {
+        return s.checked;
+    }
+    if lower.contains("rtl") {
+        return s.rtl;
+    }
+    if lower.contains("reduced-motion") {
+        return s.reduced_motion;
+    }
+    if let Some(start) = lower.find("[data-") {
+        let rest = &lower[start + 6..];
+        if let Some(end) = rest.find(']') {
+            let attr = &rest[..end];
+            return match attr.split_once('=') {
+                Some((k, v)) => {
+                    let clean_v = v.trim_matches(|c| c == '"' || c == '\'');
+                    s.data_attrs.get(k.trim()).is_some_and(|val| val == clean_v)
+                }
+                None => s.data_attrs.contains_key(attr.trim()),
+            };
+        }
+    }
+    false
+}
+
+/// 解析 `@utility` 声明体中的常见 CSS 属性并直接写入 [`ResolvedUtilityStyle`]。
+fn apply_custom_utility_body(
+    body: &str,
+    resolved: &mut ResolvedUtilityStyle,
+    theme_vars: &BTreeMap<String, String>,
+) {
+    for decl in body.split(';') {
+        let Some((raw_prop, raw_val)) = decl.split_once(':') else {
+            continue;
+        };
+        let prop = raw_prop.trim().to_ascii_lowercase();
+        let mut val = raw_val.trim().to_owned();
+        if let Some(inner) = val
+            .strip_prefix("var(")
+            .and_then(|s| s.strip_suffix(')'))
+            .map(str::trim)
+            && let Some(resolved_var) = theme_vars.get(inner)
+        {
+            val = resolved_var.clone();
+        }
+        match prop.as_str() {
+            "padding" => {
+                if let Some(px) = parse_css_px_value(&val) {
+                    resolved.padding = [Some(px); 4];
+                }
+            }
+            "margin" => {
+                if let Some(px) = parse_css_px_value(&val) {
+                    resolved.margin = [Some(px); 4];
+                }
+            }
+            "gap" => {
+                if let Some(px) = parse_css_px_value(&val) {
+                    resolved.gap = Some(px);
+                }
+            }
+            "border-radius" => {
+                if let Some(px) = parse_css_px_value(&val) {
+                    resolved.radius = Some(px);
+                }
+            }
+            "background" | "background-color" => {
+                if let Some(c) = parse_color(&val) {
+                    resolved.background = Some(Fill::Solid(c));
+                }
+            }
+            "color" => {
+                if let Some(c) = parse_color(&val) {
+                    resolved.foreground = Some(c);
+                }
+            }
+            "opacity" => {
+                if let Ok(o) = val.parse::<f32>()
+                    && o.is_finite()
+                {
+                    resolved.opacity = Some(o.clamp(0.0, 1.0));
+                }
+            }
+            "font-size" => {
+                if let Some(px) = parse_css_px_value(&val) {
+                    resolved.font_size = Some(px);
+                }
+            }
+            _ => {}
+        }
     }
 }
 

@@ -44,6 +44,8 @@ pub(super) fn preprocess(
         &mut import_stack,
         0,
     )?;
+    // 先展开 Less 4.9 高阶特性：Maps 查表、Detached Ruleset、命名空间与可变参数 Mixin。
+    let expanded_imports = expand_less_advanced(&expanded_imports);
 
     // 收集顶层变量供 Guard 守卫评估使用，modifyVars 覆盖同名顶层变量。
     let mut top_vars = collect_top_vars(&expanded_imports);
@@ -807,5 +809,244 @@ fn strip_outer_parens(mut s: &str) -> &str {
         } else {
             return trimmed;
         }
+    }
+}
+
+/// 展开 Less 4.9 高阶语法特性（见 `docs/REQUIREMENTS.md` §6.7 `L-LESS-03/05/07`）：
+/// 1. **Detached Ruleset**：`@detached: { color: red; };` 与调用 `@detached();`；
+/// 2. **Maps 查表**：`#colors() { primary: #2563eb; }` 与引用 `#colors[primary]`；
+/// 3. **命名空间调用**：`#bundle() { .button { padding: 8px; } }` 与 `#bundle.button();`；
+/// 4. **可变参数 Mixin**：`.box-shadow(@args...) { box-shadow: @args; }`。
+#[must_use]
+pub fn expand_less_advanced(source: &str) -> String {
+    let mut detached: BTreeMap<String, String> = BTreeMap::new();
+    let mut maps: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let mut namespaces: BTreeMap<(String, String), String> = BTreeMap::new();
+    let mut variadic_mixins: BTreeMap<String, (String, String)> = BTreeMap::new();
+
+    // 第 1 遍：采集 Detached Ruleset、Maps、命名空间与可变参数 Mixin 定义。
+    let mut stripped = String::with_capacity(source.len());
+    let bytes = source.as_bytes();
+    let mut i = 0usize;
+    let mut depth = 0usize;
+    while i < bytes.len() {
+        if depth == 0 {
+            // Detached Ruleset: `@name: { ... };`
+            if bytes[i] == b'@'
+                && let Some((name, body, next_i)) = try_parse_detached_ruleset(source, i)
+            {
+                detached.insert(name, body);
+                i = next_i;
+                continue;
+            }
+            // Maps / Namespace: `#name() { ... }`
+            if bytes[i] == b'#'
+                && let Some((ns, body, next_i)) = try_parse_namespace_or_map(source, i)
+            {
+                parse_map_and_ns_body(&ns, &body, &mut maps, &mut namespaces);
+                i = next_i;
+                continue;
+            }
+            // 可变参数 Mixin: `.name(@var...) { ... }`
+            if bytes[i] == b'.'
+                && let Some((name, var_name, body, next_i)) = try_parse_variadic_mixin(source, i)
+            {
+                variadic_mixins.insert(name, (var_name, body));
+                i = next_i;
+                continue;
+            }
+        }
+        let ch = source[i..].chars().next().unwrap_or('\0');
+        if ch == '{' {
+            depth += 1;
+        } else if ch == '}' {
+            depth = depth.saturating_sub(1);
+        }
+        stripped.push(ch);
+        i += ch.len_utf8();
+    }
+
+    // 第 2 遍：替换 Maps `#map[key]`、Detached Ruleset `@name();`、命名空间 `#ns.item();` 与可变参数调用。
+    let mut out = stripped;
+    for (ns, entries) in &maps {
+        for (key, val) in entries {
+            out = out.replace(&format!("#{ns}[{key}]"), val);
+            out = out.replace(&format!("#{ns}[@{key}]"), val);
+        }
+    }
+    for (name, body) in &detached {
+        out = out.replace(&format!("@{name}();"), body);
+    }
+    for ((ns, item), body) in &namespaces {
+        out = out.replace(&format!("#{ns}.{item}();"), body);
+        out = out.replace(&format!("#{ns} > .{item}();"), body);
+    }
+    for (name, (var_name, body)) in &variadic_mixins {
+        let prefix = format!(".{name}(");
+        let mut rewritten = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        while let Some(pos) = rest.find(&prefix) {
+            rewritten.push_str(&rest[..pos]);
+            let after_open = &rest[pos + prefix.len()..];
+            if let Some(close) = after_open.find(");") {
+                let args = after_open[..close].trim();
+                let expanded = body
+                    .replace(&format!("@{var_name}"), args)
+                    .replace("@arguments", args);
+                rewritten.push_str(&expanded);
+                rest = &after_open[close + 2..];
+            } else {
+                rewritten.push_str(&prefix);
+                rest = after_open;
+            }
+        }
+        rewritten.push_str(rest);
+        out = rewritten;
+    }
+    out
+}
+
+fn try_parse_detached_ruleset(source: &str, start: usize) -> Option<(String, String, usize)> {
+    let rest = &source[start + 1..];
+    let colon = rest.find(':')?;
+    let name = rest[..colon].trim();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return None;
+    }
+    let after_colon = &rest[colon + 1..];
+    let trimmed_offset = after_colon.len() - after_colon.trim_start().len();
+    let brace_abs = start + 1 + colon + 1 + trimmed_offset;
+    if source.as_bytes().get(brace_abs) != Some(&b'{') {
+        return None;
+    }
+    let close = find_matching(source, brace_abs, b'{', b'}')?;
+    let body = source[brace_abs + 1..close].trim().to_owned();
+    let mut next_i = close + 1;
+    if source.as_bytes().get(next_i) == Some(&b';') {
+        next_i += 1;
+    }
+    Some((name.to_owned(), body, next_i))
+}
+
+fn try_parse_namespace_or_map(source: &str, start: usize) -> Option<(String, String, usize)> {
+    let rest = &source[start + 1..];
+    let open_paren = rest.find("()")?;
+    let name = rest[..open_paren].trim();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return None;
+    }
+    let after = &rest[open_paren + 2..];
+    let ws = after.len() - after.trim_start().len();
+    let brace_abs = start + 1 + open_paren + 2 + ws;
+    if source.as_bytes().get(brace_abs) != Some(&b'{') {
+        return None;
+    }
+    let close = find_matching(source, brace_abs, b'{', b'}')?;
+    let body = source[brace_abs + 1..close].trim().to_owned();
+    Some((name.to_owned(), body, close + 1))
+}
+
+fn parse_map_and_ns_body(
+    ns: &str,
+    body: &str,
+    maps: &mut BTreeMap<String, BTreeMap<String, String>>,
+    namespaces: &mut BTreeMap<(String, String), String>,
+) {
+    let mut i = 0usize;
+    let bytes = body.as_bytes();
+    while i < bytes.len() {
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        if bytes[i] == b'.'
+            && let Some(rel_brace) = body[i..].find('{')
+        {
+            let brace_abs = i + rel_brace;
+            let item_name = body[i + 1..brace_abs].trim().trim_end_matches("()").trim();
+            if let Some(close) = find_matching(body, brace_abs, b'{', b'}') {
+                namespaces.insert(
+                    (ns.to_owned(), item_name.to_owned()),
+                    body[brace_abs + 1..close].trim().to_owned(),
+                );
+                i = close + 1;
+                continue;
+            }
+        }
+        let end = body[i..].find(';').map_or(body.len(), |p| i + p);
+        let stmt = body[i..end].trim();
+        if let Some((k, v)) = stmt.split_once(':') {
+            maps.entry(ns.to_owned())
+                .or_default()
+                .insert(k.trim().to_owned(), v.trim().to_owned());
+        }
+        i = (end + 1).min(body.len());
+    }
+}
+
+fn try_parse_variadic_mixin(source: &str, start: usize) -> Option<(String, String, String, usize)> {
+    let rest = &source[start + 1..];
+    let open_p = rest.find('(')?;
+    let name = rest[..open_p].trim();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return None;
+    }
+    let close_p = rest.find(')')?;
+    if close_p <= open_p {
+        return None;
+    }
+    let params = rest[open_p + 1..close_p].trim();
+    let var_name = params.strip_prefix('@')?.strip_suffix("...")?.trim();
+    if var_name.is_empty() {
+        return None;
+    }
+    let after = &rest[close_p + 1..];
+    let ws = after.len() - after.trim_start().len();
+    let brace_abs = start + 1 + close_p + 1 + ws;
+    if source.as_bytes().get(brace_abs) != Some(&b'{') {
+        return None;
+    }
+    let close_b = find_matching(source, brace_abs, b'{', b'}')?;
+    let body = source[brace_abs + 1..close_b].trim().to_owned();
+    Some((name.to_owned(), var_name.to_owned(), body, close_b + 1))
+}
+
+#[cfg(test)]
+mod advanced_tests {
+    use super::*;
+
+    #[test]
+    fn less_advanced_supports_maps_detached_rulesets_namespaces_and_variadic_mixins() {
+        let src = r#"
+            #colors() { primary: #2563eb; }
+            #bundle() { .button { padding: 8px; } }
+            @card-rule: { border-radius: 6px; };
+            .shadow(@args...) { box-shadow: @args; }
+            .card {
+                color: #colors[primary];
+                @card-rule();
+                #bundle.button();
+                .shadow(0 2px 4px #000000);
+            }
+        "#;
+        let expanded = expand_less_advanced(src);
+        assert!(expanded.contains("color: #2563eb;"));
+        assert!(expanded.contains("border-radius: 6px;"));
+        assert!(expanded.contains("padding: 8px;"));
+        assert!(expanded.contains("box-shadow: 0 2px 4px #000000;"));
     }
 }
