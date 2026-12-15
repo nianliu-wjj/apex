@@ -159,6 +159,60 @@ fn split_subpaths(verbs: &[PathVerb]) -> Vec<Vec<PathVerb>> {
     out
 }
 
+/// 一个已展平的闭合轮廓，连同它自己的填充/描边样式。
+///
+/// 与 [`to_path_prims`] 的区别：这里不做「一个子路径一个图元」的拆分，也不丢弃
+/// 样式信息。调用方可以按需决定怎么消费——SVG 视图需要**按形状**把轮廓放进
+/// 一个裁剪节点下，而不是把每个子路径变成独立场景节点。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlattenedShape {
+    /// 展平后的闭合多边形顶点（不会首尾重复）。
+    pub points: Vec<[f32; 2]>,
+    /// 填充色；`None` 表示 `fill="none"`。
+    pub fill: Option<Rgba>,
+    /// 描边色与线宽；`None` 表示无描边。
+    pub stroke: Option<(Rgba, f32)>,
+    /// 填充色来自 `currentColor`，主题着色时应当替换。
+    pub fill_follows_tint: bool,
+    /// 描边色来自 `currentColor`，主题着色时应当替换。
+    pub stroke_follows_tint: bool,
+}
+
+/// 按形状展平画布场景。
+///
+/// 返回顺序与画布节点顺序一致（画师序）。少于 3 个顶点或面积为零的子路径被跳过；
+/// `tolerance` 会被夹到 `0.05..=8.0`，非有限值回退为 0.25。
+#[must_use]
+pub fn flatten_shapes(canvas: &CanvasScene, options: CanvasToPaths) -> Vec<FlattenedShape> {
+    let tolerance = if options.tolerance.is_finite() {
+        options.tolerance.clamp(0.05, 8.0)
+    } else {
+        0.25
+    };
+    let mut out = Vec::new();
+    for node in canvas.nodes() {
+        let style = node.style();
+        let fill = style.fill_color();
+        let stroke = style
+            .stroke_color()
+            .filter(|_| style.stroke_width() > 0.0)
+            .map(|color| (color, style.stroke_width()));
+        if fill.is_none() && stroke.is_none() {
+            continue;
+        }
+        for polygon in subpath_polygons(node.path().verbs(), tolerance) {
+            out.push(FlattenedShape {
+                points: polygon.iter().map(|point| options.map(*point)).collect(),
+                fill,
+                stroke,
+                fill_follows_tint: style.fill_is_current(),
+                stroke_follows_tint: style.stroke_is_current(),
+            });
+        }
+    }
+    out
+}
+
 /// 计算画布内容的边界（用于按内容裁剪或居中）。
 #[must_use]
 pub fn canvas_bounds(canvas: &CanvasScene, options: CanvasToPaths) -> Option<Rect> {
@@ -194,6 +248,21 @@ mod tests {
 
     fn black() -> Rgba {
         Rgba::new(apex_core::Color::rgb(0, 0, 0), 255)
+    }
+
+    #[test]
+    fn current_color_sources_are_flagged_and_explicit_colors_are_not() {
+        let svg = r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="currentColor"/></svg>"##;
+        let imported = import_svg(svg, black());
+        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        assert_eq!(shapes.len(), 1);
+        assert!(shapes[0].fill_follows_tint);
+
+        let explicit =
+            r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="#ff0000"/></svg>"##;
+        let imported = import_svg(explicit, black());
+        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        assert!(!shapes[0].fill_follows_tint);
     }
 
     #[test]
@@ -293,5 +362,66 @@ mod tests {
         let mut items = Vec::new();
         scene.collect_paint_items(&mut items);
         assert_eq!(items.len(), 1);
+    }
+
+    #[test]
+    fn flatten_shapes_keeps_fill_and_stroke_style_per_shape() {
+        let svg = r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="#00ff00" stroke="#0000ff" stroke-width="2"/></svg>"##;
+        let imported = import_svg(svg, black());
+        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        assert_eq!(shapes.len(), 1);
+        let shape = &shapes[0];
+        assert!(shape.fill.is_some_and(|fill| *fill.alpha() == 255));
+        assert!(
+            shape
+                .stroke
+                .is_some_and(|(_, width)| (width - 2.0).abs() < 0.01)
+        );
+        assert!(shape.points.len() >= 3);
+    }
+
+    #[test]
+    fn flatten_shapes_drops_invisible_nodes_and_keeps_order() {
+        let mut canvas = CanvasScene::new();
+        canvas.add_node(
+            "stroke-only",
+            crate::path::Path::rect(0.0, 0.0, 4.0, 4.0),
+            PaintStyle::no_fill().with_stroke(black(), 1.0),
+            Transform2D::IDENTITY,
+        );
+        canvas.add_node(
+            "invisible",
+            crate::path::Path::rect(0.0, 0.0, 4.0, 4.0),
+            PaintStyle::no_fill(),
+            Transform2D::IDENTITY,
+        );
+        canvas.add_node(
+            "filled",
+            crate::path::Path::rect(8.0, 0.0, 4.0, 4.0),
+            PaintStyle::fill(black()),
+            Transform2D::IDENTITY,
+        );
+        let shapes = flatten_shapes(&canvas, CanvasToPaths::default());
+        assert_eq!(shapes.len(), 2, "no-fill and no-stroke node is dropped");
+        assert!(shapes[0].fill.is_none());
+        assert!(shapes[0].stroke.is_some());
+        assert!(shapes[1].fill.is_some());
+        assert!(shapes[1].stroke.is_none());
+    }
+
+    #[test]
+    fn flatten_shapes_clamps_invalid_tolerance_instead_of_panicking() {
+        let mut canvas = CanvasScene::new();
+        canvas.add_node(
+            "sq",
+            crate::path::Path::rect(0.0, 0.0, 4.0, 4.0),
+            PaintStyle::fill(black()),
+            Transform2D::IDENTITY,
+        );
+        let options = CanvasToPaths {
+            tolerance: f32::NAN,
+            ..CanvasToPaths::default()
+        };
+        assert_eq!(flatten_shapes(&canvas, options).len(), 1);
     }
 }

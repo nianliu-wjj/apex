@@ -278,6 +278,7 @@ name = "apex-components"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "apex-canvas",
  "apex-core",
  "apex-editor",
  "apex-icons",

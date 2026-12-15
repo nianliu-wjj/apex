@@ -1025,6 +1025,22 @@ fn paint(
     {
         ink.push(visual(ImageQuad::new(bitmap.clone(), bounds), None));
     }
+    // 矢量视图：位图优先（两者同时存在时按 bitmap 渲染），否则按当前几何与主题
+    // 缩放并着色。缩放发生在绘制阶段而不是构造阶段，因此尺寸变化不需要重新解析，
+    // 主题切换也不需要重建视图。
+    if node.bitmap.is_none()
+        && let Some(spec) = &node.vector
+        && let Some(bounds) = geometry.content
+    {
+        let [left, top, ..] = bounds.edges();
+        let tint = spec.tint.resolve(appearance.theme);
+        let paths = spec
+            .frame
+            .paths_at_tinted([left, top], bounds.size(), Some(tint));
+        for path in paths {
+            ink.push(visual(path, Some(bounds)));
+        }
+    }
     if let Some(spec) = &node.paint.watermark
         && !spec.is_fullscreen()
         && let Some(bounds) = geometry.bounds

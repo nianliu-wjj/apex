@@ -201,6 +201,8 @@ pub(crate) struct Mounted {
     pub(crate) edit: Option<Edit>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
+    /// 已挂载的矢量帧（SVG 视图）。绘制时按当前几何与主题重新缩放/着色。
+    pub(crate) vector: Option<crate::svg_view::VectorSpec>,
     pub(crate) watermark_cache: Option<Box<crate::widgets::watermark::CachedTile>>,
     pub(crate) watermark_portal: Option<Box<crate::widgets::watermark::WatermarkPortal>>,
     pub(crate) fixed_portal: Option<NodeId>,
@@ -1234,6 +1236,10 @@ impl Ui {
             node.bitmap = element.bitmap;
             self.paint_dirty.insert(id);
         }
+        if node.vector != element.vector {
+            node.vector = element.vector;
+            self.paint_dirty.insert(id);
+        }
         if node.disabled != element.disabled {
             node.disabled = element.disabled;
             self.paint_dirty.insert(id);
@@ -1673,6 +1679,7 @@ impl Mounted {
             edit: element.field.map(Edit::new),
             editor_line: element.editor_line,
             bitmap: element.bitmap,
+            vector: element.vector,
             watermark_cache: None,
             watermark_portal: None,
             fixed_portal: None,

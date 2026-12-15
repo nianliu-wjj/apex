@@ -24,6 +24,10 @@ pub struct PaintStyle {
     stroke: Option<Rgba>,
     stroke_width: f32,
     fill_rule: FillRule,
+    /// 填充色来自 `currentColor`（而非显式颜色），着色时应跟随主题替换。
+    current_fill: bool,
+    /// 描边色来自 `currentColor`。
+    current_stroke: bool,
 }
 
 impl PaintStyle {
@@ -35,6 +39,8 @@ impl PaintStyle {
             stroke: None,
             stroke_width: 0.0,
             fill_rule: FillRule::NonZero,
+            current_fill: false,
+            current_stroke: false,
         }
     }
 
@@ -46,6 +52,8 @@ impl PaintStyle {
             stroke: None,
             stroke_width: 0.0,
             fill_rule: FillRule::NonZero,
+            current_fill: false,
+            current_stroke: false,
         }
     }
 
@@ -61,6 +69,20 @@ impl PaintStyle {
     #[must_use]
     pub const fn with_fill_rule(mut self, rule: FillRule) -> Self {
         self.fill_rule = rule;
+        self
+    }
+
+    /// 标记填充色来自 `currentColor`。
+    #[must_use]
+    pub const fn with_current_fill(mut self, current: bool) -> Self {
+        self.current_fill = current;
+        self
+    }
+
+    /// 标记描边色来自 `currentColor`。
+    #[must_use]
+    pub const fn with_current_stroke(mut self, current: bool) -> Self {
+        self.current_stroke = current;
         self
     }
 
@@ -86,6 +108,18 @@ impl PaintStyle {
     #[must_use]
     pub const fn fill_rule(self) -> FillRule {
         self.fill_rule
+    }
+
+    /// 填充色是否来自 `currentColor`。
+    #[must_use]
+    pub const fn fill_is_current(self) -> bool {
+        self.current_fill
+    }
+
+    /// 描边色是否来自 `currentColor`。
+    #[must_use]
+    pub const fn stroke_is_current(self) -> bool {
+        self.current_stroke
     }
 }
 

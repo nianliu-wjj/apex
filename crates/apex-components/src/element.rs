@@ -137,6 +137,8 @@ pub struct Element {
     pub(crate) field: Option<Field>,
     pub(crate) editor_line: Option<Box<crate::widgets::code_editor::EditorLine>>,
     pub(crate) bitmap: Option<Bitmap>,
+    /// 矢量图元（SVG 视图等）。与 `bitmap` 二选一，同时存在时位图优先。
+    pub(crate) vector: Option<crate::svg_view::VectorSpec>,
     pub(crate) browser_button_keys: bool,
     pub(crate) activate: Option<Rc<dyn Fn()>>,
     pub(crate) accessibility: Option<Box<AccessibilityData>>,
@@ -441,6 +443,7 @@ impl Element {
             field: None,
             editor_line: None,
             bitmap: None,
+            vector: None,
             browser_button_keys: false,
             activate: None,
             accessibility: None,

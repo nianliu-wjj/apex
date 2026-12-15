@@ -91,6 +91,10 @@ struct Style {
     stroke: Option<Rgba>,
     stroke_width: f32,
     fill_rule: FillRule,
+    /// 当前填充色是否来自 `currentColor`（上下文色）而非显式值。
+    fill_is_current: bool,
+    /// 当前描边色是否来自 `currentColor`。
+    stroke_is_current: bool,
 }
 
 impl Style {
@@ -100,6 +104,10 @@ impl Style {
             stroke: None,
             stroke_width: 1.0,
             fill_rule: FillRule::NonZero,
+            // 缺省填充在 SVG 里就是黑色（此处用调用方提供的上下文色），
+            // 它按 `currentColor` 语义跟随主题，因此标记为 current。
+            fill_is_current: true,
+            stroke_is_current: false,
         }
     }
 
@@ -108,9 +116,11 @@ impl Style {
         let mut style = self;
         if let Some(raw) = extract_attr(attrs, "fill") {
             style.fill = parse_paint(&raw, current);
+            style.fill_is_current = raw.trim().eq_ignore_ascii_case("currentColor");
         }
         if let Some(raw) = extract_attr(attrs, "stroke") {
             style.stroke = parse_paint(&raw, current);
+            style.stroke_is_current = raw.trim().eq_ignore_ascii_case("currentColor");
         }
         if let Some(raw) = extract_attr(attrs, "stroke-width")
             && let Some(width) = parse_length(&raw)
@@ -156,9 +166,13 @@ impl Style {
         // `fill="none"` 必须是**真的没有填充**，而不是透明填充：透明填充仍会
         // 参与合成与命中测试，语义不同。
         let base = self.fill.map_or_else(PaintStyle::no_fill, PaintStyle::fill);
-        let base = base.with_fill_rule(self.fill_rule);
+        let base = base
+            .with_fill_rule(self.fill_rule)
+            .with_current_fill(self.fill_is_current);
         match self.stroke {
-            Some(color) if self.stroke_width > 0.0 => base.with_stroke(color, self.stroke_width),
+            Some(color) if self.stroke_width > 0.0 => base
+                .with_stroke(color, self.stroke_width)
+                .with_current_stroke(self.stroke_is_current),
             _ => base,
         }
     }

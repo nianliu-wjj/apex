@@ -41,5 +41,7 @@ pub use scene::{CanvasNode, CanvasNodeId, CanvasScene, PaintStyle};
 pub use svg::{export_svg, import_safe_svg_rects};
 pub use svg_import::{ImportedSvg, import_svg};
 pub use svg_path::{ParsedSvgPath, SvgPathDiagnostic, parse_fill_rule, parse_svg_path};
-pub use to_paths::{CanvasToPaths, canvas_bounds, insert_into_scene, to_path_prims};
+pub use to_paths::{
+    CanvasToPaths, FlattenedShape, canvas_bounds, flatten_shapes, insert_into_scene, to_path_prims,
+};
 pub use transform::Transform2D;
