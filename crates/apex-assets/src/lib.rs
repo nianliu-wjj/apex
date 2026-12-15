@@ -2,12 +2,14 @@
 
 mod animated;
 mod decode;
+mod image_cache;
 mod loader;
 mod media_pdf;
 mod security;
 
 pub use animated::{AnimatedBitmap, AnimationFrame, decode_animated};
 pub use decode::{DecodeError, decode_bitmap};
+pub use image_cache::{DEFAULT_IMAGE_CACHE_BUDGET_BYTES, ImageCache};
 pub use loader::{AsyncImageDecoder, DecodeRequestId, DecodeTicket, DecodedAsset};
 pub use media_pdf::{MediaPlaybackState, MediaViewModel, PdfPageTextSpan, PdfViewModel};
 pub use security::{

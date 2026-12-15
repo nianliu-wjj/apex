@@ -9,6 +9,7 @@ mod event;
 mod multi_window;
 mod now_playing;
 mod services;
+mod services_ext;
 mod surface_ext;
 mod window;
 
@@ -35,6 +36,11 @@ pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
     MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
     ServiceError, ShortcutSpec, SystemServices, TraySpec, escape_notification_text,
+};
+pub use services_ext::{
+    ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,
+    PlatformPreferences, SleepGuard, SystemServicesExt, SystemThemePreference, ToastAction,
+    ToastDelivery, WatchHandle, WatchPolicy, WindowsToastSpec, is_valid_aumid,
 };
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
 pub use window::{Window, WindowOptions};

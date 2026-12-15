@@ -87,9 +87,9 @@ component = "list-table-datagrid"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::table_state"]
 
 [[behavior]]
 id = "datagrid.edit.f2-and-sort-cycle"
@@ -97,9 +97,9 @@ component = "list-table-datagrid"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::datagrid_edit", "apex_components::table_state"]
 
 [[behavior]]
 id = "form.submit.focus-first-invalid"
@@ -157,7 +157,7 @@ component = "system-services"
 kind = "platform"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "partial"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_platform::services_ext::tests::native_services_never_silently_succeeds_for_unsupported_capabilities"]
 

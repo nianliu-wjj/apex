@@ -69,8 +69,9 @@ pub use authoring::{
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use datagrid::{
-    CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DockArea, DockPanel,
-    DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
+    CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DataGridOptions, DockArea,
+    DockPanel, DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
+    RowSelectionMode,
 };
 pub use datagrid_edit::{CellEditSession, EditError, EditState};
 pub use directives::{
@@ -109,7 +110,7 @@ pub use panel::{
     PanelA11yNode, PanelCtx, PanelEvent, PanelHost, PanelImeEvent, PanelResponse, PanelUi,
     RepaintPolicy,
 };
-pub use pointer::{ClickTracker, PointerEvent, PointerInput, TouchPhase};
+pub use pointer::{ClickTracker, PointerEvent, PointerInput, PointerSample, TouchPhase};
 pub use primitives::{
     FocusRingSpec, PressOutcome, PressableState, RovingFocus, RovingOrientation, contrast_ratio,
     meets_wcag_aa, meets_wcag_aaa,

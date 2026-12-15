@@ -10,6 +10,50 @@ use std::hash::Hash;
 use apex_core::Color;
 use apex_macros::Getter;
 
+/// 行选择模式（对齐 Fluent-Qt / §6.8.3 v1.5 `DataGridOptions`）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RowSelectionMode {
+    /// 禁止行选择。
+    None,
+    /// 单行选择。
+    #[default]
+    Single,
+    /// 多行独立切换选择。
+    Multiple,
+    /// 扩展多选（支持 Shift 区间 + Ctrl 切换）。
+    Extended,
+}
+
+/// DataGrid 交互能力矩阵开关（对齐 §6.8.3 v1.5 `DataGridOptions`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DataGridOptions {
+    /// 列头单击 / Enter 循环排序（None → Asc → Desc）。
+    pub sortable: bool,
+    /// 过滤接入 DataGridToolBar。
+    pub filterable: bool,
+    /// F2 / 双击单元格编辑会话。
+    pub editable: bool,
+    /// 列头边缘拖拽调整列宽。
+    pub column_resize: bool,
+    /// 列显隐菜单切换。
+    pub column_toggle: bool,
+    /// 行选择模式。
+    pub row_selection: RowSelectionMode,
+}
+
+impl Default for DataGridOptions {
+    fn default() -> Self {
+        Self {
+            sortable: true,
+            filterable: true,
+            editable: true,
+            column_resize: true,
+            column_toggle: true,
+            row_selection: RowSelectionMode::Extended,
+        }
+    }
+}
+
 /// Per-column visual role styling (foreground, background, text alignment).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Getter)]
 pub struct CellRoleStyle {

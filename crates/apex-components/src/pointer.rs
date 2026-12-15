@@ -17,6 +17,39 @@ pub enum TouchPhase {
     Cancelled,
 }
 
+/// 压感指针采样点（对齐 GPUI `mouse_pressure` / 触控笔压感笔画映射，见 §6.8.3 v1.5）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PointerSample {
+    /// 归一化压力值（`0.0..=1.0`，普通鼠标默认为 `0.5`）。
+    pub pressure: f32,
+    /// 指针接触生命周期阶段。
+    pub phase: TouchPhase,
+}
+
+impl PointerSample {
+    /// 创建并自动钳制压感采样点（过滤 NaN/无穷大）。
+    #[must_use]
+    pub fn new(pressure: f32, phase: TouchPhase) -> Self {
+        let clamped = if pressure.is_finite() {
+            pressure.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Self {
+            pressure: clamped,
+            phase,
+        }
+    }
+
+    /// 将压感线性映射到目标笔画宽度区间 `[min_width, max_width]`。
+    #[must_use]
+    pub fn stroke_width(self, min_width: f32, max_width: f32) -> f32 {
+        let lo = min_width.min(max_width).max(0.0);
+        let hi = min_width.max(max_width).max(lo);
+        lo + (hi - lo) * self.pressure
+    }
+}
+
 /// Configurable multi-click recognizer (default 500 ms window, 4 logical px radius).
 #[derive(Debug, Clone, Copy)]
 pub struct ClickTracker {

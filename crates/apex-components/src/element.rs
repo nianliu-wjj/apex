@@ -176,6 +176,8 @@ pub struct Element {
     pub(crate) alignment: Option<apex_text::LineAlignment>,
     /// `sticky_top` 记录的纵向贴附约束。
     pub(crate) pending_sticky: Option<crate::StickyAxis>,
+    /// 显式 Tab 焦点序（0 为自然文档序，>0 为显式优先序，对齐 GPUI `tab_stop` / §6.8.3）。
+    pub(crate) tab_index: u32,
 }
 
 pub(crate) type Mount = Box<dyn FnOnce(&Owner)>;
@@ -519,7 +521,20 @@ impl Element {
             truncate: false,
             alignment: None,
             pending_sticky: None,
+            tab_index: 0,
         }
+    }
+
+    /// 设置显式 Tab 焦点序：`0` 遵循自然序，`>0` 按升序优先参与键盘焦点遍历（见 §6.8.3）。
+    pub const fn tab_index(mut self, index: u32) -> Self {
+        self.tab_index = index;
+        self
+    }
+
+    /// 读取当前元素的 `tab_index`。
+    #[must_use]
+    pub const fn tab_index_value(&self) -> u32 {
+        self.tab_index
     }
 
     /// 当前节点的 Taffy 布局样式（含 `classes` 已应用的令牌）。用于测试与检查器。

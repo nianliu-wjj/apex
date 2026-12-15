@@ -4,6 +4,7 @@
 //! Rust syntax highlighting, and LSP hooks.
 
 mod changeset;
+mod commands;
 mod decoration;
 mod error;
 mod features;
@@ -16,6 +17,9 @@ mod state;
 mod syntax_lsp_vim;
 
 pub use changeset::{Change, ChangeSet, MapAssoc};
+pub use commands::{
+    DispatchOutcome, EditCommand, EditingRouter, EditorChord, KeyMod, execute_command,
+};
 pub use decoration::{Decoration, DecorationKind, DecorationSet};
 pub use error::EditorError;
 pub use features::{

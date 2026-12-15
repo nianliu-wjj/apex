@@ -74,9 +74,9 @@ tests = ["apex_text::backend::tests"]
 [[feature]]
 id = "a11y.accesskit-matrix"
 sources = ["floem", "cpui", "gpui", "viva", "fluent-qt", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = ["apex_runtime::accessibility_tests"]
+tests = ["apex_runtime::accessibility_tests", "apex_components::widgets::p0_views::tests::chart_view_renders_real_vector_paths_and_exposes_a11y_summary"]
 
 [[feature]]
 id = "motion.policy-and-springs"
@@ -102,23 +102,23 @@ tests = ["apex_runtime::keymap"]
 [[feature]]
 id = "input.tab-index-and-pressure"
 sources = ["gpui", "cpui"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_runtime::input_router::tests", "apex_components::pointer"]
 
 [[feature]]
 id = "datagrid.sort-filter-edit-resize"
 sources = ["fluent-qt", "mygo", "viva"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = ["apex_components::datagrid_edit"]
+tests = ["apex_components::datagrid_edit", "apex_components::datagrid"]
 
 [[feature]]
 id = "editor.command-router"
 sources = ["floem", "fluent-qt", "mygo"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = ["apex_editor"]
+tests = ["apex_editor::commands::tests"]
 
 [[feature]]
 id = "i18n.fluent-rtl-bidi"
@@ -137,16 +137,16 @@ tests = ["apex_runtime::dnd"]
 [[feature]]
 id = "platform.system-services-ext"
 sources = ["floem", "mygo", "viva", "fluent-qt"]
-status = "partial"
+status = "complete"
 priority = "p0"
-tests = ["apex_platform::services_tests"]
+tests = ["apex_platform::services_tests", "apex_platform::services_ext::tests"]
 
 [[feature]]
 id = "platform.windows-toast"
 sources = ["cpui", "viva"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_platform::services_ext::tests::headless_services_ext_supports_all_11_extended_desktop_contracts"]
 
 [[feature]]
 id = "platform.webview-bridge-ext"
@@ -179,9 +179,9 @@ tests = []
 [[feature]]
 id = "core.ui-local-and-image-cache"
 sources = ["cpui", "gpui"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_components::reconcile::tests", "apex_assets::image_cache::tests"]
 
 [[feature]]
 id = "core.move-node-between-windows"
