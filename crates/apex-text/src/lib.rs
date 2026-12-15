@@ -1,12 +1,18 @@
 //! Text shaping, hit mapping and glyph atlases for Apex.
 
 mod atlas;
+mod backend;
 mod kinsoku;
 mod outline;
 mod perf_v5;
 mod punctuation;
 mod shape;
 
+pub use backend::{
+    BackendParityReport, FontMetrics, HybridTextSystem, ParleyBackend, PlatformTextEngine,
+    SystemFontBackend, TextBackend, TextBackendId, TextMode, is_headless_or_ci,
+    is_headless_or_ci_env, select_primary_backend,
+};
 pub use kinsoku::{
     AtlasDirtyRect, ExtendedGlyphKey, LineLayoutCache, MonoCellMetrics, RichLineLayout,
     RichTextSpan, SplitGranularity, SplitTextResult, TextPiece, WrappedLine, split_text,

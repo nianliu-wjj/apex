@@ -368,6 +368,9 @@ pub enum TextError {
     /// Unusually large glyphs or paragraphs exceed the atlas raster budget.
     #[error("Paragraph glyphs exceed the raster atlas budget.")]
     RasterBudget,
+    /// System native text backend is unavailable; callers should fall back to Parley.
+    #[error("System text backend unavailable: {0}.")]
+    Unavailable(String),
     /// The renderer could not create the bitmap or subregion.
     #[error(transparent)]
     Bitmap(#[from] BitmapError),

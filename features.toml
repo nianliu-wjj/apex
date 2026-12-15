@@ -67,9 +67,9 @@ tests = ["apex_runtime::input_router::tests"]
 [[feature]]
 id = "text.hybrid-backend-system-parley"
 sources = ["floem", "mygo", "apex-spec-5"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_text::backend::tests"]
 
 [[feature]]
 id = "a11y.accesskit-matrix"
