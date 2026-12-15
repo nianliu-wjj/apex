@@ -18,23 +18,23 @@ tests = ["apex_render::backend::tests"]
 [[feature]]
 id = "render.gpu-layer-isolation"
 sources = ["apex-spec-3.8"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_render::layer::tests", "apex_render::blur::tests", "apex_render::external::tests", "apex_render::hal_import::tests", "apex_software::layer::tests"]
 
 [[feature]]
 id = "render.hdr-linear-pipeline"
 sources = ["apex-spec-3.9"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_render::hdr::tests"]
 
 [[feature]]
 id = "render.kawase-blur-chain"
 sources = ["apex-spec-3.10"]
-status = "missing"
+status = "complete"
 priority = "p1"
-tests = []
+tests = ["apex_render::kawase::tests"]
 
 [[feature]]
 id = "style.tailwind-chained-api"

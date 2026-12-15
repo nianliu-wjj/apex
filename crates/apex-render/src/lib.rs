@@ -7,12 +7,18 @@
 mod backend;
 #[cfg(feature = "gpu")]
 mod batch_v5;
+mod blur;
 #[cfg(feature = "gpu")]
 mod compositor;
 #[cfg(feature = "gpu")]
 mod effects_v6;
+mod external;
 #[cfg(feature = "gpu")]
 mod frame_gate;
+mod hal_import;
+mod hdr;
+mod kawase;
+mod layer;
 #[cfg(feature = "gpu")]
 mod paths;
 #[cfg(feature = "gpu")]
@@ -40,6 +46,11 @@ pub use batch_v5::{
     AtlasDirtyRegion, AtlasUploadPlanner, BatchKeyV2, BatchPlannerV2, PipelineCacheStore,
     PlannedAtlasUpload, PlannedBatch, StagingRingBelt,
 };
+pub use blur::{
+    BLUR_UNIFORM_ALIGN, BlurPassPlan, BlurUniform, MAX_BLUR_RADIUS_PX, SEPARABLE_BLUR_WGSL,
+    blur_downsample_factor, blur_padding_px, blur_premultiplied_rgba, gaussian_weights,
+    plan_blur_passes,
+};
 #[cfg(feature = "gpu")]
 pub use compositor::{
     Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_mode_opcode, blend_rgb, blend_state_for,
@@ -48,6 +59,30 @@ pub use compositor::{
 pub use effects_v6::{
     EffectFallback, Projected3DNode, Scene3DNode, ShaderEffect, SpatialView, UniformBlock,
     UniformValue,
+};
+#[cfg(feature = "gpu")]
+pub use external::ExternalFrameSource;
+pub use external::{
+    ExternalColor, ExternalFrameRing, ExternalSurfaceDesc, TEXTURE_ROW_ALIGNMENT, YuvMatrix,
+    YuvRange, aligned_bytes_per_row, nv12_pixel_to_rgba, pack_rows_aligned,
+};
+pub use hal_import::{
+    HalImportCapability, HalImportDescriptor, HalImportPlan, HalImportRejectReason,
+    HalImportValidator, NativeHandleKind, NativeTextureFormat, NativeTextureUsage,
+};
+pub use hdr::{
+    BlendKind, CompositeKey, DEFAULT_REF_WHITE_NITS, HDR_OUTPUT_WGSL, HdrOutputUniform,
+    PQ_PEAK_NITS, SCRGB_WHITE_NITS, SourceKind, TargetMode, negotiate_target_mode,
+    normalize_to_sdr_white, output_transform, pq_decode, pq_encode, scrgb_to_relative_white,
+};
+pub use kawase::{
+    KAWASE_BLUR_WGSL, KAWASE_UNIFORM_ALIGN, KawasePassSchedule, KawaseUniform, kawase_blur_linear,
+    kawase_levels, kawase_pyramid_sizes, plan_kawase_chain,
+};
+pub use layer::{
+    DEFAULT_LAYER_BUDGET_BYTES, IsolationLayerSpec, LayerAllocation, LayerEffects, LayerId,
+    LayerTextureFormat, LayerTexturePool, LayerTransform2D, PhysicalLayerRect,
+    RESIZE_HYSTERESIS_PX, SIZE_BUCKET_STEP_PX, TexturePolicy,
 };
 
 #[cfg(feature = "gpu")]
