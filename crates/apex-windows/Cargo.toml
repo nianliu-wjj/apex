@@ -3,6 +3,7 @@ name = "apex-windows"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 # 独立平台桥白名单，与 `apex-macos` 对等：仅此 crate 允许在逐处 `#[allow(unsafe_code)]` 下

@@ -9,6 +9,7 @@ mod dev_reload;
 mod dev_target;
 mod docs_gen;
 mod error;
+mod manifest_gate;
 mod packager;
 mod release_ext;
 mod scaffold;
@@ -27,6 +28,11 @@ pub use dev_target::{
 };
 pub use docs_gen::generate_catalog_docs;
 pub use error::CliError;
+pub use manifest_gate::{
+    CoverageReport, ManifestEntry, ManifestPriority, ManifestStatus, check_manifest,
+    encode_manifest, parse_manifest, summarize, write_behavior_manifest, write_component_manifest,
+    write_feature_manifest,
+};
 pub use packager::{PackageConfig, PackageOutput, TargetPlatform, package_app};
 pub use release_ext::{
     DocSymbolVerifier, ExtendedPackageFormat, ToolParamSpec, ToolSpec, TransactionalUpdater,

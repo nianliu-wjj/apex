@@ -144,6 +144,24 @@ pub enum Command {
         /// Optional release hello executable to check against the size budget.
         hello_bin: Option<PathBuf>,
     },
+    /// `apex component-manifest|feature-manifest|behavior-manifest [--out <path>]`
+    ManifestWrite {
+        /// Table name: `"component"`, `"feature"`, or `"behavior"`.
+        kind: String,
+        /// Destination TOML path.
+        out_path: PathBuf,
+    },
+    /// `apex component-check|feature-check|behavior-check --manifest <path> [--min <0..1>] [--aliases]`
+    ManifestCheck {
+        /// Table name: `"component"`, `"feature"`, or `"behavior"`.
+        kind: String,
+        /// Manifest TOML path.
+        manifest: PathBuf,
+        /// Minimum coverage in basis points (`10000` == `1.0`).
+        min_bps: u16,
+        /// Enforce alias uniqueness and canonical ownership checks.
+        check_aliases: bool,
+    },
 }
 
 /// Parses CLI arguments and executes the matching command, returning human-readable output.
@@ -435,6 +453,42 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 ))
             }
         }
+        Command::ManifestWrite { kind, out_path } => {
+            let count = match kind.as_str() {
+                "component" => crate::manifest_gate::write_component_manifest(&out_path)?,
+                "feature" => crate::manifest_gate::write_feature_manifest(&out_path)?,
+                "behavior" => crate::manifest_gate::write_behavior_manifest(&out_path)?,
+                other => {
+                    return Err(CliError::InvalidArgs(format!(
+                        "unknown manifest kind '{other}'"
+                    )));
+                }
+            };
+            Ok(format!(
+                "Generated {kind} manifest ({count} entries) at {}",
+                out_path.display()
+            ))
+        }
+        Command::ManifestCheck {
+            kind,
+            manifest,
+            min_bps,
+            check_aliases,
+        } => {
+            let min = f64::from(min_bps) / 10_000.0;
+            let report =
+                crate::manifest_gate::check_manifest(&kind, &manifest, min, check_aliases)?;
+            Ok(format!(
+                "Checked {kind} manifest: {:.2}% ({}/{} complete, {} partial, {} missing, {} N/A, {} open P0)",
+                report.coverage * 100.0,
+                report.complete,
+                report.total.saturating_sub(report.not_applicable),
+                report.partial,
+                report.missing,
+                report.not_applicable,
+                report.open_p0.len(),
+            ))
+        }
     }
 }
 
@@ -610,10 +664,51 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             }
             Ok(Command::Bench { json, hello_bin })
         }
+        "component-manifest" => Ok(Command::ManifestWrite {
+            kind: String::from("component"),
+            out_path: find_flag(args, "--out")
+                .map_or_else(|| PathBuf::from("components.toml"), PathBuf::from),
+        }),
+        "feature-manifest" => Ok(Command::ManifestWrite {
+            kind: String::from("feature"),
+            out_path: find_flag(args, "--out")
+                .map_or_else(|| PathBuf::from("features.toml"), PathBuf::from),
+        }),
+        "behavior-manifest" => Ok(Command::ManifestWrite {
+            kind: String::from("behavior"),
+            out_path: find_flag(args, "--out")
+                .map_or_else(|| PathBuf::from("behaviors.toml"), PathBuf::from),
+        }),
+        "component-check" => parse_manifest_check("component", args),
+        "feature-check" => parse_manifest_check("feature", args),
+        "behavior-check" => parse_manifest_check("behavior", args),
         other => Err(CliError::InvalidArgs(format!(
             "unknown subcommand '{other}'"
         ))),
     }
+}
+
+fn parse_manifest_check(kind: &str, args: &[String]) -> Result<Command, CliError> {
+    let default_file = format!("{kind}s.toml");
+    let manifest =
+        find_flag(args, "--manifest").map_or_else(|| PathBuf::from(default_file), PathBuf::from);
+    let min_raw = find_flag(args, "--min").unwrap_or_else(|| String::from("1.0"));
+    let min_val: f64 = min_raw
+        .parse()
+        .map_err(|_| CliError::InvalidArgs(format!("invalid --min value '{min_raw}'")))?;
+    if !min_val.is_finite() || !(0.0..=1.0).contains(&min_val) {
+        return Err(CliError::InvalidArgs(format!(
+            "--min must be in 0.0..=1.0, got {min_val}"
+        )));
+    }
+    let min_bps = (min_val * 10_000.0).round() as u16;
+    let check_aliases = args.iter().any(|arg| arg == "--aliases");
+    Ok(Command::ManifestCheck {
+        kind: kind.to_owned(),
+        manifest,
+        min_bps,
+        check_aliases,
+    })
 }
 
 /// 把参数分成「apex 自己的」与「`--` 之后转发给程序的」两部分。

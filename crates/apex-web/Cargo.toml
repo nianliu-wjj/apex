@@ -3,6 +3,7 @@ name = "apex-web"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 description = "WebAssembly host runtime: software-rasterized Apex views on an HTML canvas."
 

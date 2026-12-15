@@ -1,0 +1,1682 @@
+//! 组件、功能/服务与行为三清单（`components.toml` / `features.toml` / `behaviors.toml`）
+//! 的生成与覆盖率门禁校验（见 `docs/apex-optimization-requirements.md` §6.5 / §6.7.4 / §6.9.1 / §9.7）。
+//!
+//! 本模块坚持纯 Rust 零额外依赖实现：只读解析 TOML 数组表（`[[component]]` / `[[feature]]`
+//! / `[[behavior]]`），不执行任何外部脚本，符合 §8.2 安全设计原则。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use crate::error::CliError;
+
+/// 清单项完成状态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManifestStatus {
+    /// 实现、行为与测试证据齐全。
+    Complete,
+    /// 已有部分实现或骨架，但尚未补齐完整交互/无障碍/验收证据。
+    Partial,
+    /// 尚无公开实现。
+    Missing,
+    /// 经批准的不适用项（如 QML 桥、移动端触摸选择等），不计入有效分母。
+    NotApplicable,
+}
+
+impl ManifestStatus {
+    /// 序列化为 TOML 字段值。
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Partial => "partial",
+            Self::Missing => "missing",
+            Self::NotApplicable => "not_applicable",
+        }
+    }
+
+    /// 从 TOML 字符串解析状态。
+    fn parse(raw: &str) -> Result<Self, CliError> {
+        match raw.trim() {
+            "complete" => Ok(Self::Complete),
+            "partial" => Ok(Self::Partial),
+            "missing" => Ok(Self::Missing),
+            "not_applicable" | "na" | "n/a" => Ok(Self::NotApplicable),
+            other => Err(CliError::InvalidArgs(format!(
+                "invalid manifest status `{other}`"
+            ))),
+        }
+    }
+}
+
+/// 清单项优先级。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManifestPriority {
+    /// 阻塞发布的核心项。
+    P0,
+    /// 重要项。
+    P1,
+    /// 增强项。
+    P2,
+}
+
+impl ManifestPriority {
+    /// 序列化为 TOML 字段值。
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::P0 => "p0",
+            Self::P1 => "p1",
+            Self::P2 => "p2",
+        }
+    }
+
+    /// 从 TOML 字符串解析优先级。
+    fn parse(raw: &str) -> Result<Self, CliError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "p0" => Ok(Self::P0),
+            "p1" => Ok(Self::P1),
+            "p2" => Ok(Self::P2),
+            other => Err(CliError::InvalidArgs(format!(
+                "invalid manifest priority `{other}`"
+            ))),
+        }
+    }
+}
+
+/// 统一清单条目（同时承载 `[[component]]`、`[[feature]]` 与 `[[behavior]]`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestEntry {
+    /// 规范化唯一标识（kebab-case 或点分路径）。
+    pub id: String,
+    /// 别名列表（用于多框架命名去重映射）。
+    pub aliases: Vec<String>,
+    /// 来源框架列表（例如 `["floem", "cpui", "viva", "mygo", "fluent-qt"]`）。
+    pub sources: Vec<String>,
+    /// 当前完成状态。
+    pub status: ManifestStatus,
+    /// 优先级。
+    pub priority: ManifestPriority,
+    /// 是否显式登记为不适用（`not_applicable = true`）。
+    pub not_applicable: bool,
+    /// 关联的 Rust 契约测试或行为测试路径。
+    pub tests: Vec<String>,
+    /// 行为清单所属组件（仅 `[[behavior]]` 使用）。
+    pub component: Option<String>,
+    /// 行为类别（`interaction` / `pixel` / `a11y` / `platform`，仅 `[[behavior]]` 使用）。
+    pub kind: Option<String>,
+    /// 适用平台列表（仅 `[[behavior]]` 使用）。
+    pub platforms: Vec<String>,
+}
+
+/// 清单覆盖率统计报告。
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoverageReport {
+    /// 总条目数（含 N/A）。
+    pub total: usize,
+    /// 完成条目数。
+    pub complete: usize,
+    /// 部分完成条目数。
+    pub partial: usize,
+    /// 缺失条目数。
+    pub missing: usize,
+    /// 登记为 N/A 的条目数。
+    pub not_applicable: usize,
+    /// 未完成的 P0 条目 ID 列表。
+    pub open_p0: Vec<String>,
+    /// 别名冲突或重复 canonical ID 的诊断信息。
+    pub alias_issues: Vec<String>,
+    /// 有效覆盖率：`complete / (total - not_applicable)`，无有效项时为 `1.0`。
+    pub coverage: f64,
+}
+
+impl CoverageReport {
+    /// 判定是否满足最低覆盖率与可选别名门禁。
+    #[must_use]
+    pub fn passed(&self, min_coverage: f64, require_clean_aliases: bool) -> bool {
+        let coverage_ok = self.coverage + 1e-9 >= min_coverage;
+        let p0_ok = min_coverage < 1.0 || self.open_p0.is_empty();
+        let alias_ok = !require_clean_aliases || self.alias_issues.is_empty();
+        coverage_ok && p0_ok && alias_ok
+    }
+}
+
+/// 生成初版 `components.toml` 并写入 `out_path`。
+///
+/// 清单来源于 `docs/apex-optimization-requirements.md` §6.8.2 与 §6.9.1：
+/// 已验证有真实上屏/测试的项标记为 `complete`，其余诚实标为 `partial` 或 `missing`。
+///
+/// # Errors
+/// 写入文件失败时返回 [`CliError::Io`]。
+pub fn write_component_manifest(out_path: &Path) -> Result<usize, CliError> {
+    apex_log::info!(target: "apex.cli", path = %out_path.display(), "generating component manifest");
+    let entries = baseline_components();
+    let encoded = encode_manifest("component", &entries);
+    write_file(out_path, &encoded)?;
+    Ok(entries.len())
+}
+
+/// 生成初版 `features.toml` 并写入 `out_path`。
+///
+/// # Errors
+/// 写入文件失败时返回 [`CliError::Io`]。
+pub fn write_feature_manifest(out_path: &Path) -> Result<usize, CliError> {
+    apex_log::info!(target: "apex.cli", path = %out_path.display(), "generating feature manifest");
+    let entries = baseline_features();
+    let encoded = encode_manifest("feature", &entries);
+    write_file(out_path, &encoded)?;
+    Ok(entries.len())
+}
+
+/// 生成初版 `behaviors.toml` 并写入 `out_path`。
+///
+/// # Errors
+/// 写入文件失败时返回 [`CliError::Io`]。
+pub fn write_behavior_manifest(out_path: &Path) -> Result<usize, CliError> {
+    apex_log::info!(target: "apex.cli", path = %out_path.display(), "generating behavior manifest");
+    let entries = baseline_behaviors();
+    let encoded = encode_manifest("behavior", &entries);
+    write_file(out_path, &encoded)?;
+    Ok(entries.len())
+}
+
+/// 解析并校验指定类型的 manifest 文件。
+///
+/// # Errors
+/// 文件读取失败、TOML 语法非法或门禁未达到 `min_coverage` 时返回 [`CliError`]。
+pub fn check_manifest(
+    table_name: &str,
+    path: &Path,
+    min_coverage: f64,
+    check_aliases: bool,
+) -> Result<CoverageReport, CliError> {
+    apex_log::info!(
+        target: "apex.cli",
+        table = table_name,
+        path = %path.display(),
+        min_coverage = min_coverage,
+        check_aliases = check_aliases,
+        "checking coverage manifest"
+    );
+    if !min_coverage.is_finite() || !(0.0..=1.0).contains(&min_coverage) {
+        return Err(CliError::InvalidArgs(format!(
+            "--min must be within 0.0..=1.0, got {min_coverage}"
+        )));
+    }
+    let raw = fs::read_to_string(path).map_err(|source| CliError::Io {
+        path: path.display().to_string(),
+        source,
+    })?;
+    let entries = parse_manifest(&raw, table_name)?;
+    let report = summarize(&entries);
+    if !report.passed(min_coverage, check_aliases) {
+        apex_log::warn!(
+            target: "apex.cli",
+            table = table_name,
+            coverage = report.coverage,
+            open_p0 = report.open_p0.len(),
+            alias_issues = report.alias_issues.len(),
+            "manifest coverage gate failed"
+        );
+        return Err(CliError::BudgetFailed(format!(
+            "{table_name} coverage {:.2}% < {:.2}% (complete={}, partial={}, missing={}, na={}, open_p0={}, alias_issues={})",
+            report.coverage * 100.0,
+            min_coverage * 100.0,
+            report.complete,
+            report.partial,
+            report.missing,
+            report.not_applicable,
+            report.open_p0.len(),
+            report.alias_issues.len(),
+        )));
+    }
+    Ok(report)
+}
+
+/// 统计清单条目并执行别名唯一性与规范归属检查。
+#[must_use]
+pub fn summarize(entries: &[ManifestEntry]) -> CoverageReport {
+    let mut complete = 0usize;
+    let mut partial = 0usize;
+    let mut missing = 0usize;
+    let mut not_applicable = 0usize;
+    let mut open_p0 = Vec::new();
+    let mut alias_issues = Vec::new();
+
+    let mut seen_ids = BTreeSet::new();
+    let mut alias_owner: BTreeMap<String, String> = BTreeMap::new();
+
+    for entry in entries {
+        if !seen_ids.insert(entry.id.clone()) {
+            alias_issues.push(format!("duplicate canonical id `{}`", entry.id));
+        }
+        for alias in &entry.aliases {
+            if alias == &entry.id {
+                alias_issues.push(format!("alias `{alias}` duplicates its own canonical id"));
+            } else if let Some(prev) = alias_owner.insert(alias.clone(), entry.id.clone()) {
+                alias_issues.push(format!(
+                    "alias `{alias}` mapped to both `{prev}` and `{}`",
+                    entry.id
+                ));
+            }
+        }
+        let effective_status = if entry.not_applicable {
+            ManifestStatus::NotApplicable
+        } else {
+            entry.status
+        };
+        match effective_status {
+            ManifestStatus::Complete => complete += 1,
+            ManifestStatus::Partial => {
+                partial += 1;
+                if entry.priority == ManifestPriority::P0 {
+                    open_p0.push(entry.id.clone());
+                }
+            }
+            ManifestStatus::Missing => {
+                missing += 1;
+                if entry.priority == ManifestPriority::P0 {
+                    open_p0.push(entry.id.clone());
+                }
+            }
+            ManifestStatus::NotApplicable => not_applicable += 1,
+        }
+    }
+
+    for (alias, owner) in &alias_owner {
+        if seen_ids.contains(alias) {
+            alias_issues.push(format!(
+                "alias `{alias}` (on `{owner}`) collides with another canonical id"
+            ));
+        }
+    }
+
+    let denominator = entries.len().saturating_sub(not_applicable);
+    let coverage = if denominator == 0 {
+        1.0
+    } else {
+        complete as f64 / denominator as f64
+    };
+
+    CoverageReport {
+        total: entries.len(),
+        complete,
+        partial,
+        missing,
+        not_applicable,
+        open_p0,
+        alias_issues,
+        coverage,
+    }
+}
+
+/// 将清单编码为确定性 TOML 文本。
+#[must_use]
+pub fn encode_manifest(table_name: &str, entries: &[ManifestEntry]) -> String {
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "# Apex {table_name} coverage manifest (auto-generated by `apex-cli`)."
+    );
+    let _ = writeln!(
+        out,
+        "# Do not mark entries `complete` without runnable Rust tests or verifiable evidence.\n"
+    );
+    for entry in entries {
+        let _ = writeln!(out, "[[{table_name}]]");
+        let _ = writeln!(out, "id = \"{}\"", escape_toml(&entry.id));
+        if !entry.aliases.is_empty() {
+            let _ = writeln!(out, "aliases = {}", format_string_array(&entry.aliases));
+        }
+        if let Some(comp) = &entry.component {
+            let _ = writeln!(out, "component = \"{}\"", escape_toml(comp));
+        }
+        if let Some(kind) = &entry.kind {
+            let _ = writeln!(out, "kind = \"{}\"", escape_toml(kind));
+        }
+        if !entry.platforms.is_empty() {
+            let _ = writeln!(out, "platforms = {}", format_string_array(&entry.platforms));
+        }
+        if !entry.sources.is_empty() {
+            let _ = writeln!(out, "sources = {}", format_string_array(&entry.sources));
+        }
+        let _ = writeln!(out, "status = \"{}\"", entry.status.as_str());
+        let _ = writeln!(out, "priority = \"{}\"", entry.priority.as_str());
+        if entry.not_applicable {
+            let _ = writeln!(out, "not_applicable = true");
+        }
+        let _ = writeln!(out, "tests = {}\n", format_string_array(&entry.tests));
+    }
+    out
+}
+
+/// 解析由 [`encode_manifest`] 生成或人工维护的 TOML 清单。
+///
+/// # Errors
+/// 遇到无效表头、缺少 `id` 或未知字段值时返回 [`CliError::InvalidArgs`]。
+pub fn parse_manifest(raw: &str, table_name: &str) -> Result<Vec<ManifestEntry>, CliError> {
+    let header = format!("[[{table_name}]]");
+    let mut entries = Vec::new();
+    let mut current: Option<ManifestEntry> = None;
+
+    for (line_idx, raw_line) in raw.lines().enumerate() {
+        let line = strip_comment(raw_line).trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line == header {
+            if let Some(entry) = current.take() {
+                validate_entry(&entry, line_idx + 1)?;
+                entries.push(entry);
+            }
+            current = Some(ManifestEntry {
+                id: String::new(),
+                aliases: Vec::new(),
+                sources: Vec::new(),
+                status: ManifestStatus::Missing,
+                priority: ManifestPriority::P1,
+                not_applicable: false,
+                tests: Vec::new(),
+                component: None,
+                kind: None,
+                platforms: Vec::new(),
+            });
+            continue;
+        }
+        if line.starts_with("[[") {
+            return Err(CliError::InvalidArgs(format!(
+                "line {}: expected `{header}`, found `{line}`",
+                line_idx + 1
+            )));
+        }
+        let Some(entry) = current.as_mut() else {
+            return Err(CliError::InvalidArgs(format!(
+                "line {}: key-value outside `{header}` block",
+                line_idx + 1
+            )));
+        };
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(CliError::InvalidArgs(format!(
+                "line {}: malformed assignment `{line}`",
+                line_idx + 1
+            )));
+        };
+        let key = key.trim();
+        let value = value.trim();
+        match key {
+            "id" => entry.id = parse_toml_string(value, line_idx + 1)?,
+            "aliases" => entry.aliases = parse_toml_string_array(value, line_idx + 1)?,
+            "sources" => entry.sources = parse_toml_string_array(value, line_idx + 1)?,
+            "status" => {
+                let s = parse_toml_string(value, line_idx + 1)?;
+                entry.status = ManifestStatus::parse(&s)?;
+            }
+            "priority" => {
+                let p = parse_toml_string(value, line_idx + 1)?;
+                entry.priority = ManifestPriority::parse(&p)?;
+            }
+            "not_applicable" => {
+                entry.not_applicable = match value {
+                    "true" => true,
+                    "false" => false,
+                    other => {
+                        return Err(CliError::InvalidArgs(format!(
+                            "line {}: invalid boolean `{other}`",
+                            line_idx + 1
+                        )));
+                    }
+                };
+            }
+            "tests" | "evidence" => entry.tests = parse_toml_string_array(value, line_idx + 1)?,
+            "component" => entry.component = Some(parse_toml_string(value, line_idx + 1)?),
+            "kind" => entry.kind = Some(parse_toml_string(value, line_idx + 1)?),
+            "platforms" => entry.platforms = parse_toml_string_array(value, line_idx + 1)?,
+            _ => {}
+        }
+    }
+    if let Some(entry) = current {
+        validate_entry(&entry, raw.lines().count())?;
+        entries.push(entry);
+    }
+    Ok(entries)
+}
+
+fn validate_entry(entry: &ManifestEntry, line_no: usize) -> Result<(), CliError> {
+    if entry.id.is_empty() {
+        return Err(CliError::InvalidArgs(format!(
+            "manifest entry ending near line {line_no} is missing `id`"
+        )));
+    }
+    Ok(())
+}
+
+fn write_file(path: &Path, content: &str) -> Result<(), CliError> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).map_err(|source| CliError::Io {
+            path: parent.display().to_string(),
+            source,
+        })?;
+    }
+    fs::write(path, content).map_err(|source| CliError::Io {
+        path: path.display().to_string(),
+        source,
+    })
+}
+
+fn escape_toml(raw: &str) -> String {
+    raw.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+fn format_string_array(items: &[String]) -> String {
+    let body: Vec<String> = items
+        .iter()
+        .map(|s| format!("\"{}\"", escape_toml(s)))
+        .collect();
+    format!("[{}]", body.join(", "))
+}
+
+fn strip_comment(line: &str) -> &str {
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for (idx, ch) in line.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if in_quotes => escaped = true,
+            '"' => in_quotes = !in_quotes,
+            '#' if !in_quotes => return &line[..idx],
+            _ => {}
+        }
+    }
+    line
+}
+
+fn parse_toml_string(raw: &str, line_no: usize) -> Result<String, CliError> {
+    let trimmed = raw.trim();
+    if trimmed.len() < 2 || !trimmed.starts_with('"') || !trimmed.ends_with('"') {
+        return Err(CliError::InvalidArgs(format!(
+            "line {line_no}: expected quoted string, found `{trimmed}`"
+        )));
+    }
+    let inner = &trimmed[1..trimmed.len() - 1];
+    Ok(inner.replace("\\\"", "\"").replace("\\\\", "\\"))
+}
+
+fn parse_toml_string_array(raw: &str, line_no: usize) -> Result<Vec<String>, CliError> {
+    let trimmed = raw.trim();
+    if trimmed.len() < 2 || !trimmed.starts_with('[') || !trimmed.ends_with(']') {
+        return Err(CliError::InvalidArgs(format!(
+            "line {line_no}: expected string array, found `{trimmed}`"
+        )));
+    }
+    let inner = trimmed[1..trimmed.len() - 1].trim();
+    if inner.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for ch in inner.chars() {
+        if escaped {
+            cur.push(ch);
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if in_quotes => {
+                cur.push(ch);
+                escaped = true;
+            }
+            '"' => {
+                in_quotes = !in_quotes;
+                cur.push(ch);
+            }
+            ',' if !in_quotes => {
+                let piece = cur.trim();
+                if !piece.is_empty() {
+                    out.push(parse_toml_string(piece, line_no)?);
+                }
+                cur.clear();
+            }
+            _ => cur.push(ch),
+        }
+    }
+    let tail = cur.trim();
+    if !tail.is_empty() {
+        out.push(parse_toml_string(tail, line_no)?);
+    }
+    Ok(out)
+}
+
+fn comp(
+    id: &str,
+    aliases: &[&str],
+    sources: &[&str],
+    status: ManifestStatus,
+    priority: ManifestPriority,
+    tests: &[&str],
+) -> ManifestEntry {
+    ManifestEntry {
+        id: id.to_owned(),
+        aliases: aliases.iter().map(|s| (*s).to_owned()).collect(),
+        sources: sources.iter().map(|s| (*s).to_owned()).collect(),
+        status,
+        priority,
+        not_applicable: status == ManifestStatus::NotApplicable,
+        tests: tests.iter().map(|s| (*s).to_owned()).collect(),
+        component: None,
+        kind: None,
+        platforms: Vec::new(),
+    }
+}
+
+fn feat(
+    id: &str,
+    sources: &[&str],
+    status: ManifestStatus,
+    priority: ManifestPriority,
+    tests: &[&str],
+) -> ManifestEntry {
+    comp(id, &[], sources, status, priority, tests)
+}
+
+fn behav(
+    id: &str,
+    component: &str,
+    kind: &str,
+    platforms: &[&str],
+    status: ManifestStatus,
+    priority: ManifestPriority,
+    tests: &[&str],
+) -> ManifestEntry {
+    ManifestEntry {
+        id: id.to_owned(),
+        aliases: Vec::new(),
+        sources: vec![String::from("floem"), String::from("apex-spec-9")],
+        status,
+        priority,
+        not_applicable: status == ManifestStatus::NotApplicable,
+        tests: tests.iter().map(|s| (*s).to_owned()).collect(),
+        component: Some(component.to_owned()),
+        kind: Some(kind.to_owned()),
+        platforms: platforms.iter().map(|s| (*s).to_owned()).collect(),
+    }
+}
+
+/// 基线组件清单（对齐 `docs/apex-optimization-requirements.md` §6.8.2 + §6.9.1）。
+fn baseline_components() -> Vec<ManifestEntry> {
+    use ManifestPriority::{P0, P1, P2};
+    use ManifestStatus::{Complete, Missing, NotApplicable, Partial};
+    vec![
+        // 布局与容器
+        comp(
+            "stack-containers",
+            &["row", "column", "stack", "box", "scroll", "scroll-area"],
+            &["floem", "cpui", "viva", "mygo"],
+            Complete,
+            P0,
+            &["apex_components::widgets::shadcn_structural"],
+        ),
+        comp(
+            "grid-flow",
+            &["grid", "flow", "available-width", "container"],
+            &["cpui", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::layout"],
+        ),
+        comp(
+            "split-pane",
+            &["resizable", "aspect-ratio"],
+            &["mygo", "viva", "fluent-qt"],
+            Complete,
+            P1,
+            &["apex_components::widgets::shadcn_structural"],
+        ),
+        comp(
+            "card-divider",
+            &["card", "divider", "separator", "spacer"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::layout"],
+        ),
+        comp(
+            "panel-overlay",
+            &["panel", "floating-panel", "overlay", "clip", "anchor"],
+            &["cpui", "viva", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::overlay"],
+        ),
+        comp(
+            "gpui-layout-primitives",
+            &[
+                "deferred",
+                "surface",
+                "anchored",
+                "container-query",
+                "uniform-list",
+            ],
+            &["gpui", "floem"],
+            Partial,
+            P1,
+            &["apex_components::widgets::surface"],
+        ),
+        comp(
+            "window-chrome",
+            &[
+                "title-bar",
+                "window-backdrop",
+                "scroll-bar",
+                "layer-shell",
+                "window-shadow",
+            ],
+            &["floem", "fluent-qt", "gpui", "mygo", "viva"],
+            Partial,
+            P1,
+            &["apex_components::widgets::window"],
+        ),
+        comp(
+            "accordion-collapsible",
+            &["accordion", "collapsible"],
+            &["cpui", "mygo", "viva"],
+            Complete,
+            P1,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp("expander", &[], &["fluent-qt"], Partial, P1, &[]),
+        comp("attach", &[], &["mygo"], Missing, P2, &[]),
+        comp(
+            "navigation-stack",
+            &["pages", "stack-view"],
+            &["mygo", "fluent-qt", "viva"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "window-drag-area",
+            &["drag-window-area", "window-resize-area"],
+            &["floem"],
+            Missing,
+            P1,
+            &[],
+        ),
+        comp("status-bar", &[], &["gpui", "fluent-qt"], Missing, P1, &[]),
+        comp(
+            "page-header",
+            &[],
+            &["viva", "mygo"],
+            Complete,
+            P2,
+            &["apex_components::widgets::navigation"],
+        ),
+        // 按钮与输入
+        comp(
+            "button-family",
+            &["button", "icon-button", "hyperlink-button", "toggle-button"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp(
+            "menu-button",
+            &["split-button", "compound-button", "dropdown-button"],
+            &["fluent-qt"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "toggle-group",
+            &[],
+            &["cpui", "viva"],
+            Complete,
+            P1,
+            &["apex_components::widgets::shadcn_structural"],
+        ),
+        comp(
+            "boolean-inputs",
+            &["checkbox", "radio-group", "switch"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp(
+            "slider-family",
+            &["slider", "range-slider", "discrete-slider"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp(
+            "color-picker",
+            &[],
+            &["cpui", "mygo", "viva"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "number-input",
+            &["decimal-input"],
+            &["mygo", "viva", "fluent-qt"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "text-inputs",
+            &["text-input", "text-area", "password-box", "search-box"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::tests"],
+        ),
+        comp(
+            "auto-suggest-box",
+            &["autocomplete"],
+            &["fluent-qt", "mygo", "viva"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "select-family",
+            &[
+                "select",
+                "combobox",
+                "tree-select",
+                "cascader",
+                "hierarchy-picker",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp(
+            "multi-select-combobox",
+            &["multiselect"],
+            &["fluent-qt", "viva"],
+            Missing,
+            P0,
+            &[],
+        ),
+        comp(
+            "tag-input",
+            &["token-field", "input-tag"],
+            &["viva", "mygo"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "input-otp",
+            &["one-time-code"],
+            &["viva", "mygo"],
+            Complete,
+            P1,
+            &["apex_components::widgets::catalog_v2"],
+        ),
+        comp(
+            "date-time-pickers",
+            &[
+                "date-picker",
+                "time-picker",
+                "date-range-picker",
+                "date-time-picker",
+                "calendar",
+                "calendar-date-picker",
+            ],
+            &["cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::date_time"],
+        ),
+        comp(
+            "rating-segmented",
+            &["rating", "segmented"],
+            &["viva", "mygo", "cpui"],
+            Complete,
+            P1,
+            &["apex_components::widgets::inputs"],
+        ),
+        comp(
+            "shortcut-recorder",
+            &[],
+            &["viva", "mygo"],
+            Missing,
+            P1,
+            &[],
+        ),
+        comp(
+            "file-drop-zone",
+            &["upload", "attachment"],
+            &["fluent-qt", "viva"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp("questionnaire", &[], &["viva"], Missing, P2, &[]),
+        comp(
+            "form-fieldset",
+            &["form", "field", "fieldset", "input-group"],
+            &["fluent-qt", "mygo", "viva", "cpui"],
+            Partial,
+            P0,
+            &["apex_components::form"],
+        ),
+        // 数据与集合
+        comp(
+            "list-table-datagrid",
+            &["list", "list-view", "table", "data-grid"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::datagrid"],
+        ),
+        comp(
+            "tree-grid-view",
+            &["tree", "grid-view", "virtual-list", "virtual-tree"],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::tree_view"],
+        ),
+        comp("outline", &[], &["viva"], Missing, P1, &[]),
+        comp(
+            "data-display-family",
+            &[
+                "json-tree",
+                "pagination",
+                "descriptions",
+                "statistic",
+                "timeline",
+                "mentions",
+                "transfer",
+                "property-grid",
+            ],
+            &["mygo", "viva", "fluent-qt"],
+            Complete,
+            P1,
+            &["apex_components::widgets::catalog_v2"],
+        ),
+        comp("data-source", &["data"], &["mygo"], Missing, P1, &[]),
+        comp(
+            "pips-pager",
+            &["annotated-scroll-bar"],
+            &["fluent-qt"],
+            Missing,
+            P2,
+            &[],
+        ),
+        comp(
+            "carousel-flip-view",
+            &["carousel", "flip-view"],
+            &["viva", "fluent-qt"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "reorder-list-grid",
+            &["reorder-list", "reorder-grid"],
+            &["viva"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp("file-list-view", &[], &["fluent-qt"], Missing, P1, &[]),
+        comp("data-grid-toolbar", &[], &["fluent-qt"], Missing, P2, &[]),
+        // 导航与菜单
+        comp(
+            "tabs-pivot-steps",
+            &[
+                "tabs",
+                "steps",
+                "stepper",
+                "pivot",
+                "selector-bar",
+                "breadcrumbs",
+                "navigation-view",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::navigation"],
+        ),
+        comp("sidebar", &[], &["viva", "mygo"], Partial, P1, &[]),
+        comp(
+            "menu-command-family",
+            &[
+                "menu-bar",
+                "menu",
+                "context-menu",
+                "text-menu",
+                "dropdown-menu",
+                "command-bar",
+                "command-palette",
+                "command",
+                "toolbar",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::navigation"],
+        ),
+        comp("command-bar-flyout", &[], &["fluent-qt"], Partial, P2, &[]),
+        comp(
+            "history-buttons",
+            &["back-forward"],
+            &["mygo", "viva"],
+            Missing,
+            P1,
+            &[],
+        ),
+        // 浮层与反馈
+        comp(
+            "dialog-sheet-drawer",
+            &[
+                "dialog",
+                "alert-dialog",
+                "sheet",
+                "drawer",
+                "popover",
+                "popselect",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::layout"],
+        ),
+        comp("content-dialog", &[], &["fluent-qt"], Partial, P1, &[]),
+        comp("flyout", &[], &["fluent-qt"], Partial, P1, &[]),
+        comp(
+            "hover-card",
+            &["preview-card"],
+            &["cpui", "viva"],
+            Partial,
+            P1,
+            &["apex_components::widgets::shadcn_structural"],
+        ),
+        comp(
+            "tooltip-toast-notification",
+            &[
+                "tooltip",
+                "toast",
+                "sonner",
+                "notification",
+                "coach-mark",
+                "tour",
+                "popconfirm",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::catalog_v2"],
+        ),
+        comp("teaching-tip", &[], &["fluent-qt"], Partial, P1, &[]),
+        comp(
+            "alert-badge-avatar",
+            &[
+                "alert",
+                "info-bar",
+                "badge",
+                "avatar",
+                "progress",
+                "spinner",
+                "skeleton",
+                "empty",
+                "result",
+                "splash-screen",
+                "loading-bar",
+                "marquee",
+                "countdown",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::display"],
+        ),
+        comp("info-badge", &[], &["fluent-qt"], Partial, P2, &[]),
+        comp("avatar-editor", &[], &["viva"], Missing, P2, &[]),
+        comp(
+            "progress-ring-shimmer-meter",
+            &["progress-ring", "shimmer", "meter"],
+            &["fluent-qt", "viva"],
+            Missing,
+            P1,
+            &[],
+        ),
+        comp("thought-chain", &[], &["fluent-qt"], Missing, P1, &[]),
+        comp(
+            "chat-list",
+            &["bubble", "message"],
+            &["mygo", "viva"],
+            Missing,
+            P2,
+            &[],
+        ),
+        comp("prompt-composer", &[], &["fluent-qt"], Missing, P2, &[]),
+        // 文本、媒体与绘制
+        comp(
+            "text-and-rich-text",
+            &[
+                "text",
+                "label",
+                "rich-text",
+                "textview",
+                "editable-text",
+                "code-block",
+                "blockquote",
+                "link",
+                "kbd",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::rich_text"],
+        ),
+        comp(
+            "code-editor-diff",
+            &["code-editor", "diff-viewer"],
+            &["floem", "mygo", "viva", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_editor"],
+        ),
+        comp("find-bar", &[], &["viva", "mygo"], Missing, P0, &[]),
+        comp(
+            "markdown-view",
+            &[],
+            &["mygo", "viva", "fluent-qt"],
+            Missing,
+            P0,
+            &[],
+        ),
+        comp("terminal-view", &[], &["mygo", "apex"], Missing, P0, &[]),
+        comp(
+            "svg-view",
+            &["svg"],
+            &["floem", "gpui"],
+            Complete,
+            P0,
+            &["apex_components::svg_view_tests"],
+        ),
+        comp(
+            "chart-view",
+            &["chart"],
+            &["fluent-qt", "mygo", "viva"],
+            Missing,
+            P0,
+            &[],
+        ),
+        comp(
+            "image-icon-canvas-shaders",
+            &[
+                "image",
+                "image-viewer",
+                "icon",
+                "font-icon",
+                "canvas",
+                "shaders",
+                "qr-code",
+                "watermark",
+                "equation",
+                "hex-view",
+                "gradient-text",
+                "dynamic-input",
+                "infinite-scroll",
+            ],
+            &["floem", "cpui", "viva", "mygo", "fluent-qt"],
+            Complete,
+            P0,
+            &["apex_components::widgets::qr_code"],
+        ),
+        comp(
+            "video-player",
+            &[],
+            &["mygo", "viva", "fluent-qt"],
+            Missing,
+            P1,
+            &[],
+        ),
+        comp(
+            "gif-player",
+            &["gif-viewer", "animated-webp"],
+            &["gpui", "viva", "mygo"],
+            Partial,
+            P1,
+            &[],
+        ),
+        comp(
+            "particle-view",
+            &["particles"],
+            &["fluent-qt"],
+            Partial,
+            P2,
+            &["apex_components::widgets::particle_system"],
+        ),
+        comp(
+            "spatial-view",
+            &["spatial-3d"],
+            &["fluent-qt"],
+            Partial,
+            P2,
+            &["apex_components::widgets::spatial_scene"],
+        ),
+        // Floem 响应式与视图原语别名归宿
+        comp(
+            "floem-view-primitives",
+            &[
+                "dyn-stack",
+                "dyn-container",
+                "dyn-view",
+                "value-container",
+                "decorator",
+                "stem",
+                "custom",
+            ],
+            &["floem", "cpui"],
+            Partial,
+            P0,
+            &[],
+        ),
+        // 明确登记的 N/A 项（§6.7.3 / §6.9.1）
+        comp(
+            "qml-bridge",
+            &["qml-plus"],
+            &["fluent-qt"],
+            NotApplicable,
+            P2,
+            &[],
+        ),
+        comp(
+            "native-container-element",
+            &["fluent-element", "widget-ownership", "selection-mode"],
+            &["fluent-qt"],
+            NotApplicable,
+            P2,
+            &[],
+        ),
+        comp(
+            "touch-select-mobile",
+            &["touch-select"],
+            &["cpui"],
+            NotApplicable,
+            P2,
+            &[],
+        ),
+        comp(
+            "lottie-plugin",
+            &["lottie"],
+            &["mygo"],
+            NotApplicable,
+            P2,
+            &[],
+        ),
+    ]
+}
+
+/// 基线功能/服务清单（对齐 `docs/apex-optimization-requirements.md` §6.7.2 / §6.8.2.7 / §6.9.1）。
+fn baseline_features() -> Vec<ManifestEntry> {
+    use ManifestPriority::{P0, P1, P2};
+    use ManifestStatus::{Complete, Missing, NotApplicable, Partial};
+    vec![
+        feat(
+            "render.policy-and-probe",
+            &["floem", "apex-spec-3"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "render.pluggable-gpu-backend",
+            &["floem", "apex-spec-3.2.1"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "render.gpu-layer-isolation",
+            &["apex-spec-3.8"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "render.hdr-linear-pipeline",
+            &["apex-spec-3.9"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "render.kawase-blur-chain",
+            &["apex-spec-3.10"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "style.tailwind-chained-api",
+            &["floem", "apex-spec-4"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "core.dual-authoring-and-lis-diff",
+            &["apex-spec-2.3"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "core.immediate-panel-v2-measure",
+            &["apex-spec-2.3.4.5"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "core.unified-input-router",
+            &["floem", "apex-spec-2.3.3"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "text.hybrid-backend-system-parley",
+            &["floem", "mygo", "apex-spec-5"],
+            Missing,
+            P0,
+            &[],
+        ),
+        feat(
+            "a11y.accesskit-matrix",
+            &["floem", "cpui", "gpui", "viva", "fluent-qt", "mygo"],
+            Partial,
+            P0,
+            &["apex_runtime::accessibility_tests"],
+        ),
+        feat(
+            "motion.policy-and-springs",
+            &["floem", "fluent-qt", "cpui"],
+            Complete,
+            P0,
+            &["apex_runtime::animation"],
+        ),
+        feat(
+            "theme.light-dark-contrast-oklch",
+            &["floem", "fluent-qt", "viva", "cpui"],
+            Complete,
+            P0,
+            &["apex_components::theme"],
+        ),
+        feat(
+            "input.keymap-actions-focus",
+            &["floem", "gpui", "cpui"],
+            Complete,
+            P0,
+            &["apex_runtime::keymap"],
+        ),
+        feat(
+            "input.tab-index-and-pressure",
+            &["gpui", "cpui"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "datagrid.sort-filter-edit-resize",
+            &["fluent-qt", "mygo", "viva"],
+            Partial,
+            P0,
+            &["apex_components::datagrid_edit"],
+        ),
+        feat(
+            "editor.command-router",
+            &["floem", "fluent-qt", "mygo"],
+            Partial,
+            P0,
+            &["apex_editor"],
+        ),
+        feat(
+            "i18n.fluent-rtl-bidi",
+            &["floem", "cpui", "viva", "mygo"],
+            Partial,
+            P1,
+            &["apex_app::i18n"],
+        ),
+        feat(
+            "dnd.cross-window-and-reorder",
+            &["floem", "cpui", "gpui", "viva"],
+            Partial,
+            P1,
+            &["apex_runtime::dnd"],
+        ),
+        feat(
+            "platform.system-services-ext",
+            &["floem", "mygo", "viva", "fluent-qt"],
+            Partial,
+            P0,
+            &["apex_platform::services_tests"],
+        ),
+        feat(
+            "platform.windows-toast",
+            &["cpui", "viva"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "platform.webview-bridge-ext",
+            &["mygo", "viva"],
+            Partial,
+            P1,
+            &["apex_runtime::web_lifecycle"],
+        ),
+        feat(
+            "platform.audio-output-service",
+            &["mygo", "viva"],
+            Partial,
+            P1,
+            &["apex_audio"],
+        ),
+        feat(
+            "platform.video-service-trait",
+            &["mygo", "viva", "fluent-qt"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "platform.trait-hierarchy-mobile-harmony",
+            &["apex-spec-7"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "core.ui-local-and-image-cache",
+            &["cpui", "gpui"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "core.move-node-between-windows",
+            &["gpui"],
+            Missing,
+            P1,
+            &[],
+        ),
+        feat(
+            "plugin.host-api-and-permissions",
+            &["fluent-qt", "mygo"],
+            Partial,
+            P1,
+            &["apex_app::plugin"],
+        ),
+        feat(
+            "toolchain.inspector-headless-bench-cli",
+            &["floem", "cpui", "mygo", "viva"],
+            Complete,
+            P1,
+            &["apex_cli::cli_tests"],
+        ),
+        feat(
+            "compliance.apache2-and-security-gate",
+            &["apex-spec-8"],
+            Complete,
+            P0,
+            &["apex_cli::manifest_gate"],
+        ),
+        feat(
+            "ecosystem.third-party-plugins",
+            &["mygo"],
+            NotApplicable,
+            P2,
+            &[],
+        ),
+    ]
+}
+
+/// 基线行为清单（对齐 `docs/apex-optimization-requirements.md` §9.4–§9.7）。
+fn baseline_behaviors() -> Vec<ManifestEntry> {
+    use ManifestPriority::{P0, P1};
+    use ManifestStatus::{Complete, Missing, Partial};
+    let all = &["windows", "macos", "linux"];
+    vec![
+        behav(
+            "button.keyboard.enter-space",
+            "button-family",
+            "interaction",
+            all,
+            Complete,
+            P0,
+            &["apex_runtime::keyboard_tests"],
+        ),
+        behav(
+            "input.ime.composition-commit",
+            "text-inputs",
+            "interaction",
+            all,
+            Complete,
+            P0,
+            &["apex_components::tests"],
+        ),
+        behav(
+            "dialog.a11y.focus-trap-restore",
+            "dialog-sheet-drawer",
+            "a11y",
+            all,
+            Complete,
+            P0,
+            &["apex_runtime::accessibility_tests"],
+        ),
+        behav(
+            "svg.pixel.uniform-scale-and-tint",
+            "svg-view",
+            "pixel",
+            all,
+            Complete,
+            P0,
+            &["apex_components::svg_view_tests"],
+        ),
+        behav(
+            "render.policy.auto-unknown-gpu",
+            "render-policy",
+            "platform",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "style.tw.pixel-parity-with-style-macro",
+            "tailwind-api",
+            "pixel",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "reconcile.lis.minimal-moves",
+            "dual-authoring",
+            "interaction",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "panel.measure.speculative-purity",
+            "immediate-panel",
+            "interaction",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "list.keyboard.typeahead",
+            "list-table-datagrid",
+            "interaction",
+            all,
+            Partial,
+            P0,
+            &[],
+        ),
+        behav(
+            "datagrid.edit.f2-and-sort-cycle",
+            "list-table-datagrid",
+            "interaction",
+            all,
+            Partial,
+            P0,
+            &[],
+        ),
+        behav(
+            "form.submit.focus-first-invalid",
+            "form-fieldset",
+            "a11y",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "findbar.match.next-prev-replace",
+            "find-bar",
+            "interaction",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "markdown.sanitize.no-script-url",
+            "markdown-view",
+            "interaction",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "terminal.scrollback.viewport-sync",
+            "terminal-view",
+            "interaction",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "chart.tooltip.hit-test-and-a11y-table",
+            "chart-view",
+            "a11y",
+            all,
+            Missing,
+            P0,
+            &[],
+        ),
+        behav(
+            "platform.capabilities.explicit-unsupported",
+            "system-services",
+            "platform",
+            all,
+            Partial,
+            P1,
+            &[],
+        ),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trip_encoding_preserves_entries_and_aliases() -> Result<(), CliError> {
+        let entries = baseline_components();
+        let encoded = encode_manifest("component", &entries);
+        let decoded = parse_manifest(&encoded, "component")?;
+        assert_eq!(decoded, entries);
+        let report = summarize(&decoded);
+        assert!(
+            report.alias_issues.is_empty(),
+            "baseline aliases must be conflict-free: {:?}",
+            report.alias_issues
+        );
+        assert!(report.not_applicable >= 1);
+        Ok(())
+    }
+
+    #[test]
+    fn alias_collision_is_rejected_by_gate() {
+        let entries = vec![
+            comp(
+                "a",
+                &["dup"],
+                &["floem"],
+                ManifestStatus::Complete,
+                ManifestPriority::P0,
+                &["t1"],
+            ),
+            comp(
+                "b",
+                &["dup"],
+                &["viva"],
+                ManifestStatus::Complete,
+                ManifestPriority::P0,
+                &["t2"],
+            ),
+        ];
+        let report = summarize(&entries);
+        assert!(!report.alias_issues.is_empty());
+        assert!(!report.passed(1.0, true));
+        assert!(report.passed(1.0, false));
+    }
+
+    #[test]
+    fn na_entries_are_excluded_from_denominator() {
+        let entries = vec![
+            comp(
+                "ok",
+                &[],
+                &["floem"],
+                ManifestStatus::Complete,
+                ManifestPriority::P0,
+                &["t"],
+            ),
+            comp(
+                "qml",
+                &[],
+                &["fluent-qt"],
+                ManifestStatus::NotApplicable,
+                ManifestPriority::P2,
+                &[],
+            ),
+        ];
+        let report = summarize(&entries);
+        assert_eq!(report.total, 2);
+        assert_eq!(report.not_applicable, 1);
+        assert!((report.coverage - 1.0).abs() < 1e-9);
+        assert!(report.passed(1.0, true));
+    }
+}
