@@ -15,6 +15,7 @@ mod ext_event;
 mod headless;
 mod hotswap;
 mod input;
+mod input_router;
 mod keyboard;
 mod keymap;
 mod modifier_tap;
@@ -101,6 +102,7 @@ pub use embedded_view::{EmbeddedViewPlan, InputOwner, occlusion_regions, resolve
 pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use input::PointerCoalescer;
+pub use input_router::{FocusStop, FocusStopKind, ImeSession, InputRouter, PointerRouteTarget};
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use modifier_tap::{ModifierTap, ModifierTapTracker};
 pub use motion::{

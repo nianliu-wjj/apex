@@ -23,6 +23,7 @@ apex-scene.workspace = true
 apex-text.workspace = true
 apex-virtual.workspace = true
 qrcodegen.workspace = true
+slotmap.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
 

@@ -67,9 +67,9 @@ component = "dual-authoring"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::reconcile::tests::keyed_reorder_preserves_identities_state_and_minimizes_moves_via_lis"]
 
 [[behavior]]
 id = "panel.measure.speculative-purity"
@@ -77,9 +77,9 @@ component = "immediate-panel"
 kind = "interaction"
 platforms = ["windows", "macos", "linux"]
 sources = ["floem", "apex-spec-9"]
-status = "missing"
+status = "complete"
 priority = "p0"
-tests = []
+tests = ["apex_components::dual_authoring_v2::v2_measure_purity_cache_and_clipping_invariants_hold"]
 
 [[behavior]]
 id = "list.keyboard.typeahead"

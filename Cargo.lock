@@ -292,6 +292,7 @@ dependencies = [
  "apex-virtual",
  "font-test-data",
  "qrcodegen",
+ "slotmap",
  "thiserror 2.0.21",
  "unicode-segmentation",
 ]

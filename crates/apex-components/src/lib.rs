@@ -19,11 +19,16 @@ mod form;
 mod jalium_xaml;
 mod log;
 mod macros;
+mod measure;
+mod message;
+mod node;
 mod overlay;
 mod paint;
+mod panel;
 mod pointer;
 mod primitives;
 mod props;
+mod reconcile;
 mod response;
 mod rich_text;
 mod section_list;
@@ -87,9 +92,22 @@ pub use jalium_xaml::{
     XamlPatchOp, apply_xaml_patch, compile_xaml_to_element, diff_xaml_trees, parse_jalxaml,
 };
 pub use log::{Log, LogEntry, LogEvent, LogLevel};
+pub use measure::{
+    ClippedDrawList, Constraints, DrawSink, FrameLayoutIo, LayoutIo, MeasureCtx, MeasureLayoutIo,
+    MeasureSize, NullDrawSink, PanelInputSnapshot, PassMeasureCache, PurityCounters,
+};
+pub use message::{MessageBus, MessageComponent, MessageCx, MsgButtonProps};
+pub use node::{
+    Dirty, NodeKind, NodeProps, NodeState, RetainedElement, RetainedNode, RetainedNodeId, StableKey,
+};
 pub use overlay::{
     OverlayEntry, OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement,
     compute_overlay_rect, overlay_surface,
+};
+pub use panel::{
+    A11yBuilder, EmbeddedSlotStore, FocusMove, FocusOutcome, FocusScope, ImmediatePanel,
+    PanelA11yNode, PanelCtx, PanelEvent, PanelHost, PanelImeEvent, PanelResponse, PanelUi,
+    RepaintPolicy,
 };
 pub use pointer::{ClickTracker, PointerEvent, PointerInput, TouchPhase};
 pub use primitives::{
@@ -97,6 +115,9 @@ pub use primitives::{
     meets_wcag_aa, meets_wcag_aaa,
 };
 pub use props::{Event, Props, Slot};
+pub use reconcile::{
+    ReconcileError, ReconcileReport, RetainedTree, longest_increasing_subsequence,
+};
 pub use response::Response;
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
