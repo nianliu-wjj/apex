@@ -172,6 +172,7 @@ pub struct UiConfig {
     katex_enabled: bool,
     preflight_enabled: bool,
     version: u64,
+    text_overrides: std::collections::BTreeMap<String, Rc<str>>,
 }
 
 impl Default for UiConfig {
@@ -201,7 +202,25 @@ impl UiConfig {
             katex_enabled: true,
             preflight_enabled: true,
             version: 1,
+            text_overrides: std::collections::BTreeMap::new(),
         }
+    }
+
+    /// 解析内置 68 键组件文案（优先宿主 [`Self::with_text`] 覆写，其次按 `locale` 查内置多语言目录）。
+    #[must_use]
+    pub fn text<'a>(&'a self, key: &'a str) -> &'a str {
+        if let Some(custom) = self.text_overrides.get(key) {
+            return custom;
+        }
+        crate::locale::lookup_component_text(&self.locale, key).unwrap_or(key)
+    }
+
+    /// 覆写单个组件多语言文案键并递增配置版本号。
+    #[must_use]
+    pub fn with_text(mut self, key: impl Into<String>, value: impl Into<Rc<str>>) -> Self {
+        self.text_overrides.insert(key.into(), value.into());
+        self.version = self.version.saturating_add(1);
+        self
     }
 
     /// Merges a parent [`UiConfig`] with child [`ConfigOverrides`], bumping the token version on change.

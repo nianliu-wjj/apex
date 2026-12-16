@@ -368,6 +368,21 @@ impl MindMapDocument {
         let mut out = Vec::new();
         let mut row_cursor = 0usize;
         layout_recursive(&self.root, 0, self.layout, &mut row_cursor, &mut out);
+        // 同层/同列节点防重叠消除：若相邻节点包围盒相交，沿纵轴向下推开至少 8px 留白。
+        for i in 1..out.len() {
+            let mut cur = out[i].bounds;
+            for prev in &out[..i] {
+                if cur.intersect(prev.bounds).is_some() {
+                    let [cl, _, cr, _] = cur.edges();
+                    let [_, _, _, pb] = prev.bounds.edges();
+                    let h = cur.size()[1];
+                    if let Some(shifted) = Rect::from_xywh(cl, pb + 8.0, cr - cl, h) {
+                        cur = shifted;
+                    }
+                }
+            }
+            out[i].bounds = cur;
+        }
         out
     }
 
@@ -397,18 +412,72 @@ impl MindMapDocument {
         }
     }
 
-    /// Exports the mind-map tree as a standalone pure-Rust SVG document.
+    /// Exports the mind-map tree as a standalone pure-Rust SVG document preserving all 9 [`MindNodeShape`] silhouettes.
     #[must_use]
     pub fn export_svg(&self) -> String {
         let placed = self.compute_layout();
         let mut out = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\">\n");
         for node in placed {
             let [l, t, r, b] = node.bounds.edges();
-            let label = self.find_node(node.uid).map_or("", MindNode::text);
+            let w = r - l;
+            let h = b - t;
+            let cx = l + w * 0.5;
+            let cy = t + h * 0.5;
+            let (label, shape) = self
+                .find_node(node.uid)
+                .map_or(("", MindNodeShape::RoundedRect), |n| (n.text(), n.shape));
+            let shape_svg = match shape {
+                MindNodeShape::Rect => format!(
+                    "  <rect x=\"{l:.1}\" y=\"{t:.1}\" width=\"{w:.1}\" height=\"{h:.1}\" />\n"
+                ),
+                MindNodeShape::RoundedRect => format!(
+                    "  <rect x=\"{l:.1}\" y=\"{t:.1}\" width=\"{w:.1}\" height=\"{h:.1}\" rx=\"6\" />\n"
+                ),
+                MindNodeShape::Capsule => format!(
+                    "  <rect x=\"{l:.1}\" y=\"{t:.1}\" width=\"{w:.1}\" height=\"{h:.1}\" rx=\"{:.1}\" />\n",
+                    h * 0.5
+                ),
+                MindNodeShape::Diamond => format!(
+                    "  <polygon points=\"{cx:.1},{t:.1} {r:.1},{cy:.1} {cx:.1},{b:.1} {l:.1},{cy:.1}\" />\n"
+                ),
+                MindNodeShape::Parallelogram => {
+                    let skew = (h * 0.25).min(w * 0.2);
+                    format!(
+                        "  <polygon points=\"{:.1},{t:.1} {r:.1},{t:.1} {:.1},{b:.1} {l:.1},{b:.1}\" />\n",
+                        l + skew,
+                        r - skew
+                    )
+                }
+                MindNodeShape::Octagon => {
+                    let cut = (h * 0.25).min(w * 0.2);
+                    format!(
+                        "  <polygon points=\"{:.1},{t:.1} {:.1},{t:.1} {r:.1},{:.1} {r:.1},{:.1} {:.1},{b:.1} {:.1},{b:.1} {l:.1},{:.1} {l:.1},{:.1}\" />\n",
+                        l + cut,
+                        r - cut,
+                        t + cut,
+                        b - cut,
+                        r - cut,
+                        l + cut,
+                        b - cut,
+                        t + cut
+                    )
+                }
+                MindNodeShape::Ellipse => format!(
+                    "  <ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" />\n",
+                    w * 0.5,
+                    h * 0.5
+                ),
+                MindNodeShape::Circle => format!(
+                    "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" />\n",
+                    w.min(h) * 0.5
+                ),
+                MindNodeShape::Underline => format!(
+                    "  <line x1=\"{l:.1}\" y1=\"{b:.1}\" x2=\"{r:.1}\" y2=\"{b:.1}\" stroke=\"currentColor\" stroke-width=\"2\" />\n"
+                ),
+            };
+            out.push_str(&shape_svg);
             out.push_str(&format!(
-                "  <rect x=\"{l:.1}\" y=\"{t:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" />\n  <text x=\"{:.1}\" y=\"{:.1}\">{label}</text>\n",
-                r - l,
-                b - t,
+                "  <text x=\"{:.1}\" y=\"{:.1}\">{label}</text>\n",
                 l + 8.0,
                 t + 20.0
             ));

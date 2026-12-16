@@ -10,6 +10,7 @@ mod host;
 mod input;
 mod parser;
 mod pump;
+mod sixel;
 mod terminal_v3;
 #[cfg(feature = "ui-host")]
 mod tui_host;
@@ -22,6 +23,7 @@ pub use host::{ColorDepth, HostInput, HostKey, TerminalCanvas, TerminalHost, ren
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
 pub use parser::{ShellPromptMarker, TerminalModel};
 pub use pump::{PipeSession, PumpStats, TerminalPump};
+pub use sixel::{DecodedSixel, MAX_SIXEL_DIMENSION, decode_sixel_rgba};
 pub use terminal_v3::{
     BroadcastInputGroup, LigatureDetector, LigatureRun, MockPtySession, PtySize, PtyTransport,
     SixelImageHeader, SshSessionModel, SshState, TerminalLiveFeed, TerminalSearchUi,

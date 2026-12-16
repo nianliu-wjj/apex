@@ -17,7 +17,7 @@ pub use diagram::{
 };
 pub use gfm_math_v3::{
     DualMathOutput, GfmAlign, GfmBlock, MathAtomV2, MathStyleV2, parse_gfm_blocks, parse_math_v2,
-    render_math_html_and_mathml,
+    render_katex_mathml, render_math_html_and_mathml,
 };
 pub use incremental::{IncrementalDocument, SourceBlock, SyntaxDecoration};
 pub use math::{MathAtom, MathBox, MathMetrics, layout_math};

@@ -560,6 +560,182 @@ pub fn render_math_html_and_mathml(tex: &str) -> DualMathOutput {
     }
 }
 
+/// 完整 KaTeX 语义 MathML 渲染器（支持嵌套花括号、`pmatrix/bmatrix/vmatrix/cases/aligned`
+/// 真实单元格 `<mtr><mtd>`、`\text{}`、`\left/\right` 与常用希腊字母/运算符，见 `REQ-PRO-005`）。
+#[must_use]
+pub fn render_katex_mathml(tex: &str) -> String {
+    let body = render_katex_inner(tex.trim());
+    format!("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">{body}</math>")
+}
+
+fn render_katex_inner(input: &str) -> String {
+    let mut out = String::new();
+    let bytes = input.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if input[i..].starts_with("\\begin{")
+            && let Some(env_end) = input[i + 7..].find('}')
+        {
+            let env = &input[i + 7..i + 7 + env_end];
+            let end_tag = format!("\\end{{{env}}}");
+            let content_start = i + 7 + env_end + 1;
+            if let Some(rel_end) = input[content_start..].find(&end_tag) {
+                let inner = &input[content_start..content_start + rel_end];
+                let (open_fence, close_fence) = match env {
+                    "pmatrix" => ("(", ")"),
+                    "bmatrix" => ("[", "]"),
+                    "vmatrix" => ("|", "|"),
+                    "cases" => ("{", ""),
+                    _ => ("", ""),
+                };
+                if !open_fence.is_empty() {
+                    out.push_str(&format!("<mo>{open_fence}</mo>"));
+                }
+                out.push_str("<mtable>");
+                for row in inner.split("\\\\") {
+                    let row = row.trim();
+                    if row.is_empty() {
+                        continue;
+                    }
+                    out.push_str("<mtr>");
+                    for cell in row.split('&') {
+                        out.push_str("<mtd>");
+                        out.push_str(&render_katex_inner(cell.trim()));
+                        out.push_str("</mtd>");
+                    }
+                    out.push_str("</mtr>");
+                }
+                out.push_str("</mtable>");
+                if !close_fence.is_empty() {
+                    out.push_str(&format!("<mo>{close_fence}</mo>"));
+                }
+                i = content_start + rel_end + end_tag.len();
+                continue;
+            }
+        }
+        if input[i..].starts_with("\\frac")
+            && let Some((num, next1)) = parse_balanced_braces(input, i + 5)
+            && let Some((den, next2)) = parse_balanced_braces(input, next1)
+        {
+            out.push_str("<mfrac><mrow>");
+            out.push_str(&render_katex_inner(num));
+            out.push_str("</mrow><mrow>");
+            out.push_str(&render_katex_inner(den));
+            out.push_str("</mrow></mfrac>");
+            i = next2;
+            continue;
+        }
+        if input[i..].starts_with("\\sqrt")
+            && let Some((rad, next)) = parse_balanced_braces(input, i + 5)
+        {
+            out.push_str("<msqrt><mrow>");
+            out.push_str(&render_katex_inner(rad));
+            out.push_str("</mrow></msqrt>");
+            i = next;
+            continue;
+        }
+        if input[i..].starts_with("\\text")
+            && let Some((txt, next)) = parse_balanced_braces(input, i + 5)
+        {
+            out.push_str(&format!("<mtext>{txt}</mtext>"));
+            i = next;
+            continue;
+        }
+        if input[i..].starts_with("\\left") {
+            i += 5;
+            if i < bytes.len() {
+                let delim = &input[i..i + 1];
+                if delim != "." {
+                    out.push_str(&format!("<mo>{delim}</mo>"));
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if input[i..].starts_with("\\right") {
+            i += 6;
+            if i < bytes.len() {
+                let delim = &input[i..i + 1];
+                if delim != "." {
+                    out.push_str(&format!("<mo>{delim}</mo>"));
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'\\' {
+            let start = i + 1;
+            let mut end = start;
+            while end < bytes.len() && bytes[end].is_ascii_alphabetic() {
+                end += 1;
+            }
+            let cmd = &input[start..end];
+            let sym = match cmd {
+                "alpha" => "α",
+                "beta" => "β",
+                "gamma" => "γ",
+                "delta" => "δ",
+                "pi" => "π",
+                "sigma" => "σ",
+                "theta" => "θ",
+                "lambda" => "λ",
+                "omega" => "ω",
+                "sum" => "∑",
+                "int" => "∫",
+                "prod" => "∏",
+                "infty" => "∞",
+                "pm" => "±",
+                "times" => "×",
+                "leq" => "≤",
+                "geq" => "≥",
+                "neq" => "≠",
+                "approx" => "≈",
+                "to" | "rightarrow" => "→",
+                _ => cmd,
+            };
+            out.push_str(&format!("<mi>{sym}</mi>"));
+            i = end.max(i + 1);
+            continue;
+        }
+        let ch = input[i..].chars().next().unwrap_or(' ');
+        if ch.is_ascii_digit() {
+            out.push_str(&format!("<mn>{ch}</mn>"));
+        } else if ch.is_ascii_alphabetic() {
+            out.push_str(&format!("<mi>{ch}</mi>"));
+        } else if !ch.is_whitespace() && ch != '{' && ch != '}' {
+            out.push_str(&format!("<mo>{ch}</mo>"));
+        }
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn parse_balanced_braces(input: &str, mut start: usize) -> Option<(&str, usize)> {
+    let bytes = input.as_bytes();
+    while start < bytes.len() && bytes[start].is_ascii_whitespace() {
+        start += 1;
+    }
+    if bytes.get(start) != Some(&b'{') {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut i = start;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'{' => depth += 1,
+            b'}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some((&input[start + 1..i], i + 1));
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
 #[cfg(test)]
 mod admonition_tests {
     use super::*;

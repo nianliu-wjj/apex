@@ -17,6 +17,7 @@ mod error;
 mod focus;
 mod form;
 mod jalium_xaml;
+pub mod locale;
 mod log;
 mod macros;
 mod measure;
@@ -69,9 +70,9 @@ pub use authoring::{
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
 pub use datagrid::{
-    CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DataGridOptions, DockArea,
-    DockPanel, DockWorkspace, InputMask, KeyedRow, KeystrokeValidator, MenuBarItem, MenuBarModel,
-    RowSelectionMode,
+    AggregateOp, CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DataGridOptions,
+    DockArea, DockPanel, DockWorkspace, GroupSummary, InputMask, KeyedRow, KeystrokeValidator,
+    MenuBarItem, MenuBarModel, RowSelectionMode, group_and_aggregate,
 };
 pub use datagrid_edit::{CellEditSession, EditError, EditState};
 pub use directives::{

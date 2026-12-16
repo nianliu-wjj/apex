@@ -54,6 +54,77 @@ impl Default for DataGridOptions {
     }
 }
 
+/// 分组聚合算子（对齐 `docs/REQUIREMENTS.md` §4 `F-L03`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AggregateOp {
+    /// 计数。
+    Count,
+    /// 求和。
+    Sum,
+    /// 均值。
+    Avg,
+    /// 最小值。
+    Min,
+    /// 最大值。
+    Max,
+}
+
+/// 单个分组的聚合汇总记录。
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroupSummary {
+    /// 分组键值。
+    pub group_key: String,
+    /// 该分组内行数。
+    pub row_count: usize,
+    /// 聚合结果值。
+    pub aggregate_value: f64,
+}
+
+/// 对任意行切片按分组键与数值列执行 GroupBy + Aggregate 计算。
+#[must_use]
+pub fn group_and_aggregate<R>(
+    rows: &[R],
+    group_key: impl Fn(&R) -> String,
+    metric: impl Fn(&R) -> f64,
+    op: AggregateOp,
+) -> Vec<GroupSummary> {
+    let mut buckets: std::collections::BTreeMap<String, Vec<f64>> =
+        std::collections::BTreeMap::new();
+    for row in rows {
+        let key = group_key(row);
+        let val = metric(row);
+        if val.is_finite() {
+            buckets.entry(key).or_default().push(val);
+        } else {
+            buckets.entry(key).or_default();
+        }
+    }
+    buckets
+        .into_iter()
+        .map(|(k, vals)| {
+            let count = vals.len();
+            let agg = match op {
+                AggregateOp::Count => count as f64,
+                AggregateOp::Sum => vals.iter().sum(),
+                AggregateOp::Avg => {
+                    if count == 0 {
+                        0.0
+                    } else {
+                        vals.iter().sum::<f64>() / (count as f64)
+                    }
+                }
+                AggregateOp::Min => vals.iter().copied().fold(f64::INFINITY, f64::min),
+                AggregateOp::Max => vals.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+            };
+            GroupSummary {
+                group_key: k,
+                row_count: count,
+                aggregate_value: if agg.is_finite() { agg } else { 0.0 },
+            }
+        })
+        .collect()
+}
+
 /// Per-column visual role styling (foreground, background, text alignment).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Getter)]
 pub struct CellRoleStyle {

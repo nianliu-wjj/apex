@@ -12,8 +12,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use apex_canvas::{
-    CanvasScene, ChartSeries, ChartTooltip, InteractiveChart, area_chart, bar_chart, decimate_lttb,
-    donut_chart, line_chart, pie_chart, scatter_chart, sparkline,
+    CanvasScene, ChartSeries, ChartTooltip, HeatmapCell, InteractiveChart, area_chart, bar_chart,
+    decimate_lttb, donut_chart, heatmap_chart, line_chart, pie_chart, scatter_chart, sparkline,
 };
 use apex_core::Rgba;
 use apex_markdown::{Block, Inline, parse_markdown, sanitize_url};
@@ -39,6 +39,8 @@ pub enum ChartKind {
     Area,
     /// 柱状图。
     Bar,
+    /// 水平柱状图。
+    HorizontalBar,
     /// 饼图。
     Pie,
     /// 环形图。
@@ -47,6 +49,8 @@ pub enum ChartKind {
     Scatter,
     /// 迷你趋势线。
     Sparkline,
+    /// 二维热力图。
+    HeatMap,
 }
 
 /// 图表数据模型：封装系列数据、LTTB 降采样阈值、交互图例/tooltip 与 ARIA 数据表摘要。
@@ -169,7 +173,34 @@ impl ChartViewModel {
             ChartKind::Line => line_chart(&downsampled, self.width, self.height),
             ChartKind::Area => area_chart(&downsampled, self.width, self.height),
             ChartKind::Bar => bar_chart(&downsampled, self.width, self.height),
+            ChartKind::HorizontalBar => {
+                // 水平柱状图：在画布上按行排列水平条形。
+                let mut scene = CanvasScene::new();
+                let max_v = values.iter().copied().fold(0.0_f32, f32::max).max(1.0);
+                let row_h = (self.height / values.len().max(1) as f32).max(6.0);
+                for (i, &v) in values.iter().enumerate() {
+                    let bar_w = ((v.max(0.0) / max_v) * (self.width - 16.0)).max(2.0);
+                    let y = i as f32 * row_h + 2.0;
+                    scene.add_node(
+                        format!("hbar-{i}"),
+                        apex_canvas::Path::rect(4.0, y, bar_w, (row_h - 4.0).max(2.0)),
+                        apex_canvas::PaintStyle::fill(fallback_color),
+                        apex_canvas::Transform2D::IDENTITY,
+                    );
+                }
+                scene
+            }
             ChartKind::Sparkline => sparkline(&downsampled, self.width, self.height),
+            ChartKind::HeatMap => {
+                let cols = ((values.len() as f32).sqrt().ceil() as usize).max(1);
+                let rows = values.len().div_ceil(cols).max(1);
+                let cells: Vec<HeatmapCell> = values
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &v)| HeatmapCell::new(i / cols, i % cols, v))
+                    .collect();
+                heatmap_chart(&cells, rows, cols, self.width, self.height)
+            }
             ChartKind::Pie => {
                 let slices: Vec<(&str, f32, Rgba)> = values
                     .iter()

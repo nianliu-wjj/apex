@@ -49,6 +49,25 @@ impl UploadFile {
     }
 }
 
+/// 无头文件选择器返回的选中文件元数据（对齐 `CREMA-PARITY.md` §4 Upload FileChooser 接缝）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChosenFile {
+    /// 文件名。
+    pub name: String,
+    /// 文件字节大小。
+    pub bytes: u64,
+}
+
+/// 可注入测试/平台实现的文件选择器 trait（解耦 `UploadModel` 与 OS 对话框）。
+pub trait FileChooser {
+    /// 打开文件选择；返回 `None` 表示用户取消。
+    fn pick_files(
+        &mut self,
+        allowed_extensions: &[&str],
+        multiple: bool,
+    ) -> Option<Vec<ChosenFile>>;
+}
+
 /// Queue model for [`upload_view`] enforcing file count and byte limits.
 #[derive(Debug, Clone)]
 pub struct UploadModel {
@@ -66,6 +85,42 @@ impl UploadModel {
             max_count,
             max_bytes,
         }
+    }
+
+    /// 通过可注入 [`FileChooser`] 选入文件并校验扩展名、数量和大小限制，返回实际入队数。
+    ///
+    /// # Errors
+    /// 文件数、单文件字节数超限或扩展名不在白名单内时返回错误原因。
+    pub fn choose_with(
+        &mut self,
+        chooser: &mut dyn FileChooser,
+        allowed_extensions: &[&str],
+        multiple: bool,
+    ) -> Result<usize, String> {
+        let Some(picked) = chooser.pick_files(allowed_extensions, multiple) else {
+            return Ok(0);
+        };
+        let mut added = 0usize;
+        let to_process = if multiple {
+            picked
+        } else {
+            picked.into_iter().take(1).collect()
+        };
+        for item in to_process {
+            if !allowed_extensions.is_empty() {
+                let ext = item.name.rsplit('.').next().unwrap_or("");
+                if !allowed_extensions
+                    .iter()
+                    .any(|a| a.trim_start_matches('.').eq_ignore_ascii_case(ext))
+                {
+                    return Err(format!("disallowed extension `.{ext}`"));
+                }
+            }
+            let next_id = (self.files.len() as u64) + 1;
+            self.add(UploadFile::new(next_id, item.name, item.bytes))?;
+            added += 1;
+        }
+        Ok(added)
     }
 
     /// Enqueues `file` after validating count and byte limits.

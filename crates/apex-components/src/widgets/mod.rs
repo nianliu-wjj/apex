@@ -20,6 +20,8 @@ pub mod inputs;
 mod large_code_editor;
 pub use large_code_editor::LargeCodeEditor;
 pub mod layout;
+pub mod mindmap;
+pub use mindmap::{MindMapViewState, mindmap_view};
 pub mod navigation;
 pub(crate) mod number_animation;
 pub use number_animation::NumberAnimation;
