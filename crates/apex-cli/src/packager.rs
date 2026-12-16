@@ -47,6 +47,10 @@ pub struct PackageConfig {
     output_dir: PathBuf,
     #[apex(default)]
     lsui_element: bool,
+    #[apex(default)]
+    ad_hoc_sign: bool,
+    #[apex(default)]
+    sign_identity: Option<String>,
 }
 
 impl PackageConfig {
@@ -68,6 +72,8 @@ impl PackageConfig {
             binary_path: binary_path.into(),
             output_dir: output_dir.into(),
             lsui_element: false,
+            ad_hoc_sign: false,
+            sign_identity: None,
         }
     }
 
@@ -75,6 +81,20 @@ impl PackageConfig {
     #[must_use]
     pub const fn with_lsui_element(mut self, enabled: bool) -> Self {
         self.lsui_element = enabled;
+        self
+    }
+
+    /// 启用 macOS ad-hoc 签名（`codesign --force --deep --sign -`）。
+    #[must_use]
+    pub const fn with_ad_hoc_sign(mut self, enabled: bool) -> Self {
+        self.ad_hoc_sign = enabled;
+        self
+    }
+
+    /// 配置代码签名身份（如 `Developer ID Application: ...`）。
+    #[must_use]
+    pub fn with_sign_identity(mut self, identity: Option<String>) -> Self {
+        self.sign_identity = identity;
         self
     }
 }
@@ -130,12 +150,35 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
                 ""
             };
             let plist = format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n  <key>CFBundleName</key><string>{}</string>\n  <key>CFBundleIdentifier</key><string>{}</string>\n  <key>CFBundleVersion</key><string>{}</string>\n  <key>CFBundleExecutable</key><string>{}</string>\n  <key>NSHighResolutionCapable</key><true/>\n{}</dict></plist>\n",
-                config.app_name, config.bundle_id, config.version, config.app_name, lsui_entry
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n  <key>CFBundleName</key><string>{name}</string>\n  <key>CFBundleDisplayName</key><string>{name}</string>\n  <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n  <key>CFBundleShortVersionString</key><string>{version}</string>\n  <key>CFBundleVersion</key><string>{version}</string>\n  <key>CFBundlePackageType</key><string>APPL</string>\n  <key>CFBundleExecutable</key><string>{name}</string>\n  <key>LSMinimumSystemVersion</key><string>13.0</string>\n  <key>NSHighResolutionCapable</key><true/>\n  <key>NSPrincipalClass</key><string>NSApplication</string>\n{lsui_entry}</dict>\n</plist>\n",
+                name = config.app_name,
+                bundle_id = config.bundle_id,
+                version = config.version,
+                lsui_entry = lsui_entry,
             );
             let plist_path = contents.join("Info.plist");
             write_bytes(&plist_path, plist.as_bytes())?;
             created.push(plist_path);
+            let sign_id = config
+                .sign_identity
+                .as_deref()
+                .or(config.ad_hoc_sign.then_some("-"));
+            if let Some(identity) = sign_id {
+                let status = std::process::Command::new("codesign")
+                    .args(["--force", "--deep", "--sign", identity])
+                    .arg(&app_dir)
+                    .status()
+                    .map_err(|source| CliError::Io {
+                        path: String::from("codesign"),
+                        source,
+                    })?;
+                if !status.success() {
+                    return Err(CliError::InvalidArgs(format!(
+                        "codesign failed for {} with status {status}",
+                        app_dir.display()
+                    )));
+                }
+            }
             app_dir
         }
         TargetPlatform::Windows => {
@@ -156,7 +199,7 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             write_bytes(&nsi_path, nsi.as_bytes())?;
             created.push(nsi_path);
 
-            let manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\"><application xmlns=\"urn:schemas-microsoft-com:asm.v3\"><windowsSettings><dpiAwareness xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">PerMonitorV2</dpiAwareness></windowsSettings></application></assembly>\n";
+            let manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">\n  <application xmlns=\"urn:schemas-microsoft-com:asm.v3\">\n    <windowsSettings>\n      <dpiAwareness xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">PerMonitorV2</dpiAwareness>\n      <activeCodePage xmlns=\"http://schemas.microsoft.com/SMI/2019/WindowsSettings\">UTF-8</activeCodePage>\n    </windowsSettings>\n  </application>\n  <compatibility xmlns=\"urn:schemas-microsoft-com:compatibility.v1\">\n    <application><supportedOS Id=\"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}\"/></application>\n  </compatibility>\n</assembly>\n";
             let manifest_path = win_dir.join("app.manifest");
             write_bytes(&manifest_path, manifest.as_bytes())?;
             created.push(manifest_path);
@@ -176,8 +219,10 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             created.push(bin_dst);
 
             let desktop = format!(
-                "[Desktop Entry]\nType=Application\nName={}\nExec={}\nCategories=Utility;\n",
-                config.app_name, config.app_name
+                "[Desktop Entry]\nType=Application\nName={name}\nVersion={version}\nExec={name} %U\nIcon={lower}\nCategories=Utility;Development;\nMimeType=x-scheme-handler/{lower};\nStartupWMClass={name}\n",
+                name = config.app_name,
+                version = config.version,
+                lower = config.app_name.to_ascii_lowercase(),
             );
             let desktop_path = app_dir.join(format!("{}.desktop", config.app_name));
             write_bytes(&desktop_path, desktop.as_bytes())?;

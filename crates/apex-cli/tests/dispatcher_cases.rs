@@ -38,6 +38,8 @@ fn init_and_package_dispatch_generate_expected_metadata() -> Result<(), Box<dyn 
         binary,
         out_dir: root.join("dist"),
         lsui_element: true,
+        ad_hoc_sign: false,
+        sign_identity: None,
     })?;
     assert_eq!(
         packaged,
@@ -48,9 +50,25 @@ fn init_and_package_dispatch_generate_expected_metadata() -> Result<(), Box<dyn 
         b"executable"
     );
     let plist = fs::read_to_string(bundle.join("Contents/Info.plist"))?;
+    assert!(plist.contains("<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>"));
+    assert!(plist.contains("<key>CFBundleShortVersionString</key><string>2.3.4</string>"));
+    assert!(plist.contains("<key>CFBundlePackageType</key><string>APPL</string>"));
+    assert!(plist.contains("<key>LSMinimumSystemVersion</key><string>13.0</string>"));
+    assert!(plist.contains("<key>NSPrincipalClass</key><string>NSApplication</string>"));
     assert!(plist.contains("<key>CFBundleIdentifier</key><string>dev.apex.mixedcase</string>"));
     assert!(plist.contains("<key>CFBundleVersion</key><string>2.3.4</string>"));
     assert!(plist.contains("<key>LSUIElement</key><true/>"));
+
+    let plan = run_command(Command::Notarize {
+        app_path: bundle.clone(),
+        apple_id: String::from("dev@apex.local"),
+        team_id: String::from("TEAM123"),
+        sign_identity: None,
+        dry_run: true,
+    })?;
+    assert!(plan.contains("codesign"));
+    assert!(plan.contains("notarytool"));
+    assert!(plan.contains("stapler"));
     fs::remove_dir_all(root)?;
     Ok(())
 }

@@ -231,6 +231,18 @@ impl Ui {
         let mut painted_watermark = full_geometry && self.watermark_portal_count != 0;
         while let Some(id) = self.paint_dirty.first().copied() {
             let focused = self.window_active && self.focused == Some(id);
+            let hovered = self.pointer.hovered == Some(id);
+            let runtime_css = self.style_engine.as_ref().and_then(|engine| {
+                let node = self.nodes.get(&id)?;
+                let classes: Vec<&str> = node
+                    .classes
+                    .as_deref()
+                    .map(|src| src.split_whitespace().collect())
+                    .unwrap_or_default();
+                let tag = crate::tree::css_tag_for_role(node.role);
+                let resolved = engine.resolve_for(tag, &classes, hovered, focused, node.disabled);
+                (resolved != crate::css::ResolvedRuntimeStyle::default()).then_some(resolved)
+            });
             let appearance = Appearance {
                 theme: self.theme_for(id),
                 reduced_motion: self.preferences.reduced_motion(),
@@ -243,10 +255,11 @@ impl Ui {
                     && self.nodes.get(&id).is_some_and(|node| {
                         node.editor_line.is_some() && node.parent == self.focused
                     }),
-                hovered: self.pointer.hovered == Some(id),
+                hovered,
                 pressed: self.is_pressed(id),
                 input_hint: self.input_hint(id),
                 shimmer_progress,
+                runtime_css,
             };
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             painted_watermark |= node.watermark_portal.is_some()
@@ -709,6 +722,7 @@ struct Appearance {
     pressed: bool,
     input_hint: Option<&'static str>,
     shimmer_progress: Option<f64>,
+    runtime_css: Option<crate::css::ResolvedRuntimeStyle>,
 }
 
 impl Appearance {
@@ -853,7 +867,12 @@ fn paint(
     let foreground = sample.map_or_else(
         || {
             let class_fg = (tw_mask & crate::element::TW_OVERRIDE_FG == 0)
-                .then(|| utility_style.as_ref().and_then(|u| u.foreground()))
+                .then(|| {
+                    appearance
+                        .runtime_css
+                        .and_then(|c| c.color().map(Into::into))
+                        .or_else(|| utility_style.as_ref().and_then(|u| u.foreground()))
+                })
                 .flatten();
             filter.apply(
                 class_fg
@@ -892,9 +911,10 @@ fn paint(
     let effective_radius = if tw_mask & crate::element::TW_OVERRIDE_RADIUS != 0 {
         node.paint.radius
     } else {
-        utility_style
-            .as_ref()
-            .and_then(|u| u.radius())
+        appearance
+            .runtime_css
+            .and_then(|c| c.radius())
+            .or_else(|| utility_style.as_ref().and_then(|u| u.radius()))
             .unwrap_or(node.paint.radius)
     } * transform.radius_factor();
     let effective_bg = sample
@@ -902,7 +922,12 @@ fn paint(
         .map(Fill::Solid)
         .or_else(|| {
             let class_bg = (tw_mask & crate::element::TW_OVERRIDE_BG == 0)
-                .then(|| utility_style.as_ref().and_then(|u| u.background_fill()))
+                .then(|| {
+                    appearance
+                        .runtime_css
+                        .and_then(|c| c.background().map(|bg| Fill::Solid(bg.into())))
+                        .or_else(|| utility_style.as_ref().and_then(|u| u.background_fill()))
+                })
                 .flatten();
             class_bg
                 .or_else(|| appearance.background(node, palette.map(|(fill, _)| fill)))

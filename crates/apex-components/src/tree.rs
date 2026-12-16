@@ -191,7 +191,7 @@ pub struct Ui {
     /// 宿主级类型擦除私有状态表（对齐 CPUI `ui.local::<T>`）。
     locals: crate::EmbeddedSlotStore,
     /// 可选挂载的运行时 CSS 样式引擎（`GAP-ANALYSIS` §3.2）。
-    style_engine: Option<crate::css::StyleEngine>,
+    pub(crate) style_engine: Option<crate::css::StyleEngine>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -483,10 +483,13 @@ impl Ui {
         self.locals.end_frame_gc()
     }
 
-    /// 绑定运行时 CSS [`crate::css::StyleEngine`] 并标记整棵树需要重绘。
+    /// 绑定运行时 CSS [`crate::css::StyleEngine`] 并标记整棵树需要重绘与重排。
     pub fn set_style_engine(&mut self, engine: Option<crate::css::StyleEngine>) {
         self.style_engine = engine;
-        self.paint_dirty.insert(self.root);
+        self.layout_dirty = true;
+        self.geometry_dirty = true;
+        let ids: Vec<NodeId> = self.nodes.keys().copied().collect();
+        self.paint_dirty.extend(ids);
     }
 
     /// 读取当前绑定的运行时 CSS 样式引擎。
@@ -1012,6 +1015,7 @@ impl Ui {
         let translation = container
             .as_ref()
             .map_or([0.0; 2], |track| track.apply(&mut element));
+        apply_runtime_css(self.style_engine.as_ref(), false, false, &mut element);
         let id = scene.insert(Some(parent), Node::default())?;
         if let Err(error) = self.layout.append(parent, id, element.style.clone()) {
             scene.remove(id)?;
@@ -1153,6 +1157,13 @@ impl Ui {
             node.keyboard_scroll = element.keyboard_scroll;
             self.paint_dirty.insert(id);
         }
+        let mut element = element;
+        apply_runtime_css(
+            self.style_engine.as_ref(),
+            self.pointer.hovered == Some(id),
+            self.focused == Some(id),
+            &mut element,
+        );
         let (next_style, next_max_height) = layout_style_for(&element);
         let next_max_rows = if element.truncate {
             Some(1)
@@ -1608,6 +1619,90 @@ fn layout_domain_kind_for(role: Role, style: &Style) -> Option<LayoutDomainKind>
         Role::Table | Role::TableBody => Some(LayoutDomainKind::DataGrid),
         Role::Dialog => Some(LayoutDomainKind::Overlay),
         _ => None,
+    }
+}
+
+/// 将元素无障碍角色映射为运行时 CSS 选择器标签名。
+pub(crate) const fn css_tag_for_role(role: Role) -> &'static str {
+    match role {
+        Role::Button => "button",
+        Role::TextInput | Role::SearchInput => "input",
+        Role::Link => "a",
+        Role::Dialog => "dialog",
+        _ => "div",
+    }
+}
+
+/// 将已挂载的 [`crate::css::StyleEngine`] 运行时样式按「链式/内联 > style! > CSS 类」优先级合并到 `element`。
+fn apply_runtime_css(
+    engine: Option<&crate::css::StyleEngine>,
+    hovered: bool,
+    focused: bool,
+    element: &mut Element,
+) {
+    let Some(engine) = engine else {
+        return;
+    };
+    let classes: Vec<&str> = element
+        .classes
+        .as_deref()
+        .map(|src| src.split_whitespace().collect())
+        .unwrap_or_default();
+    let tag = css_tag_for_role(element.role);
+    let css = engine.resolve_for(tag, &classes, hovered, focused, element.disabled);
+
+    let mask = element.paint.tw_overrides;
+    if mask & crate::element::TW_OVERRIDE_BG == 0
+        && let Some(c) = css.background()
+    {
+        element.paint.material = None;
+        element.paint.background = Some(crate::theme::ColorSource::Literal(c.into()));
+    }
+    if mask & crate::element::TW_OVERRIDE_FG == 0
+        && let Some(c) = css.color()
+    {
+        element.paint.foreground = Some(crate::theme::ColorSource::Literal(c.into()));
+    }
+    if mask & crate::element::TW_OVERRIDE_PADDING == 0
+        && let Some(p) = css.padding()
+    {
+        let pad = apex_layout::style::LengthPercentage::length(p.max(0.0));
+        element.style.padding.top = pad;
+        element.style.padding.right = pad;
+        element.style.padding.bottom = pad;
+        element.style.padding.left = pad;
+    }
+    if mask & crate::element::TW_OVERRIDE_GAP == 0
+        && let Some(g) = css.gap()
+    {
+        let gap = apex_layout::style::LengthPercentage::length(g.max(0.0));
+        element.style.gap.width = gap;
+        element.style.gap.height = gap;
+    }
+    if mask & crate::element::TW_OVERRIDE_RADIUS == 0
+        && let Some(r) = css.radius()
+    {
+        element.paint.radius = r.max(0.0);
+    }
+    if let Some(w) = css.width()
+        && element.style.size.width == apex_layout::style::Dimension::auto()
+    {
+        element.style.size.width = apex_layout::style::Dimension::length(w.max(0.0));
+    }
+    if let Some(h) = css.height()
+        && element.style.size.height == apex_layout::style::Dimension::auto()
+    {
+        element.style.size.height = apex_layout::style::Dimension::length(h.max(0.0));
+    }
+    if let Some(size) = css.font_size()
+        && size.is_finite()
+        && size > 0.0
+    {
+        element.font_size = size;
+    }
+    if let Some(op) = css.opacity() {
+        let prev = element.paint.layer_spec.unwrap_or_default();
+        element.paint.layer_spec = Some(prev.with_opacity(op.clamp(0.0, 1.0)));
     }
 }
 

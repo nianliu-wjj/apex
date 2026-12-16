@@ -61,6 +61,10 @@ pub enum Command {
         out_dir: PathBuf,
         /// Enable macOS `LSUIElement` (hide Dock icon).
         lsui_element: bool,
+        /// Perform macOS ad-hoc code signing (`--ad-hoc-sign`).
+        ad_hoc_sign: bool,
+        /// Explicit signing identity (`--sign-identity <id>`).
+        sign_identity: Option<String>,
     },
     /// `apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>`
     Sign {
@@ -160,7 +164,7 @@ pub enum Command {
         /// Verify against baseline (`--check`).
         check: bool,
     },
-    /// `apex notarize --app <path> --apple-id <id> --team-id <team>`
+    /// `apex notarize --app <path> --apple-id <id> --team-id <team> [--sign-identity <id>] [--dry-run]`
     Notarize {
         /// `.app` or `.dmg` bundle path.
         app_path: PathBuf,
@@ -168,6 +172,10 @@ pub enum Command {
         apple_id: String,
         /// Apple Team ID.
         team_id: String,
+        /// Explicit signing identity (defaults to `<apple_id> (<team_id>)`).
+        sign_identity: Option<String>,
+        /// Print command plan without executing external tools.
+        dry_run: bool,
     },
     /// `apex component-manifest|feature-manifest|behavior-manifest [--out <path>]`
     ManifestWrite {
@@ -240,10 +248,14 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
             binary,
             out_dir,
             lsui_element,
+            ad_hoc_sign,
+            sign_identity,
         } => {
             let bundle_id = format!("dev.apex.{}", app_name.to_ascii_lowercase());
             let cfg = PackageConfig::new(app_name, bundle_id, version, target, binary, out_dir)
-                .with_lsui_element(lsui_element);
+                .with_lsui_element(lsui_element)
+                .with_ad_hoc_sign(ad_hoc_sign)
+                .with_sign_identity(sign_identity);
             let output = package_app(&cfg)?;
             Ok(format!(
                 "Packaged {} file(s) at {}",
@@ -572,22 +584,45 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
             matrix,
             check,
         } => {
-            let scope = component.as_deref().unwrap_or("all");
-            let mode = if check { "check" } else { "generate" };
+            let mode = if check { "check" } else { "update" };
+            let mut cmd = ProcessCommand::new("cargo");
+            cmd.args([
+                "test",
+                "-p",
+                "apex-test",
+                "--test",
+                "component_goldens",
+                "--",
+                "--nocapture",
+            ]);
+            cmd.env("APEX_COMPONENT_GOLDEN", mode);
+            if let Some(c) = component.as_deref() {
+                cmd.env("APEX_COMPONENT_ONLY", c);
+            }
+            let status = cmd.status().map_err(|source| CliError::Io {
+                path: String::from("cargo test -p apex-test --test component_goldens"),
+                source,
+            })?;
+            if !status.success() {
+                return Err(CliError::BudgetFailed(format!(
+                    "golden visual gate failed (matrix={matrix}, mode={mode}, status={status})"
+                )));
+            }
             Ok(format!(
-                "Golden visual gate ({mode}) ready for component={scope} matrix={matrix}; run `cargo test -p apex-test --test component_goldens` to execute deterministic software pixel checks"
+                "Golden visual gate passed (matrix={matrix}, mode={mode})"
             ))
         }
         Command::Notarize {
             app_path,
             apple_id,
             team_id,
+            sign_identity,
+            dry_run,
         } => {
-            let identity = format!("{apple_id} ({team_id})");
-            let plan = crate::release_ext::macos_notarize_staple_plan(
-                &app_path.display().to_string(),
-                &identity,
-            );
+            let identity = sign_identity.unwrap_or_else(|| format!("{apple_id} ({team_id})"));
+            let plan = crate::release_ext::notarize_app(
+                &app_path, &identity, &apple_id, &team_id, dry_run,
+            )?;
             Ok(plan.join("\n"))
         }
     }
@@ -696,6 +731,8 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             let binary = PathBuf::from(require_flag(args, "--bin")?);
             let out_dir = PathBuf::from(require_flag(args, "--out")?);
             let lsui_element = args.iter().any(|a| a == "--lsui-element");
+            let ad_hoc_sign = args.iter().any(|a| a == "--ad-hoc-sign");
+            let sign_identity = find_flag(args, "--sign-identity");
             Ok(Command::Package {
                 target,
                 app_name,
@@ -703,6 +740,8 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
                 binary,
                 out_dir,
                 lsui_element,
+                ad_hoc_sign,
+                sign_identity,
             })
         }
         "sign" => {
@@ -792,6 +831,8 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             app_path: PathBuf::from(require_flag(args, "--app")?),
             apple_id: require_flag(args, "--apple-id")?,
             team_id: require_flag(args, "--team-id")?,
+            sign_identity: find_flag(args, "--sign-identity"),
+            dry_run: args.iter().any(|arg| arg == "--dry-run"),
         }),
         "component-manifest" => Ok(Command::ManifestWrite {
             kind: String::from("component"),

@@ -36,13 +36,32 @@ fn configure(state: &WorkbenchState, tab: WorkbenchTab, dark: bool, expanded: bo
     }
 }
 
+fn platform_golden_dir() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "workbench-macos"
+    } else if cfg!(target_os = "windows") {
+        "workbench-windows"
+    } else {
+        "workbench-linux"
+    }
+}
+
 #[test]
 fn workbench_visual_matrix() -> anyhow::Result<()> {
     let size = PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT);
     let (state, mut host, mut actual) = mount();
-    let golden = std::env::var("APEX_WORKBENCH_GOLDEN").ok();
-    assert!(matches!(golden.as_deref(), None | Some("update" | "check")));
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/goldens/workbench-windows");
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/goldens")
+        .join(platform_golden_dir());
+    let golden = match std::env::var("APEX_WORKBENCH_GOLDEN").as_deref() {
+        Ok("update") => Some("update"),
+        Ok("check") => Some("check"),
+        Ok("skip") => None,
+        Ok(other) => anyhow::bail!("unknown APEX_WORKBENCH_GOLDEN mode: {other}"),
+        // 当平台基线目录存在时默认开启真实像素比对（不再静默只做双次自比）。
+        Err(_) if directory.is_dir() => Some("check"),
+        Err(_) => None,
+    };
     let diff = GoldenDiff::default();
     for tab in [
         WorkbenchTab::StressLab,
@@ -70,7 +89,7 @@ fn workbench_visual_matrix() -> anyhow::Result<()> {
                 assert!(report.passed(), "{name}: {report:?}");
 
                 let path = directory.join(&name);
-                match golden.as_deref() {
+                match golden {
                     Some("update") => {
                         std::fs::create_dir_all(&directory)?;
                         let rgb: Vec<_> = fresh

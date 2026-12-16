@@ -100,15 +100,38 @@ fn four_theme_component_goldens_are_bit_deterministic_with_fingerprint()
     let fp = GoldenFingerprint::current(1.0, "software-parley");
     assert!(!fp.directory_key().is_empty());
 
+    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(|p| p.parent())
+        .ok_or("workspace root")?;
+    let baseline_dir = workspace_root
+        .join("tests/goldens/component-showcase")
+        .join(fp.directory_key());
+    let mode = match std::env::var("APEX_COMPONENT_GOLDEN").as_deref() {
+        Ok("update") => "update",
+        Ok("check") => "check",
+        Ok("skip") => "skip",
+        Ok(other) => return Err(format!("unknown APEX_COMPONENT_GOLDEN mode: {other}").into()),
+        Err(_) if baseline_dir.is_dir() => "check",
+        Err(_) => "skip",
+    };
+    let only_filter = std::env::var("APEX_COMPONENT_ONLY").ok();
+
     let presets = [
-        ThemePreset::Light,
-        ThemePreset::Dark,
-        ThemePreset::ElementPlusLight,
-        ThemePreset::NaiveUiLight,
-        ThemePreset::Contrast,
+        ("light", ThemePreset::Light),
+        ("dark", ThemePreset::Dark),
+        ("element-plus-light", ThemePreset::ElementPlusLight),
+        ("naive-ui-light", ThemePreset::NaiveUiLight),
+        ("contrast", ThemePreset::Contrast),
     ];
     let mut renders = Vec::with_capacity(presets.len());
-    for preset in presets {
+    for (slug, preset) in presets {
+        if let Some(only) = only_filter.as_deref()
+            && only != slug
+            && only != "all"
+        {
+            continue;
+        }
         let cfg = UiConfig::merge(
             &UiConfig::default(),
             &ConfigOverrides::default().theme_preset(preset),
@@ -122,12 +145,50 @@ fn four_theme_component_goldens_are_bit_deterministic_with_fingerprint()
             "preset {preset:?} must be bit-deterministic"
         );
         assert!(report.passed_ratio(diff.max_diff_ratio()));
+
+        let png_path = baseline_dir.join(format!("{slug}.png"));
+        match mode {
+            "update" => {
+                std::fs::create_dir_all(&baseline_dir)?;
+                let rgb: Vec<u8> = frame_a
+                    .iter()
+                    .flat_map(|pixel| [(pixel >> 16) as u8, (pixel >> 8) as u8, *pixel as u8])
+                    .collect();
+                image::save_buffer(
+                    &png_path,
+                    &rgb,
+                    *size.width(),
+                    *size.height(),
+                    image::ColorType::Rgb8,
+                )?;
+            }
+            "check" => {
+                let expected = image::open(&png_path)
+                    .map_err(|e| format!("missing baseline {}: {e}", png_path.display()))?
+                    .to_rgb8();
+                assert_eq!(expected.dimensions(), (*size.width(), *size.height()));
+                let expected_pixels: Vec<u32> = expected
+                    .pixels()
+                    .map(|rgb| u32::from_be_bytes([0, rgb[0], rgb[1], rgb[2]]))
+                    .collect();
+                let baseline_diff = GoldenDiff::new(3).with_max_diff_ratio(0.005);
+                let baseline_report =
+                    compare_golden(size, &frame_a, &expected_pixels, &baseline_diff);
+                assert!(
+                    baseline_report.passed_ratio(baseline_diff.max_diff_ratio()),
+                    "baseline regression for {slug}: {baseline_report:?}"
+                );
+            }
+            _ => {}
+        }
         renders.push(frame_a);
     }
 
     // Light 与 Dark 视觉必须有显著区分（证明主题真正作用于像素）。
-    let light_vs_dark = compare_golden(size, &renders[0], &renders[1], &GoldenDiff::new(3));
-    assert!(light_vs_dark.mismatch_pixels() > 100);
+    if renders.len() >= 2 {
+        let light_vs_dark = compare_golden(size, &renders[0], &renders[1], &GoldenDiff::new(3));
+        assert!(light_vs_dark.mismatch_pixels() > 100);
+    }
     let _ = Theme::LIGHT;
     Ok(())
 }

@@ -45,6 +45,85 @@ pub fn macos_notarize_staple_plan(artifact_path: &str, signing_identity: &str) -
     ]
 }
 
+/// 真实执行 macOS `codesign` → `xcrun notarytool submit --wait` → `xcrun stapler staple` 流程；
+/// `dry_run == true` 时仅返回完整命令计划不实际调用外部工具（P1-4）。
+///
+/// # Errors
+/// 当目标产物不存在或任一步外部命令返回非零退出码时返回 [`crate::CliError`]。
+pub fn notarize_app(
+    app_path: &Path,
+    signing_identity: &str,
+    apple_id: &str,
+    team_id: &str,
+    dry_run: bool,
+) -> Result<Vec<String>, crate::CliError> {
+    let artifact = app_path.display().to_string();
+    let plan = vec![
+        format!(
+            "codesign --force --options runtime --timestamp --sign \"{signing_identity}\" \"{artifact}\""
+        ),
+        format!(
+            "xcrun notarytool submit \"{artifact}\" --apple-id \"{apple_id}\" --team-id \"{team_id}\" --wait"
+        ),
+        format!("xcrun stapler staple \"{artifact}\""),
+    ];
+    if dry_run {
+        return Ok(plan);
+    }
+    if !app_path.exists() {
+        return Err(crate::CliError::InvalidArgs(format!(
+            "notarize target '{}' does not exist",
+            app_path.display()
+        )));
+    }
+    let steps: [(&str, Vec<String>); 3] = [
+        (
+            "codesign",
+            vec![
+                String::from("--force"),
+                String::from("--options"),
+                String::from("runtime"),
+                String::from("--timestamp"),
+                String::from("--sign"),
+                signing_identity.to_owned(),
+                artifact.clone(),
+            ],
+        ),
+        (
+            "xcrun",
+            vec![
+                String::from("notarytool"),
+                String::from("submit"),
+                artifact.clone(),
+                String::from("--apple-id"),
+                apple_id.to_owned(),
+                String::from("--team-id"),
+                team_id.to_owned(),
+                String::from("--wait"),
+            ],
+        ),
+        (
+            "xcrun",
+            vec![String::from("stapler"), String::from("staple"), artifact],
+        ),
+    ];
+    for (program, args) in steps {
+        let status = std::process::Command::new(program)
+            .args(&args)
+            .status()
+            .map_err(|source| crate::CliError::Io {
+                path: program.to_owned(),
+                source,
+            })?;
+        if !status.success() {
+            return Err(crate::CliError::InvalidArgs(format!(
+                "notarize step `{program}` exited with status {status}"
+            )));
+        }
+    }
+    Ok(plan)
+}
+
 /// Transactional binary updater that creates a backup before applying an update and automatically
 /// rolls back to the previous binary if the post-apply health check fails.
 #[derive(Debug, Clone)]

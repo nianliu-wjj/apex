@@ -500,6 +500,7 @@ dependencies = [
  "apex-scene",
  "apex-software",
  "apex-text",
+ "image",
  "thiserror 2.0.21",
 ]
 

@@ -24,12 +24,19 @@ pub enum StyleReason {
 }
 
 /// Resolved runtime visual properties emitted by [`StyleEngine::resolve_for`].
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct ResolvedRuntimeStyle {
     color: Option<Color>,
     background: Option<Color>,
     padding: Option<f32>,
     radius: Option<f32>,
+    width: Option<f32>,
+    height: Option<f32>,
+    gap: Option<f32>,
+    font_size: Option<f32>,
+    opacity: Option<f32>,
+    border_width: Option<f32>,
+    border_color: Option<Color>,
 }
 
 impl ResolvedRuntimeStyle {
@@ -55,6 +62,48 @@ impl ResolvedRuntimeStyle {
     #[must_use]
     pub const fn radius(&self) -> Option<f32> {
         self.radius
+    }
+
+    /// Resolved width in logical pixels.
+    #[must_use]
+    pub const fn width(&self) -> Option<f32> {
+        self.width
+    }
+
+    /// Resolved height in logical pixels.
+    #[must_use]
+    pub const fn height(&self) -> Option<f32> {
+        self.height
+    }
+
+    /// Resolved flex/grid gap in logical pixels.
+    #[must_use]
+    pub const fn gap(&self) -> Option<f32> {
+        self.gap
+    }
+
+    /// Resolved font size in logical pixels.
+    #[must_use]
+    pub const fn font_size(&self) -> Option<f32> {
+        self.font_size
+    }
+
+    /// Resolved opacity (`0.0..=1.0`).
+    #[must_use]
+    pub const fn opacity(&self) -> Option<f32> {
+        self.opacity
+    }
+
+    /// Resolved border width in logical pixels.
+    #[must_use]
+    pub const fn border_width(&self) -> Option<f32> {
+        self.border_width
+    }
+
+    /// Resolved border color.
+    #[must_use]
+    pub const fn border_color(&self) -> Option<Color> {
+        self.border_color
     }
 }
 
@@ -109,6 +158,13 @@ struct IndexedCssRule {
     background: Option<Color>,
     padding: Option<f32>,
     radius: Option<f32>,
+    width: Option<f32>,
+    height: Option<f32>,
+    gap: Option<f32>,
+    font_size: Option<f32>,
+    opacity: Option<f32>,
+    border_width: Option<f32>,
+    border_color: Option<Color>,
     /// 原始选择器列表，供结构匹配使用；解析失败时为 `None`（该规则按扁平方式处理）。
     structural: Option<Vec<super::selector::Selector>>,
     /// 该规则是否依赖祖先、兄弟或子节点结构，必须走完整选择器匹配。
@@ -143,6 +199,13 @@ impl StyleEngine {
             let mut background = None;
             let mut padding = None;
             let mut radius = None;
+            let mut width = None;
+            let mut height = None;
+            let mut gap = None;
+            let mut font_size = None;
+            let mut opacity = None;
+            let mut border_width = None;
+            let mut border_color = None;
             for decl in body.split(';') {
                 let Some((prop, val)) = decl.split_once(':') else {
                     continue;
@@ -154,6 +217,19 @@ impl StyleEngine {
                     "background" | "background-color" => background = parse_hex(v),
                     "padding" => padding = parse_px(v),
                     "border-radius" => radius = parse_px(v),
+                    "width" => width = parse_px(v),
+                    "height" => height = parse_px(v),
+                    "gap" => gap = parse_px(v),
+                    "font-size" => font_size = parse_px(v),
+                    "opacity" => {
+                        opacity = v
+                            .parse::<f32>()
+                            .ok()
+                            .filter(|n| n.is_finite())
+                            .map(|n| n.clamp(0.0, 1.0));
+                    }
+                    "border-width" => border_width = parse_px(v),
+                    "border-color" => border_color = parse_hex(v),
                     _ => {}
                 }
             }
@@ -203,6 +279,13 @@ impl StyleEngine {
                     background,
                     padding,
                     radius,
+                    width,
+                    height,
+                    gap,
+                    font_size,
+                    opacity,
+                    border_width,
+                    border_color,
                     structural,
                     is_structural,
                 });
@@ -276,6 +359,27 @@ impl StyleEngine {
             }
             if let Some(value) = rule.radius {
                 resolved.radius = Some(value);
+            }
+            if let Some(value) = rule.width {
+                resolved.width = Some(value);
+            }
+            if let Some(value) = rule.height {
+                resolved.height = Some(value);
+            }
+            if let Some(value) = rule.gap {
+                resolved.gap = Some(value);
+            }
+            if let Some(value) = rule.font_size {
+                resolved.font_size = Some(value);
+            }
+            if let Some(value) = rule.opacity {
+                resolved.opacity = Some(value);
+            }
+            if let Some(value) = rule.border_width {
+                resolved.border_width = Some(value);
+            }
+            if let Some(value) = rule.border_color {
+                resolved.border_color = Some(value);
             }
         }
         resolved
@@ -381,6 +485,27 @@ fn apply_rule_if_matches(
     }
     if rule.radius.is_some() {
         out.radius = rule.radius;
+    }
+    if rule.width.is_some() {
+        out.width = rule.width;
+    }
+    if rule.height.is_some() {
+        out.height = rule.height;
+    }
+    if rule.gap.is_some() {
+        out.gap = rule.gap;
+    }
+    if rule.font_size.is_some() {
+        out.font_size = rule.font_size;
+    }
+    if rule.opacity.is_some() {
+        out.opacity = rule.opacity;
+    }
+    if rule.border_width.is_some() {
+        out.border_width = rule.border_width;
+    }
+    if rule.border_color.is_some() {
+        out.border_color = rule.border_color;
     }
 }
 

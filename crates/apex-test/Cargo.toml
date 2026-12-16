@@ -26,3 +26,4 @@ thiserror.workspace = true
 apex-canvas.workspace = true
 apex-software.workspace = true
 apex-text.workspace = true
+image.workspace = true

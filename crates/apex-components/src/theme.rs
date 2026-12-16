@@ -1083,6 +1083,7 @@ impl Ui {
             self.nodes.get(id).is_some_and(|node| {
                 !node.disabled
                     && (node.role == Role::Button
+                        || node.classes.is_some()
                         || self
                             .tree_item(*id)
                             .is_some_and(|(_, expanded)| expanded.is_some()))
