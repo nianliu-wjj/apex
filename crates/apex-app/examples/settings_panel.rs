@@ -103,6 +103,12 @@ fn main() -> anyhow::Result<()> {
         let mut win = HeadlessWindow::new(size, Color::rgb(18, 20, 26));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;
         assert!(win.render()?);
+        let summary = format!(
+            "{{\"example\":\"settings_panel\",\"size\":\"{}x{}\",\"frames\":1,\"status\":\"ok\"}}\n",
+            size.width(),
+            size.height()
+        );
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), summary.as_bytes());
         return Ok(());
     }
 

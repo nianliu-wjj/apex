@@ -1,0 +1,50 @@
+# Apex 成熟度门禁清单（由 `apex checklist-verify` 校验）
+checklist:
+  - id: P0-1-macos-reopen
+    section: "6.1"
+    command: "cargo test -p apex-platform --lib"
+    platform: "all"
+    evidence: "crates/apex-platform/src/dispatcher.rs"
+    status: "passed"
+  - id: P0-2-zero-pub-fields
+    section: "21.9"
+    command: "cargo test -p apex-macros --test workspace_no_pub_fields"
+    platform: "all"
+    evidence: "crates/apex-macros/tests/workspace_no_pub_fields.rs"
+    status: "passed"
+  - id: P0-3-visual-goldens
+    section: "6.3"
+    command: "cargo run -p apex-cli -- golden --check"
+    platform: "windows"
+    evidence: "tests/goldens/component-showcase/windows-x86_64-100pct-software-parley"
+    status: "passed"
+  - id: P0-4-init-offline-build
+    section: "6.4"
+    command: "cargo test -p apex-cli --test scaffold_build"
+    platform: "all"
+    evidence: "crates/apex-cli/tests/scaffold_build.rs"
+    status: "passed"
+  - id: P1-1-css-runtime-wired
+    section: "6.5"
+    command: "cargo test -p apex-runtime --test css_runtime_applied"
+    platform: "all"
+    evidence: "crates/apex-runtime/tests/css_runtime_applied.rs"
+    status: "passed"
+  - id: P1-4-package-notarize-golden
+    section: "6.8"
+    command: "cargo test -p apex-cli --test dispatcher_cases"
+    platform: "all"
+    evidence: "crates/apex-cli/src/packager.rs"
+    status: "passed"
+  - id: P2-1-doc-truth
+    section: "6.10"
+    command: "cargo test -p apex-cli --test doc_truth"
+    platform: "all"
+    evidence: "crates/apex-cli/tests/doc_truth.rs"
+    status: "passed"
+  - id: P2-2-fast-dev-profile
+    section: "6.11"
+    command: "cargo clippy --workspace --all-targets -- -D warnings"
+    platform: "all"
+    evidence: "Cargo.toml"
+    status: "passed"

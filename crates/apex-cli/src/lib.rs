@@ -30,8 +30,8 @@ pub use docs_gen::generate_catalog_docs;
 pub use error::CliError;
 pub use manifest_gate::{
     CoverageReport, ManifestEntry, ManifestPriority, ManifestStatus, check_manifest,
-    encode_manifest, parse_manifest, summarize, write_behavior_manifest, write_component_manifest,
-    write_feature_manifest,
+    encode_manifest, parse_manifest, summarize, verify_maturity_checklist, verify_test_references,
+    write_behavior_manifest, write_component_manifest, write_feature_manifest,
 };
 pub use packager::{PackageConfig, PackageOutput, TargetPlatform, package_app};
 pub use release_ext::{

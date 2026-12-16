@@ -20,8 +20,12 @@ pub enum ManifestStatus {
     Partial,
     /// 尚无公开实现。
     Missing,
-    /// 经批准的不适用项（如 QML 桥、移动端触摸选择等），不计入有效分母。
+    /// 经冻结决策批准的唯一不适用项（如 A6 授权的 `qml-bridge`），不计入有效分母。
     NotApplicable,
+    /// 可选插件或生态扩展（由插件 SDK 承载，不计入核心 Tier-1 分母）。
+    Optional,
+    /// 受控排期路线项（如 A1 桌面优先下的 Tier-3 移动宿主）。
+    Roadmap,
 }
 
 impl ManifestStatus {
@@ -33,6 +37,8 @@ impl ManifestStatus {
             Self::Partial => "partial",
             Self::Missing => "missing",
             Self::NotApplicable => "not_applicable",
+            Self::Optional => "optional",
+            Self::Roadmap => "roadmap",
         }
     }
 
@@ -43,6 +49,8 @@ impl ManifestStatus {
             "partial" => Ok(Self::Partial),
             "missing" => Ok(Self::Missing),
             "not_applicable" | "na" | "n/a" => Ok(Self::NotApplicable),
+            "optional" => Ok(Self::Optional),
+            "roadmap" => Ok(Self::Roadmap),
             other => Err(CliError::InvalidArgs(format!(
                 "invalid manifest status `{other}`"
             ))),
@@ -372,7 +380,9 @@ pub fn summarize(entries: &[ManifestEntry]) -> CoverageReport {
                     open_p0.push(entry.id.clone());
                 }
             }
-            ManifestStatus::NotApplicable => not_applicable += 1,
+            ManifestStatus::NotApplicable | ManifestStatus::Optional | ManifestStatus::Roadmap => {
+                not_applicable += 1;
+            }
         }
     }
 
@@ -401,6 +411,93 @@ pub fn summarize(entries: &[ManifestEntry]) -> CoverageReport {
         alias_issues,
         coverage,
     }
+}
+
+/// 扫描工作区全部 `.rs` 源码文件，核验每条 `complete` 清单项登记的测试符号确有代码对应（§6.10.2）。
+#[must_use]
+pub fn verify_test_references(entries: &[ManifestEntry], workspace_root: &Path) -> Vec<String> {
+    let mut rs_contents = Vec::new();
+    collect_rs_contents(&workspace_root.join("crates"), &mut rs_contents);
+    collect_rs_contents(&workspace_root.join("tests"), &mut rs_contents);
+    collect_rs_contents(&workspace_root.join("src"), &mut rs_contents);
+
+    let mut missing = Vec::new();
+    for entry in entries {
+        if entry.status != ManifestStatus::Complete {
+            continue;
+        }
+        for test_id in &entry.tests {
+            let needle = test_id.split("::").last().unwrap_or(test_id.as_str());
+            if needle.is_empty() {
+                continue;
+            }
+            let found = rs_contents.iter().any(|src| src.contains(needle));
+            if !found {
+                missing.push(format!("{}: {}", entry.id, test_id));
+            }
+        }
+    }
+    missing
+}
+
+fn collect_rs_contents(dir: &Path, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_rs_contents(&path, out);
+        } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                out.push(stem.to_owned());
+            }
+            if let Ok(content) = fs::read_to_string(&path) {
+                out.push(content);
+            }
+        }
+    }
+}
+
+/// 校验 `MATURITY_CHECKLIST.yaml` 中每条 `evidence:` 路径在工作区内真实存在（§18 收口）。
+///
+/// # Errors
+/// 文件无法读取或存在缺失证据路径时返回 [`CliError`]。
+pub fn verify_maturity_checklist(
+    checklist_path: &Path,
+    workspace_root: &Path,
+) -> Result<usize, CliError> {
+    let raw = fs::read_to_string(checklist_path).map_err(|source| CliError::Io {
+        path: checklist_path.display().to_string(),
+        source,
+    })?;
+    let mut checked = 0usize;
+    let mut missing = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("evidence:") {
+            let rel = rest.trim().trim_matches('"').trim_matches('\'');
+            if !rel.is_empty() {
+                checked += 1;
+                if !workspace_root.join(rel).exists() {
+                    missing.push(rel.to_owned());
+                }
+            }
+        }
+    }
+    if checked == 0 {
+        return Err(CliError::InvalidArgs(format!(
+            "checklist '{}' contains zero evidence entries",
+            checklist_path.display()
+        )));
+    }
+    if !missing.is_empty() {
+        return Err(CliError::BudgetFailed(format!(
+            "missing maturity checklist evidence paths: {}",
+            missing.join(", ")
+        )));
+    }
+    Ok(checked)
 }
 
 /// 将清单编码为确定性 TOML 文本。

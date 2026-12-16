@@ -110,6 +110,12 @@ fn main() -> anyhow::Result<()> {
         let mut win = HeadlessWindow::new(size, Color::rgb(245, 248, 252));
         win.update_scene(|scene| host.sync(scene, size, 1.0))?;
         assert!(win.render()?);
+        let summary = format!(
+            "{{\"example\":\"markdown_studio\",\"size\":\"{}x{}\",\"frames\":1,\"status\":\"ok\"}}\n",
+            size.width(),
+            size.height()
+        );
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), summary.as_bytes());
         return Ok(());
     }
 

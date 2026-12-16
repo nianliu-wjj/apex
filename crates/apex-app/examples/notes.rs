@@ -85,6 +85,12 @@ fn main() -> anyhow::Result<()> {
         std::fs::write(&save_path, "Meeting notes: Ship Apex 1.0")?;
         assert!(save_path.exists());
         let _ = std::fs::remove_file(&save_path);
+        let summary = format!(
+            "{{\"example\":\"notes\",\"size\":\"{}x{}\",\"frames\":1,\"saved\":true,\"status\":\"ok\"}}\n",
+            size.width(),
+            size.height()
+        );
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), summary.as_bytes());
         return Ok(());
     }
 

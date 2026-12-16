@@ -1,6 +1,6 @@
 # 测试指南
 
-工作区包含 `crates/` 下的 23 个 crate，以及根目录的 `apex-workbench`。测试既检查公开 API 的业务结果，也检查输入边界、错误返回、状态转换、资源释放和模块之间的协作。工具链以根目录 `rust-toolchain.toml` 为准，当前锁定 Rust 1.96.1。
+工作区包含 `crates/` 下的 28 个 crate，以及根目录的 `apex-workbench`（共 29 个包）。测试既检查公开 API 的业务结果，也检查输入边界、错误返回、状态转换、资源释放和模块之间的协作。工具链以根目录 `rust-toolchain.toml` 为准，当前锁定 Rust 1.96.1。
 
 ## 模块与测试入口
 

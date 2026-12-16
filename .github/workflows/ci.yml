@@ -44,18 +44,33 @@ jobs:
       - name: Workspace tests (all features)
         run: cargo test --workspace --all-targets --all-features
 
-      - name: Offscreen Vulkan pixel parity and batching gate
-        if: runner.os == 'Linux'
-        env:
-          WGPU_BACKEND: vulkan
-        run: cargo test -p apex-render --lib -- --ignored --test-threads=1
+      - name: Architectural, documentation, manifest & golden gates
+        run: |
+          cargo test -p apex-macros --test workspace_no_pub_fields
+          cargo test -p apex-cli --test doc_truth
+          cargo run -p apex-cli -- component-check --min 1.0 --aliases --verify-tests
+          cargo run -p apex-cli -- feature-check --min 1.0 --verify-tests
+          cargo run -p apex-cli -- behavior-check --min 1.0 --verify-tests
+          cargo run -p apex-cli -- checklist-verify --file guides/MATURITY_CHECKLIST.yaml
+          cargo test -p apex-workbench --test workbench_visual
+          cargo run -p apex-cli -- golden --check
+
+      - name: Native hidden window gate (Windows)
+        if: runner.os == 'Windows'
+        run: cargo test -p apex-platform --all-features -- --ignored --test-threads=1
+
+      - name: Offscreen GPU pixel parity and batching gate (Linux Vulkan / macOS Metal)
+        if: runner.os == 'Linux' || runner.os == 'macOS'
+        run: cargo test -p apex-render --features gpu -- --ignored --test-threads=1
 
       - name: Doc tests & rustdoc
+        env:
+          RUSTDOCFLAGS: -D warnings
         run: |
           cargo test --workspace --doc --all-features
           cargo doc --workspace --no-deps --all-features
 
-      - name: Headless examples, smoke checks & CLI benchmark gate
+      - name: Headless examples, smoke checks & CLI benchmark + release size gate
         run: |
           cargo run -p apex-workbench -- --headless
           cargo run -p apex-runtime --example hello -- --headless
@@ -66,7 +81,12 @@ jobs:
           cargo run -p apex-app --example markdown_viewer -- --headless
           cargo run -p apex-app --example notes -- --headless
           cargo run -p apex-app --example settings_panel -- --headless
-          cargo run -p apex-cli -- bench --json
+          cargo build --release -p apex-runtime --example hello
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe
+          else
+            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello
+          fi
 
   security:
     name: Supply-Chain Security (audit & deny)

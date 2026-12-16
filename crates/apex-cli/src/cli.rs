@@ -184,7 +184,7 @@ pub enum Command {
         /// Destination TOML path.
         out_path: PathBuf,
     },
-    /// `apex component-check|feature-check|behavior-check --manifest <path> [--min <0..1>] [--aliases]`
+    /// `apex component-check|feature-check|behavior-check --manifest <path> [--min <0..1>] [--aliases] [--verify-tests]`
     ManifestCheck {
         /// Table name: `"component"`, `"feature"`, or `"behavior"`.
         kind: String,
@@ -194,6 +194,13 @@ pub enum Command {
         min_bps: u16,
         /// Enforce alias uniqueness and canonical ownership checks.
         check_aliases: bool,
+        /// Verify every `complete` entry's `tests` symbol exists in workspace source.
+        verify_tests: bool,
+    },
+    /// `apex checklist-verify [--file <path>]`
+    ChecklistVerify {
+        /// Path to `MATURITY_CHECKLIST.yaml`.
+        file: PathBuf,
     },
 }
 
@@ -545,12 +552,30 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
             manifest,
             min_bps,
             check_aliases,
+            verify_tests,
         } => {
             let min = f64::from(min_bps) / 10_000.0;
             let report =
                 crate::manifest_gate::check_manifest(&kind, &manifest, min, check_aliases)?;
+            if verify_tests {
+                let raw = fs::read_to_string(&manifest).map_err(|source| CliError::Io {
+                    path: manifest.display().to_string(),
+                    source,
+                })?;
+                let entries = crate::manifest_gate::parse_manifest(&raw, &kind)?;
+                let root = crate::scaffold::discover_apex_workspace()
+                    .unwrap_or_else(|| PathBuf::from("."));
+                let missing = crate::manifest_gate::verify_test_references(&entries, &root);
+                if !missing.is_empty() {
+                    return Err(CliError::BudgetFailed(format!(
+                        "{kind} manifest has {} unresolved test reference(s): {}",
+                        missing.len(),
+                        missing.join(", ")
+                    )));
+                }
+            }
             Ok(format!(
-                "Checked {kind} manifest: {:.2}% ({}/{} complete, {} partial, {} missing, {} N/A, {} open P0)",
+                "Checked {kind} manifest: {:.2}% ({}/{} complete, {} partial, {} missing, {} excluded/NA, {} open P0)",
                 report.coverage() * 100.0,
                 report.complete(),
                 report.total().saturating_sub(report.not_applicable()),
@@ -558,6 +583,15 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 report.missing(),
                 report.not_applicable(),
                 report.open_p0().len(),
+            ))
+        }
+        Command::ChecklistVerify { file } => {
+            let root =
+                crate::scaffold::discover_apex_workspace().unwrap_or_else(|| PathBuf::from("."));
+            let count = crate::manifest_gate::verify_maturity_checklist(&file, &root)?;
+            Ok(format!(
+                "Verified maturity checklist ({count} evidence path(s)) at {}",
+                file.display()
             ))
         }
         Command::TsBindings { out_path } => {
@@ -852,6 +886,12 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
         "component-check" => parse_manifest_check("component", args),
         "feature-check" => parse_manifest_check("feature", args),
         "behavior-check" => parse_manifest_check("behavior", args),
+        "checklist-verify" => Ok(Command::ChecklistVerify {
+            file: find_flag(args, "--file").map_or_else(
+                || PathBuf::from("guides/MATURITY_CHECKLIST.yaml"),
+                PathBuf::from,
+            ),
+        }),
         other => Err(CliError::InvalidArgs(format!(
             "unknown subcommand '{other}'"
         ))),
@@ -873,11 +913,13 @@ fn parse_manifest_check(kind: &str, args: &[String]) -> Result<Command, CliError
     }
     let min_bps = (min_val * 10_000.0).round() as u16;
     let check_aliases = args.iter().any(|arg| arg == "--aliases");
+    let verify_tests = args.iter().any(|arg| arg == "--verify-tests");
     Ok(Command::ManifestCheck {
         kind: kind.to_owned(),
         manifest,
         min_bps,
         check_aliases,
+        verify_tests,
     })
 }
 

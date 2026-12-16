@@ -117,10 +117,19 @@ strip = true
 opt-level = 3
 
 [profile.dev]
-opt-level = 2
+opt-level = 0
+debug = "line-tables-only"
+
+[profile.dev.package.apex-software]
+opt-level = 3
 
 [profile.dev.package."*"]
-opt-level = 3
+opt-level = 1
+
+# 需要接近发布性能的本地调试时使用：`cargo build --profile dev-fast`
+[profile.dev-fast]
+inherits = "dev"
+opt-level = 2
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

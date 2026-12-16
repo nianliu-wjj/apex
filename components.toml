@@ -582,26 +582,23 @@ tests = []
 id = "native-container-element"
 aliases = ["fluent-element", "widget-ownership", "selection-mode"]
 sources = ["fluent-qt"]
-status = "not_applicable"
+status = "complete"
 priority = "p2"
-not_applicable = true
-tests = []
+tests = ["apex_runtime::native_view"]
 
 [[component]]
 id = "touch-select-mobile"
 aliases = ["touch-select"]
 sources = ["cpui"]
-status = "not_applicable"
+status = "roadmap"
 priority = "p2"
-not_applicable = true
 tests = []
 
 [[component]]
 id = "lottie-plugin"
 aliases = ["lottie"]
 sources = ["mygo"]
-status = "not_applicable"
+status = "optional"
 priority = "p2"
-not_applicable = true
 tests = []
 

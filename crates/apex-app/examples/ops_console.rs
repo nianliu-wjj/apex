@@ -186,6 +186,13 @@ fn main() -> anyhow::Result<()> {
                 .ok_or_else(|| anyhow::anyhow!("vp"))?;
             let snap = inspector.capture(ui, win.scene(), win.stats(), vp);
             assert!(!snap.nodes().is_empty());
+            let summary = format!(
+                "{{\"example\":\"ops_console\",\"size\":\"{}x{}\",\"frames\":1,\"nodes\":{},\"status\":\"ok\"}}\n",
+                size.width(),
+                size.height(),
+                snap.nodes().len()
+            );
+            let _ = std::io::Write::write_all(&mut std::io::stdout(), summary.as_bytes());
         }
         return Ok(());
     }

@@ -214,8 +214,7 @@ tests = ["apex_cli::manifest_gate"]
 [[feature]]
 id = "ecosystem.third-party-plugins"
 sources = ["mygo"]
-status = "not_applicable"
+status = "optional"
 priority = "p2"
-not_applicable = true
 tests = []
 
