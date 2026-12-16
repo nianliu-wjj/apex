@@ -23,6 +23,7 @@ mod navigator;
 mod persist;
 mod plugin;
 mod recovery;
+mod resource;
 mod router_v2;
 mod shell_ext;
 mod store;
@@ -33,6 +34,7 @@ mod web_bridge;
 mod web_host_bridge;
 mod web_runner;
 mod webview_ext;
+mod window_state;
 mod workspace;
 
 pub use audio_host::AudioPlaybackHost;
@@ -71,6 +73,7 @@ pub use recovery::{
     DocumentEngine, DocumentHost, DocumentRisk, RecoveryError, RecoveryPoint, RecoveryStore,
     SavedLayout,
 };
+pub use resource::{Resource, ResourceCancelToken, ResourceState};
 pub use router_v2::{
     LazyComponentLoader, NavigationFailureKind, OutletContext, ParamConstraint, PathPattern, Query,
     RouteLoader, RouteMatch, RouteMatchOptions, RoutePropsMode, RouteRecord, RouteRecordInfo,
@@ -104,4 +107,5 @@ pub use webview_ext::{
     StoragePartition, UriHandler, UriResponse, WebViewBridgeHub, is_plugin_version_compatible,
     is_safe_custom_scheme, pseudo_localize, should_mirror_icon_in_rtl,
 };
+pub use window_state::WindowStateStore;
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};

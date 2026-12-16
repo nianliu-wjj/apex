@@ -1,0 +1,47 @@
+[package]
+name = "apex-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+apex-assets = { path = "../crates/apex-assets" }
+apex-canvas = { path = "../crates/apex-canvas" }
+apex-components = { path = "../crates/apex-components" }
+apex-core = { path = "../crates/apex-core" }
+apex-markdown = { path = "../crates/apex-markdown" }
+apex-terminal = { path = "../crates/apex-terminal" }
+
+[[bin]]
+name = "css_parse"
+path = "fuzz_targets/css_parse.rs"
+doc = false
+
+[[bin]]
+name = "svg_import"
+path = "fuzz_targets/svg_import.rs"
+doc = false
+
+[[bin]]
+name = "markdown_parse"
+path = "fuzz_targets/markdown_parse.rs"
+doc = false
+
+[[bin]]
+name = "image_decode"
+path = "fuzz_targets/image_decode.rs"
+doc = false
+
+[[bin]]
+name = "term_vt"
+path = "fuzz_targets/term_vt.rs"
+doc = false
+
+[[bin]]
+name = "url_sanitize"
+path = "fuzz_targets/url_sanitize.rs"
+doc = false

@@ -70,6 +70,6 @@ pub use text_services::{HeadlessTextServices, NativeTextServices, SpellIssue, Te
 pub use webview::{
     HeadlessWebViewService, NativeWebViewService, WebViewHandle, WebViewOptions, WebViewService,
 };
-pub use window::{Window, WindowOptions};
+pub use window::{Window, WindowOptions, WindowStateSnapshot};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
 pub use winit::keyboard::{Key, ModifiersState, NamedKey};

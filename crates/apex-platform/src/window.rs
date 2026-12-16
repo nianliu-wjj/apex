@@ -176,6 +176,66 @@ const fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {
 #[path = "window_tests.rs"]
 mod tests;
 
+/// 窗口几何与显示状态快照（用于关闭前持久化与重启恢复，§12.2）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowStateSnapshot {
+    logical_size: (u32, u32),
+    position: Option<(f64, f64)>,
+    maximized: bool,
+    fullscreen: bool,
+    scale_factor: f64,
+}
+
+impl WindowStateSnapshot {
+    /// 构造窗口状态快照。
+    #[must_use]
+    pub const fn new(
+        logical_size: (u32, u32),
+        position: Option<(f64, f64)>,
+        maximized: bool,
+        fullscreen: bool,
+        scale_factor: f64,
+    ) -> Self {
+        Self {
+            logical_size,
+            position,
+            maximized,
+            fullscreen,
+            scale_factor,
+        }
+    }
+
+    /// 窗口逻辑尺寸 `(width, height)`。
+    #[must_use]
+    pub const fn logical_size(&self) -> (u32, u32) {
+        self.logical_size
+    }
+
+    /// 窗口逻辑坐标位置 `(x, y)`。
+    #[must_use]
+    pub const fn position(&self) -> Option<(f64, f64)> {
+        self.position
+    }
+
+    /// 是否处于最大化状态。
+    #[must_use]
+    pub const fn is_maximized(&self) -> bool {
+        self.maximized
+    }
+
+    /// 是否处于全屏状态。
+    #[must_use]
+    pub const fn is_fullscreen(&self) -> bool {
+        self.fullscreen
+    }
+
+    /// 采集时的 DPI 缩放因子。
+    #[must_use]
+    pub const fn scale_factor(&self) -> f64 {
+        self.scale_factor
+    }
+}
+
 /// An owned native window handle. Keep rendering and state changes on the UI thread.
 #[derive(Debug, Clone)]
 pub struct Window(pub(crate) Arc<winit::window::Window>);
@@ -226,6 +286,38 @@ impl Window {
     /// Toggles the native maximized state.
     pub fn toggle_maximize(&self) {
         self.0.set_maximized(!self.0.is_maximized());
+    }
+
+    /// 切换原生无边框全屏模式（§12.2）。
+    pub fn set_fullscreen(&self, on: bool) {
+        let mode = on.then_some(winit::window::Fullscreen::Borderless(None));
+        self.0.set_fullscreen(mode);
+    }
+
+    /// 查询窗口当前逻辑坐标位置（物理外框除以缩放因子）。
+    #[must_use]
+    pub fn logical_position(&self) -> Option<(f64, f64)> {
+        let scale = self.0.scale_factor().max(0.1);
+        self.0
+            .outer_position()
+            .ok()
+            .map(|p| (f64::from(p.x) / scale, f64::from(p.y) / scale))
+    }
+
+    /// 采集窗口当前状态快照（用于应用退出前持久化与跨会话恢复）。
+    #[must_use]
+    pub fn state_snapshot(&self) -> WindowStateSnapshot {
+        let scale = self.0.scale_factor().max(0.1);
+        let phys = self.0.inner_size();
+        let logical_w = (f64::from(phys.width) / scale).round().max(1.0) as u32;
+        let logical_h = (f64::from(phys.height) / scale).round().max(1.0) as u32;
+        WindowStateSnapshot::new(
+            (logical_w, logical_h),
+            self.logical_position(),
+            self.0.is_maximized(),
+            self.0.fullscreen().is_some(),
+            scale,
+        )
     }
 
     /// Requests a native drag. Call during the initiating left-pointer press.

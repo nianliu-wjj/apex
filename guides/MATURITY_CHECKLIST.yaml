@@ -48,3 +48,33 @@ checklist:
     platform: "all"
     evidence: "Cargo.toml"
     status: "passed"
+  - id: C1-orphan-crates-and-real-pty
+    section: "6.7-6.9"
+    command: "cargo test -p apex-terminal --lib pty_session && cargo test -p apex-app --all-features --test kernels_e2e"
+    platform: "all"
+    evidence: "crates/apex-terminal/src/pty_session.rs"
+    status: "passed"
+  - id: C2-api-surface-wired-and-90-93
+    section: "19.3"
+    command: "cargo test -p apex-runtime --test api_surface_wired"
+    platform: "all"
+    evidence: "crates/apex-runtime/tests/api_surface_wired.rs"
+    status: "passed"
+  - id: JKL-reference-alignment-94-103
+    section: "20.4"
+    command: "cargo test -p apex-platform --test cross_platform_parity"
+    platform: "all"
+    evidence: "crates/apex-platform/tests/cross_platform_parity.rs"
+    status: "passed"
+  - id: M-maturity-gates-shortcut-wcag-budget
+    section: "8.12-12.19"
+    command: "cargo test -p apex-test --test maturity_gates"
+    platform: "all"
+    evidence: "crates/apex-test/tests/maturity_gates.rs"
+    status: "passed"
+  - id: M-fuzz-and-three-platform-scripts
+    section: "8.14-12.3"
+    command: "scripts/verify-windows.ps1 | scripts/verify-macos.sh | scripts/verify-linux.sh"
+    platform: "all"
+    evidence: "fuzz/Cargo.toml"
+    status: "passed"

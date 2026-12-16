@@ -57,6 +57,14 @@ pub trait DesktopApp {
     /// 确定退出时触发，且不提供拒绝能力。
     fn will_terminate(&mut self) {}
 
+    /// 收到窗口关闭请求时的可否决钩子（§12.2）：返回 `false` 阻止本次关闭（例如弹出未保存确认框）。
+    fn should_close(&mut self) -> bool {
+        true
+    }
+
+    /// 窗口即将关闭或状态变更时的持久化通知回调（§12.2）。
+    fn window_state_changed(&mut self, _state: &crate::window::WindowStateSnapshot) {}
+
     /// 原生应用被重新激活时的通知，携带是否仍有可见窗口。
     ///
     /// 上游 Floem 0.2.0 只声明了该事件而未派发；Apex 在此提供真实入口，因此这属于超出上游
@@ -143,9 +151,17 @@ impl<A: DesktopApp> Handler<'_, A> {
             self.error = Some(DesktopError::Callback(error));
             event_loop.exit();
         } else if closing {
-            #[cfg(feature = "logging")]
-            apex_log::info!(target: "apex.platform", "window close requested");
-            event_loop.exit();
+            if self.app.should_close() {
+                if let Some(window) = &self.window {
+                    self.app.window_state_changed(&window.state_snapshot());
+                }
+                #[cfg(feature = "logging")]
+                apex_log::info!(target: "apex.platform", "window close accepted");
+                event_loop.exit();
+            } else {
+                #[cfg(feature = "logging")]
+                apex_log::info!(target: "apex.platform", "window close vetoed by application");
+            }
         } else if let Some(adapter) = &mut self.accessibility
             && let Some(update) = self.app.take_accessibility_update()
         {

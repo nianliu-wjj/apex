@@ -32,6 +32,7 @@ mod props;
 mod reconcile;
 mod response;
 mod rich_text;
+mod scroll_anchor;
 mod section_list;
 mod state_matrix;
 mod sticky;
@@ -128,6 +129,7 @@ pub use response::Response;
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
 };
+pub use scroll_anchor::{NodeTransform, ScrollAnchor, ScrollPhysics};
 pub use section_list::{ListSection, SectionList, SectionListEvent};
 pub use state_matrix::{
     CoreWidgetKind, StateMatrixAudit, StateMatrixCell, ThemePreset, WidgetStateKind,
