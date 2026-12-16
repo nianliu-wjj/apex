@@ -68,7 +68,10 @@ pub use authoring::{
     ResourceDictionary, ResourceKey, ResourceValue, TemplatePart,
 };
 pub use component::{ComponentFailure, Cx, IntoView};
-pub use config::{ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction, UiConfig};
+pub use config::{
+    ComponentTextProvider, ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction,
+    UiConfig,
+};
 pub use datagrid::{
     AggregateOp, CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DataGridOptions,
     DockArea, DockPanel, DockWorkspace, GroupSummary, InputMask, KeyedRow, KeystrokeValidator,

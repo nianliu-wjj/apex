@@ -374,3 +374,36 @@ impl I18n {
         }
     }
 }
+
+/// 将应用层 [`I18n`] 适配为组件层 [`apex_components::ComponentTextProvider`]，
+/// 实现应用文案与 68 键组件文案的跨层统一解析（#93）。
+#[derive(Debug, Clone)]
+pub struct I18nTextProvider {
+    i18n: I18n,
+}
+
+impl I18nTextProvider {
+    /// 包装已有 [`I18n`] 实例为跨层组件文案提供者。
+    #[must_use]
+    pub const fn new(i18n: I18n) -> Self {
+        Self { i18n }
+    }
+}
+
+impl apex_components::ComponentTextProvider for I18nTextProvider {
+    fn lookup(&self, locale: &str, key: &str) -> Option<String> {
+        let cat = self
+            .i18n
+            .catalogs
+            .get(locale)
+            .or_else(|| self.i18n.catalogs.get(&self.i18n.active))?;
+        let raw = cat.messages.get(key)?;
+        Some(
+            if cat.direction == Direction::Rtl && !raw.starts_with(RTL_MARK) {
+                format!("{RTL_MARK}{raw}")
+            } else {
+                raw.clone()
+            },
+        )
+    }
+}

@@ -93,6 +93,9 @@ pub fn lookup_component_text(locale: &str, key: &str) -> Option<&'static str> {
         "de" => de_de(key).or_else(|| en_us(key)),
         "fr" => fr_fr(key).or_else(|| en_us(key)),
         "es" => es_es(key).or_else(|| en_us(key)),
+        "pt" => pt_br(key).or_else(|| en_us(key)),
+        "ru" => ru_ru(key).or_else(|| en_us(key)),
+        "it" => it_it(key).or_else(|| en_us(key)),
         "ar" => ar_sa(key).or_else(|| en_us(key)),
         _ => en_us(key),
     }
@@ -347,22 +350,129 @@ fn ar_sa(key: &str) -> Option<&'static str> {
     })
 }
 
+fn pt_br(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "ok" => "OK",
+        "cancel" => "Cancelar",
+        "confirm" => "Confirmar",
+        "close" => "Fechar",
+        "save" => "Salvar",
+        "delete" => "Excluir",
+        "edit" => "Editar",
+        "add" => "Adicionar",
+        "remove" => "Remover",
+        "reset" => "Redefinir",
+        "apply" => "Aplicar",
+        "submit" => "Enviar",
+        "search" => "Pesquisar",
+        "search_placeholder" => "Pesquisar...",
+        "clear" => "Limpar",
+        "loading" => "Carregando...",
+        "retry" => "Tentar novamente",
+        "error" => "Erro",
+        "warning" => "Aviso",
+        "info" => "Informação",
+        "success" => "Sucesso",
+        "copy" => "Copiar",
+        "paste" => "Colar",
+        "undo" => "Desfazer",
+        "redo" => "Refazer",
+        "show_password" => "Mostrar senha",
+        "hide_password" => "Ocultar senha",
+        "required_field" => "Campo obrigatório",
+        "dismiss" => "Dispensar",
+        _ => return None,
+    })
+}
+
+fn ru_ru(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "ok" => "ОК",
+        "cancel" => "Отмена",
+        "confirm" => "Подтвердить",
+        "close" => "Закрыть",
+        "save" => "Сохранить",
+        "delete" => "Удалить",
+        "edit" => "Изменить",
+        "add" => "Добавить",
+        "remove" => "Убрать",
+        "reset" => "Сбросить",
+        "apply" => "Применить",
+        "submit" => "Отправить",
+        "search" => "Поиск",
+        "search_placeholder" => "Поиск...",
+        "clear" => "Очистить",
+        "loading" => "Загрузка...",
+        "retry" => "Повторить",
+        "error" => "Ошибка",
+        "warning" => "Предупреждение",
+        "info" => "Информация",
+        "success" => "Успешно",
+        "copy" => "Копировать",
+        "paste" => "Вставить",
+        "undo" => "Отменить",
+        "redo" => "Повторить",
+        "show_password" => "Показать пароль",
+        "hide_password" => "Скрыть пароль",
+        "required_field" => "Обязательное поле",
+        "dismiss" => "Скрыть",
+        _ => return None,
+    })
+}
+
+fn it_it(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "ok" => "OK",
+        "cancel" => "Annulla",
+        "confirm" => "Conferma",
+        "close" => "Chiudi",
+        "save" => "Salva",
+        "delete" => "Elimina",
+        "edit" => "Modifica",
+        "add" => "Aggiungi",
+        "remove" => "Rimuovi",
+        "reset" => "Ripristina",
+        "apply" => "Applica",
+        "submit" => "Invia",
+        "search" => "Cerca",
+        "search_placeholder" => "Cerca...",
+        "clear" => "Cancella",
+        "loading" => "Caricamento...",
+        "retry" => "Riprova",
+        "error" => "Errore",
+        "warning" => "Avviso",
+        "info" => "Informazione",
+        "success" => "Operazione riuscita",
+        "copy" => "Copia",
+        "paste" => "Incolla",
+        "undo" => "Annulla",
+        "redo" => "Ripeti",
+        "show_password" => "Mostra password",
+        "hide_password" => "Nascondi password",
+        "required_field" => "Campo obbligatorio",
+        "dismiss" => "Chiudi",
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn all_68_locale_keys_resolve_in_en_and_zh_with_fallback() {
+    fn all_68_locale_keys_resolve_across_all_12_declared_locales() {
         assert_eq!(COMPONENT_LOCALE_KEYS.len(), 68);
-        for &key in COMPONENT_LOCALE_KEYS {
-            assert!(
-                lookup_component_text("en-US", key).is_some(),
-                "missing en-US key `{key}`"
-            );
-            assert!(
-                lookup_component_text("zh-CN", key).is_some(),
-                "missing zh-CN key `{key}`"
-            );
+        let declared = [
+            "en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "de-DE", "fr-FR", "es-ES", "pt-BR",
+            "ru-RU", "it-IT", "ar-SA",
+        ];
+        for locale in declared {
+            for &key in COMPONENT_LOCALE_KEYS {
+                assert!(
+                    lookup_component_text(locale, key).is_some(),
+                    "missing {locale} key `{key}`"
+                );
+            }
         }
         assert_eq!(
             lookup_component_text("zh-CN", "show_password"),
@@ -370,6 +480,9 @@ mod tests {
         );
         assert_eq!(lookup_component_text("zh-TW", "save"), Some("儲存"));
         assert_eq!(lookup_component_text("ja-JP", "search"), Some("検索"));
+        assert_eq!(lookup_component_text("pt-BR", "save"), Some("Salvar"));
+        assert_eq!(lookup_component_text("ru-RU", "save"), Some("Сохранить"));
+        assert_eq!(lookup_component_text("it-IT", "save"), Some("Salva"));
         assert_eq!(lookup_component_text("ar-SA", "save"), Some("حفظ"));
     }
 }

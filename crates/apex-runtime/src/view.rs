@@ -34,6 +34,24 @@ pub struct ViewHost {
     last_sync: ViewSyncTiming,
     pending_sync: ViewSyncTiming,
     external: ExternalEvents,
+    /// 窗口级统一输入/焦点/模态/IME 路由器（#89 `input_router` 主链路接线）。
+    input_router: crate::input_router::InputRouter,
+    /// 单击修饰键手势追踪器（#89 `modifier_tap` 主链路接线）。
+    modifier_taps: crate::modifier_tap::ModifierTapTracker,
+    /// 多窗口调度与可见性公平编排器（#89 `orchestrator` 主链路接线）。
+    orchestrator: crate::orchestrator::MultiWindowOrchestrator,
+    /// 视图存在性/退场生命周期追踪器（#89 `presence` 主链路接线）。
+    presence: crate::presence::PresenceList,
+    /// 原生嵌入视图遮挡与输入归属规划器（#89 `embedded_view` 主链路接线）。
+    embedded_plan: Option<crate::embedded_view::EmbeddedViewPlan>,
+    /// 窗口原生子视图布局记录（#89 `native_view` 主链路接线）。
+    native_placements: Vec<crate::native_view::NativePlacement>,
+    /// 导航共享元素视图转场状态（#89 `view_transition` 主链路接线）。
+    view_transition: Option<crate::view_transition::ViewTransition>,
+    /// 滚动进度观察器（#89 `scroll_observer` 主链路接线）。
+    scroll_observer: crate::scroll_observer::ScrollObserver,
+    /// 可选 WebView 生命周期状态机（#89 `web_lifecycle` 主链路接线）。
+    web_lifecycle: Option<crate::web_lifecycle::WebViewLifecycle>,
 }
 
 impl ViewHost {
@@ -58,7 +76,88 @@ impl ViewHost {
             last_sync: ViewSyncTiming::default(),
             pending_sync: ViewSyncTiming::default(),
             external: ExternalEvents::default(),
+            input_router: crate::input_router::InputRouter::default(),
+            modifier_taps: crate::modifier_tap::ModifierTapTracker::default(),
+            orchestrator: crate::orchestrator::MultiWindowOrchestrator::default(),
+            presence: crate::presence::PresenceList::new(Duration::from_millis(160)),
+            embedded_plan: None,
+            native_placements: Vec::new(),
+            view_transition: None,
+            scroll_observer: crate::scroll_observer::ScrollObserver::default(),
+            web_lifecycle: None,
         }
+    }
+
+    /// 访问窗口级统一 [`crate::input_router::InputRouter`]。
+    #[must_use]
+    pub const fn input_router(&self) -> &crate::input_router::InputRouter {
+        &self.input_router
+    }
+
+    /// 可变访问窗口级统一 [`crate::input_router::InputRouter`]。
+    pub fn input_router_mut(&mut self) -> &mut crate::input_router::InputRouter {
+        &mut self.input_router
+    }
+
+    /// 可变访问单击修饰键追踪器 [`crate::modifier_tap::ModifierTapTracker`]。
+    pub fn modifier_taps_mut(&mut self) -> &mut crate::modifier_tap::ModifierTapTracker {
+        &mut self.modifier_taps
+    }
+
+    /// 可变访问多窗口编排器 [`crate::orchestrator::MultiWindowOrchestrator`]。
+    pub fn orchestrator_mut(&mut self) -> &mut crate::orchestrator::MultiWindowOrchestrator {
+        &mut self.orchestrator
+    }
+
+    /// 可变访问视图存在性退场列表 [`crate::presence::PresenceList`]。
+    pub fn presence_mut(&mut self) -> &mut crate::presence::PresenceList {
+        &mut self.presence
+    }
+
+    /// 设置或清除嵌入视图遮挡/输入规划 [`crate::embedded_view::EmbeddedViewPlan`]。
+    pub fn set_embedded_plan(&mut self, plan: Option<crate::embedded_view::EmbeddedViewPlan>) {
+        self.embedded_plan = plan;
+    }
+
+    /// 读取当前嵌入视图遮挡/输入规划。
+    #[must_use]
+    pub const fn embedded_plan(&self) -> Option<&crate::embedded_view::EmbeddedViewPlan> {
+        self.embedded_plan.as_ref()
+    }
+
+    /// 记录或查询原生子视图放置列表（`native_view`）。
+    pub fn native_placements_mut(&mut self) -> &mut Vec<crate::native_view::NativePlacement> {
+        &mut self.native_placements
+    }
+
+    /// 启动或替换视图转场动画（`view_transition`）。
+    pub fn set_view_transition(
+        &mut self,
+        transition: Option<crate::view_transition::ViewTransition>,
+    ) {
+        self.view_transition = transition;
+    }
+
+    /// 读取当前活跃的视图转场状态。
+    #[must_use]
+    pub const fn view_transition(&self) -> Option<&crate::view_transition::ViewTransition> {
+        self.view_transition.as_ref()
+    }
+
+    /// 可变访问滚动进度观察器 [`crate::scroll_observer::ScrollObserver`]。
+    pub fn scroll_observer_mut(&mut self) -> &mut crate::scroll_observer::ScrollObserver {
+        &mut self.scroll_observer
+    }
+
+    /// 绑定或卸载 WebView 生命周期状态机（`web_lifecycle`）。
+    pub fn set_web_lifecycle(&mut self, lifecycle: Option<crate::web_lifecycle::WebViewLifecycle>) {
+        self.web_lifecycle = lifecycle;
+    }
+
+    /// 读取绑定的 WebView 生命周期状态机。
+    #[must_use]
+    pub const fn web_lifecycle(&self) -> Option<&crate::web_lifecycle::WebViewLifecycle> {
+        self.web_lifecycle.as_ref()
     }
 
     /// Creates a one-shot worker sender bound to this view and a child of `owner`.

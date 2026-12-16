@@ -418,14 +418,95 @@ impl ShortcutSpec {
     }
 }
 
-/// Desktop user notification payload.
-#[derive(
-    Debug, Clone, PartialEq, Eq, apex_macros::Builder, apex_macros::Validate, apex_macros::ToString,
-)]
+/// 通知交互动作按钮（#90）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotificationAction {
+    id: String,
+    label: String,
+}
+
+impl NotificationAction {
+    /// 构造通知交互按钮。
+    #[must_use]
+    pub fn new(id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+        }
+    }
+
+    /// 动作唯一标识。
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// 动作显示标签。
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+}
+
+/// 通知点击/操作回传事件（#90）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotificationResponse {
+    identifier: String,
+    action_id: String,
+}
+
+impl NotificationResponse {
+    /// 构造通知交互响应。
+    #[must_use]
+    pub fn new(identifier: impl Into<String>, action_id: impl Into<String>) -> Self {
+        Self {
+            identifier: identifier.into(),
+            action_id: action_id.into(),
+        }
+    }
+
+    /// 通知唯一标识。
+    #[must_use]
+    pub fn identifier(&self) -> &str {
+        &self.identifier
+    }
+
+    /// 被点击的动作 ID（主卡片点击为 `"default"`）。
+    #[must_use]
+    pub fn action_id(&self) -> &str {
+        &self.action_id
+    }
+}
+
+/// Desktop user notification payload (compatible with `NotificationSpec::new(title, body)` plus
+/// interactive actions, identifier replacement, grouping, silence, timeout, and progress — #90).
+#[derive(Debug, Clone, PartialEq, apex_macros::Builder, apex_macros::Validate)]
 pub struct NotificationSpec {
     #[validate(not_empty)]
     title: String,
     body: String,
+    #[apex(default)]
+    identifier: Option<String>,
+    #[apex(default)]
+    group: Option<String>,
+    #[apex(default)]
+    silent: bool,
+    #[apex(default)]
+    timeout_ms: Option<u32>,
+    #[apex(default)]
+    actions: Vec<NotificationAction>,
+    #[apex(default)]
+    progress: Option<f32>,
+}
+
+impl std::fmt::Display for NotificationSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "NotificationSpec {{ title: {}, body: {} }}",
+            self.title, self.body
+        )
+    }
 }
 
 impl NotificationSpec {
@@ -435,6 +516,12 @@ impl NotificationSpec {
         Self {
             title: title.into(),
             body: body.into(),
+            identifier: None,
+            group: None,
+            silent: false,
+            timeout_ms: None,
+            actions: Vec::new(),
+            progress: None,
         }
     }
 
@@ -448,6 +535,161 @@ impl NotificationSpec {
     #[must_use]
     pub fn body(&self) -> &str {
         &self.body
+    }
+
+    /// 设置用于同 ID 替换/撤回的稳定通知标识符。
+    #[must_use]
+    pub fn with_identifier(mut self, id: impl Into<String>) -> Self {
+        self.identifier = Some(id.into());
+        self
+    }
+
+    /// 设置通知折叠分组名。
+    #[must_use]
+    pub fn with_group(mut self, group: impl Into<String>) -> Self {
+        self.group = Some(group.into());
+        self
+    }
+
+    /// 设置静音投递标志。
+    #[must_use]
+    pub const fn with_silent(mut self, silent: bool) -> Self {
+        self.silent = silent;
+        self
+    }
+
+    /// 设置超时毫秒（`Some(0)` 表示常驻）。
+    #[must_use]
+    pub const fn with_timeout_ms(mut self, timeout_ms: u32) -> Self {
+        self.timeout_ms = Some(timeout_ms);
+        self
+    }
+
+    /// 追加交互动作按钮（上限 4 个）。
+    #[must_use]
+    pub fn with_action(mut self, action: NotificationAction) -> Self {
+        if self.actions.len() < 4 {
+            self.actions.push(action);
+        }
+        self
+    }
+
+    /// 设置进度值（自动钳制在 `0.0..=1.0`）。
+    #[must_use]
+    pub fn with_progress(mut self, progress: f32) -> Self {
+        if progress.is_finite() {
+            self.progress = Some(progress.clamp(0.0, 1.0));
+        }
+        self
+    }
+
+    /// 通知标识符。
+    #[must_use]
+    pub fn identifier(&self) -> Option<&str> {
+        self.identifier.as_deref()
+    }
+
+    /// 通知分组。
+    #[must_use]
+    pub fn group(&self) -> Option<&str> {
+        self.group.as_deref()
+    }
+
+    /// 是否静音。
+    #[must_use]
+    pub const fn is_silent(&self) -> bool {
+        self.silent
+    }
+
+    /// 超时毫秒。
+    #[must_use]
+    pub const fn timeout_ms(&self) -> Option<u32> {
+        self.timeout_ms
+    }
+
+    /// 交互动作按钮列表。
+    #[must_use]
+    pub fn actions(&self) -> &[NotificationAction] {
+        &self.actions
+    }
+
+    /// 进度值。
+    #[must_use]
+    pub const fn progress(&self) -> Option<f32> {
+        self.progress
+    }
+}
+
+/// 交互式通知服务契约（支持替换、撤回与点击响应轮询，#90）。
+pub trait NotificationService: Send {
+    /// 发送或替换一条通知，返回生效的稳定标识符。
+    ///
+    /// # Errors
+    /// 参数非法或底层通知服务不可用时返回 [`ServiceError`]。
+    fn notify_with(&mut self, spec: NotificationSpec) -> Result<String, ServiceError>;
+
+    /// 轮询最近一次用户点击通知/动作按钮的响应。
+    fn poll_notification_response(&mut self) -> Option<NotificationResponse>;
+
+    /// 撤回指定标识符的活跃通知。
+    ///
+    /// # Errors
+    /// 底层服务拒绝或不支持时返回 [`ServiceError`]。
+    fn dismiss(&mut self, identifier: &str) -> Result<(), ServiceError>;
+}
+
+/// 确定性无头交互通知服务（记录活跃通知、支持同 ID 替换、撤回与点击响应回放）。
+#[derive(Debug, Default)]
+pub struct HeadlessNotificationService {
+    next_id: u64,
+    active: std::collections::BTreeMap<String, NotificationSpec>,
+    responses: std::collections::VecDeque<NotificationResponse>,
+}
+
+impl HeadlessNotificationService {
+    /// 模拟用户点击某条通知的指定动作并入队待应用轮询。
+    pub fn simulate_response(
+        &mut self,
+        identifier: impl Into<String>,
+        action_id: impl Into<String>,
+    ) {
+        self.responses
+            .push_back(NotificationResponse::new(identifier, action_id));
+    }
+
+    /// 查询当前未撤回的活跃通知数。
+    #[must_use]
+    pub fn active_count(&self) -> usize {
+        self.active.len()
+    }
+}
+
+impl NotificationService for HeadlessNotificationService {
+    fn notify_with(&mut self, spec: NotificationSpec) -> Result<String, ServiceError> {
+        if spec.title().trim().is_empty() {
+            return Err(ServiceError::Failed {
+                service: "notify_with",
+                detail: String::from("notification title must not be empty"),
+            });
+        }
+        let id = spec.identifier().map_or_else(
+            || {
+                self.next_id += 1;
+                format!("notif-{}", self.next_id)
+            },
+            str::to_owned,
+        );
+        self.active.insert(id.clone(), spec);
+        Ok(id)
+    }
+
+    fn poll_notification_response(&mut self) -> Option<NotificationResponse> {
+        self.responses.pop_front()
+    }
+
+    fn dismiss(&mut self, identifier: &str) -> Result<(), ServiceError> {
+        self.active.remove(identifier);
+        Ok(())
     }
 }
 

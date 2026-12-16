@@ -154,6 +154,42 @@ pub enum LineAlignment {
     Justify,
 }
 
+/// 将英文长词按 [`crate::hyphenate_word`] 音节边界插入软连字符 `U+00AD`，供 Parley 断行消费（#92）。
+fn insert_soft_hyphens(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + 16);
+    let mut word = String::new();
+    let flush_word = |w: &mut String, dst: &mut String| {
+        if w.is_empty() {
+            return;
+        }
+        let breaks = crate::hyphenate_word(w);
+        if breaks.is_empty() {
+            dst.push_str(w);
+        } else {
+            let mut last = 0usize;
+            for pos in breaks {
+                if pos > last && pos < w.len() && w.is_char_boundary(pos) {
+                    dst.push_str(&w[last..pos]);
+                    dst.push('\u{00AD}');
+                    last = pos;
+                }
+            }
+            dst.push_str(&w[last..]);
+        }
+        w.clear();
+    };
+    for ch in input.chars() {
+        if ch.is_ascii_alphabetic() {
+            word.push(ch);
+        } else {
+            flush_word(&mut word, &mut out);
+            out.push(ch);
+        }
+    }
+    flush_word(&mut word, &mut out);
+    out
+}
+
 /// 应用行内水平对齐。
 ///
 /// 四态 `alignment` 优先；未设置时回退到旧的 `centered_lines` 两态开关，
@@ -203,6 +239,18 @@ pub struct TextStyle<'a> {
     first_letter: Option<FirstLetterStyle>,
     /// `::first-line` 的字号倍数。
     first_line_scale: Option<f32>,
+    /// 可配置 Tab 展开列宽（`0` 表示关闭，>0 走 `typography_ext::expand_tabs`，#92）。
+    tab_size: u8,
+    /// 自动英文音节连字符断词开关（走 `typography_ext::hyphenate_word`，#92）。
+    auto_hyphens: bool,
+    /// CSS `writing-mode` 书写方向（#92）。
+    writing_mode: crate::WritingMode,
+    /// 竖排纵中横策略（#92）。
+    combine_upright: crate::TextCombineUpright,
+    /// 通用 OpenType `font-feature-settings` 字符串（如 `"'liga' 0, 'ss01' 1"`，#92）。
+    font_features: Option<&'a str>,
+    /// 可变字体 `font-variation-settings` 字符串（如 `"'wght' 650"`，#92）。
+    font_variations: Option<&'a str>,
 }
 
 impl<'a> TextStyle<'a> {
@@ -224,7 +272,55 @@ impl<'a> TextStyle<'a> {
             punctuation_squeeze: crate::PunctuationSqueeze::None,
             first_letter: None,
             first_line_scale: None,
+            tab_size: 0,
+            auto_hyphens: false,
+            writing_mode: crate::WritingMode::HorizontalTb,
+            combine_upright: crate::TextCombineUpright::None,
+            font_features: None,
+            font_variations: None,
         }
+    }
+
+    /// 启用 Tab 展开列宽（>0 时在整形前将 `\t` 展开到制表位，#92）。
+    #[must_use]
+    pub const fn with_tab_size(mut self, tab_size: u8) -> Self {
+        self.tab_size = tab_size;
+        self
+    }
+
+    /// 开关自动连字符断词（`hyphens: auto`，#92）。
+    #[must_use]
+    pub const fn with_auto_hyphens(mut self, enabled: bool) -> Self {
+        self.auto_hyphens = enabled;
+        self
+    }
+
+    /// 设置书写方向（横排/竖排，#92）。
+    #[must_use]
+    pub const fn with_writing_mode(mut self, mode: crate::WritingMode) -> Self {
+        self.writing_mode = mode;
+        self
+    }
+
+    /// 设置竖排纵中横策略（#92）。
+    #[must_use]
+    pub const fn with_combine_upright(mut self, mode: crate::TextCombineUpright) -> Self {
+        self.combine_upright = mode;
+        self
+    }
+
+    /// 设置通用 OpenType `font-feature-settings`（#92）。
+    #[must_use]
+    pub const fn with_font_features(mut self, features: &'a str) -> Self {
+        self.font_features = Some(features);
+        self
+    }
+
+    /// 设置可变字体 `font-variation-settings`（#92）。
+    #[must_use]
+    pub const fn with_font_variations(mut self, variations: &'a str) -> Self {
+        self.font_variations = Some(variations);
+        self
     }
 
     /// Requests equal-width numerals in fonts exposing the OpenType `tnum` feature.
@@ -630,6 +726,14 @@ struct ShapeKey {
     first_letter: Option<(u32, u16)>,
     /// 首行缩放参与缓存键。
     first_line_scale: Option<u32>,
+    /// Tab 展开列宽参与缓存键。
+    tab_size: u8,
+    /// 自动连字符断词开关参与缓存键。
+    auto_hyphens: bool,
+    /// 通用 OpenType 特性字符串参与缓存键。
+    font_features: Option<String>,
+    /// 可变字体轴设置字符串参与缓存键。
+    font_variations: Option<String>,
     wrap: Option<u32>,
 }
 
@@ -834,6 +938,10 @@ impl TextSystem {
             .first_letter
             .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
         self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
+        self.lookup.tab_size = style.tab_size;
+        self.lookup.auto_hyphens = style.auto_hyphens;
+        self.lookup.font_features = style.font_features.map(str::to_owned);
+        self.lookup.font_variations = style.font_variations.map(str::to_owned);
         self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
 
         let partition = self
@@ -844,9 +952,26 @@ impl TextSystem {
             self.stats.shape_hits += 1;
             return Ok(Arc::clone(shaped));
         }
+        // #92 高级排版预处理：Tab 展开与自动软连字符插入。
+        let preprocessed: std::borrow::Cow<'_, str> = if style.tab_size > 0 || style.auto_hyphens {
+            let mut owned = if style.tab_size > 0 {
+                crate::expand_tabs(text, usize::from(style.tab_size))
+                    .expanded()
+                    .to_owned()
+            } else {
+                text.to_owned()
+            };
+            if style.auto_hyphens {
+                owned = insert_soft_hyphens(&owned);
+            }
+            std::borrow::Cow::Owned(owned)
+        } else {
+            std::borrow::Cow::Borrowed(text)
+        };
+        let shaped_input = preprocessed.as_ref();
         let mut builder =
             self.context
-                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
+                .ranged_builder(&mut self.fonts, shaped_input, 1.0, style.quantized_layout);
         builder.push_default(FontFamily::from(family));
         builder.push_default(StyleProperty::FontSize(style.size));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
@@ -855,7 +980,16 @@ impl TextSystem {
         if style.italic {
             builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
         }
-        if style.tabular_numbers {
+        if let Some(features) = style.font_features {
+            if style.tabular_numbers && !features.contains("tnum") {
+                let combined = format!("{features}, 'tnum' 1");
+                builder.push_default(StyleProperty::FontFeatures(FontFeatures::from(
+                    combined.as_str(),
+                )));
+            } else {
+                builder.push_default(StyleProperty::FontFeatures(FontFeatures::from(features)));
+            }
+        } else if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
         if let Some(height) = line_height {
@@ -864,7 +998,7 @@ impl TextSystem {
         if style.letter_spacing != 0.0 {
             builder.push_default(StyleProperty::LetterSpacing(style.letter_spacing));
         }
-        let mut layout = builder.build(text);
+        let mut layout = builder.build(shaped_input);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText {
@@ -1022,6 +1156,10 @@ impl TextSystem {
                 .first_letter
                 .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
             self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
+            self.lookup.tab_size = style.tab_size;
+            self.lookup.auto_hyphens = style.auto_hyphens;
+            self.lookup.font_features = style.font_features.map(str::to_owned);
+            self.lookup.font_variations = style.font_variations.map(str::to_owned);
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
@@ -1039,7 +1177,16 @@ impl TextSystem {
         if style.italic {
             builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
         }
-        if style.tabular_numbers {
+        if let Some(features) = style.font_features {
+            if style.tabular_numbers && !features.contains("tnum") {
+                let combined = format!("{features}, 'tnum' 1");
+                builder.push_default(StyleProperty::FontFeatures(FontFeatures::from(
+                    combined.as_str(),
+                )));
+            } else {
+                builder.push_default(StyleProperty::FontFeatures(FontFeatures::from(features)));
+            }
+        } else if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
         if let Some(height) = line_height {

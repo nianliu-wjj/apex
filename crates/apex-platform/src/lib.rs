@@ -13,6 +13,7 @@ mod platform_trait;
 mod services;
 mod services_ext;
 mod surface_ext;
+mod text_services;
 mod window;
 
 pub use accesskit;
@@ -44,9 +45,11 @@ pub use platform_trait::{
     WindowBackend,
 };
 pub use services::{
-    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter, HeadlessServices,
-    MenuItemSpec, MenuSpec, NativeServices, NativeShell, NotificationSpec, PlatformCapabilities,
-    ServiceError, ShortcutSpec, SystemServices, TraySpec, escape_notification_text,
+    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter,
+    HeadlessNotificationService, HeadlessServices, MenuItemSpec, MenuSpec, NativeServices,
+    NativeShell, NotificationAction, NotificationResponse, NotificationService, NotificationSpec,
+    PlatformCapabilities, ServiceError, ShortcutSpec, SystemServices, TraySpec,
+    escape_notification_text,
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,
@@ -54,6 +57,7 @@ pub use services_ext::{
     ToastAction, ToastDelivery, WatchHandle, WatchPolicy, WindowsToastSpec, is_valid_aumid,
 };
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
+pub use text_services::{HeadlessTextServices, NativeTextServices, SpellIssue, TextServices};
 pub use window::{Window, WindowOptions};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
 pub use winit::keyboard::{Key, ModifiersState, NamedKey};

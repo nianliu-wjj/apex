@@ -153,6 +153,27 @@ impl DesignTokens {
     }
 }
 
+/// 跨层组件文案提供者 trait（允许 `apex-app::I18n` / `FluentI18n` 统一承接 68 键组件文案，#93）。
+pub trait ComponentTextProvider: Send + Sync {
+    /// 按 `(locale, key)` 解析文案；返回 `None` 时继续回退到 `text_overrides` 与内置目录。
+    fn lookup(&self, locale: &str, key: &str) -> Option<String>;
+}
+
+#[derive(Clone)]
+struct TextProviderSlot(std::sync::Arc<dyn ComponentTextProvider>);
+
+impl std::fmt::Debug for TextProviderSlot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TextProviderSlot(..)")
+    }
+}
+
+impl PartialEq for TextProviderSlot {
+    fn eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 /// Complete resolved UI configuration propagated through `ConfigProvider`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UiConfig {
@@ -173,6 +194,7 @@ pub struct UiConfig {
     preflight_enabled: bool,
     version: u64,
     text_overrides: std::collections::BTreeMap<String, Rc<str>>,
+    text_provider: Option<TextProviderSlot>,
 }
 
 impl Default for UiConfig {
@@ -203,6 +225,7 @@ impl UiConfig {
             preflight_enabled: true,
             version: 1,
             text_overrides: std::collections::BTreeMap::new(),
+            text_provider: None,
         }
     }
 
@@ -215,10 +238,49 @@ impl UiConfig {
         crate::locale::lookup_component_text(&self.locale, key).unwrap_or(key)
     }
 
+    /// 完整四层优先级文案解析（#93）：
+    /// 1) 宿主 [`ComponentTextProvider`]（如 `apex-app::I18n` / `FluentI18n`）；
+    /// 2) `text_overrides`（[`Self::with_text`] / [`Self::with_texts`]）；
+    /// 3) 内置 12 语种组件目录；
+    /// 4) 英文/原键兜底。
+    #[must_use]
+    pub fn text_resolved<'a>(&'a self, key: &'a str) -> std::borrow::Cow<'a, str> {
+        if let Some(provider) = &self.text_provider
+            && let Some(hit) = provider.0.lookup(&self.locale, key)
+        {
+            return std::borrow::Cow::Owned(hit);
+        }
+        std::borrow::Cow::Borrowed(self.text(key))
+    }
+
     /// 覆写单个组件多语言文案键并递增配置版本号。
     #[must_use]
     pub fn with_text(mut self, key: impl Into<String>, value: impl Into<Rc<str>>) -> Self {
         self.text_overrides.insert(key.into(), value.into());
+        self.version = self.version.saturating_add(1);
+        self
+    }
+
+    /// 批量覆写一组组件多语言文案键并递增配置版本号（#93 批量 catalog 覆写）。
+    #[must_use]
+    pub fn with_texts(
+        mut self,
+        entries: impl IntoIterator<Item = (impl Into<String>, impl Into<Rc<str>>)>,
+    ) -> Self {
+        for (k, v) in entries {
+            self.text_overrides.insert(k.into(), v.into());
+        }
+        self.version = self.version.saturating_add(1);
+        self
+    }
+
+    /// 绑定跨层 [`ComponentTextProvider`]（优先级高于单键覆写与内置目录）。
+    #[must_use]
+    pub fn with_text_provider(
+        mut self,
+        provider: std::sync::Arc<dyn ComponentTextProvider>,
+    ) -> Self {
+        self.text_provider = Some(TextProviderSlot(provider));
         self.version = self.version.saturating_add(1);
         self
     }

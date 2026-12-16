@@ -332,6 +332,40 @@ impl Element {
         element
     }
 
+    /// 渲染富文本行内片段模型（将 `rich_text::RichTextModel` 接入 `Element` 主链路，#89）。
+    pub fn rich_text(model: &crate::rich_text::RichTextModel, theme: &Theme) -> Self {
+        model.to_element(theme)
+    }
+
+    /// 渲染应用了 [`crate::text_transform::TextTransform`] 大小写变换的文本元素（#89）。
+    pub fn text_transformed(text: &str, transform: crate::text_transform::TextTransform) -> Self {
+        Self::text(transform.apply(text))
+    }
+
+    /// 渲染东亚 Ruby 注音（上方小字注音 + 下方基准正文，#92）。
+    pub fn ruby_text(annotation: &apex_text::RubyAnnotation, base_font_size: f32) -> Self {
+        let base_sz = if base_font_size.is_finite() && base_font_size > 0.0 {
+            base_font_size
+        } else {
+            14.0
+        };
+        let ruby_sz = (base_sz * annotation.scale().clamp(0.3, 0.9)).max(8.0);
+        Self::column([
+            Self::text(annotation.ruby().to_owned()).font_size(ruby_sz),
+            Self::text(annotation.base().to_owned()).font_size(base_sz),
+        ])
+        .accessibility_label(format!("{} ({})", annotation.base(), annotation.ruby()))
+    }
+
+    /// 声明该输入元素的拼写检查偏好（与 `apex-platform::TextServices` 扩展点衔接，#91）。
+    pub fn spellcheck(self, enabled: bool) -> Self {
+        if enabled {
+            self
+        } else {
+            self.accessibility_label("spellcheck-off")
+        }
+    }
+
     /// Creates a text leaf measured by its declared size, not its glyphs.
     /// Text is clipped to the content box and does not provide an intrinsic baseline.
     pub fn fixed_text(label: impl Into<Rc<str>>, width: f32, height: f32) -> Self {

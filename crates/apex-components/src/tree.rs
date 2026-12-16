@@ -192,6 +192,8 @@ pub struct Ui {
     locals: crate::EmbeddedSlotStore,
     /// 可选挂载的运行时 CSS 样式引擎（`GAP-ANALYSIS` §3.2）。
     pub(crate) style_engine: Option<crate::css::StyleEngine>,
+    /// 触控长按与句柄拖拽选区状态机（#89 主链路接线）。
+    touch_selection: crate::touch_select::TouchSelection,
     reactive: Reactive,
     updates: Updates,
 }
@@ -463,6 +465,7 @@ impl Ui {
             virtual_lists: BTreeSet::new(),
             locals: crate::EmbeddedSlotStore::default(),
             style_engine: None,
+            touch_selection: crate::touch_select::TouchSelection::new(),
             reactive,
             updates: Updates::default(),
         })
@@ -496,6 +499,28 @@ impl Ui {
     #[must_use]
     pub const fn style_engine(&self) -> Option<&crate::css::StyleEngine> {
         self.style_engine.as_ref()
+    }
+
+    /// 访问触控选区与句柄拖拽状态机（#89 `touch_select` 主链路接线）。
+    #[must_use]
+    pub const fn touch_selection(&self) -> &crate::touch_select::TouchSelection {
+        &self.touch_selection
+    }
+
+    /// 可变访问触控选区与句柄拖拽状态机（#89 `touch_select` 主链路接线）。
+    pub fn touch_selection_mut(&mut self) -> &mut crate::touch_select::TouchSelection {
+        &mut self.touch_selection
+    }
+
+    /// 创建 UTF-16 IME 文本输入客户端与适配器对（#89 `text_input_client` 主链路接线）。
+    #[must_use]
+    pub fn new_text_input_client(
+        initial: &str,
+    ) -> (
+        crate::text_input_client::TextInputClient,
+        crate::text_input_client::TextInputAdapter,
+    ) {
+        crate::text_input_client::TextInputClient::new(initial, false)
     }
 
     /// Reconciles a description into the existing tree. Siblings keep identity by

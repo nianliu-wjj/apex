@@ -1170,3 +1170,33 @@ impl Ui {
         self.theme
     }
 }
+
+impl Theme {
+    /// 导入 shadcn 主题 JSON 并返回已校验的 [`crate::theme_import::ImportedTheme`]（#89 主链路接线）。
+    ///
+    /// # Errors
+    /// JSON 格式或色彩令牌非法时返回 [`crate::theme_import::ThemeImportError`]。
+    pub fn import_shadcn_json(
+        json: &str,
+    ) -> Result<crate::theme_import::ImportedTheme, crate::theme_import::ThemeImportError> {
+        crate::theme_import::import_shadcn_theme(json)
+    }
+
+    /// 对主题编辑文档执行 WCAG 对比度审计（将 `theme_editor` 接入主链路，#89）。
+    #[must_use]
+    pub fn audit_document(
+        doc: &crate::theme_editor::ThemeDocument,
+    ) -> Vec<crate::theme_editor::ContrastIssue> {
+        doc.validate_contrast()
+    }
+
+    /// 创建从当前主题平滑过渡到 `target` 的动画状态机（将 `theme_transition` 接入主链路，#89）。
+    #[must_use]
+    pub fn transition_to(
+        self,
+        target: Self,
+        duration: std::time::Duration,
+    ) -> crate::theme_transition::ThemeTransition {
+        crate::theme_transition::ThemeTransition::new(self, target).with_duration(duration)
+    }
+}
