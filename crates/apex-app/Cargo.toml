@@ -12,21 +12,27 @@ workspace = true
 [features]
 default = []
 i18n-fluent = ["dep:fluent-bundle", "dep:fluent-langneg", "dep:fluent-syntax", "dep:unic-langid"]
+js-runtime = ["dep:apex-js"]
+web-host = ["dep:apex-web"]
 logging = ["dep:apex-log"]
 
 [dependencies]
+apex-audio.workspace = true
 apex-canvas.workspace = true
 apex-components.workspace = true
 apex-core.workspace = true
 apex-editor.workspace = true
 apex-inspector.workspace = true
+apex-js = { workspace = true, optional = true }
 apex-log = { workspace = true, optional = true }
 apex-macos.workspace = true
 apex-macros.workspace = true
 apex-markdown.workspace = true
+apex-platform.workspace = true
 apex-reactive.workspace = true
 apex-runtime.workspace = true
 apex-terminal.workspace = true
+apex-web = { workspace = true, optional = true }
 chacha20poly1305.workspace = true
 fluent-bundle = { workspace = true, optional = true }
 fluent-langneg = { workspace = true, optional = true }
@@ -38,6 +44,7 @@ unic-langid = { workspace = true, optional = true }
 [dev-dependencies]
 anyhow.workspace = true
 apex-test.workspace = true
+apex-text.workspace = true
 
 [[example]]
 name = "fluent_view"

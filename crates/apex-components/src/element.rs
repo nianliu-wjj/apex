@@ -322,6 +322,16 @@ impl Element {
         Self::leaf(Role::Text, Some(label.into()))
     }
 
+    /// Creates an image element directly from a pre-decoded [`Bitmap`] (aligned with P1-3).
+    pub fn bitmap(bitmap: Bitmap) -> Self {
+        let width = *bitmap.size().width() as f32;
+        let height = *bitmap.size().height() as f32;
+        let mut element = Self::leaf(Role::Image, None).width(width).height(height);
+        element.vector = None;
+        element.bitmap = Some(bitmap);
+        element
+    }
+
     /// Creates a text leaf measured by its declared size, not its glyphs.
     /// Text is clipped to the content box and does not provide an intrinsic baseline.
     pub fn fixed_text(label: impl Into<Rc<str>>, width: f32, height: f32) -> Self {

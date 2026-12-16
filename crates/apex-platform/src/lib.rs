@@ -50,8 +50,8 @@ pub use services::{
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,
-    PlatformPreferences, SleepGuard, SystemServicesExt, SystemThemePreference, ToastAction,
-    ToastDelivery, WatchHandle, WatchPolicy, WindowsToastSpec, is_valid_aumid,
+    NativeServicesExt, PlatformPreferences, SleepGuard, SystemServicesExt, SystemThemePreference,
+    ToastAction, ToastDelivery, WatchHandle, WatchPolicy, WindowsToastSpec, is_valid_aumid,
 };
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
 pub use window::{Window, WindowOptions};

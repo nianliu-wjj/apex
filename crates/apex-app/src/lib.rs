@@ -4,6 +4,7 @@
 //! atomic & ChaCha20-Poly1305 encrypted [`SettingsStore`], binary IPC framing,
 //! crash-recovery [`DocumentHost`], single-instance launch handoff, plugins, and host drivers.
 
+mod audio_host;
 mod bus;
 mod bus_v2;
 mod commands;
@@ -13,6 +14,8 @@ mod host_driver;
 mod i18n;
 mod instance;
 mod ipc;
+#[cfg(feature = "js-runtime")]
+mod js_host;
 mod js_limits;
 mod mitt;
 mod mobile_web;
@@ -25,10 +28,13 @@ mod shell_ext;
 mod store;
 mod store_v2;
 mod web_bridge;
+#[cfg(feature = "web-host")]
+mod web_host_bridge;
 mod web_runner;
 mod webview_ext;
 mod workspace;
 
+pub use audio_host::AudioPlaybackHost;
 pub use bus::{AppBus, BusHandler, BusRegistry, Subscription};
 pub use bus_v2::{AnyBusHandler, BackpressurePolicy, BusEvent, WildcardBus, WildcardSubscription};
 pub use commands::{CommandEntry, CommandError, CommandRegistry};
@@ -47,6 +53,8 @@ pub use ipc::{
     IpcFrame, IpcStatus, MAX_FRAME, StderrRelay, UNASKED, check_reply, read_frame_capped,
     write_frame,
 };
+#[cfg(feature = "js-runtime")]
+pub use js_host::JsAppHost;
 pub use js_limits::{HostJsLimits, JsLimits, SandboxLevel};
 pub use mitt::{Mitt, MittHandler, MittListeners, MittRegistry, MittTopic};
 pub use mobile_web::{
@@ -82,6 +90,8 @@ pub use web_bridge::{
     Binding, BindingCall, BindingRegistry, BridgeError, NavigationDecision, NavigationPolicy,
     PageBridge, PageId, ParamType,
 };
+#[cfg(feature = "web-host")]
+pub use web_host_bridge::WebAppBridge;
 pub use web_runner::{
     A11yMirrorNode, CanvasMetrics, ResizeSource, RunnerState, TextAgentFocus, WebRunner,
 };

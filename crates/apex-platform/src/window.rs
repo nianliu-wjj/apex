@@ -38,6 +38,7 @@ pub struct WindowOptions {
     vsync: bool,
     overlay_titlebar: bool,
     pub(crate) accessibility: bool,
+    services: Option<Arc<crate::services::NativeServices>>,
 }
 
 impl WindowOptions {
@@ -52,7 +53,28 @@ impl WindowOptions {
             vsync: true,
             overlay_titlebar: false,
             accessibility: false,
+            services: None,
         }
+    }
+
+    /// 覆盖窗口逻辑尺寸（用于持久化窗口状态恢复）。
+    #[must_use]
+    pub fn with_size(mut self, width: u32, height: u32) -> Self {
+        self.size = LogicalSize::new(width.max(1), height.max(1));
+        self
+    }
+
+    /// 为窗口运行时注入 [`crate::NativeServices`] 实例（对齐路线图 §8.3）。
+    #[must_use]
+    pub fn with_services(mut self, services: Arc<crate::services::NativeServices>) -> Self {
+        self.services = Some(services);
+        self
+    }
+
+    /// 读取已注入的原生平台服务句柄。
+    #[must_use]
+    pub fn services(&self) -> Option<&Arc<crate::services::NativeServices>> {
+        self.services.as_ref()
     }
 
     /// Enables or disables vertical sync (`Fifo` vs `AutoNoVsync`) for 120–180 Hz rendering.

@@ -9,6 +9,7 @@ mod grid;
 mod host;
 mod input;
 mod parser;
+mod pty_session;
 mod pump;
 mod sixel;
 mod terminal_v3;
@@ -22,6 +23,7 @@ pub use grid::{BufferLineId, DirtyRows, Grid, ImageAnchor, SearchMatch, Terminal
 pub use host::{ColorDepth, HostInput, HostKey, TerminalCanvas, TerminalHost, render_to_grid};
 pub use input::{MouseButtonCode, TerminalKey, encode_key, encode_mouse_sgr};
 pub use parser::{ShellPromptMarker, TerminalModel};
+pub use pty_session::PtySession;
 pub use pump::{PipeSession, PumpStats, TerminalPump};
 pub use sixel::{DecodedSixel, MAX_SIXEL_DIMENSION, decode_sixel_rgba};
 pub use terminal_v3::{

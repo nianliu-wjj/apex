@@ -11,6 +11,7 @@ default = []
 logging = ["dep:apex-log"]
 
 [dependencies]
+apex-assets.workspace = true
 apex-canvas.workspace = true
 apex-core.workspace = true
 apex-icons.workspace = true

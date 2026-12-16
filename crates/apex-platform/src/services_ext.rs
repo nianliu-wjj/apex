@@ -838,6 +838,102 @@ impl SystemServicesExt for NativeServices {
     }
 }
 
+/// 可注入平台扩展服务后端包装器（对齐路线图 §8.3，取代硬编码 `Unsupported`）。
+///
+/// 业务层可按目标操作系统注入自定义原生实现或测试替身，并附带真实能力矩阵。
+#[derive(Debug)]
+pub struct NativeServicesExt<B: SystemServicesExt> {
+    backend: B,
+}
+
+impl<B: SystemServicesExt> NativeServicesExt<B> {
+    /// 使用给定扩展后端构造服务包装器。
+    #[must_use]
+    pub const fn new(backend: B) -> Self {
+        Self { backend }
+    }
+
+    /// 只读访问底层扩展后端。
+    #[must_use]
+    pub const fn backend(&self) -> &B {
+        &self.backend
+    }
+
+    /// 可变访问底层扩展后端。
+    pub fn backend_mut(&mut self) -> &mut B {
+        &mut self.backend
+    }
+}
+
+impl<B: SystemServicesExt> SystemServices for NativeServicesExt<B> {
+    fn capabilities(&self) -> crate::services::PlatformCapabilities {
+        self.backend.capabilities()
+    }
+    fn pick_file(
+        &mut self,
+        spec: &crate::services::FileDialogSpec,
+    ) -> Result<Option<PathBuf>, ServiceError> {
+        self.backend.pick_file(spec)
+    }
+    fn save_file(
+        &mut self,
+        spec: &crate::services::FileDialogSpec,
+    ) -> Result<Option<PathBuf>, ServiceError> {
+        self.backend.save_file(spec)
+    }
+    fn pick_folder(
+        &mut self,
+        spec: &crate::services::FileDialogSpec,
+    ) -> Result<Option<PathBuf>, ServiceError> {
+        self.backend.pick_folder(spec)
+    }
+    fn notify(&mut self, spec: &crate::services::NotificationSpec) -> Result<(), ServiceError> {
+        self.backend.notify(spec)
+    }
+}
+
+impl<B: SystemServicesExt> SystemServicesExt for NativeServicesExt<B> {
+    fn recent_docs(&mut self) -> Result<Vec<PathBuf>, ServiceError> {
+        self.backend.recent_docs()
+    }
+    fn add_recent_doc(&mut self, path: &Path) -> Result<(), ServiceError> {
+        self.backend.add_recent_doc(path)
+    }
+    fn register_deep_link(&mut self, scheme: &str) -> Result<(), ServiceError> {
+        self.backend.register_deep_link(scheme)
+    }
+    fn associate_file_type(&mut self, ext: &str, role: &str) -> Result<(), ServiceError> {
+        self.backend.associate_file_type(ext, role)
+    }
+    fn media_transport(&mut self) -> Result<MediaTransportHandle, ServiceError> {
+        self.backend.media_transport()
+    }
+    fn jump_list(&mut self, tasks: &[JumpTask]) -> Result<(), ServiceError> {
+        self.backend.jump_list(tasks)
+    }
+    fn watch(&mut self, root: &Path, policy: WatchPolicy) -> Result<WatchHandle, ServiceError> {
+        self.backend.watch(root, policy)
+    }
+    fn preferences(&self) -> PlatformPreferences {
+        self.backend.preferences()
+    }
+    fn drag_out(&mut self, items: &[DragOutItem]) -> Result<(), ServiceError> {
+        self.backend.drag_out(items)
+    }
+    fn clipboard_write(&mut self, payload: ClipboardPayload) -> Result<(), ServiceError> {
+        self.backend.clipboard_write(payload)
+    }
+    fn prevent_sleep(&mut self, reason: &str) -> Result<SleepGuard, ServiceError> {
+        self.backend.prevent_sleep(reason)
+    }
+    fn send_windows_toast(
+        &mut self,
+        spec: &WindowsToastSpec,
+    ) -> Result<ToastDelivery, ServiceError> {
+        self.backend.send_windows_toast(spec)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

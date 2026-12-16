@@ -88,6 +88,7 @@ memchr = "2.8"
 muda = "0.22"
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
+portable-pty = "0.9"
 proc-macro-crate = "3"
 proc-macro2 = "1"
 quote = "1"
