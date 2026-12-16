@@ -7,6 +7,7 @@ mod outline;
 mod perf_v5;
 mod punctuation;
 mod shape;
+mod typography_ext;
 
 pub use backend::{
     BackendParityReport, FontMetrics, HybridTextSystem, ParleyBackend, PlatformTextEngine,
@@ -27,4 +28,9 @@ pub use punctuation::{PunctuationSqueeze, squeeze_advances, squeeze_positions};
 pub use shape::{
     FirstLetterStyle, LineAlignment, MAX_TEXT_BYTES, ShapedText, TextCacheStats, TextDecoration,
     TextError, TextLineHeight, TextStyle, TextSystem,
+};
+pub use typography_ext::{
+    AtlasFillPolicy, FontVariationAxis, GlyphOutlineCache, OpenTypeFeature, OutlineCacheKey,
+    RubyAnnotation, TabExpansion, TextCombineUpright, WritingMode, expand_tabs, hyphenate_word,
+    truncate_with_ellipsis,
 };

@@ -1,6 +1,7 @@
 //! Single-threaded reactive values, lazy computed values and owned effects.
 
 mod cascade;
+mod floem_ext;
 mod graph;
 mod owner;
 mod reactive;
@@ -13,6 +14,7 @@ pub use cascade::{
     ValidityError, ValidityGraph, ValidityId, ValueEntryId, ValuePriority, ValueStore,
     link_two_way,
 };
+pub use floem_ext::{DerivedRwSignal, FutureSignal, FutureState, ReactiveContext, StreamSignal};
 pub use owner::Owner;
 pub use reactive::{Computed, Effect, EffectPriority, Flush, Reactive, ReactiveError, Signal};
 pub use resource::{Resource, ResourceState};

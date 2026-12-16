@@ -115,6 +115,87 @@ impl SyntaxRegistry {
             "\"\"\"",
             "\"\"\"",
         ));
+        reg.register(LanguageDef::new(
+            "javascript",
+            &[
+                "function", "const", "let", "var", "return", "export", "import", "async", "await",
+                "class",
+            ],
+            "//",
+            "/*",
+            "*/",
+        ));
+        reg.register(LanguageDef::new(
+            "json",
+            &["true", "false", "null"],
+            "//",
+            "/*",
+            "*/",
+        ));
+        reg.register(LanguageDef::new(
+            "css",
+            &[
+                "display",
+                "flex",
+                "grid",
+                "color",
+                "background",
+                "padding",
+                "margin",
+                "border",
+                "position",
+                "opacity",
+            ],
+            "//",
+            "/*",
+            "*/",
+        ));
+        reg.register(LanguageDef::new(
+            "go",
+            &[
+                "func",
+                "package",
+                "import",
+                "type",
+                "struct",
+                "interface",
+                "return",
+                "if",
+                "else",
+                "for",
+                "go",
+                "defer",
+            ],
+            "//",
+            "/*",
+            "*/",
+        ));
+        reg.register(LanguageDef::new(
+            "java",
+            &[
+                "public",
+                "private",
+                "class",
+                "interface",
+                "extends",
+                "implements",
+                "void",
+                "return",
+                "new",
+                "static",
+                "final",
+            ],
+            "//",
+            "/*",
+            "*/",
+        ));
+        reg.register(LanguageDef::new(
+            "markdown",
+            &["TODO", "NOTE", "TIP", "WARNING"],
+            "<!--",
+            "<!--",
+            "-->",
+        ));
         reg
     }
 

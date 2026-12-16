@@ -29,7 +29,7 @@ pub enum OutlineCommand {
 }
 
 /// 一个字形的矢量轮廓。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct GlyphOutline {
     glyph_id: u16,
     /// 字号（逻辑像素）。

@@ -6,6 +6,7 @@
 mod changeset;
 mod commands;
 mod decoration;
+mod editor_ext;
 mod error;
 mod features;
 mod large_and_views;
@@ -21,6 +22,10 @@ pub use commands::{
     DispatchOutcome, EditCommand, EditingRouter, EditorChord, KeyMod, execute_command,
 };
 pub use decoration::{Decoration, DecorationKind, DecorationSet};
+pub use editor_ext::{
+    LspFramingDecoder, PhantomKind, PhantomText, PhantomTextLayer, VisualLine, VisualLineMap,
+    encode_lsp_frame, rich_doc_to_html, sanitize_pasted_html_to_plain,
+};
 pub use error::EditorError;
 pub use features::{
     DiagnosticSeverity, FindMatch, LanguageClient, LineEnding, LspDiagnostic, LspHover,

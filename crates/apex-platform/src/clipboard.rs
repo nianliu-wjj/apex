@@ -19,6 +19,13 @@ pub trait Clipboard {
     /// Returns an error when the clipboard cannot be written.
     fn write_html(&mut self, html: &str, alternative: Option<&str>) -> Result<(), ClipboardError>;
 
+    /// Reads HTML markup from the clipboard if supported (rich-doc paste, `REQ-PRO-004`).
+    /// # Errors
+    /// Returns an error when HTML content is unavailable or unsupported.
+    fn read_html(&mut self) -> Result<String, ClipboardError> {
+        Err(ClipboardError::ClipboardNotSupported)
+    }
+
     /// Reads file paths from a native file clipboard without opening the files.
     /// # Errors
     /// Returns an error when file paths are unavailable or the clipboard cannot be accessed.
