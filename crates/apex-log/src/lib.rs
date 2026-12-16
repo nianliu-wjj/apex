@@ -12,6 +12,7 @@ mod config;
 mod error;
 mod level;
 mod macros;
+mod recent;
 mod record;
 mod runtime;
 mod sink;
@@ -21,6 +22,7 @@ pub use callsite::{Callsite, Interest};
 pub use config::{Config, Format, TargetRule};
 pub use error::LogError;
 pub use level::{Level, STATIC_MAX_LEVEL};
+pub use recent::{FaultContext, InteractionSnapshot, RecentEvent, RecentRing};
 pub use record::{Field, FieldValue, Record, Redacted, redact};
 pub use runtime::{
     dispatch_record, enabled, enabled_for, flush, init, init_from_env, init_from_env_with_prefix,

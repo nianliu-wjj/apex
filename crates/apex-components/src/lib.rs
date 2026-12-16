@@ -41,6 +41,7 @@ mod table_state;
 mod text_input_client;
 mod text_transform;
 mod theme;
+mod theme_dtcg;
 mod theme_editor;
 mod theme_import;
 mod theme_transition;
@@ -146,6 +147,7 @@ pub use theme::{
     ColorToken, Material, MaterialBackend, MaterialFidelity, MaterialTreatment, SystemPreferences,
     Theme, ThemeMetrics, ThemePriorityResolver,
 };
+pub use theme_dtcg::{DtcgError, ThemeRegistry};
 pub use theme_editor::{ContrastIssue, PrimitiveTokens, ThemeDocument};
 pub use theme_import::{AdaptiveColor, ImportedTheme, ThemeImportError, import_shadcn_theme};
 pub use theme_transition::ThemeTransition;

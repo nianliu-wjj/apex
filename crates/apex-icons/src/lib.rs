@@ -10,6 +10,9 @@ extern crate alloc;
 use alloc::format;
 use alloc::string::String;
 
+mod font;
+pub use font::{IconCatalog, IconFont, IconFontLicense, ResolvedIcon};
+
 /// One 24x24 stroked icon with searchable metadata.
 #[derive(Debug, Clone, Copy)]
 pub struct IconData {

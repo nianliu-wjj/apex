@@ -366,6 +366,52 @@ impl Element {
         }
     }
 
+    /// 为元素标注键位上下文作用域名（配合 `ContextualKeymap` 沿焦点路径派发动作，#94）。
+    pub fn key_context(self, context: &str) -> Self {
+        self.key(format!("ctx:{context}"))
+    }
+
+    /// 使用 [`apex_icons::IconCatalog`] 渲染字体图标并在缺字时自动回退矢量 SVG（#97）。
+    pub fn icon_glyph(
+        catalog: &apex_icons::IconCatalog,
+        preferred_family: Option<&str>,
+        name: &str,
+        size: f32,
+        token: ColorToken,
+    ) -> Self {
+        match catalog.resolve(preferred_family, name) {
+            Some(apex_icons::ResolvedIcon::FontCodepoint { family, codepoint }) => {
+                Self::text(codepoint.to_string())
+                    .font_family(family)
+                    .font_size(size)
+                    .foreground_token(token)
+                    .accessibility_label(name)
+            }
+            Some(apex_icons::ResolvedIcon::FontLigature { family, ligature }) => {
+                Self::text(ligature)
+                    .font_family(family)
+                    .font_size(size)
+                    .foreground_token(token)
+                    .accessibility_label(name)
+            }
+            Some(apex_icons::ResolvedIcon::VectorSvg(svg)) => {
+                crate::svg_view::svg_view(svg, size, size, token).accessibility_label(name)
+            }
+            None => Self::text("?").font_size(size).accessibility_label(name),
+        }
+    }
+
+    /// 原生平台服务承载元素占位槽（如 WebView / 视频表面，带自绘降级描述，#103 & A5）。
+    pub fn native_host(service_name: &str, width: f32, height: f32) -> Self {
+        Self::leaf(
+            Role::Group,
+            Some(Rc::from(format!("[native:{service_name}]"))),
+        )
+        .width(width)
+        .height(height)
+        .accessibility_label(format!("Native host: {service_name}"))
+    }
+
     /// Creates a text leaf measured by its declared size, not its glyphs.
     /// Text is clipped to the content box and does not provide an intrinsic baseline.
     pub fn fixed_text(label: impl Into<Rc<str>>, width: f32, height: f32) -> Self {

@@ -56,10 +56,10 @@ fn token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules() {
         "css/filter.rs",
         "css\\transition.rs",
         "css/transition.rs",
-        // JALXAML 的 `#rrggbb`/`#aarrggbb` 文本解析产生的是数据驱动的任意颜色值，
-        // 而非硬编码调色板：字面量来自用户标记，必须逐一映射。真正的设计 token 仍由
-        // `ColorToken`/`Theme` 解析，因此此处按与 CSS 解析器相同的理由列入允许清单。
+        // JALXAML 与 DTCG 主题导入器的 `#rrggbb` 文本解析产生数据驱动的用户令牌颜色值，
+        // 而非组件硬编码调色板，因此按与 CSS/主题解析器相同理由列入允许清单。
         "jalium_xaml.rs",
+        "theme_dtcg.rs",
     ];
 
     let mut violations = Vec::new();

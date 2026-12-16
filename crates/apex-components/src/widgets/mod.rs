@@ -20,6 +20,8 @@ pub mod inputs;
 mod large_code_editor;
 pub use large_code_editor::LargeCodeEditor;
 pub mod layout;
+pub mod mask;
+pub use mask::{CharClass, MaskSpec, MaskToken, MaskedInputState, masked_input_view};
 pub mod media;
 pub use media::{animated_image_from_bytes, animated_image_view, image_view, image_view_cached};
 pub mod mindmap;

@@ -1,6 +1,7 @@
 //! Desktop window lifecycle, dynamic multi-window control, native system services,
 //! logical input, and cross-thread dispatch.
 
+mod backdrop;
 mod chrome;
 mod clipboard;
 mod desktop;
@@ -10,11 +11,18 @@ mod media_service;
 mod multi_window;
 mod now_playing;
 mod platform_trait;
+mod proxy;
 mod services;
 mod services_ext;
 mod surface_ext;
 mod text_services;
+mod webview;
 mod window;
+
+pub use backdrop::{
+    BackdropBackend, BackdropFidelity, BackdropRequest, BackdropResolved,
+    resolve_backdrop_for_platform,
+};
 
 pub use accesskit;
 pub use accesskit_winit::WindowEvent as AccessibilityEvent;
@@ -44,6 +52,7 @@ pub use platform_trait::{
     PlatformLifecycle, PlatformSafeArea, PlatformTarget, SoftKeyboardMetrics, TextProvider,
     WindowBackend,
 };
+pub use proxy::{ProxyConfig, parse_proxy_from_env, read_system_proxy, redact_proxy_url};
 pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter,
     HeadlessNotificationService, HeadlessServices, MenuItemSpec, MenuSpec, NativeServices,
@@ -58,6 +67,9 @@ pub use services_ext::{
 };
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
 pub use text_services::{HeadlessTextServices, NativeTextServices, SpellIssue, TextServices};
+pub use webview::{
+    HeadlessWebViewService, NativeWebViewService, WebViewHandle, WebViewOptions, WebViewService,
+};
 pub use window::{Window, WindowOptions};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
 pub use winit::keyboard::{Key, ModifiersState, NamedKey};

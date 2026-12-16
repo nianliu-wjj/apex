@@ -27,6 +27,7 @@ mod router_v2;
 mod shell_ext;
 mod store;
 mod store_v2;
+mod updater;
 mod web_bridge;
 #[cfg(feature = "web-host")]
 mod web_host_bridge;
@@ -88,6 +89,7 @@ pub use store_v2::{
     ActionContext, ActionLifecycleListener, ActionPhase, ActionSubscriber, LazyStoreRegistry,
     ReactiveStore, ReactiveStoreSubscriber, StoreRefs, StoreTimelineEntry, StoreValue,
 };
+pub use updater::{ReleaseInfo, UpdateController, UpdateState, update_banner_view};
 pub use web_bridge::{
     Binding, BindingCall, BindingRegistry, BridgeError, NavigationDecision, NavigationPolicy,
     PageBridge, PageId, ParamType,

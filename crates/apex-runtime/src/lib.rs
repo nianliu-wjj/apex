@@ -18,6 +18,7 @@ mod input;
 mod input_router;
 mod keyboard;
 mod keymap;
+mod keymap_spec;
 mod modifier_tap;
 mod motion;
 mod native_view;
@@ -108,6 +109,9 @@ pub use input::PointerCoalescer;
 pub use input_router::{FocusStop, FocusStopKind, ImeSession, InputRouter, PointerRouteTarget};
 pub use keyboard::HeldKeyTracker;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
+pub use keymap_spec::{
+    ContextualKeymap, KeyBindingConflict, KeyBindingSpec, KeyContextStack, normalize_chord,
+};
 pub use modifier_tap::{ModifierTap, ModifierTapTracker};
 pub use motion::{
     AnimTrackId, AnimationScheduler, CompositionMode, DraggableInertia, MotionMode, MotionPolicy,
