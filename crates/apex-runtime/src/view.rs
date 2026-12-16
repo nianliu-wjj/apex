@@ -663,6 +663,7 @@ fn view_callback<O: ViewObserver + 'static>(
                 host.sync_budgeted(scene, size, scale, EFFECT_BUDGET, FRAME_REACTIVE_BUDGET)
                     .map(|_| ())
             })?;
+            window.enqueue_atlas_dirty_rects(host.take_atlas_dirty_regions());
         }
         if requested_frame && observer.should_close() {
             window.request_close()?;

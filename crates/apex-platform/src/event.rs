@@ -116,6 +116,36 @@ pub enum Event {
     Occluded(bool),
     /// Host operating system light/dark theme changed at runtime.
     ThemeChanged(crate::OsColorScheme),
+    /// OS 触控板捏合缩放手势（`REQ-PLAT-007`）。
+    PinchGesture {
+        /// 缩放增量。
+        delta: f64,
+        /// 手势生命周期阶段。
+        phase: PlatformTouchPhase,
+    },
+    /// OS 触控板旋转手势（`REQ-PLAT-007`）。
+    RotationGesture {
+        /// 旋转角度增量（度）。
+        delta: f32,
+        /// 手势生命周期阶段。
+        phase: PlatformTouchPhase,
+    },
+    /// OS 触控板平移手势（`REQ-PLAT-007`）。
+    PanGesture {
+        /// 逻辑像素平移增量 `[dx, dy]`。
+        delta: [f32; 2],
+        /// 手势生命周期阶段。
+        phase: PlatformTouchPhase,
+    },
+    /// OS 双击触控板智能缩放手势（`REQ-PLAT-007`）。
+    DoubleTapGesture,
+    /// 触摸或压感笔归一化压力值（`0.0..=1.0`，GPUI `mouse_pressure` 对齐）。
+    PointerPressure {
+        /// 接触点 ID。
+        id: u64,
+        /// 归一化压力（`0.0..=1.0`）。
+        pressure: f32,
+    },
 }
 
 pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
@@ -164,10 +194,32 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
             winit::window::Theme::Light => crate::OsColorScheme::Light,
             winit::window::Theme::Dark => crate::OsColorScheme::Dark,
         }),
+        WindowEvent::PinchGesture { delta, phase, .. } => Event::PinchGesture {
+            delta,
+            phase: map_touch_phase(phase),
+        },
+        WindowEvent::RotationGesture { delta, phase, .. } => Event::RotationGesture {
+            delta,
+            phase: map_touch_phase(phase),
+        },
+        WindowEvent::PanGesture { delta, phase, .. } => Event::PanGesture {
+            delta: [delta.x / (scale as f32), delta.y / (scale as f32)],
+            phase: map_touch_phase(phase),
+        },
+        WindowEvent::DoubleTapGesture { .. } => Event::DoubleTapGesture,
         // Remaining native events do not yet belong to the desktop input contract.
         _ => return None,
     };
     Some(event)
+}
+
+const fn map_touch_phase(phase: WinitTouchPhase) -> PlatformTouchPhase {
+    match phase {
+        WinitTouchPhase::Started => PlatformTouchPhase::Started,
+        WinitTouchPhase::Moved => PlatformTouchPhase::Moved,
+        WinitTouchPhase::Ended => PlatformTouchPhase::Ended,
+        WinitTouchPhase::Cancelled => PlatformTouchPhase::Cancelled,
+    }
 }
 
 fn logical_point(x: f64, y: f64, scale: f64) -> Point {

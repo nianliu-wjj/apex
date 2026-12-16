@@ -391,6 +391,43 @@ impl Keyboard {
     }
 }
 
+/// 窗口级持键状态表与显式按键释放追踪器（对齐 `docs/COVERAGE-LEDGERS.md` §8 `VIVA-28`）。
+///
+/// 准确记录当前所有处于按下状态的规范化按键，并在窗口失焦时一次性释放全部持键防止卡键。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct HeldKeyTracker {
+    held: std::collections::BTreeSet<String>,
+}
+
+impl HeldKeyTracker {
+    /// 记录一次按键按下；若此前未按下返回 `true`。
+    pub fn press(&mut self, key: impl Into<String>) -> bool {
+        self.held.insert(key.into())
+    }
+
+    /// 记录一次显式按键释放；若此前确实处于按住状态返回 `true`。
+    pub fn release(&mut self, key: &str) -> bool {
+        self.held.remove(key)
+    }
+
+    /// 查询指定按键当前是否被按住。
+    #[must_use]
+    pub fn is_held(&self, key: &str) -> bool {
+        self.held.contains(key)
+    }
+
+    /// 当前所有被按住的键列表。
+    #[must_use]
+    pub fn held_keys(&self) -> Vec<String> {
+        self.held.iter().cloned().collect()
+    }
+
+    /// 窗口失焦时清空全部持键并返回应当合成 `KeyUp` 释放事件的按键列表。
+    pub fn release_all_on_blur(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.held).into_iter().collect()
+    }
+}
+
 #[cfg(test)]
 #[path = "keyboard_tests.rs"]
 mod tests;

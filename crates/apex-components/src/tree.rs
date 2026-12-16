@@ -188,6 +188,10 @@ pub struct Ui {
     pub(crate) file_hover: Option<NodeId>,
     pub(crate) pending_tree_focus: Option<(NodeId, usize)>,
     pub(crate) virtual_lists: BTreeSet<NodeId>,
+    /// 宿主级类型擦除私有状态表（对齐 CPUI `ui.local::<T>`）。
+    locals: crate::EmbeddedSlotStore,
+    /// 可选挂载的运行时 CSS 样式引擎（`GAP-ANALYSIS` §3.2）。
+    style_engine: Option<crate::css::StyleEngine>,
     reactive: Reactive,
     updates: Updates,
 }
@@ -457,9 +461,38 @@ impl Ui {
             file_hover: None,
             pending_tree_focus: None,
             virtual_lists: BTreeSet::new(),
+            locals: crate::EmbeddedSlotStore::default(),
+            style_engine: None,
             reactive,
             updates: Updates::default(),
         })
+    }
+
+    /// 访问或初始化类型擦除的组件私有状态（对齐 CPUI `ui.local::<T>(key, init)`）。
+    pub fn local<T: 'static>(
+        &mut self,
+        key: impl std::hash::Hash,
+        init: impl FnOnce() -> T,
+    ) -> &mut T {
+        self.locals.embed(key, init)
+    }
+
+    /// 推进局部状态帧计数并回收超过 1 帧未被引用的条目。
+    pub fn gc_locals(&mut self) -> (usize, usize) {
+        self.locals.begin_frame();
+        self.locals.end_frame_gc()
+    }
+
+    /// 绑定运行时 CSS [`crate::css::StyleEngine`] 并标记整棵树需要重绘。
+    pub fn set_style_engine(&mut self, engine: Option<crate::css::StyleEngine>) {
+        self.style_engine = engine;
+        self.paint_dirty.insert(self.root);
+    }
+
+    /// 读取当前绑定的运行时 CSS 样式引擎。
+    #[must_use]
+    pub const fn style_engine(&self) -> Option<&crate::css::StyleEngine> {
+        self.style_engine.as_ref()
     }
 
     /// Reconciles a description into the existing tree. Siblings keep identity by

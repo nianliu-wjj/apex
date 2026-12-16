@@ -212,6 +212,33 @@ impl Presenter {
         }
     }
 
+    /// 将文本系统本帧新光栅化的字形图集脏子矩形直接增量上传至 GPU 表面（`EGUI-12`）。
+    /// 软件路径返回 0（按需直接从 `Bitmap` 读像素，无需额外上传）。
+    pub(crate) fn upload_atlas_dirty_rects(
+        &mut self,
+        regions: &[(apex_scene::Bitmap, apex_text::AtlasDirtyRect)],
+    ) -> u64 {
+        if regions.is_empty() {
+            return 0;
+        }
+        #[cfg(feature = "gpu")]
+        if let Self::Gpu(surface) = self {
+            let mut uploaded = 0u64;
+            for (bitmap, rect) in regions {
+                let region = apex_render::AtlasDirtyRegion::new(
+                    *rect.page_index(),
+                    *rect.origin(),
+                    *rect.extent(),
+                );
+                uploaded =
+                    uploaded.saturating_add(surface.upload_atlas_dirty_rects(bitmap, &[region]));
+            }
+            return uploaded;
+        }
+        let _ = regions;
+        0
+    }
+
     pub(crate) fn draw(
         &mut self,
         window: &Window,

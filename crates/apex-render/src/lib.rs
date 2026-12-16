@@ -10,6 +10,7 @@ mod batch_v5;
 mod blur;
 #[cfg(feature = "gpu")]
 mod compositor;
+mod context;
 #[cfg(feature = "gpu")]
 mod effects_v6;
 mod external;
@@ -55,6 +56,9 @@ pub use blur::{
 pub use compositor::{
     Compositor, MAX_OFFSCREEN_EXTENT, OffscreenSlot, blend_mode_opcode, blend_rgb, blend_state_for,
 };
+#[cfg(feature = "gpu")]
+pub use context::SharedGpuContext;
+pub use context::{CustomPassContext, GpuCallbackRegistry};
 #[cfg(feature = "gpu")]
 pub use effects_v6::{
     EffectFallback, Projected3DNode, Scene3DNode, ShaderEffect, SpatialView, UniformBlock,

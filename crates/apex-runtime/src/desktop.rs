@@ -65,6 +65,7 @@ pub struct WindowContext<'a> {
     scene_dirty: &'a mut bool,
     animation_at: &'a mut Option<Instant>,
     accessibility: &'a mut Option<TreeUpdate>,
+    pending_atlas_dirty: &'a mut Vec<(apex_scene::Bitmap, apex_text::AtlasDirtyRect)>,
     frame_requests: &'a Arc<FrameRequestState>,
     inside_frame: bool,
     window_scope: Option<(u64, &'a MultiWindowControl)>,
@@ -81,6 +82,16 @@ impl WindowContext<'_> {
     #[must_use]
     pub const fn dispatcher(&self) -> &Dispatcher {
         self.dispatcher
+    }
+
+    /// 排队本帧新光栅化的字形图集脏子矩形，在提交 GPU 绘制前增量上传（`EGUI-12`）。
+    pub fn enqueue_atlas_dirty_rects(
+        &mut self,
+        regions: Vec<(apex_scene::Bitmap, apex_text::AtlasDirtyRect)>,
+    ) {
+        if !regions.is_empty() {
+            self.pending_atlas_dirty.extend(regions);
+        }
     }
 
     /// Requests closure of this window. In a multi-window loop, other windows remain open.
@@ -199,6 +210,7 @@ pub(crate) struct App<F> {
     retry_at: Option<Instant>,
     animation_at: Option<Instant>,
     accessibility: Option<TreeUpdate>,
+    pending_atlas_dirty: Vec<(apex_scene::Bitmap, apex_text::AtlasDirtyRect)>,
     drawable: bool,
     stats: FrameStats,
     window_scope: Option<(u64, MultiWindowControl)>,
@@ -226,6 +238,7 @@ impl<F> App<F> {
             retry_at: None,
             animation_at: None,
             accessibility: None,
+            pending_atlas_dirty: Vec::new(),
             drawable: false,
             stats: FrameStats::default(),
             window_scope: None,
@@ -296,6 +309,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
             accessibility: &mut self.accessibility,
+            pending_atlas_dirty: &mut self.pending_atlas_dirty,
             frame_requests: requests,
             inside_frame: false,
             window_scope: self
@@ -348,6 +362,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
             accessibility: &mut self.accessibility,
+            pending_atlas_dirty: &mut self.pending_atlas_dirty,
             frame_requests: requests,
             inside_frame: false,
             window_scope: self
@@ -408,6 +423,10 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 } else {
                     Duration::ZERO
                 };
+                if !context.pending_atlas_dirty.is_empty() {
+                    let dirty_regions = std::mem::take(context.pending_atlas_dirty);
+                    let _uploaded = presenter.upload_atlas_dirty_rects(&dirty_regions);
+                }
                 match presenter.draw(
                     window,
                     *context.background,

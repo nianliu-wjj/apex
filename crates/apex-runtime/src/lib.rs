@@ -27,6 +27,7 @@ mod presence;
 mod presenter;
 mod render_env;
 mod render_policy;
+mod scroll_observer;
 mod snapshot;
 mod stats;
 mod task_scope;
@@ -84,11 +85,13 @@ pub use apex_platform::{
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
 };
-pub use apex_render::{GpuBackendCapabilities, GpuBackendKind};
+pub use apex_render::{
+    CustomPassContext, GpuBackendCapabilities, GpuBackendKind, GpuCallbackRegistry,
+};
 #[cfg(feature = "gpu")]
 pub use apex_render::{
-    GpuFrame, GpuRasterBackend, GpuRecoveryMachine, GpuRecoveryState, SurfaceAlphaMode,
-    SurfaceOptions, TextureResidencyStats,
+    GpuFrame, GpuRasterBackend, GpuRecoveryMachine, GpuRecoveryState, SharedGpuContext,
+    SurfaceAlphaMode, SurfaceOptions, TextureResidencyStats,
 };
 pub use apex_scene::{
     AaVertex, Bitmap, BitmapError, BitmapFormat, DamageTracker, DirtyBoundary, DirtyFlags, Fill,
@@ -103,6 +106,7 @@ pub use headless::HeadlessWindow;
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use input::PointerCoalescer;
 pub use input_router::{FocusStop, FocusStopKind, ImeSession, InputRouter, PointerRouteTarget};
+pub use keyboard::HeldKeyTracker;
 pub use keymap::{ActionId, ActionInfo, KeyChord, KeyContext, Keymap, KeymapError};
 pub use modifier_tap::{ModifierTap, ModifierTapTracker};
 pub use motion::{
@@ -125,6 +129,7 @@ pub use render_policy::{
     BackendChoice, BackendDecision, DecisionReason, GpuBackend, GpuProbe, RenderPolicy,
     WindowProfile, decide, decide_device_lost,
 };
+pub use scroll_observer::{ScrollObserver, ScrollProgressSample};
 pub use snapshot::{AppSnapshot, SnapshotError, WindowSnapshot, parse_hot_theme_overrides};
 pub use stats::{FrameStats, ViewSyncTiming};
 pub use task_scope::{CancelToken, TaskError, TaskOutcome, TaskScope};
