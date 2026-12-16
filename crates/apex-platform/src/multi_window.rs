@@ -432,6 +432,12 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
                     );
                 }
             }
+            Message::Reopen(_permit) => {
+                let has_visible_windows = !self.slots.is_empty();
+                for slot in self.slots.values_mut() {
+                    slot.app.reopened(has_visible_windows);
+                }
+            }
         }
     }
 
@@ -470,14 +476,6 @@ impl<A: DesktopApp, F: FnMut(u64, &WindowOptions, MultiWindowControl) -> A>
             }
         }
         self.control.shutdown_ids();
-    }
-
-    #[cfg(target_os = "macos")]
-    fn reopen(&mut self, _event_loop: &ActiveEventLoop) {
-        let has_visible_windows = !self.slots.is_empty();
-        for slot in self.slots.values_mut() {
-            slot.app.reopened(has_visible_windows);
-        }
     }
 }
 

@@ -128,11 +128,7 @@ impl DevTarget {
     pub const fn host_requirement(self) -> Option<&'static str> {
         match self {
             Self::Catalyst | Self::Ios => {
-                if cfg!(target_os = "macos") {
-                    None
-                } else {
-                    Some("需要 macOS 主机与 Xcode 工具链")
-                }
+                Some("需要 macOS 主机与 Xcode 工具链（模拟器/设备，Apex 尚未提供移动端宿主）")
             }
             Self::Android => Some("需要 adb 与已连接的 Android 设备或模拟器"),
             Self::Macos => {

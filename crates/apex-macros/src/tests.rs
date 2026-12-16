@@ -316,11 +316,13 @@ mod style {
     #[test]
     fn invalid_and_duplicate_properties_fail_instead_of_being_ignored() {
         assert!(
-            matches!(expand(quote!(::apex_components; opacity: 1;)), Err(error) if error.to_string().contains("unknown style property"))
+            matches!(expand(quote!(::apex_components; definitely_not_a_style: 1;)), Err(error) if error.to_string().contains("unknown style property"))
         );
         assert!(
             matches!(expand(quote!(::apex_components; padding: 1; padding: 2;)), Err(error) if error.to_string().contains("duplicate property"))
         );
+        // `opacity` 已进入样式白名单，应正常展开。
+        assert!(expand(quote!(::apex_components; opacity: 0.5;)).is_ok());
         assert!(expand(quote!(::apex_components padding: 1)).is_err());
     }
 }

@@ -205,7 +205,7 @@ pub fn run_from_args(args: &[String]) -> Result<String, CliError> {
 pub fn run_command(command: Command) -> Result<String, CliError> {
     match command {
         Command::Help => Ok(String::from(
-            "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json] [--hello-bin <path>]",
+            "Apex CLI\n\nUsage:\n  apex init <name> [--dir <parent>] [--apex-path <workspace>]\n  apex check [--manifest-path <path>]\n  apex build [--release] [--manifest-path <path>]\n  apex dev [--dir <path>] [--once]\n  apex package --target <macos|windows|linux> --name <app> --version <ver> --bin <path> --out <dir> [--lsui-element]\n  apex sign --version <ver> --file <path> --key-id <id> --seed <seed> --out <manifest>\n  apex verify --manifest <path> --file <path> --key-id <id> --seed <seed>\n  apex update --current <ver> --base <path> --target <path> --manifest <path> --key-id <id> --seed <seed> --out <path>\n  apex docs --out-dir <dir>\n  apex bench [--json] [--hello-bin <path>] [--stress <N>]",
         )),
         Command::Init {
             name,

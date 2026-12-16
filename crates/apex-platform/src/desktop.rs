@@ -252,6 +252,10 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
                     self.dispatch(event_loop, Event::Accessibility(event.window_event));
                 }
             }
+            Message::Reopen(_permit) => {
+                let has_visible_windows = self.window.is_some();
+                self.app.reopened(has_visible_windows);
+            }
         }
     }
 
@@ -285,15 +289,6 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
             self.termination_notified = true;
             self.app.will_terminate();
         }
-    }
-
-    #[cfg(target_os = "macos")]
-    fn reopen(&mut self, event_loop: &ActiveEventLoop) {
-        // macOS 的 Dock 图标点击会派发 `Event::Reopen`。这是一个应用级事件，不属于任何窗口，
-        // 因此直接交给应用，而不是包装成 `Event` 走窗口分发。
-        let _ = event_loop;
-        let has_visible_windows = self.window.is_some();
-        self.app.reopened(has_visible_windows);
     }
 }
 

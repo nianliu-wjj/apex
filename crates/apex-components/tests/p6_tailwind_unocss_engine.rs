@@ -116,6 +116,14 @@ fn utility_compiler_property_order_variants_shortcuts_apply_and_prose_work()
 }
 
 #[test]
+fn inset_shadow_is_not_parsed_as_inset_position() {
+    let compiler = UtilityCompiler::for_system(DesignSystem::Tailwind);
+    let style = compiler.evaluate("inset-shadow-sm", &StyleState::new());
+    assert!(style.shadow().is_some_and(|(_, inset)| inset));
+    assert_eq!(style.inset(), [None; 4]);
+}
+
+#[test]
 fn element_classes_wire_live_hover_dark_shadow_and_ring_into_ui_sync()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut scene = Scene::default();

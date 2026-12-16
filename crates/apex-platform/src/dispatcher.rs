@@ -86,6 +86,17 @@ impl Dispatcher {
             .send_event(Message::Close(permit))
             .map_err(|_| DispatchError::Closed)
     }
+
+    /// 注入一次应用级「重新打开」（reopen）事件，供 macOS AppKit 桥接或测试使用。
+    ///
+    /// # Errors
+    /// 当任务队列已满或事件循环已关闭时返回 [`DispatchError`]。
+    pub fn request_reopen(&self) -> Result<(), DispatchError> {
+        let permit = Permit::acquire(&self.pending)?;
+        self.proxy
+            .send_event(Message::Reopen(permit))
+            .map_err(|_| DispatchError::Closed)
+    }
     /// Sends a dynamic multi-window open/close command to the event loop.
     ///
     /// # Errors
@@ -106,6 +117,8 @@ pub(crate) enum Message {
     Close(Permit),
     Window(crate::multi_window::WindowCommand, Permit),
     Accessibility(accesskit_winit::Event),
+    /// 应用级重新打开通知（由平台委托或宿主主动注入）。
+    Reopen(Permit),
 }
 
 impl From<accesskit_winit::Event> for Message {

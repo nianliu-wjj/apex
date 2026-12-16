@@ -38,7 +38,7 @@ pub use release_ext::{
     DocSymbolVerifier, ExtendedPackageFormat, ToolParamSpec, ToolSpec, TransactionalUpdater,
     VerifiedDevReloader, generate_extended_package_descriptor, macos_notarize_staple_plan,
 };
-pub use scaffold::{init_project, init_project_with_apex_path};
+pub use scaffold::{discover_apex_workspace, init_project, init_project_with_apex_path};
 pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
 pub use trust::{
     KeyId, ReleaseCertificate, RootCertificate, SignedPackage, TrustError, TrustStore,

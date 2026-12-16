@@ -11,6 +11,8 @@ struct App {
     ready: usize,
     events: usize,
     close: usize,
+    reopens: usize,
+    last_reopen_has_visible: Option<bool>,
     retry: Option<Instant>,
     occluded: bool,
     retry_polls: Cell<usize>,
@@ -52,6 +54,10 @@ impl DesktopApp for App {
     fn retry_redraw_at(&self) -> Option<Instant> {
         self.retry_polls.set(self.retry_polls.get() + 1);
         if self.occluded { None } else { self.retry }
+    }
+    fn reopened(&mut self, has_visible_windows: bool) {
+        self.reopens += 1;
+        self.last_reopen_has_visible = Some(has_visible_windows);
     }
 }
 
@@ -179,6 +185,7 @@ impl ApplicationHandler<Message> for Driver<'_> {
                 .is_ok()
         );
         assert!(control.close(9).is_ok());
+        assert!(self.handler.dispatcher.request_reopen().is_ok());
         let at = Instant::now() + Duration::from_millis(25);
         self.handler.app.retry = Some(at);
         self.timed_retry = Some(at);
@@ -241,10 +248,13 @@ fn hidden_native_window_routes_callbacks_dispatch_tasks_and_closes_with_a_deadli
     drop(driver);
     assert_eq!(app.ready, 1);
     assert_eq!(app.close, 1);
+    assert_eq!(app.reopens, 1);
+    assert_eq!(app.last_reopen_has_visible, Some(true));
     assert!(app.events >= 4);
     assert_eq!(tasks.load(Ordering::Relaxed), 1);
     assert_eq!(retained.post(|| {}), Err(DispatchError::Closed));
     assert_eq!(retained.request_close(), Err(DispatchError::Closed));
+    assert_eq!(retained.request_reopen(), Err(DispatchError::Closed));
     let control = MultiWindowControl::new(retained, 1);
     assert_eq!(
         control.open(WindowOptions::new("Closed", 1, 1)),

@@ -2250,8 +2250,15 @@ impl UtilityCompiler {
             }
             return self.parse_spacing_val(v).map(CompiledDecl::Height);
         }
-        if let Some(v) = u.strip_prefix("inset-") {
-            return self.parse_spacing_val(v).map(CompiledDecl::InsetAll);
+        if let Some(v) = u.strip_prefix("inset-shadow-") {
+            let key = format!("inset-{v}");
+            return resolve_shadow_preset(&key)
+                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, true));
+        }
+        if let Some(v) = u.strip_prefix("inset-")
+            && let Some(spacing) = self.parse_spacing_val(v)
+        {
+            return Some(CompiledDecl::InsetAll(spacing));
         }
         if let Some(v) = u.strip_prefix("top-") {
             return self.parse_spacing_val(v).map(CompiledDecl::InsetTop);
@@ -2465,11 +2472,6 @@ impl UtilityCompiler {
         if u == "drop-shadow" {
             return resolve_shadow_preset("sm")
                 .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, false));
-        }
-        if let Some(v) = u.strip_prefix("inset-shadow-") {
-            let key = format!("inset-{v}");
-            return resolve_shadow_preset(&key)
-                .map(|l| CompiledDecl::Shadow(l.to_shadow_spec().0, true));
         }
         if u == "border" || u == "divide-x" || u == "divide-y" {
             return Some(CompiledDecl::RingWidth(1.0));
