@@ -491,12 +491,15 @@ dependencies = [
 name = "apex-test"
 version = "0.1.0"
 dependencies = [
+ "apex-canvas",
  "apex-components",
  "apex-core",
  "apex-log",
  "apex-reactive",
  "apex-runtime",
  "apex-scene",
+ "apex-software",
+ "apex-text",
  "thiserror 2.0.21",
 ]
 

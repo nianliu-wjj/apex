@@ -21,3 +21,8 @@ apex-reactive.workspace = true
 apex-runtime.workspace = true
 apex-scene.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+apex-canvas.workspace = true
+apex-software.workspace = true
+apex-text.workspace = true

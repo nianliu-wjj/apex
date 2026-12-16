@@ -508,6 +508,124 @@ fn push_json_escaped(input: &str, out: &mut String) {
     }
 }
 
+/// 按字节大小自动滚动归档的文件日志 Sink（对齐 `docs/REFERENCE-NOTES.md` 日志库升级项）。
+///
+/// 写入超过 `max_bytes` 时自动轮转：`base.log` → `base.log.1` → … → `base.log.{max_files}`；
+/// 任何 I/O 错误均安全累计到 `error_count` 绝不 panic。
+#[derive(Debug)]
+pub struct RollingFileSink {
+    base_path: std::path::PathBuf,
+    max_bytes: u64,
+    max_files: usize,
+    config: Mutex<Config>,
+    state: Mutex<Option<(std::fs::File, u64)>>,
+    error_count: AtomicU64,
+}
+
+impl RollingFileSink {
+    /// 创建按大小轮转的文件日志 Sink。
+    ///
+    /// # Errors
+    /// 当目标文件无法创建或打开时返回 [`std::io::Error`]。
+    pub fn new(
+        base_path: impl Into<std::path::PathBuf>,
+        max_bytes: u64,
+        max_files: usize,
+        config: Config,
+    ) -> std::io::Result<Self> {
+        let base_path = base_path.into();
+        if let Some(parent) = base_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)?;
+        }
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&base_path)?;
+        let current_len = file.metadata().map_or(0, |m| m.len());
+        Ok(Self {
+            base_path,
+            max_bytes: max_bytes.max(1024),
+            max_files: max_files.max(1),
+            config: Mutex::new(config),
+            state: Mutex::new(Some((file, current_len))),
+            error_count: AtomicU64::new(0),
+        })
+    }
+
+    /// 累计发生的 I/O 错误次数。
+    #[must_use]
+    pub fn error_count(&self) -> u64 {
+        self.error_count.load(Ordering::Relaxed)
+    }
+
+    fn rotate(&self, guard: &mut Option<(std::fs::File, u64)>) {
+        // 先关闭当前文件句柄再重命名（Windows 上重命名已打开文件会失败）。
+        let _ = guard.take();
+        for idx in (1..self.max_files).rev() {
+            let src = rotated_path(&self.base_path, idx);
+            let dst = rotated_path(&self.base_path, idx + 1);
+            if src.exists() {
+                let _ = std::fs::rename(&src, &dst);
+            }
+        }
+        if self.base_path.exists() {
+            let _ = std::fs::rename(&self.base_path, rotated_path(&self.base_path, 1));
+        }
+        match std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(&self.base_path)
+        {
+            Ok(file) => *guard = Some((file, 0)),
+            Err(_) => {
+                self.error_count.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+}
+
+fn rotated_path(base: &std::path::Path, index: usize) -> std::path::PathBuf {
+    let mut os = base.as_os_str().to_os_string();
+    os.push(format!(".{index}"));
+    std::path::PathBuf::from(os)
+}
+
+impl Sink for RollingFileSink {
+    fn write(&self, record: &Record<'_>) {
+        let cfg = self.config.lock().map(|g| g.clone()).unwrap_or_default();
+        let line = format!("{}\n", format_record(&cfg, record));
+        let Ok(mut guard) = self.state.lock() else {
+            self.error_count.fetch_add(1, Ordering::Relaxed);
+            return;
+        };
+        let needs_rotate = guard
+            .as_ref()
+            .is_some_and(|(_, len)| len.saturating_add(line.len() as u64) > self.max_bytes);
+        if needs_rotate {
+            self.rotate(&mut guard);
+        }
+        if let Some((file, len)) = guard.as_mut() {
+            if file.write_all(line.as_bytes()).is_ok() {
+                *len = len.saturating_add(line.len() as u64);
+            } else {
+                self.error_count.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
+    fn flush(&self) {
+        if let Ok(mut guard) = self.state.lock()
+            && let Some((file, _)) = guard.as_mut()
+            && file.flush().is_err()
+        {
+            self.error_count.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "sink_tests.rs"]
 mod tests;

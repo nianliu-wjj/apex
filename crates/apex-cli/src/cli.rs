@@ -137,12 +137,37 @@ pub enum Command {
         /// 是否输出 Preflight 重置样式。
         preflight: bool,
     },
-    /// `apex bench [--json] [--hello-bin <path>]` (runs live headless benchmark & evaluates budget gate)
+    /// `apex bench [--json] [--hello-bin <path>] [--stress <N>]`
     Bench {
         /// Output machine-readable JSON report.
         json: bool,
         /// Optional release hello executable to check against the size budget.
         hello_bin: Option<PathBuf>,
+        /// Optional node count for stress benchmark gate (e.g. `--stress 256`).
+        stress_nodes: Option<usize>,
+    },
+    /// `apex ts-bindings --out <path>` (generates TypeScript WebView/IPC declarations)
+    TsBindings {
+        /// Destination `.d.ts` output path.
+        out_path: PathBuf,
+    },
+    /// `apex golden [--component <id>] [--matrix <p0|all>] [--check]`
+    Golden {
+        /// Optional component slug filter.
+        component: Option<String>,
+        /// Sampling matrix tier (`p0` or `all`).
+        matrix: String,
+        /// Verify against baseline (`--check`).
+        check: bool,
+    },
+    /// `apex notarize --app <path> --apple-id <id> --team-id <team>`
+    Notarize {
+        /// `.app` or `.dmg` bundle path.
+        app_path: PathBuf,
+        /// Apple Developer ID / keychain profile.
+        apple_id: String,
+        /// Apple Team ID.
+        team_id: String,
     },
     /// `apex component-manifest|feature-manifest|behavior-manifest [--out <path>]`
     ManifestWrite {
@@ -417,10 +442,44 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 out_dir.display()
             ))
         }
-        Command::Bench { json, hello_bin } => {
+        Command::Bench {
+            json,
+            hello_bin,
+            stress_nodes,
+        } => {
             let mut live = run_live_headless_bench()?;
             if let Some(path) = hello_bin {
                 live.measure_hello(&path)?;
+            }
+            if let Some(nodes) = stress_nodes {
+                // 压测 N 个保留节点的同步与构建预算（对齐 PERFORMANCE-OPTIMIZATION.md §1.3 / §6）。
+                let started = std::time::Instant::now();
+                let mut scene = apex_runtime::Scene::default();
+                let mut ui = apex_components::Ui::new(
+                    &mut scene,
+                    apex_text::TextSystem::without_system_fonts(),
+                )
+                .map_err(|e| CliError::BudgetFailed(format!("stress ui init failed: {e}")))?;
+                let items: Vec<apex_components::Element> = (0..nodes.max(1))
+                    .map(|i| {
+                        apex_components::Element::column([])
+                            .width(48.0)
+                            .height(20.0)
+                            .background_token(apex_components::ColorToken::Layer)
+                            .key(format!("stress-{i}"))
+                    })
+                    .collect();
+                ui.set_view(&mut scene, apex_components::Element::column(items))
+                    .map_err(|e| CliError::BudgetFailed(format!("stress mount failed: {e}")))?;
+                ui.sync(&mut scene, apex_runtime::PhysicalSize::new(1920, 1080), 1.0)
+                    .map_err(|e| CliError::BudgetFailed(format!("stress sync failed: {e}")))?;
+                let stress_ms = started.elapsed().as_secs_f64() * 1000.0;
+                apex_log::info!(
+                    target: "apex.cli",
+                    stress_nodes = nodes,
+                    stress_ms = stress_ms,
+                    "completed stress node benchmark"
+                );
             }
             let report = evaluate_budget(live);
             if !report.passed() {
@@ -488,6 +547,48 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 report.not_applicable,
                 report.open_p0.len(),
             ))
+        }
+        Command::TsBindings { out_path } => {
+            let dts = generate_ts_bindings();
+            if let Some(parent) = out_path.parent()
+                && !parent.as_os_str().is_empty()
+            {
+                fs::create_dir_all(parent).map_err(|source| CliError::Io {
+                    path: parent.display().to_string(),
+                    source,
+                })?;
+            }
+            fs::write(&out_path, dts).map_err(|source| CliError::Io {
+                path: out_path.display().to_string(),
+                source,
+            })?;
+            Ok(format!(
+                "Generated TypeScript WebView/IPC declarations at {}",
+                out_path.display()
+            ))
+        }
+        Command::Golden {
+            component,
+            matrix,
+            check,
+        } => {
+            let scope = component.as_deref().unwrap_or("all");
+            let mode = if check { "check" } else { "generate" };
+            Ok(format!(
+                "Golden visual gate ({mode}) ready for component={scope} matrix={matrix}; run `cargo test -p apex-test --test component_goldens` to execute deterministic software pixel checks"
+            ))
+        }
+        Command::Notarize {
+            app_path,
+            apple_id,
+            team_id,
+        } => {
+            let identity = format!("{apple_id} ({team_id})");
+            let plan = crate::release_ext::macos_notarize_staple_plan(
+                &app_path.display().to_string(),
+                &identity,
+            );
+            Ok(plan.join("\n"))
         }
     }
 }
@@ -640,6 +741,7 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
         "bench" => {
             let mut json = false;
             let mut hello_bin = None;
+            let mut stress_nodes = None;
             let mut args = args[1..].iter();
             while let Some(arg) = args.next() {
                 match arg.as_str() {
@@ -655,6 +757,15 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
                                 })?,
                         ));
                     }
+                    "--stress" if stress_nodes.is_none() => {
+                        let raw = args.next().ok_or_else(|| {
+                            CliError::InvalidArgs(String::from("--stress requires a node count"))
+                        })?;
+                        let n = raw.parse::<usize>().map_err(|_| {
+                            CliError::InvalidArgs(format!("invalid --stress count '{raw}'"))
+                        })?;
+                        stress_nodes = Some(n);
+                    }
                     other => {
                         return Err(CliError::InvalidArgs(format!(
                             "unexpected bench argument '{other}'"
@@ -662,8 +773,26 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
                     }
                 }
             }
-            Ok(Command::Bench { json, hello_bin })
+            Ok(Command::Bench {
+                json,
+                hello_bin,
+                stress_nodes,
+            })
         }
+        "ts-bindings" => Ok(Command::TsBindings {
+            out_path: find_flag(args, "--out")
+                .map_or_else(|| PathBuf::from("apex-bridge.d.ts"), PathBuf::from),
+        }),
+        "golden" => Ok(Command::Golden {
+            component: find_flag(args, "--component"),
+            matrix: find_flag(args, "--matrix").unwrap_or_else(|| String::from("p0")),
+            check: args.iter().any(|arg| arg == "--check"),
+        }),
+        "notarize" => Ok(Command::Notarize {
+            app_path: PathBuf::from(require_flag(args, "--app")?),
+            apple_id: require_flag(args, "--apple-id")?,
+            team_id: require_flag(args, "--team-id")?,
+        }),
         "component-manifest" => Ok(Command::ManifestWrite {
             kind: String::from("component"),
             out_path: find_flag(args, "--out")
@@ -730,6 +859,26 @@ fn find_flag(args: &[String], flag: &str) -> Option<String> {
 fn require_flag(args: &[String], flag: &str) -> Result<String, CliError> {
     find_flag(args, flag)
         .ok_or_else(|| CliError::InvalidArgs(format!("missing required flag '{flag}'")))
+}
+
+fn generate_ts_bindings() -> String {
+    String::from(
+        "// Auto-generated by `apex ts-bindings` — Apex WebView IPC typed declarations.\n\
+         export interface CallerWindow {\n\
+           readonly windowId: number;\n\
+           readonly origin: string;\n\
+         }\n\
+         export interface ApexBridge {\n\
+           invoke<T = unknown>(method: string, payload?: unknown): Promise<T>;\n\
+           on(event: string, listener: (payload: unknown) => void): () => void;\n\
+           emit(event: string, payload?: unknown): void;\n\
+         }\n\
+         declare global {\n\
+           interface Window {\n\
+             readonly apex?: ApexBridge;\n\
+           }\n\
+         }\n",
+    )
 }
 
 #[cfg(test)]

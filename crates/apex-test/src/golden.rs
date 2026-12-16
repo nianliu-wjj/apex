@@ -19,6 +19,22 @@ impl GoldenReport {
         self.mismatch_pixels == 0
     }
 
+    /// 差异像素占参与比较像素的比例（`0.0..=1.0`）。
+    #[must_use]
+    pub fn diff_ratio(&self) -> f64 {
+        if self.compared_pixels == 0 {
+            0.0
+        } else {
+            self.mismatch_pixels as f64 / self.compared_pixels as f64
+        }
+    }
+
+    /// 按最大差异比例阈值判定是否通过（默认 0.5% 即 `0.005`，见 `CREMA-PARITY.md` §3.2）。
+    #[must_use]
+    pub fn passed_ratio(&self, max_diff_ratio: f64) -> bool {
+        self.diff_ratio() <= max_diff_ratio.max(0.0)
+    }
+
     /// Total pixel count in the framebuffer.
     #[must_use]
     pub const fn total_pixels(&self) -> usize {
@@ -50,10 +66,46 @@ impl GoldenReport {
     }
 }
 
+/// 黄金图运行环境指纹（OS / 架构 / DPI / 渲染后端，隔离异机字体/渲染基线目录）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoldenFingerprint {
+    /// 操作系统标识（如 `windows` / `macos` / `linux`）。
+    pub os: &'static str,
+    /// CPU 架构（如 `x86_64` / `aarch64`）。
+    pub arch: &'static str,
+    /// 量化 DPI 百分比（例如 `100` / `150` / `200`）。
+    pub dpi_percent: u16,
+    /// 渲染与文本后端标识（如 `software-parley`）。
+    pub backend: String,
+}
+
+impl GoldenFingerprint {
+    /// 按当前运行环境生成确定性指纹。
+    #[must_use]
+    pub fn current(scale: f64, backend: impl Into<String>) -> Self {
+        Self {
+            os: std::env::consts::OS,
+            arch: std::env::consts::ARCH,
+            dpi_percent: (scale * 100.0).round().clamp(50.0, 400.0) as u16,
+            backend: backend.into(),
+        }
+    }
+
+    /// 生成用作黄金图隔离目录名的稳定键。
+    #[must_use]
+    pub fn directory_key(&self) -> String {
+        format!(
+            "{}-{}-{}pct-{}",
+            self.os, self.arch, self.dpi_percent, self.backend
+        )
+    }
+}
+
 /// Configuration for [`compare_golden`].
 #[derive(Debug, Clone)]
 pub struct GoldenDiff {
     tolerance: u8,
+    max_diff_ratio: f64,
     masks: Vec<Rect>,
 }
 
@@ -69,8 +121,24 @@ impl GoldenDiff {
     pub const fn new(tolerance: u8) -> Self {
         Self {
             tolerance,
+            max_diff_ratio: 0.005,
             masks: Vec::new(),
         }
+    }
+
+    /// 配置允许的最大不匹配像素比例（默认 `0.005` 即 0.5%）。
+    #[must_use]
+    pub fn with_max_diff_ratio(mut self, ratio: f64) -> Self {
+        if ratio.is_finite() && ratio >= 0.0 {
+            self.max_diff_ratio = ratio.min(1.0);
+        }
+        self
+    }
+
+    /// 允许的最大不匹配像素比例。
+    #[must_use]
+    pub const fn max_diff_ratio(&self) -> f64 {
+        self.max_diff_ratio
     }
 
     /// Adds a physical-pixel rectangle excluded from pixel comparison (e.g., blinking caret).
