@@ -48,19 +48,9 @@ fn build_component_showcase(cfg: &UiConfig) -> Element {
     );
     let md = MarkdownViewModel::parse("## Apex\n[doc](https://apex.dev)");
     let mut term = TerminalViewModel::new("sh", 2, 40);
-    term.push_line(TerminalLineSnapshot {
-        line_id: 1,
-        text: String::from("$ cargo test"),
-        has_search_match: false,
-    });
-    let find = FindModel {
-        query: String::from("apex"),
-        ..FindModel::default()
-    };
-    let ms = MultiSelectModel::new(vec![MultiSelectOption {
-        id: String::from("rust"),
-        label: String::from("Rust"),
-    }]);
+    term.push_line(TerminalLineSnapshot::new(1, "$ cargo test", false));
+    let find = FindModel::default().with_query("apex");
+    let ms = MultiSelectModel::new(vec![MultiSelectOption::new("rust", "Rust")]);
     let icon = r##"<svg viewBox="0 0 24 24"><path d="M4 4 L20 4 L20 20 L4 20 Z" fill="currentColor"/></svg>"##;
 
     Element::column([
@@ -74,15 +64,7 @@ fn build_component_showcase(cfg: &UiConfig) -> Element {
                 || {},
             ),
             svg_view(icon, 20.0, 20.0, ColorToken::Action),
-            progress_ring_view(
-                ProgressRing {
-                    ratio: Some(0.75),
-                    size: 24.0,
-                    stroke: 3.0,
-                    reduced_motion: true,
-                },
-                cfg,
-            ),
+            progress_ring_view(ProgressRing::with_all(Some(0.75), 24.0, 3.0, true), cfg),
         ])
         .gap_2(),
         chart_view(&chart, cfg),
@@ -91,30 +73,18 @@ fn build_component_showcase(cfg: &UiConfig) -> Element {
         find_bar_view(&find, cfg, || {}, || {}, || {}),
         multi_select_combobox_view(&ms, cfg, |_| {}, || {}),
         fieldset(
-            FieldsetProps {
-                legend: std::sync::Arc::from("Prefs"),
-                description: None,
-                disabled: false,
-                children: vec![input_group(
-                    InputGroupProps {
-                        prefix: Some(Element::text("$")),
-                        suffix: None,
-                        children: vec![meter_view(
-                            &MeterSpec {
-                                label: String::from("CPU"),
-                                value: 45.0,
-                                min: 0.0,
-                                max: 100.0,
-                                warning_threshold: 0.7,
-                                danger_threshold: 0.9,
-                            },
-                            100.0,
-                            cfg,
-                        )],
-                    },
+            FieldsetProps::new(
+                "Prefs",
+                vec![input_group(
+                    InputGroupProps::new(vec![meter_view(
+                        &MeterSpec::with_all(String::from("CPU"), 45.0, 0.0, 100.0, 0.7, 0.9),
+                        100.0,
+                        cfg,
+                    )])
+                    .with_prefix(Element::text("$")),
                     cfg,
                 )],
-            },
+            ),
             cfg,
         ),
     ])

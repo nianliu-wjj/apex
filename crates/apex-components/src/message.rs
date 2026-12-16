@@ -68,10 +68,31 @@ pub trait MessageComponent {
 /// 遵循消息签名的按钮属性示例（可直接作为 `Arc<MsgButtonProps<M>>` 做 `PartialEq` diff）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MsgButtonProps<M: Clone + PartialEq> {
+    label: Arc<str>,
+    on_click: Option<M>,
+}
+
+impl<M: Clone + PartialEq> MsgButtonProps<M> {
+    /// 构造按钮消息属性。
+    #[must_use]
+    pub fn new(label: impl Into<Arc<str>>, on_click: Option<M>) -> Self {
+        Self {
+            label: label.into(),
+            on_click,
+        }
+    }
+
     /// 按钮显示文本。
-    pub label: Arc<str>,
-    /// 点击时发出的值消息；不捕获 `&mut self`。
-    pub on_click: Option<M>,
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// 点击时发出的值消息。
+    #[must_use]
+    pub const fn on_click(&self) -> Option<&M> {
+        self.on_click.as_ref()
+    }
 }
 
 /// 有界消息循环驱动器（防止消息自激导致死循环）。

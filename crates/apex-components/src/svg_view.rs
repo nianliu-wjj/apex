@@ -50,10 +50,8 @@ use crate::{ColorToken, Element, Role, Theme};
 /// 此时返回空图元而不是部分渲染——部分渲染会让人误以为图形完整。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SvgLimits {
-    /// 最多保留的轮廓数量。
-    pub max_shapes: usize,
-    /// 单条轮廓最多保留的顶点数（展平后）。
-    pub max_points: usize,
+    max_shapes: usize,
+    max_points: usize,
 }
 
 impl SvgLimits {
@@ -62,6 +60,27 @@ impl SvgLimits {
         max_shapes: 512,
         max_points: 8192,
     };
+
+    /// 构造自定义 SVG 解析预算。
+    #[must_use]
+    pub const fn new(max_shapes: usize, max_points: usize) -> Self {
+        Self {
+            max_shapes,
+            max_points,
+        }
+    }
+
+    /// 最多保留的轮廓数量。
+    #[must_use]
+    pub const fn max_shapes(&self) -> usize {
+        self.max_shapes
+    }
+
+    /// 单条轮廓最多保留的顶点数。
+    #[must_use]
+    pub const fn max_points(&self) -> usize {
+        self.max_points
+    }
 }
 
 impl Default for SvgLimits {
@@ -222,14 +241,64 @@ impl VectorFrame {
 /// SVG 视图的配置。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SvgOptions {
-    /// 逻辑宽度（`None` 表示按原始宽高比从高度推导）。
-    pub width: Option<f32>,
-    /// 逻辑高度（`None` 表示按原始宽高比从宽度推导）。
-    pub height: Option<f32>,
-    /// 文档里没有显式颜色（`currentColor` 与缺省填充）时用的颜色来源。
-    pub tint: ColorSourceChoice,
+    width: Option<f32>,
+    height: Option<f32>,
+    tint: ColorSourceChoice,
+    limits: SvgLimits,
+}
+
+impl SvgOptions {
+    /// 设置逻辑宽度。
+    #[must_use]
+    pub const fn with_width(mut self, width: Option<f32>) -> Self {
+        self.width = width;
+        self
+    }
+
+    /// 设置逻辑高度。
+    #[must_use]
+    pub const fn with_height(mut self, height: Option<f32>) -> Self {
+        self.height = height;
+        self
+    }
+
+    /// 设置默认着色来源。
+    #[must_use]
+    pub const fn with_tint(mut self, tint: ColorSourceChoice) -> Self {
+        self.tint = tint;
+        self
+    }
+
+    /// 设置解析预算。
+    #[must_use]
+    pub const fn with_limits(mut self, limits: SvgLimits) -> Self {
+        self.limits = limits;
+        self
+    }
+
+    /// 逻辑宽度。
+    #[must_use]
+    pub const fn width(&self) -> Option<f32> {
+        self.width
+    }
+
+    /// 逻辑高度。
+    #[must_use]
+    pub const fn height(&self) -> Option<f32> {
+        self.height
+    }
+
+    /// 颜色来源。
+    #[must_use]
+    pub const fn tint(&self) -> ColorSourceChoice {
+        self.tint
+    }
+
     /// 解析预算。
-    pub limits: SvgLimits,
+    #[must_use]
+    pub const fn limits(&self) -> SvgLimits {
+        self.limits
+    }
 }
 
 impl Default for SvgOptions {

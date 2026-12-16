@@ -25,14 +25,36 @@ pub enum PatternFamily {
 /// 单个 Galaxy Pattern 描述符。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CssPattern {
+    id: &'static str,
+    family: PatternFamily,
+    tile_px: u16,
+    animated: bool,
+}
+
+impl CssPattern {
     /// 唯一稳定 slug ID。
-    pub id: &'static str,
+    #[must_use]
+    pub const fn id(&self) -> &'static str {
+        self.id
+    }
+
     /// 所属几何族。
-    pub family: PatternFamily,
+    #[must_use]
+    pub const fn family(&self) -> PatternFamily {
+        self.family
+    }
+
     /// 默认瓦片周期（像素）。
-    pub tile_px: u16,
-    /// 是否默认包含动态偏移（`reduced_motion` 下自动冻结）。
-    pub animated: bool,
+    #[must_use]
+    pub const fn tile_px(&self) -> u16 {
+        self.tile_px
+    }
+
+    /// 是否默认包含动态偏移。
+    #[must_use]
+    pub const fn is_animated(&self) -> bool {
+        self.animated
+    }
 }
 
 /// 完整 103 种 Galaxy 纯 CSS 纹理目录（涵盖经典 `moose`/`cougar`/`swan` 与全部几何族）。

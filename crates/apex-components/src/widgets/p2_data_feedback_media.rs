@@ -94,23 +94,40 @@ impl<R: Send> DataSource for DataListModel<R> {
 // =============================================================================
 
 /// 大纲单条标题项。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct OutlineItem {
     /// 锚点 ID。
-    pub id: String,
+    id: String,
     /// 标题层级（1..=6）。
-    pub level: u8,
+    level: u8,
     /// 标题文本。
-    pub title: String,
+    title: String,
 }
 
 /// 文档大纲模型。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct OutlineModel {
     /// 标题列表。
-    pub items: Vec<OutlineItem>,
+    items: Vec<OutlineItem>,
     /// 当前滚动高亮索引。
-    pub active_index: Option<usize>,
+    active_index: Option<usize>,
 }
 
 impl OutlineModel {
@@ -187,12 +204,20 @@ pub fn outline_view(
 // =============================================================================
 
 /// 分页指示点模型（Fluent-Qt `PipsPager` 对标）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct PipsPagerModel {
     /// 总页数。
-    pub page_count: usize,
+    page_count: usize,
     /// 当前选中页下标。
-    pub current: usize,
+    current: usize,
 }
 
 impl PipsPagerModel {
@@ -239,12 +264,19 @@ pub fn pips_pager_view(
 }
 
 /// 标注滚动条中的分组标注区间（Fluent-Qt `AnnotatedScrollBar` 对标）。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ScrollAnnotation {
     /// 标注名称（如首字母 `"A"` 或章节名）。
-    pub label: String,
+    label: String,
     /// 归一化滚动偏移（`0.0..=1.0`）。
-    pub ratio: f32,
+    ratio: f32,
 }
 
 /// 渲染带区间标注的 `AnnotatedScrollBar`。
@@ -281,14 +313,22 @@ pub fn annotated_scroll_bar_view(
 // =============================================================================
 
 /// 翻页视图模型（Fluent-Qt `FlipView` 对标）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct FlipViewModel {
     /// 页数。
-    pub total: usize,
+    total: usize,
     /// 当前页。
-    pub index: usize,
+    index: usize,
     /// 是否循环翻页。
-    pub loop_around: bool,
+    loop_around: bool,
 }
 
 impl FlipViewModel {
@@ -359,14 +399,22 @@ pub fn flip_view(
 // =============================================================================
 
 /// 可键盘与拖拽重排的列表/网格模型（Viva `ReorderList` / `ReorderGrid` 对标）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ReorderModel<T> {
     /// 当前有序条目。
-    pub items: Vec<T>,
+    items: Vec<T>,
     /// 当前键盘抓取中的索引（`None` 表示未抓取）。
-    pub grabbed: Option<usize>,
+    grabbed: Option<usize>,
     /// 最近一条供 ARIA live region 播报的提示文本。
-    pub last_announcement: Option<String>,
+    last_announcement: Option<String>,
 }
 
 impl<T> ReorderModel<T> {
@@ -445,16 +493,24 @@ pub fn reorder_list_view<T: ToString>(model: &ReorderModel<T>, config: &UiConfig
 // =============================================================================
 
 /// 文件列表条目。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct FileEntry {
     /// 文件名。
-    pub name: String,
+    name: String,
     /// 大小（字节）。
-    pub size_bytes: u64,
+    size_bytes: u64,
     /// 是否目录。
-    pub is_dir: bool,
+    is_dir: bool,
     /// 修改时间戳（Unix 秒）。
-    pub modified_unix: u64,
+    modified_unix: u64,
 }
 
 /// 排序列。
@@ -469,14 +525,23 @@ pub enum FileSortColumn {
 }
 
 /// 文件列表模型。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct FileListModel {
     /// 文件集合。
-    pub entries: Vec<FileEntry>,
+    entries: Vec<FileEntry>,
     /// 已选文件名索引集合。
-    pub selected: Vec<usize>,
+    selected: Vec<usize>,
     /// 当前排序列与升序标志。
-    pub sort: Option<(FileSortColumn, bool)>,
+    sort: Option<(FileSortColumn, bool)>,
 }
 
 impl FileListModel {
@@ -544,12 +609,21 @@ pub fn file_list_view(model: &FileListModel, config: &UiConfig) -> Element {
 // =============================================================================
 
 /// DataGrid 工具条状态。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct DataGridToolbarState {
     /// 快速搜索关键字。
-    pub filter_query: String,
+    filter_query: String,
     /// 列名与可见性列表。
-    pub columns: Vec<(String, bool)>,
+    columns: Vec<(String, bool)>,
 }
 
 impl DataGridToolbarState {
@@ -599,25 +673,42 @@ pub fn data_grid_toolbar_view(
 // =============================================================================
 
 /// 侧边栏条目。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct SidebarItem {
     /// 稳定标识。
-    pub id: String,
+    id: String,
     /// 标签。
-    pub label: String,
+    label: String,
     /// 可选图标字符。
-    pub icon: String,
+    icon: String,
 }
 
 /// 侧边栏模型（支持折叠、分组与激活态）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct SidebarModel {
     /// 条目列表。
-    pub items: Vec<SidebarItem>,
+    items: Vec<SidebarItem>,
     /// 当前选中 ID。
-    pub active_id: Option<String>,
+    active_id: Option<String>,
     /// 是否折叠为窄图标栏。
-    pub collapsed: bool,
+    collapsed: bool,
 }
 
 /// 渲染 `Sidebar`。
@@ -688,12 +779,21 @@ pub fn command_bar_flyout_view(
 }
 
 /// 前进/后退历史导航按钮状态（见 §6.8.3 v1.5）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct HistoryControls {
     /// 是否允许后退。
-    pub can_back: bool,
+    can_back: bool,
     /// 是否允许前进。
-    pub can_forward: bool,
+    can_forward: bool,
 }
 
 /// 渲染绑定导航栈的 Back/Forward 按钮组。
@@ -813,16 +913,25 @@ pub fn content_dialog_view(
 }
 
 /// `Flyout` 模型（支持位置、箭头、light dismiss，见 §6.8.3）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct FlyoutModel {
     /// 目标方位。
-    pub placement: Placement,
+    placement: Placement,
     /// 是否显示指向箭头。
-    pub arrow: bool,
+    arrow: bool,
     /// 是否点击外部自动关闭。
-    pub light_dismiss: bool,
+    light_dismiss: bool,
     /// 当前是否打开。
-    pub open: bool,
+    open: bool,
 }
 
 /// 渲染 `Flyout` 浮层。
@@ -894,23 +1003,40 @@ pub fn preview_card_view(
 }
 
 /// `TeachingTip` 引导步骤。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TeachingTipStep {
     /// 标题。
-    pub title: String,
+    title: String,
     /// 说明正文。
-    pub body: String,
+    body: String,
 }
 
 /// `TeachingTip` 引导状态机。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TeachingTipModel {
     /// 引导步骤表。
-    pub steps: Vec<TeachingTipStep>,
+    steps: Vec<TeachingTipStep>,
     /// 当前步骤下标。
-    pub index: usize,
+    index: usize,
     /// 是否打开。
-    pub open: bool,
+    open: bool,
 }
 
 impl TeachingTipModel {
@@ -1016,16 +1142,16 @@ pub fn info_badge_view(kind: InfoBadgeKind, config: &UiConfig) -> Element {
 // =============================================================================
 
 /// 头像裁剪编辑状态（裁剪框、缩放、旋转、边界钳制，见 §6.8.3）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, apex_macros::Getter, apex_macros::AllArgsConstructor)]
 pub struct AvatarCropState {
     /// 缩放倍率（`1.0..=4.0`）。
-    pub zoom: f32,
+    zoom: f32,
     /// 顺时针旋转角度（0 / 90 / 180 / 270）。
-    pub rotation_deg: u16,
+    rotation_deg: u16,
     /// 归一化中心偏移 `[-1.0, 1.0]`。
-    pub pan: [f32; 2],
+    pan: [f32; 2],
     /// 导出目标边长（像素，限制在 32..=1024）。
-    pub output_px: u32,
+    output_px: u32,
 }
 
 impl Default for AvatarCropState {
@@ -1106,16 +1232,24 @@ pub fn avatar_editor_view(
 }
 
 /// `ProgressRing` 参数（见 §6.8.3 API 草案）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ProgressRing {
     /// 进度比例（`None` 表示不确定态旋转动画）。
-    pub ratio: Option<f32>,
+    ratio: Option<f32>,
     /// 直径（逻辑像素）。
-    pub size: f32,
+    size: f32,
     /// 描边宽度（逻辑像素）。
-    pub stroke: f32,
+    stroke: f32,
     /// 是否遵循系统减少动效（开启时停止持续旋转）。
-    pub reduced_motion: bool,
+    reduced_motion: bool,
 }
 
 /// 渲染环形进度指示器 `ProgressRing`（带 ARIA `ProgressBar` 与范围值）。
@@ -1160,20 +1294,27 @@ pub fn shimmer_view(width: f32, height: f32, reduced_motion: bool, config: &UiCo
 }
 
 /// `Meter` 分段计量器（带阈值色映射，见 §6.8.3）。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct MeterSpec {
     /// 标签。
-    pub label: String,
+    label: String,
     /// 当前值。
-    pub value: f32,
+    value: f32,
     /// 最小值。
-    pub min: f32,
+    min: f32,
     /// 最大值。
-    pub max: f32,
+    max: f32,
     /// 警戒阈值（高于该比例切换警示色）。
-    pub warning_threshold: f32,
+    warning_threshold: f32,
     /// 危险阈值（高于该比例切换危险色）。
-    pub danger_threshold: f32,
+    danger_threshold: f32,
 }
 
 impl MeterSpec {
@@ -1241,18 +1382,26 @@ pub enum ThoughtStepStatus {
 }
 
 /// 思维链步骤条目（Fluent-Qt `ThoughtChain` 对标）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ThoughtChainStep {
     /// 标题。
-    pub title: String,
+    title: String,
     /// 状态。
-    pub status: ThoughtStepStatus,
+    status: ThoughtStepStatus,
     /// 耗时（毫秒）。
-    pub elapsed_ms: u64,
+    elapsed_ms: u64,
     /// 可折叠详情。
-    pub detail: Option<String>,
+    detail: Option<String>,
     /// 是否展开详情。
-    pub expanded: bool,
+    expanded: bool,
 }
 
 /// 渲染 `ThoughtChain` 步骤链（带 live status 播报）。
@@ -1292,25 +1441,42 @@ pub fn thought_chain_view(steps: &[ThoughtChainStep], config: &UiConfig) -> Elem
 }
 
 /// 聊天消息条目（MyGo / Viva `Chat` / `Bubble` / `Message` 对标）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ChatMessage {
     /// 唯一消息 ID。
-    pub id: u64,
+    id: u64,
     /// 发送角色（如 `"user"` / `"assistant"`）。
-    pub role: String,
+    role: String,
     /// 消息正文（支持流式增量追加）。
-    pub content: String,
+    content: String,
     /// 时间标签。
-    pub timestamp: String,
+    timestamp: String,
 }
 
 /// 聊天消息列表模型（支持流式追加与底端滚动锚定）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ChatListModel {
     /// 消息历史。
-    pub messages: Vec<ChatMessage>,
+    messages: Vec<ChatMessage>,
     /// 是否锁定自动滚动到底端。
-    pub stick_to_bottom: bool,
+    stick_to_bottom: bool,
 }
 
 impl ChatListModel {
@@ -1362,14 +1528,23 @@ pub fn chat_list_view(model: &ChatListModel, config: &UiConfig) -> Element {
 }
 
 /// AI 提示词组合输入器模型（Fluent-Qt `PromptComposer` 对标）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct PromptComposerModel {
     /// 多行草稿文本。
-    pub draft: String,
+    draft: String,
     /// 已挂载附件名称列表。
-    pub attachments: Vec<String>,
+    attachments: Vec<String>,
     /// 是否正在生成中（禁用重复提交）。
-    pub sending: bool,
+    sending: bool,
 }
 
 impl PromptComposerModel {
@@ -1434,22 +1609,22 @@ pub fn prompt_composer_view(
 // =============================================================================
 
 /// 纯自绘视频播放器控件 UI 状态（遵循决策 A5/A6：内容面走 `VideoService`，UI 壳纯自绘）。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, apex_macros::Getter, apex_macros::AllArgsConstructor)]
 pub struct VideoPlayerModel {
     /// 是否播放中。
-    pub playing: bool,
+    playing: bool,
     /// 当前位置（秒）。
-    pub position_secs: f64,
+    position_secs: f64,
     /// 总时长（秒）。
-    pub duration_secs: f64,
+    duration_secs: f64,
     /// 音量（`0.0..=1.0`）。
-    pub volume: f32,
+    volume: f32,
     /// 是否静音。
-    pub muted: bool,
+    muted: bool,
     /// 是否全屏。
-    pub fullscreen: bool,
+    fullscreen: bool,
     /// 是否显示控制栏。
-    pub controls: bool,
+    controls: bool,
 }
 
 impl Default for VideoPlayerModel {
@@ -1532,18 +1707,18 @@ pub fn video_player_view(
 }
 
 /// 动图（GIF / Animated WebP）帧时钟状态机（隐藏自动暂停、`reduced_motion` 冻结首帧）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct GifPlayerModel {
     /// 各帧持续时长（毫秒）。
-    pub frame_delays_ms: Vec<u32>,
+    frame_delays_ms: Vec<u32>,
     /// 当前帧下标。
-    pub current_frame: usize,
+    current_frame: usize,
     /// 当前帧已累计时间（毫秒）。
     elapsed_ms: u32,
     /// 是否可见（隐藏时暂停推进以保证空闲 0 帧）。
-    pub visible: bool,
+    visible: bool,
     /// 是否启用减少动态效果（冻结首帧）。
-    pub reduced_motion: bool,
+    reduced_motion: bool,
 }
 
 impl GifPlayerModel {

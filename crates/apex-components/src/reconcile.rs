@@ -33,20 +33,57 @@ pub enum ReconcileError {
 /// 一次 `reconcile_children` 的精确统计报告（用于门禁断言移动次数与焦点/IME 协议）。
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ReconcileReport {
+    kept: usize,
+    inserted: usize,
+    removed: usize,
+    lis_len: usize,
+    moves: usize,
+    focus_fallback: bool,
+    ime_cancelled: bool,
+}
+
+impl ReconcileReport {
     /// 原地复用并 patch 的节点数。
-    pub kept: usize,
+    #[must_use]
+    pub const fn kept(&self) -> usize {
+        self.kept
+    }
+
     /// 新建挂载的节点数。
-    pub inserted: usize,
+    #[must_use]
+    pub const fn inserted(&self) -> usize {
+        self.inserted
+    }
+
     /// 卸载销毁的节点数。
-    pub removed: usize,
-    /// 最长递增子序列长度（无需移动的复用节点数）。
-    pub lis_len: usize,
-    /// 实际发生的最小移动次数（恒等于 `kept - lis_len`）。
-    pub moves: usize,
+    #[must_use]
+    pub const fn removed(&self) -> usize {
+        self.removed
+    }
+
+    /// 最长递增子序列长度。
+    #[must_use]
+    pub const fn lis_len(&self) -> usize {
+        self.lis_len
+    }
+
+    /// 实际发生的最小移动次数。
+    #[must_use]
+    pub const fn moves(&self) -> usize {
+        self.moves
+    }
+
     /// 是否发生焦点卸载回退到祖先停靠点。
-    pub focus_fallback: bool,
+    #[must_use]
+    pub const fn focus_fallback(&self) -> bool {
+        self.focus_fallback
+    }
+
     /// 是否触发了 IME 组合取消。
-    pub ime_cancelled: bool,
+    #[must_use]
+    pub const fn ime_cancelled(&self) -> bool {
+        self.ime_cancelled
+    }
 }
 
 /// 单一保留树核心：唯一持有所有节点身份、脏标记、焦点停靠与跨窗口节点映射。

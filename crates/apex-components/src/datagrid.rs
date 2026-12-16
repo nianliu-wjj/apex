@@ -25,20 +25,14 @@ pub enum RowSelectionMode {
 }
 
 /// DataGrid 交互能力矩阵开关（对齐 §6.8.3 v1.5 `DataGridOptions`）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct DataGridOptions {
-    /// 列头单击 / Enter 循环排序（None → Asc → Desc）。
-    pub sortable: bool,
-    /// 过滤接入 DataGridToolBar。
-    pub filterable: bool,
-    /// F2 / 双击单元格编辑会话。
-    pub editable: bool,
-    /// 列头边缘拖拽调整列宽。
-    pub column_resize: bool,
-    /// 列显隐菜单切换。
-    pub column_toggle: bool,
-    /// 行选择模式。
-    pub row_selection: RowSelectionMode,
+    sortable: bool,
+    filterable: bool,
+    editable: bool,
+    column_resize: bool,
+    column_toggle: bool,
+    row_selection: RowSelectionMode,
 }
 
 impl Default for DataGridOptions {
@@ -72,12 +66,29 @@ pub enum AggregateOp {
 /// 单个分组的聚合汇总记录。
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupSummary {
+    group_key: String,
+    row_count: usize,
+    aggregate_value: f64,
+}
+
+impl GroupSummary {
     /// 分组键值。
-    pub group_key: String,
+    #[must_use]
+    pub fn group_key(&self) -> &str {
+        &self.group_key
+    }
+
     /// 该分组内行数。
-    pub row_count: usize,
+    #[must_use]
+    pub const fn row_count(&self) -> usize {
+        self.row_count
+    }
+
     /// 聚合结果值。
-    pub aggregate_value: f64,
+    #[must_use]
+    pub const fn aggregate_value(&self) -> f64 {
+        self.aggregate_value
+    }
 }
 
 /// 对任意行切片按分组键与数值列执行 GroupBy + Aggregate 计算。

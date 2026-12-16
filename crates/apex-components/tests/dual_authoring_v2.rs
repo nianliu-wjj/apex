@@ -55,12 +55,7 @@ impl ImmediatePanel for PureInspectorPanel {
             state.show_detail = !state.show_detail;
             cx.request_layout();
             cx.request_repaint();
-            return PanelResponse {
-                handled: true,
-                request_focus: true,
-                request_repaint: true,
-                cursor: None,
-            };
+            return PanelResponse::new(true, true, true, None);
         }
         PanelResponse::default()
     }
@@ -71,15 +66,15 @@ impl ImmediatePanel for PureInspectorPanel {
             let visits = ui.embed("detail-slot", || 0u32);
             *visits += 1;
         }
-        let color = ui.theme.color(ColorToken::Action).into();
-        let [l, t, r, b] = ui.rect.edges();
+        let color = ui.theme().color(ColorToken::Action).into();
+        let [l, t, r, b] = ui.rect().edges();
         if let Some(inside) = Rect::from_edges(l, t, (l + 40.0).min(r), (t + 20.0).min(b)) {
-            ui.draw.fill_rect(inside, color, 4.0);
+            ui.draw_mut().fill_rect(inside, color, 4.0);
         }
         if state.draw_outside
             && let Some(outside) = Rect::from_edges(l, t, r + 50.0, b + 50.0)
         {
-            ui.draw.fill_rect(outside, color, 0.0);
+            ui.draw_mut().fill_rect(outside, color, 0.0);
         }
     }
 }
@@ -124,7 +119,7 @@ fn v2_measure_purity_cache_and_clipping_invariants_hold() -> Result<(), Box<dyn 
     )?;
     let node_id = tree
         .get(root)
-        .and_then(|n| n.children.first().copied())
+        .and_then(|n| n.children().first().copied())
         .ok_or("panel node")?;
 
     let mut host = PanelHost::new(node_id, StableKey::new("inspector"), PureInspectorPanel);
@@ -149,7 +144,7 @@ fn v2_measure_purity_cache_and_clipping_invariants_hold() -> Result<(), Box<dyn 
     assert_eq!(host.measure_cache_hits(), 1);
 
     // 3. arrange + frame：越界绘制触发 overflow_detected 并被强制裁剪到宿主矩形。
-    let rect = Rect::from_xywh(0.0, 0.0, measured.width, measured.height).ok_or("rect")?;
+    let rect = Rect::from_xywh(0.0, 0.0, measured.width(), measured.height()).ok_or("rect")?;
     host.arrange(rect, 1.0);
     assert!(host.needs_frame());
 

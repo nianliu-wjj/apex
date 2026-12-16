@@ -17,10 +17,8 @@ use crate::Theme;
 /// 逻辑尺寸（独立于 Taffy 内部类型，便于纯函数约束钳制与哈希缓存）。
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct MeasureSize {
-    /// 逻辑宽度。
-    pub width: f32,
-    /// 逻辑高度。
-    pub height: f32,
+    pub(crate) width: f32,
+    pub(crate) height: f32,
 }
 
 impl MeasureSize {
@@ -36,6 +34,18 @@ impl MeasureSize {
         Self { width, height }
     }
 
+    /// 逻辑宽度。
+    #[must_use]
+    pub const fn width(self) -> f32 {
+        self.width
+    }
+
+    /// 逻辑高度。
+    #[must_use]
+    pub const fn height(self) -> f32 {
+        self.height
+    }
+
     /// 是否为有限非负尺寸。
     #[must_use]
     pub fn is_finite_non_negative(self) -> bool {
@@ -46,13 +56,28 @@ impl MeasureSize {
 /// 父级下发的布局约束（语义与 Flutter / Taffy 一致，见 §2.3.4.5）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Constraints {
-    /// 最小允许尺寸。
-    pub min: MeasureSize,
-    /// 最大允许尺寸（允许为 `f32::INFINITY` 表示无界）。
-    pub max: MeasureSize,
+    pub(crate) min: MeasureSize,
+    pub(crate) max: MeasureSize,
 }
 
 impl Constraints {
+    /// 构造布局约束。
+    #[must_use]
+    pub const fn new(min: MeasureSize, max: MeasureSize) -> Self {
+        Self { min, max }
+    }
+
+    /// 最小允许尺寸。
+    #[must_use]
+    pub const fn min(self) -> MeasureSize {
+        self.min
+    }
+
+    /// 最大允许尺寸。
+    #[must_use]
+    pub const fn max(self) -> MeasureSize {
+        self.max
+    }
     /// 严格固定约束（`min == max`）。
     #[must_use]
     pub const fn tight(size: MeasureSize) -> Self {
@@ -263,10 +288,31 @@ impl DrawSink for ClippedDrawList {
 /// 面板帧输入只读快照（measure 阶段恒为 `None`，从根源杜绝布局依赖悬停）。
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct PanelInputSnapshot {
-    /// 当前指针逻辑坐标（若在窗口内）。
-    pub pointer_pos: Option<[f32; 2]>,
+    pub(crate) pointer_pos: Option<[f32; 2]>,
+    pub(crate) primary_down: bool,
+}
+
+impl PanelInputSnapshot {
+    /// 构造帧输入快照。
+    #[must_use]
+    pub const fn new(pointer_pos: Option<[f32; 2]>, primary_down: bool) -> Self {
+        Self {
+            pointer_pos,
+            primary_down,
+        }
+    }
+
+    /// 当前指针逻辑坐标。
+    #[must_use]
+    pub const fn pointer_pos(&self) -> Option<[f32; 2]> {
+        self.pointer_pos
+    }
+
     /// 主键是否按下。
-    pub primary_down: bool,
+    #[must_use]
+    pub const fn primary_down(&self) -> bool {
+        self.primary_down
+    }
 }
 
 /// 双模布局 I/O trait（见 §2.3.4.5 共享布局代码）：面板作者只需写一份 `layout_content`。
@@ -342,12 +388,39 @@ impl LayoutIo for FrameLayoutIo<'_> {
 /// 投机测量负面清单计数器（用于验证 measure 期间焦点/滚动/IME 计数器绝对无变化，见 §2.3.4.5）。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct PurityCounters {
+    pub(crate) focus_changes: u64,
+    pub(crate) scroll_changes: u64,
+    pub(crate) ime_changes: u64,
+}
+
+impl PurityCounters {
+    /// 构造计数器快照。
+    #[must_use]
+    pub const fn new(focus_changes: u64, scroll_changes: u64, ime_changes: u64) -> Self {
+        Self {
+            focus_changes,
+            scroll_changes,
+            ime_changes,
+        }
+    }
+
     /// 焦点变更次数。
-    pub focus_changes: u64,
+    #[must_use]
+    pub const fn focus_changes(&self) -> u64 {
+        self.focus_changes
+    }
+
     /// 滚动变更次数。
-    pub scroll_changes: u64,
+    #[must_use]
+    pub const fn scroll_changes(&self) -> u64 {
+        self.scroll_changes
+    }
+
     /// IME 组合变更次数。
-    pub ime_changes: u64,
+    #[must_use]
+    pub const fn ime_changes(&self) -> u64 {
+        self.ime_changes
+    }
 }
 
 /// 单次布局过程内临时测量缓存（同约束父级反复试探不重跑；跨帧清空，零失效风险，见 §2.3.4.5）。

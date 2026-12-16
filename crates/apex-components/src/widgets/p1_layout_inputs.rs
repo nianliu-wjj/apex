@@ -160,14 +160,22 @@ pub fn scroll_bar_view(
 // =============================================================================
 
 /// 折叠展开面板状态模型（见 §6.8.3）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ExpanderModel {
     /// 标题文本。
-    pub header: String,
+    header: String,
     /// 是否处于展开态。
-    pub expanded: bool,
+    expanded: bool,
     /// 是否禁用交互。
-    pub disabled: bool,
+    disabled: bool,
 }
 
 impl ExpanderModel {
@@ -236,14 +244,22 @@ pub enum AttachSide {
 }
 
 /// 吸附布局参数。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct AttachSpec {
     /// 目标吸附边。
-    pub side: AttachSide,
+    side: AttachSide,
     /// 垂直于吸附边的像素偏移。
-    pub offset: f32,
+    offset: f32,
     /// 吸附元素尺寸 `[width, height]`。
-    pub size: [f32; 2],
+    size: [f32; 2],
 }
 
 /// Taffy 布局后处理计算吸附矩形（不参与父级流式分配，不遮挡兄弟命中区）。
@@ -282,12 +298,20 @@ pub fn attach_view(spec: AttachSpec, child: Element) -> Element {
 // =============================================================================
 
 /// 导航栈中的单条路由记录。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct NavigationRoute {
     /// 稳定路由键（用于保留树状态复用与深链定位）。
-    pub key: String,
+    key: String,
     /// 页面标题。
-    pub title: String,
+    title: String,
 }
 
 /// 路由导航栈模型（支持 push / pop / replace / forward 历史往返）。
@@ -455,13 +479,14 @@ pub fn window_resize_area(
 // =============================================================================
 
 /// 状态栏左/中/右三槽。
+#[derive(apex_macros::Getter, apex_macros::Setter, apex_macros::AllArgsConstructor)]
 pub struct StatusBarSlots {
     /// 左侧信息（分支、模式、状态）。
-    pub leading: Vec<Element>,
+    leading: Vec<Element>,
     /// 中间信息（任务进度）。
-    pub center: Vec<Element>,
+    center: Vec<Element>,
     /// 右侧信息（行列号、编码、语言）。
-    pub trailing: Vec<Element>,
+    trailing: Vec<Element>,
 }
 
 /// 渲染三槽桌面 `StatusBar`（带 `Role::Status` 语义）。
@@ -487,29 +512,45 @@ pub fn status_bar_view(slots: StatusBarSlots, config: &UiConfig) -> Element {
 // =============================================================================
 
 /// 菜单按钮条目。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct MenuButtonItem {
     /// 稳定标识。
-    pub id: String,
+    id: String,
     /// 显示文本。
-    pub label: String,
+    label: String,
     /// 是否禁用。
-    pub disabled: bool,
+    disabled: bool,
 }
 
 /// 统一菜单按钮模型（支持主动作 + 展开菜单，Alt+Down / Esc 控制）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct MenuButtonModel {
     /// 主按钮标签。
-    pub label: String,
+    label: String,
     /// 可选次级描述（CompoundButton）。
-    pub description: Option<String>,
+    description: Option<String>,
     /// 是否拆分为主按钮 + ▾ 下拉（SplitButton）。
-    pub split: bool,
+    split: bool,
     /// 下拉菜单是否展开。
-    pub open: bool,
+    open: bool,
     /// 菜单条目。
-    pub items: Vec<MenuButtonItem>,
+    items: Vec<MenuButtonItem>,
 }
 
 impl MenuButtonModel {
@@ -607,16 +648,24 @@ pub fn menu_button_view(
 // =============================================================================
 
 /// HSV + Alpha 颜色空间表示（见 §6.8.3）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct HsvColor {
     /// 色相角 `[0.0, 360.0)`。
-    pub hue: f32,
+    hue: f32,
     /// 饱和度 `[0.0, 1.0]`。
-    pub saturation: f32,
+    saturation: f32,
     /// 明度 `[0.0, 1.0]`。
-    pub value: f32,
+    value: f32,
     /// 不透明度 `[0.0, 1.0]`。
-    pub alpha: f32,
+    alpha: f32,
 }
 
 impl HsvColor {
@@ -676,12 +725,19 @@ fn srgb_u8_to_linear(v: u8) -> f64 {
 }
 
 /// 完整 HSV 颜色选择器模型（支持色相/饱和度/明度/透明度步进与最近色历史）。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct HsvColorPickerModel {
     /// 当前选中 HSV 颜色。
-    pub current: HsvColor,
+    current: HsvColor,
     /// 最近选用颜色列表（最多 8 个）。
-    pub recent: Vec<Rgba>,
+    recent: Vec<Rgba>,
 }
 
 impl HsvColorPickerModel {
@@ -748,16 +804,24 @@ pub fn hsv_color_picker_view(model: &HsvColorPickerModel, config: &UiConfig) -> 
 // =============================================================================
 
 /// 数值区域格式化选项（见 §6.8.3）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct NumberFormat {
     /// 小数点符号（如 `'.'` 或德/法语 `','`）。
-    pub decimal_separator: char,
+    decimal_separator: char,
     /// 千分位分隔符（可选）。
-    pub grouping_separator: Option<char>,
+    grouping_separator: Option<char>,
     /// 保留小数位数。
-    pub decimals: usize,
+    decimals: usize,
     /// 可选后缀单位（如 `"px"` / `"%"` / `"kg"`）。
-    pub unit: Option<String>,
+    unit: Option<String>,
 }
 
 impl Default for NumberFormat {
@@ -772,20 +836,27 @@ impl Default for NumberFormat {
 }
 
 /// 数值/小数输入框模型（支持文本解析、边界钳制、步进与错误态）。
-#[derive(Debug, Clone, PartialEq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct DecimalInputModel {
     /// 当前有效数值。
-    pub value: f64,
+    value: f64,
     /// 下限。
-    pub min: f64,
+    min: f64,
     /// 上限。
-    pub max: f64,
+    max: f64,
     /// 步进值。
-    pub step: f64,
+    step: f64,
     /// 区域格式配置。
-    pub format: NumberFormat,
+    format: NumberFormat,
     /// 最近解析错误。
-    pub error: Option<String>,
+    error: Option<String>,
 }
 
 impl DecimalInputModel {
@@ -908,20 +979,20 @@ pub enum SuggestStatus {
 }
 
 /// 防抖与代际隔离的自动建议框模型（防止旧异步结果覆盖新查询）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct AutoSuggestModel {
     /// 当前输入查询。
-    pub query: String,
+    query: String,
     /// 建议列表。
-    pub suggestions: Vec<String>,
+    suggestions: Vec<String>,
     /// 状态。
-    pub status: SuggestStatus,
+    status: SuggestStatus,
     /// 防抖时长（毫秒，默认 200ms）。
-    pub debounce_ms: u32,
+    debounce_ms: u32,
     /// 单调递增查询代际，丢弃过期响应。
     generation: u64,
     /// 当前高亮下标。
-    pub highlighted: usize,
+    highlighted: usize,
 }
 
 impl AutoSuggestModel {
@@ -1004,14 +1075,22 @@ pub fn auto_suggest_box_view(
 // =============================================================================
 
 /// 标签/令牌输入模型（见 §6.8.3）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct TokenFieldModel {
     /// 已确认令牌。
-    pub tokens: Vec<String>,
+    tokens: Vec<String>,
     /// 最大允许数量。
-    pub max_tokens: usize,
+    max_tokens: usize,
     /// 允许的粘贴分隔符。
-    pub delimiters: Vec<char>,
+    delimiters: Vec<char>,
 }
 
 impl Default for TokenFieldModel {
@@ -1094,14 +1173,23 @@ pub fn token_field_view(
 // =============================================================================
 
 /// 快捷键录制器模型（见 §6.8.3）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct ShortcutRecorderModel {
     /// 是否正在录制。
-    pub recording: bool,
+    recording: bool,
     /// 当前绑定的规范化按键组合（如 `"Primary+Shift+P"`）。
-    pub current: Option<String>,
+    current: Option<String>,
     /// 冲突警告文本。
-    pub conflict: Option<String>,
+    conflict: Option<String>,
 }
 
 impl ShortcutRecorderModel {
@@ -1186,27 +1274,43 @@ pub enum AttachmentStatus {
 }
 
 /// 单个拖入附件条目。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct AttachmentEntry {
     /// 文件名。
-    pub name: String,
+    name: String,
     /// 字节大小。
-    pub size_bytes: u64,
+    size_bytes: u64,
     /// 当前状态。
-    pub status: AttachmentStatus,
+    status: AttachmentStatus,
 }
 
 /// 文件拖放区模型（带扩展名白名单与大小预算校验）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct FileDropZoneModel {
     /// 指针是否正在拖入悬停（高亮提示）。
-    pub dragging_over: bool,
+    dragging_over: bool,
     /// 允许的扩展名白名单（空表示允许全部）。
-    pub allowed_extensions: Vec<String>,
+    allowed_extensions: Vec<String>,
     /// 单文件最大字节数。
-    pub max_file_bytes: u64,
+    max_file_bytes: u64,
     /// 附件列表。
-    pub items: Vec<AttachmentEntry>,
+    items: Vec<AttachmentEntry>,
 }
 
 impl Default for FileDropZoneModel {
@@ -1339,29 +1443,46 @@ pub enum QuestionKind {
 }
 
 /// 单个问卷步骤。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct QuestionStep {
     /// 唯一题号 ID。
-    pub id: String,
+    id: String,
     /// 题目提示。
-    pub prompt: String,
+    prompt: String,
     /// 题型。
-    pub kind: QuestionKind,
+    kind: QuestionKind,
     /// 是否必答。
-    pub required: bool,
+    required: bool,
 }
 
 /// 多步骤问卷状态模型（见 §6.8.3）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    apex_macros::Getter,
+    apex_macros::Setter,
+    apex_macros::AllArgsConstructor,
+)]
 pub struct QuestionnaireModel {
     /// 步骤列表。
-    pub steps: Vec<QuestionStep>,
+    steps: Vec<QuestionStep>,
     /// 当前步骤下标。
-    pub current_step: usize,
+    current_step: usize,
     /// 题目 ID → 回答文本。
-    pub answers: std::collections::BTreeMap<String, String>,
+    answers: std::collections::BTreeMap<String, String>,
     /// 是否已提交。
-    pub submitted: bool,
+    submitted: bool,
 }
 
 impl QuestionnaireModel {

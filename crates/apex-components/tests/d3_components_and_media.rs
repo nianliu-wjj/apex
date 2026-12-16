@@ -40,15 +40,12 @@ fn d3_locale_datagrid_upload_chart_mindmap_and_katex_all_work()
     let rows = [("ops", 10.0), ("ops", 30.0), ("ui", 50.0)];
     let sums = group_and_aggregate(&rows, |r| r.0.to_owned(), |r| r.1, AggregateOp::Sum);
     assert_eq!(sums.len(), 2);
-    assert_eq!(sums[0].group_key, "ops");
-    assert!((sums[0].aggregate_value - 40.0).abs() < 1e-6);
+    assert_eq!(sums[0].group_key(), "ops");
+    assert!((sums[0].aggregate_value() - 40.0).abs() < 1e-6);
 
     // 3. Upload FileChooser 无头注入
     let mut upload = UploadModel::new(4, 1024);
-    let mut chooser = MockChooser(Some(vec![ChosenFile {
-        name: String::from("avatar.png"),
-        bytes: 512,
-    }]));
+    let mut chooser = MockChooser(Some(vec![ChosenFile::new("avatar.png", 512)]));
     assert_eq!(upload.choose_with(&mut chooser, &["png"], true)?, 1);
     assert_eq!(upload.files().len(), 1);
 

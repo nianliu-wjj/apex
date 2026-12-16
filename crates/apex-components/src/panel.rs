@@ -90,14 +90,80 @@ pub enum PanelImeEvent {
 /// 面板事件响应（见 §2.3.4.4）。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct PanelResponse {
-    /// 是否消费该事件（决定是否阻止向父级冒泡）。
-    pub handled: bool,
-    /// 面板内是否请求窗口级焦点。
-    pub request_focus: bool,
-    /// 是否请求下帧重绘本面板。
-    pub request_repaint: bool,
-    /// 可选光标样式覆盖。
-    pub cursor: Option<CursorStyle>,
+    pub(crate) handled: bool,
+    pub(crate) request_focus: bool,
+    pub(crate) request_repaint: bool,
+    pub(crate) cursor: Option<CursorStyle>,
+}
+
+impl PanelResponse {
+    /// 构造面板事件响应。
+    #[must_use]
+    pub const fn new(
+        handled: bool,
+        request_focus: bool,
+        request_repaint: bool,
+        cursor: Option<CursorStyle>,
+    ) -> Self {
+        Self {
+            handled,
+            request_focus,
+            request_repaint,
+            cursor,
+        }
+    }
+
+    /// 标记是否消费事件。
+    #[must_use]
+    pub const fn with_handled(mut self, handled: bool) -> Self {
+        self.handled = handled;
+        self
+    }
+
+    /// 标记是否请求焦点。
+    #[must_use]
+    pub const fn with_request_focus(mut self, request_focus: bool) -> Self {
+        self.request_focus = request_focus;
+        self
+    }
+
+    /// 标记是否请求下帧重绘。
+    #[must_use]
+    pub const fn with_request_repaint(mut self, request_repaint: bool) -> Self {
+        self.request_repaint = request_repaint;
+        self
+    }
+
+    /// 设置光标样式覆盖。
+    #[must_use]
+    pub const fn with_cursor(mut self, cursor: Option<CursorStyle>) -> Self {
+        self.cursor = cursor;
+        self
+    }
+
+    /// 是否消费该事件。
+    #[must_use]
+    pub const fn handled(&self) -> bool {
+        self.handled
+    }
+
+    /// 是否请求窗口级焦点。
+    #[must_use]
+    pub const fn request_focus(&self) -> bool {
+        self.request_focus
+    }
+
+    /// 是否请求下帧重绘。
+    #[must_use]
+    pub const fn request_repaint(&self) -> bool {
+        self.request_repaint
+    }
+
+    /// 光标样式覆盖。
+    #[must_use]
+    pub const fn cursor(&self) -> Option<CursorStyle> {
+        self.cursor
+    }
 }
 
 /// 面板控制面（故意不暴露保留树，防止破坏单一写入路径，见 §2.3.4.4）。
@@ -240,12 +306,29 @@ impl FocusScope {
 /// 面板无障碍增量导出记录。
 #[derive(Debug, Clone, PartialEq)]
 pub struct PanelA11yNode {
+    key: StableKey,
+    name: String,
+    bounds: Rect,
+}
+
+impl PanelA11yNode {
     /// 局部稳定 ID。
-    pub key: StableKey,
+    #[must_use]
+    pub const fn key(&self) -> StableKey {
+        self.key
+    }
+
     /// 可访问名称。
-    pub name: String,
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     /// 逻辑矩形边界。
-    pub bounds: Rect,
+    #[must_use]
+    pub const fn bounds(&self) -> Rect {
+        self.bounds
+    }
 }
 
 /// 面板无障碍增量构造器（仅在 `Dirty::A11Y` 时调用）。
@@ -361,18 +444,12 @@ impl EmbeddedSlotStore {
 
 /// 面板绘制阶段数据面（见 §2.3.4.4）：只读输入 + 共享 `TextSystem` + 裁剪绘制出口 + 焦点/IME/embed。
 pub struct PanelUi<'a> {
-    /// 宿主分配给本面板的最终逻辑矩形。
-    pub rect: Rect,
-    /// 本帧输入快照。
-    pub input: &'a PanelInputSnapshot,
-    /// 当前主题。
-    pub theme: &'a Theme,
-    /// 全局共享文本系统（禁止面板自建第二套）。
-    pub text: &'a mut TextSystem,
-    /// 带自动裁剪检测的绘制列表。
-    pub draw: &'a mut ClippedDrawList,
-    /// 面板内部焦点作用域。
-    pub focus: &'a mut FocusScope,
+    rect: Rect,
+    input: &'a PanelInputSnapshot,
+    theme: &'a Theme,
+    text: &'a mut TextSystem,
+    draw: &'a mut ClippedDrawList,
+    focus: &'a mut FocusScope,
     /// 反方向嵌入保留控件的实例表。
     embedded: &'a mut EmbeddedSlotStore,
     /// 本帧上报给中央 IME 的光标矩形。
@@ -380,6 +457,43 @@ pub struct PanelUi<'a> {
 }
 
 impl<'a> PanelUi<'a> {
+    /// 宿主分配给本面板的最终逻辑矩形。
+    #[must_use]
+    pub const fn rect(&self) -> Rect {
+        self.rect
+    }
+
+    /// 本帧输入快照。
+    #[must_use]
+    pub const fn input(&self) -> &PanelInputSnapshot {
+        self.input
+    }
+
+    /// 当前主题。
+    pub const fn theme(&self) -> &Theme {
+        self.theme
+    }
+
+    /// 全局共享文本系统可变引用。
+    pub fn text_mut(&mut self) -> &mut TextSystem {
+        self.text
+    }
+
+    /// 带自动裁剪检测的绘制列表可变引用。
+    pub fn draw_mut(&mut self) -> &mut ClippedDrawList {
+        self.draw
+    }
+
+    /// 面板内部焦点作用域可变引用。
+    pub fn focus_mut(&mut self) -> &mut FocusScope {
+        self.focus
+    }
+
+    /// 同时借用文本、绘制列表与输入快照（避免字段拆借冲突）。
+    pub fn io_parts(&mut self) -> (&mut TextSystem, &mut ClippedDrawList, &PanelInputSnapshot) {
+        (self.text, self.draw, self.input)
+    }
+
     /// 构造一帧 `PanelUi`。
     #[must_use]
     pub fn new(
@@ -476,10 +590,8 @@ pub trait ImmediatePanel {
 
 /// 面板宿主：将任意 [`ImmediatePanel`] 绑定到单一保留树中的一个稳定节点。
 pub struct PanelHost<P: ImmediatePanel> {
-    /// 稳定身份键。
-    pub key: StableKey,
-    /// 对应的保留树宿主节点 ID。
-    pub node: RetainedNodeId,
+    key: StableKey,
+    node: RetainedNodeId,
     /// 面板实例。
     panel: P,
     /// 持久化面板状态。
@@ -497,6 +609,18 @@ pub struct PanelHost<P: ImmediatePanel> {
 }
 
 impl<P: ImmediatePanel> PanelHost<P> {
+    /// 稳定身份键。
+    #[must_use]
+    pub const fn key(&self) -> StableKey {
+        self.key
+    }
+
+    /// 对应的保留树宿主节点 ID。
+    #[must_use]
+    pub const fn node(&self) -> RetainedNodeId {
+        self.node
+    }
+
     /// 将面板挂载到保留树宿主节点。
     #[must_use]
     pub fn new(node: RetainedNodeId, key: StableKey, panel: P) -> Self {

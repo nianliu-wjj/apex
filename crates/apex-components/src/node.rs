@@ -135,16 +135,11 @@ pub enum NodeKind {
 /// 保留树节点不可变属性包（经 `Arc` 包装，支持 `Arc::ptr_eq` O(1) 快速放行）。
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct NodeProps {
-    /// 显示文本或无障碍名称。
-    pub label: Arc<str>,
-    /// 是否可作为键盘焦点停靠点。
-    pub focusable: bool,
-    /// 是否作为布局重排边界（阻止 `Dirty::LAYOUT` 继续向上冒泡）。
-    pub layout_boundary: bool,
-    /// 期望尺寸提示 `[width, height]`（逻辑像素，用于纯数据 diff 判定 LAYOUT 脏）。
-    pub size_hint: Option<[f32; 2]>,
-    /// 视觉签名哈希（背景/边框/透明度变化时触发 `Dirty::PAINT`）。
-    pub visual_tag: u64,
+    pub(crate) label: Arc<str>,
+    pub(crate) focusable: bool,
+    pub(crate) layout_boundary: bool,
+    pub(crate) size_hint: Option<[f32; 2]>,
+    pub(crate) visual_tag: u64,
 }
 
 impl NodeProps {
@@ -155,6 +150,64 @@ impl NodeProps {
             label: label.into(),
             ..Self::default()
         }
+    }
+
+    /// 设置是否可聚焦。
+    #[must_use]
+    pub const fn with_focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
+    /// 设置是否为布局边界。
+    #[must_use]
+    pub const fn with_layout_boundary(mut self, layout_boundary: bool) -> Self {
+        self.layout_boundary = layout_boundary;
+        self
+    }
+
+    /// 设置期望尺寸提示。
+    #[must_use]
+    pub const fn with_size_hint(mut self, size_hint: Option<[f32; 2]>) -> Self {
+        self.size_hint = size_hint;
+        self
+    }
+
+    /// 设置视觉签名哈希。
+    #[must_use]
+    pub const fn with_visual_tag(mut self, visual_tag: u64) -> Self {
+        self.visual_tag = visual_tag;
+        self
+    }
+
+    /// 显示文本或无障碍名称。
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// 是否可聚焦。
+    #[must_use]
+    pub const fn focusable(&self) -> bool {
+        self.focusable
+    }
+
+    /// 是否作为布局边界。
+    #[must_use]
+    pub const fn layout_boundary(&self) -> bool {
+        self.layout_boundary
+    }
+
+    /// 期望尺寸提示。
+    #[must_use]
+    pub const fn size_hint(&self) -> Option<[f32; 2]> {
+        self.size_hint
+    }
+
+    /// 视觉签名哈希。
+    #[must_use]
+    pub const fn visual_tag(&self) -> u64 {
+        self.visual_tag
     }
 
     /// 比较新旧属性，返回需要置位的脏标记（`Arc::ptr_eq` 命中直接返回 `Dirty::NONE`）。
@@ -183,10 +236,8 @@ impl NodeProps {
 /// 随 [`RetainedNodeId`] 持久化的节点状态（移动节点时零搬迁，卸载即 Drop）。
 #[derive(Debug, Default)]
 pub struct NodeState {
-    /// 节点滚动偏移 `[x, y]`。
-    pub scroll_offset: [f32; 2],
-    /// 稳定的无障碍节点编号（首次挂载时分配，重排不变）。
-    pub a11y_id: u64,
+    pub(crate) scroll_offset: [f32; 2],
+    pub(crate) a11y_id: u64,
     /// 面板专用状态或类型擦除局部状态表（对齐 CPUI `ui.local::<T>`）。
     locals: HashMap<StableKey, LocalEntry>,
 }
@@ -255,38 +306,93 @@ impl NodeState {
     pub fn local_count(&self) -> usize {
         self.locals.len()
     }
+
+    /// 节点滚动偏移 `[x, y]`。
+    #[must_use]
+    pub const fn scroll_offset(&self) -> [f32; 2] {
+        self.scroll_offset
+    }
+
+    /// 设置节点滚动偏移。
+    pub fn set_scroll_offset(&mut self, offset: [f32; 2]) {
+        self.scroll_offset = offset;
+    }
+
+    /// 稳定的无障碍节点编号。
+    #[must_use]
+    pub const fn a11y_id(&self) -> u64 {
+        self.a11y_id
+    }
 }
 
 /// 保留树中的单个持久化节点。
 #[derive(Debug)]
 pub struct RetainedNode {
+    pub(crate) key: Option<StableKey>,
+    pub(crate) kind: NodeKind,
+    pub(crate) props: Arc<NodeProps>,
+    pub(crate) children: Vec<RetainedNodeId>,
+    pub(crate) parent: Option<RetainedNodeId>,
+    pub(crate) state: NodeState,
+    pub(crate) dirty: Dirty,
+}
+
+impl RetainedNode {
     /// 可选稳定键。
-    pub key: Option<StableKey>,
+    #[must_use]
+    pub const fn key(&self) -> Option<StableKey> {
+        self.key
+    }
+
     /// 节点类型。
-    pub kind: NodeKind,
-    /// 属性包（`Arc::ptr_eq` 快判）。
-    pub props: Arc<NodeProps>,
-    /// 已挂载子节点列表（有序）。
-    pub children: Vec<RetainedNodeId>,
+    #[must_use]
+    pub const fn kind(&self) -> NodeKind {
+        self.kind
+    }
+
+    /// 属性包只读引用。
+    #[must_use]
+    pub const fn props(&self) -> &Arc<NodeProps> {
+        &self.props
+    }
+
+    /// 已挂载子节点列表。
+    #[must_use]
+    pub fn children(&self) -> &[RetainedNodeId] {
+        &self.children
+    }
+
     /// 父节点指针。
-    pub parent: Option<RetainedNodeId>,
-    /// 持久状态（焦点/滚动/无障碍/私有状态）。
-    pub state: NodeState,
+    #[must_use]
+    pub const fn parent(&self) -> Option<RetainedNodeId> {
+        self.parent
+    }
+
+    /// 持久节点状态只读引用。
+    #[must_use]
+    pub const fn state(&self) -> &NodeState {
+        &self.state
+    }
+
+    /// 持久节点状态可变引用。
+    pub fn state_mut(&mut self) -> &mut NodeState {
+        &mut self.state
+    }
+
     /// 当前脏标记。
-    pub dirty: Dirty,
+    #[must_use]
+    pub const fn dirty(&self) -> Dirty {
+        self.dirty
+    }
 }
 
 /// 每帧由作者代码产出的纯数据描述树（输入 [`crate::reconcile::RetainedTree::reconcile_children`]）。
 #[derive(Debug, Clone)]
 pub struct RetainedElement {
-    /// 可选稳定键。
-    pub key: Option<StableKey>,
-    /// 节点类型。
-    pub kind: NodeKind,
-    /// 不可变属性包。
-    pub props: Arc<NodeProps>,
-    /// 子描述列表。
-    pub children: Vec<Self>,
+    pub(crate) key: Option<StableKey>,
+    pub(crate) kind: NodeKind,
+    pub(crate) props: Arc<NodeProps>,
+    pub(crate) children: Vec<Self>,
 }
 
 impl RetainedElement {

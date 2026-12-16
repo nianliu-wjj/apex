@@ -480,14 +480,23 @@ fn render_inline_row(inlines: &[Inline], config: &UiConfig, on_link: &Rc<dyn Fn(
 // =============================================================================
 
 /// 终端单行快照（与 `apex-terminal::Grid` 无环解耦）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct TerminalLineSnapshot {
-    /// 稳定的单调行号（对应 `BufferLineId::raw()`）。
-    pub line_id: u64,
-    /// 行纯文本内容。
-    pub text: String,
-    /// 该行是否命中当前搜索查询。
-    pub has_search_match: bool,
+    line_id: u64,
+    text: String,
+    has_search_match: bool,
+}
+
+impl TerminalLineSnapshot {
+    /// 构造终端单行快照。
+    #[must_use]
+    pub fn new(line_id: u64, text: impl Into<String>, has_search_match: bool) -> Self {
+        Self {
+            line_id,
+            text: text.into(),
+            has_search_match,
+        }
+    }
 }
 
 /// 终端视图模型。
@@ -611,28 +620,48 @@ pub fn terminal_view(model: &TerminalViewModel, config: &UiConfig) -> Element {
 /// 单条查找匹配字节区间。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FindMatch {
+    start: usize,
+    end: usize,
+}
+
+impl FindMatch {
+    /// 构造查找匹配区间。
+    #[must_use]
+    pub const fn new(start: usize, end: usize) -> Self {
+        Self { start, end }
+    }
+
     /// 起始字节偏移。
-    pub start: usize,
+    #[must_use]
+    pub const fn start(&self) -> usize {
+        self.start
+    }
+
     /// 结束字节偏移（不含）。
-    pub end: usize,
+    #[must_use]
+    pub const fn end(&self) -> usize {
+        self.end
+    }
 }
 
 /// 共享查找/替换状态模型（见 §6.8.3）。
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct FindModel {
-    /// 查询关键字。
-    pub query: String,
-    /// 替换文本。
-    pub replace: String,
-    /// 是否区分大小写。
-    pub case_sensitive: bool,
-    /// 全部匹配区间。
-    pub matches: Vec<FindMatch>,
-    /// 当前高亮匹配下标。
-    pub current: usize,
+    query: String,
+    replace: String,
+    case_sensitive: bool,
+    matches: Vec<FindMatch>,
+    current: usize,
 }
 
 impl FindModel {
+    /// 以指定查询关键字初始化查找模型。
+    #[must_use]
+    pub fn with_query(mut self, query: impl Into<String>) -> Self {
+        self.query = query.into();
+        self
+    }
+
     /// 在目标全文中刷新全部匹配项。
     pub fn search_in(&mut self, haystack: &str) {
         self.matches.clear();
@@ -790,12 +819,21 @@ pub fn find_bar_view(
 // =============================================================================
 
 /// 多选组合框选项。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, apex_macros::Getter, apex_macros::Setter)]
 pub struct MultiSelectOption {
-    /// 稳定选项值。
-    pub id: String,
-    /// 显示标签。
-    pub label: String,
+    id: String,
+    label: String,
+}
+
+impl MultiSelectOption {
+    /// 构造多选组合框选项。
+    #[must_use]
+    pub fn new(id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+        }
+    }
 }
 
 /// 多选组合框状态模型（见 §6.8.3）。
@@ -968,14 +1006,55 @@ pub fn multi_select_combobox_view(
 
 /// `Fieldset` 属性（见 §6.8.3 API 草案）。
 pub struct FieldsetProps {
+    legend: Arc<str>,
+    description: Option<Arc<str>>,
+    disabled: bool,
+    children: Vec<Element>,
+}
+
+impl FieldsetProps {
+    /// 构造语义化表单分组属性。
+    #[must_use]
+    pub fn new(legend: impl Into<Arc<str>>, children: Vec<Element>) -> Self {
+        Self {
+            legend: legend.into(),
+            description: None,
+            disabled: false,
+            children,
+        }
+    }
+
+    /// 设置补充说明。
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<Arc<str>>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// 设置整组禁用态。
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
     /// 分组标题。
-    pub legend: Arc<str>,
-    /// 可选补充说明。
-    pub description: Option<Arc<str>>,
-    /// 是否禁用整组字段。
-    pub disabled: bool,
-    /// 子控件列表。
-    pub children: Vec<Element>,
+    #[must_use]
+    pub fn legend(&self) -> &str {
+        &self.legend
+    }
+
+    /// 补充说明。
+    #[must_use]
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+
+    /// 是否禁用。
+    #[must_use]
+    pub const fn is_disabled(&self) -> bool {
+        self.disabled
+    }
 }
 
 /// 渲染语义化表单分组 `Fieldset`。
@@ -1015,12 +1094,35 @@ pub fn fieldset(props: FieldsetProps, config: &UiConfig) -> Element {
 
 /// `InputGroup` 属性（见 §6.8.3 API 草案）。
 pub struct InputGroupProps {
-    /// 可选前缀槽（图标、协议头等）。
-    pub prefix: Option<Element>,
-    /// 可选后缀槽（单位、清除按钮等）。
-    pub suffix: Option<Element>,
-    /// 中间输入控件列表。
-    pub children: Vec<Element>,
+    prefix: Option<Element>,
+    suffix: Option<Element>,
+    children: Vec<Element>,
+}
+
+impl InputGroupProps {
+    /// 构造前后缀输入组合属性。
+    #[must_use]
+    pub fn new(children: Vec<Element>) -> Self {
+        Self {
+            prefix: None,
+            suffix: None,
+            children,
+        }
+    }
+
+    /// 设置前缀槽位。
+    #[must_use]
+    pub fn with_prefix(mut self, prefix: Element) -> Self {
+        self.prefix = Some(prefix);
+        self
+    }
+
+    /// 设置后缀槽位。
+    #[must_use]
+    pub fn with_suffix(mut self, suffix: Element) -> Self {
+        self.suffix = Some(suffix);
+        self
+    }
 }
 
 /// 渲染前后缀组合输入框 `InputGroup`。

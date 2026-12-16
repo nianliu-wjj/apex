@@ -376,7 +376,7 @@ mod tests {
         let _ = tree.reconcile_children(root, &elems);
         let children = tree
             .get(root)
-            .map(|n| n.children.clone())
+            .map(|n| n.children().to_vec())
             .unwrap_or_default();
         (tree, children[0], children[1], children[2])
     }

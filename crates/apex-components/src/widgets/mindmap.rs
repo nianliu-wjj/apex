@@ -15,10 +15,38 @@ use crate::{ColorToken, Element, Role, UiConfig};
 /// 交互式思维导图视图状态。
 #[derive(Debug, Clone)]
 pub struct MindMapViewState {
+    selected_uid: Option<u64>,
+    zoom: f32,
+}
+
+impl MindMapViewState {
+    /// 构造思维导图视图状态。
+    #[must_use]
+    pub const fn new(selected_uid: Option<u64>, zoom: f32) -> Self {
+        Self { selected_uid, zoom }
+    }
+
     /// 当前选中节点 UID。
-    pub selected_uid: Option<u64>,
-    /// 当前画布缩放倍率（`0.25..=3.0`）。
-    pub zoom: f32,
+    #[must_use]
+    pub const fn selected_uid(&self) -> Option<u64> {
+        self.selected_uid
+    }
+
+    /// 设置当前选中节点 UID。
+    pub fn set_selected_uid(&mut self, uid: Option<u64>) {
+        self.selected_uid = uid;
+    }
+
+    /// 当前画布缩放倍率。
+    #[must_use]
+    pub const fn zoom(&self) -> f32 {
+        self.zoom
+    }
+
+    /// 设置画布缩放倍率。
+    pub fn set_zoom(&mut self, zoom: f32) {
+        self.zoom = zoom;
+    }
 }
 
 impl Default for MindMapViewState {

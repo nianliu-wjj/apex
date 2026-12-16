@@ -52,10 +52,31 @@ impl UploadFile {
 /// 无头文件选择器返回的选中文件元数据（对齐 `CREMA-PARITY.md` §4 Upload FileChooser 接缝）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChosenFile {
+    name: String,
+    bytes: u64,
+}
+
+impl ChosenFile {
+    /// 构造选中文件元数据。
+    #[must_use]
+    pub fn new(name: impl Into<String>, bytes: u64) -> Self {
+        Self {
+            name: name.into(),
+            bytes,
+        }
+    }
+
     /// 文件名。
-    pub name: String,
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     /// 文件字节大小。
-    pub bytes: u64,
+    #[must_use]
+    pub const fn bytes(&self) -> u64 {
+        self.bytes
+    }
 }
 
 /// 可注入测试/平台实现的文件选择器 trait（解耦 `UploadModel` 与 OS 对话框）。

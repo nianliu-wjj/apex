@@ -20,13 +20,23 @@ pub enum TouchPhase {
 /// 压感指针采样点（对齐 GPUI `mouse_pressure` / 触控笔压感笔画映射，见 §6.8.3 v1.5）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PointerSample {
-    /// 归一化压力值（`0.0..=1.0`，普通鼠标默认为 `0.5`）。
-    pub pressure: f32,
-    /// 指针接触生命周期阶段。
-    pub phase: TouchPhase,
+    pressure: f32,
+    phase: TouchPhase,
 }
 
 impl PointerSample {
+    /// 归一化压力值（`0.0..=1.0`）。
+    #[must_use]
+    pub const fn pressure(&self) -> f32 {
+        self.pressure
+    }
+
+    /// 指针接触生命周期阶段。
+    #[must_use]
+    pub const fn phase(&self) -> TouchPhase {
+        self.phase
+    }
+
     /// 创建并自动钳制压感采样点（过滤 NaN/无穷大）。
     #[must_use]
     pub fn new(pressure: f32, phase: TouchPhase) -> Self {

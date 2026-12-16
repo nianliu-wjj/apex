@@ -6,10 +6,40 @@
 /// CSS 格式化选项。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CssFormatOptions {
-    /// 每级缩进空格数（默认 2）。
-    pub indent_spaces: usize,
-    /// 是否压缩为单行输出（默认 `false`）。
-    pub minify: bool,
+    indent_spaces: usize,
+    minify: bool,
+}
+
+impl CssFormatOptions {
+    /// 构造 CSS 格式化选项。
+    #[must_use]
+    pub const fn new(indent_spaces: usize, minify: bool) -> Self {
+        Self {
+            indent_spaces,
+            minify,
+        }
+    }
+
+    /// 构造单行压缩模式选项。
+    #[must_use]
+    pub const fn minified() -> Self {
+        Self {
+            indent_spaces: 0,
+            minify: true,
+        }
+    }
+
+    /// 每级缩进空格数。
+    #[must_use]
+    pub const fn indent_spaces(&self) -> usize {
+        self.indent_spaces
+    }
+
+    /// 是否压缩为单行输出。
+    #[must_use]
+    pub const fn minify(&self) -> bool {
+        self.minify
+    }
 }
 
 impl Default for CssFormatOptions {
