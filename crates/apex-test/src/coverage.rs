@@ -3,53 +3,174 @@
 /// 单条组件覆盖规格。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ComponentSpec {
+    id: &'static str,
+    complete: bool,
+    not_applicable: bool,
+    p0: bool,
+}
+
+impl ComponentSpec {
+    /// 构造组件覆盖规格。
+    #[must_use]
+    pub const fn new(id: &'static str, complete: bool, not_applicable: bool, p0: bool) -> Self {
+        Self {
+            id,
+            complete,
+            not_applicable,
+            p0,
+        }
+    }
+
     /// 规范组件 ID。
-    pub id: &'static str,
+    #[must_use]
+    pub const fn id(&self) -> &'static str {
+        self.id
+    }
+
     /// 是否已完成实现与契约验证。
-    pub complete: bool,
-    /// 是否登记为 N/A（不计入有效分母）。
-    pub not_applicable: bool,
+    #[must_use]
+    pub const fn is_complete(&self) -> bool {
+        self.complete
+    }
+
+    /// 是否登记为 N/A。
+    #[must_use]
+    pub const fn is_not_applicable(&self) -> bool {
+        self.not_applicable
+    }
+
     /// 是否为 P0 阻塞项。
-    pub p0: bool,
+    #[must_use]
+    pub const fn is_p0(&self) -> bool {
+        self.p0
+    }
 }
 
 /// 单条功能/服务覆盖规格。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FeatureSpec {
+    id: &'static str,
+    complete: bool,
+    not_applicable: bool,
+    p0: bool,
+}
+
+impl FeatureSpec {
+    /// 构造功能覆盖规格。
+    #[must_use]
+    pub const fn new(id: &'static str, complete: bool, not_applicable: bool, p0: bool) -> Self {
+        Self {
+            id,
+            complete,
+            not_applicable,
+            p0,
+        }
+    }
+
     /// 规范功能 ID。
-    pub id: &'static str,
+    #[must_use]
+    pub const fn id(&self) -> &'static str {
+        self.id
+    }
+
     /// 是否已完成。
-    pub complete: bool,
+    #[must_use]
+    pub const fn is_complete(&self) -> bool {
+        self.complete
+    }
+
     /// 是否登记为 N/A。
-    pub not_applicable: bool,
+    #[must_use]
+    pub const fn is_not_applicable(&self) -> bool {
+        self.not_applicable
+    }
+
     /// 是否为 P0 阻塞项。
-    pub p0: bool,
+    #[must_use]
+    pub const fn is_p0(&self) -> bool {
+        self.p0
+    }
 }
 
 /// 单条行为覆盖规格（交互 / 像素 / 无障碍 / 平台）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BehaviorSpec {
+    id: &'static str,
+    kind: &'static str,
+    complete: bool,
+    p0: bool,
+}
+
+impl BehaviorSpec {
+    /// 构造行为覆盖规格。
+    #[must_use]
+    pub const fn new(id: &'static str, kind: &'static str, complete: bool, p0: bool) -> Self {
+        Self {
+            id,
+            kind,
+            complete,
+            p0,
+        }
+    }
+
     /// 行为 ID。
-    pub id: &'static str,
-    /// 行为分类（`"interaction"` / `"pixel"` / `"a11y"` / `"platform"`）。
-    pub kind: &'static str,
+    #[must_use]
+    pub const fn id(&self) -> &'static str {
+        self.id
+    }
+
+    /// 行为分类。
+    #[must_use]
+    pub const fn kind(&self) -> &'static str {
+        self.kind
+    }
+
     /// 是否已完成。
-    pub complete: bool,
+    #[must_use]
+    pub const fn is_complete(&self) -> bool {
+        self.complete
+    }
+
     /// 是否为 P0 阻塞项。
-    pub p0: bool,
+    #[must_use]
+    pub const fn is_p0(&self) -> bool {
+        self.p0
+    }
 }
 
 /// 静态门禁覆盖率汇总报告。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CoverageAuditReport {
+    effective_total: usize,
+    complete: usize,
+    p0_missing: usize,
+    coverage: f64,
+}
+
+impl CoverageAuditReport {
     /// 有效分母（总项数减去 N/A 项数）。
-    pub effective_total: usize,
+    #[must_use]
+    pub const fn effective_total(&self) -> usize {
+        self.effective_total
+    }
+
     /// 完成项数。
-    pub complete: usize,
+    #[must_use]
+    pub const fn complete(&self) -> usize {
+        self.complete
+    }
+
     /// 未完成的 P0 项数。
-    pub p0_missing: usize,
+    #[must_use]
+    pub const fn p0_missing(&self) -> usize {
+        self.p0_missing
+    }
+
     /// 覆盖率（`0.0..=1.0`）。
-    pub coverage: f64,
+    #[must_use]
+    pub const fn coverage(&self) -> f64 {
+        self.coverage
+    }
 }
 
 /// 计算组件清单静态覆盖率报告。

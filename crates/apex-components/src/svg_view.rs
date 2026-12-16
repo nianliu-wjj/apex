@@ -101,7 +101,7 @@ impl VectorFrame {
     #[must_use]
     pub fn parse_with_limits(source: &str, current_color: Rgba, limits: SvgLimits) -> Self {
         let imported = import_svg(source, current_color);
-        let (width, height) = imported.size;
+        let (width, height) = imported.size();
         // 尺寸非法时不要产生 NaN 缩放：退化为 24×24 的正方形原点。
         let source_size = if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0
         {
@@ -109,8 +109,8 @@ impl VectorFrame {
         } else {
             [24.0, 24.0]
         };
-        let mut shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
-        shapes.retain(|shape| shape.points.len() <= limits.max_points);
+        let mut shapes = flatten_shapes(imported.scene(), CanvasToPaths::default());
+        shapes.retain(|shape| shape.points().len() <= limits.max_points);
         shapes.truncate(limits.max_shapes);
         Self {
             shapes: Rc::from(shapes),
@@ -193,12 +193,12 @@ impl VectorFrame {
         let mut out = Vec::with_capacity(self.shapes.len());
         for shape in self.shapes.iter() {
             let points: Vec<[f32; 2]> = shape
-                .points
+                .points()
                 .iter()
                 .map(|&[x, y]| [x * scale + offset[0], y * scale + offset[1]])
                 .collect();
-            let fill = match (shape.fill, tint) {
-                (Some(_), Some(tint)) if shape.fill_follows_tint => tint,
+            let fill = match (shape.fill(), tint) {
+                (Some(_), Some(tint)) if shape.fill_follows_tint() => tint,
                 (Some(color), _) => color,
                 // 纯描边形状用全透明填充占位：`PathPrim` 要求有填充色，透明度保证不上色。
                 (None, _) => Rgba::new(apex_core::Color::default(), 0),
@@ -206,9 +206,9 @@ impl VectorFrame {
             let Some(mut prim) = PathPrim::new(points, fill) else {
                 continue;
             };
-            if let Some((color, width)) = shape.stroke {
+            if let Some((color, width)) = shape.stroke() {
                 let color = match tint {
-                    Some(tint) if shape.stroke_follows_tint => tint,
+                    Some(tint) if shape.stroke_follows_tint() => tint,
                     _ => color,
                 };
                 prim = prim.with_stroke(PathStroke::new(color, width * scale));

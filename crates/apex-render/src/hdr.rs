@@ -64,25 +64,72 @@ pub enum BlendKind {
 /// 管线缓存键（见 §3.9.3）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CompositeKey {
+    source: SourceKind,
+    target: TargetMode,
+    blend: BlendKind,
+}
+
+impl CompositeKey {
+    /// 构造管线缓存键。
+    #[must_use]
+    pub const fn new(source: SourceKind, target: TargetMode, blend: BlendKind) -> Self {
+        Self {
+            source,
+            target,
+            blend,
+        }
+    }
+
     /// 输入源格式。
-    pub source: SourceKind,
+    #[must_use]
+    pub const fn source(&self) -> SourceKind {
+        self.source
+    }
+
     /// 输出表面模式。
-    pub target: TargetMode,
+    #[must_use]
+    pub const fn target(&self) -> TargetMode {
+        self.target
+    }
+
     /// 混合方式。
-    pub blend: BlendKind,
+    #[must_use]
+    pub const fn blend(&self) -> BlendKind {
+        self.blend
+    }
 }
 
 /// Output Transform Pass Uniform 参数。
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct HdrOutputUniform {
-    /// SDR 参考白点亮度（nits），禁止写死在着色器里。
-    pub ref_white_nits: f32,
-    /// `1` 表示目标表面是硬件 sRGB 格式（着色器输出线性，禁止手动 gamma 避免重复编码）；
-    /// `0` 表示目标表面是线性 Unorm（着色器执行 `pow(1/2.2)`）。
-    pub hardware_srgb_encode: u32,
-    /// 对齐填充。
-    pub _pad: [u32; 2],
+    ref_white_nits: f32,
+    hardware_srgb_encode: u32,
+    _pad: [u32; 2],
+}
+
+impl HdrOutputUniform {
+    /// 构造 HDR Output Transform uniform 参数。
+    #[must_use]
+    pub const fn new(ref_white_nits: f32, hardware_srgb_encode: bool) -> Self {
+        Self {
+            ref_white_nits,
+            hardware_srgb_encode: if hardware_srgb_encode { 1 } else { 0 },
+            _pad: [0; 2],
+        }
+    }
+
+    /// SDR 参考白点亮度（nits）。
+    #[must_use]
+    pub const fn ref_white_nits(&self) -> f32 {
+        self.ref_white_nits
+    }
+
+    /// 目标表面是否为硬件 sRGB 编码。
+    #[must_use]
+    pub const fn hardware_srgb_encode(&self) -> bool {
+        self.hardware_srgb_encode != 0
+    }
 }
 
 /// HDR Output Transform WGSL 着色器源码（单个 shader 经 `TARGET_MODE` override 编成三条专用管线）。

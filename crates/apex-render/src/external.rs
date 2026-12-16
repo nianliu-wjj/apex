@@ -47,15 +47,40 @@ pub enum ExternalColor {
 /// 外部表面元数据描述（与 wgpu 句柄解耦，方便跨后端验证）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExternalSurfaceDesc {
-    /// 声明的物理像素尺寸 `(width, height)`。
-    pub size_px: (u32, u32),
-    /// 色彩空间与采样格式。
-    pub color: ExternalColor,
-    /// 是否已是预乘 alpha。
-    pub premultiplied: bool,
+    size_px: (u32, u32),
+    color: ExternalColor,
+    premultiplied: bool,
 }
 
 impl ExternalSurfaceDesc {
+    /// 构造外部表面元数据描述。
+    #[must_use]
+    pub const fn new(size_px: (u32, u32), color: ExternalColor, premultiplied: bool) -> Self {
+        Self {
+            size_px,
+            color,
+            premultiplied,
+        }
+    }
+
+    /// 声明的物理像素尺寸 `(width, height)`。
+    #[must_use]
+    pub const fn size_px(&self) -> (u32, u32) {
+        self.size_px
+    }
+
+    /// 色彩空间与采样格式。
+    #[must_use]
+    pub const fn color(&self) -> ExternalColor {
+        self.color
+    }
+
+    /// 是否已是预乘 alpha。
+    #[must_use]
+    pub const fn is_premultiplied(&self) -> bool {
+        self.premultiplied
+    }
+
     /// 校验外部不可信来源的尺寸声明与实际纹理尺寸是否严格一致（见 §3.8.5 错误处理）。
     #[must_use]
     pub const fn validate_actual_size(self, actual_px: (u32, u32)) -> bool {

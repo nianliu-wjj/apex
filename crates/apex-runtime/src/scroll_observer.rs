@@ -6,16 +6,43 @@
 /// 滚动观察器对单个元素的采样快照。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScrollProgressSample {
+    id: u64,
+    progress: f32,
+    intersecting: bool,
+    just_entered: bool,
+    just_left: bool,
+}
+
+impl ScrollProgressSample {
     /// 元素标识。
-    pub id: u64,
-    /// 元素在视口中的归一化穿越进度（`0.0` = 刚进入底部，`1.0` = 离开顶部）。
-    pub progress: f32,
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// 元素在视口中的归一化穿越进度（`0.0..=1.0`）。
+    #[must_use]
+    pub const fn progress(&self) -> f32 {
+        self.progress
+    }
+
     /// 元素当前是否与视口相交可见。
-    pub intersecting: bool,
+    #[must_use]
+    pub const fn is_intersecting(&self) -> bool {
+        self.intersecting
+    }
+
     /// 是否在本帧刚进入视口。
-    pub just_entered: bool,
+    #[must_use]
+    pub const fn just_entered(&self) -> bool {
+        self.just_entered
+    }
+
     /// 是否在本帧刚离开视口。
-    pub just_left: bool,
+    #[must_use]
+    pub const fn just_left(&self) -> bool {
+        self.just_left
+    }
 }
 
 #[derive(Debug, Clone)]

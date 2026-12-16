@@ -17,14 +17,36 @@ pub enum CrossWindowPayload {
 /// 跨窗口拖拽会话状态。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CrossWindowDragSession {
+    source_window: u64,
+    active_window: u64,
+    payload: CrossWindowPayload,
+    target_accepts: bool,
+}
+
+impl CrossWindowDragSession {
     /// 发起拖拽的源窗口 ID。
-    pub source_window: u64,
+    #[must_use]
+    pub const fn source_window(&self) -> u64 {
+        self.source_window
+    }
+
     /// 当前指针所在目标窗口 ID。
-    pub active_window: u64,
+    #[must_use]
+    pub const fn active_window(&self) -> u64 {
+        self.active_window
+    }
+
     /// 拖拽载荷。
-    pub payload: CrossWindowPayload,
+    #[must_use]
+    pub const fn payload(&self) -> &CrossWindowPayload {
+        &self.payload
+    }
+
     /// 目标窗口是否接受当前载荷。
-    pub target_accepts: bool,
+    #[must_use]
+    pub const fn target_accepts(&self) -> bool {
+        self.target_accepts
+    }
 }
 
 /// 跨窗口拖拽协调器（跨多窗口共享一份活跃拖拽态）。

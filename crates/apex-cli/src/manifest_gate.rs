@@ -88,50 +88,142 @@ impl ManifestPriority {
 /// 统一清单条目（同时承载 `[[component]]`、`[[feature]]` 与 `[[behavior]]`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestEntry {
+    id: String,
+    aliases: Vec<String>,
+    sources: Vec<String>,
+    status: ManifestStatus,
+    priority: ManifestPriority,
+    not_applicable: bool,
+    tests: Vec<String>,
+    component: Option<String>,
+    kind: Option<String>,
+    platforms: Vec<String>,
+}
+
+impl ManifestEntry {
     /// 规范化唯一标识（kebab-case 或点分路径）。
-    pub id: String,
-    /// 别名列表（用于多框架命名去重映射）。
-    pub aliases: Vec<String>,
-    /// 来源框架列表（例如 `["floem", "cpui", "viva", "mygo", "fluent-qt"]`）。
-    pub sources: Vec<String>,
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// 别名列表。
+    #[must_use]
+    pub fn aliases(&self) -> &[String] {
+        &self.aliases
+    }
+
+    /// 来源框架列表。
+    #[must_use]
+    pub fn sources(&self) -> &[String] {
+        &self.sources
+    }
+
     /// 当前完成状态。
-    pub status: ManifestStatus,
+    #[must_use]
+    pub const fn status(&self) -> ManifestStatus {
+        self.status
+    }
+
     /// 优先级。
-    pub priority: ManifestPriority,
-    /// 是否显式登记为不适用（`not_applicable = true`）。
-    pub not_applicable: bool,
-    /// 关联的 Rust 契约测试或行为测试路径。
-    pub tests: Vec<String>,
-    /// 行为清单所属组件（仅 `[[behavior]]` 使用）。
-    pub component: Option<String>,
-    /// 行为类别（`interaction` / `pixel` / `a11y` / `platform`，仅 `[[behavior]]` 使用）。
-    pub kind: Option<String>,
-    /// 适用平台列表（仅 `[[behavior]]` 使用）。
-    pub platforms: Vec<String>,
+    #[must_use]
+    pub const fn priority(&self) -> ManifestPriority {
+        self.priority
+    }
+
+    /// 是否登记为不适用。
+    #[must_use]
+    pub const fn not_applicable(&self) -> bool {
+        self.not_applicable
+    }
+
+    /// 关联的 Rust 测试路径。
+    #[must_use]
+    pub fn tests(&self) -> &[String] {
+        &self.tests
+    }
+
+    /// 行为清单所属组件。
+    #[must_use]
+    pub fn component(&self) -> Option<&str> {
+        self.component.as_deref()
+    }
+
+    /// 行为类别。
+    #[must_use]
+    pub fn kind(&self) -> Option<&str> {
+        self.kind.as_deref()
+    }
+
+    /// 适用平台列表。
+    #[must_use]
+    pub fn platforms(&self) -> &[String] {
+        &self.platforms
+    }
 }
 
 /// 清单覆盖率统计报告。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CoverageReport {
-    /// 总条目数（含 N/A）。
-    pub total: usize,
-    /// 完成条目数。
-    pub complete: usize,
-    /// 部分完成条目数。
-    pub partial: usize,
-    /// 缺失条目数。
-    pub missing: usize,
-    /// 登记为 N/A 的条目数。
-    pub not_applicable: usize,
-    /// 未完成的 P0 条目 ID 列表。
-    pub open_p0: Vec<String>,
-    /// 别名冲突或重复 canonical ID 的诊断信息。
-    pub alias_issues: Vec<String>,
-    /// 有效覆盖率：`complete / (total - not_applicable)`，无有效项时为 `1.0`。
-    pub coverage: f64,
+    total: usize,
+    complete: usize,
+    partial: usize,
+    missing: usize,
+    not_applicable: usize,
+    open_p0: Vec<String>,
+    alias_issues: Vec<String>,
+    coverage: f64,
 }
 
 impl CoverageReport {
+    /// 总条目数（含 N/A）。
+    #[must_use]
+    pub const fn total(&self) -> usize {
+        self.total
+    }
+
+    /// 完成条目数。
+    #[must_use]
+    pub const fn complete(&self) -> usize {
+        self.complete
+    }
+
+    /// 部分完成条目数。
+    #[must_use]
+    pub const fn partial(&self) -> usize {
+        self.partial
+    }
+
+    /// 缺失条目数。
+    #[must_use]
+    pub const fn missing(&self) -> usize {
+        self.missing
+    }
+
+    /// 登记为 N/A 的条目数。
+    #[must_use]
+    pub const fn not_applicable(&self) -> usize {
+        self.not_applicable
+    }
+
+    /// 未完成的 P0 条目 ID 列表。
+    #[must_use]
+    pub fn open_p0(&self) -> &[String] {
+        &self.open_p0
+    }
+
+    /// 别名冲突或重复 canonical ID 诊断信息。
+    #[must_use]
+    pub fn alias_issues(&self) -> &[String] {
+        &self.alias_issues
+    }
+
+    /// 有效覆盖率：`complete / (total - not_applicable)`。
+    #[must_use]
+    pub const fn coverage(&self) -> f64 {
+        self.coverage
+    }
+
     /// 判定是否满足最低覆盖率与可选别名门禁。
     #[must_use]
     pub fn passed(&self, min_coverage: f64, require_clean_aliases: bool) -> bool {

@@ -15,19 +15,49 @@ use crate::path::{FillRule, Path};
 /// 一次路径解析的诊断。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SvgPathDiagnostic {
+    skipped_command: Option<char>,
+    segments: usize,
+}
+
+impl SvgPathDiagnostic {
     /// 跳过的命令字符（若有）。
-    pub skipped_command: Option<char>,
+    #[must_use]
+    pub const fn skipped_command(&self) -> Option<char> {
+        self.skipped_command
+    }
+
     /// 已解析的段数。
-    pub segments: usize,
+    #[must_use]
+    pub const fn segments(&self) -> usize {
+        self.segments
+    }
 }
 
 /// 解析结果。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedSvgPath {
-    /// 解析出的路径。
-    pub path: Path,
-    /// 诊断信息。
-    pub diagnostic: SvgPathDiagnostic,
+    path: Path,
+    diagnostic: SvgPathDiagnostic,
+}
+
+impl ParsedSvgPath {
+    /// 解析出的路径只读引用。
+    #[must_use]
+    pub const fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// 消费自身并取出解析出的路径。
+    #[must_use]
+    pub fn into_path(self) -> Path {
+        self.path
+    }
+
+    /// 解析诊断信息。
+    #[must_use]
+    pub const fn diagnostic(&self) -> &SvgPathDiagnostic {
+        &self.diagnostic
+    }
 }
 
 /// 解析 SVG `d` 属性。

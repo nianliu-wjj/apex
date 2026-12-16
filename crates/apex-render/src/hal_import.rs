@@ -21,10 +21,8 @@ pub enum NativeHandleKind {
 /// 原生纹理使用标志（与 §3.8.5.1 约束 1 对齐）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NativeTextureUsage {
-    /// 只读采样（`TEXTURE_BINDING`）。
-    pub texture_binding: bool,
-    /// 渲染附件写入（v1 禁止导入，需跨生产者 fence/keyed-mutex）。
-    pub render_attachment: bool,
+    texture_binding: bool,
+    render_attachment: bool,
 }
 
 impl NativeTextureUsage {
@@ -33,6 +31,27 @@ impl NativeTextureUsage {
         texture_binding: true,
         render_attachment: false,
     };
+
+    /// 构造原生纹理使用标志。
+    #[must_use]
+    pub const fn new(texture_binding: bool, render_attachment: bool) -> Self {
+        Self {
+            texture_binding,
+            render_attachment,
+        }
+    }
+
+    /// 是否包含只读采样标志。
+    #[must_use]
+    pub const fn texture_binding(&self) -> bool {
+        self.texture_binding
+    }
+
+    /// 是否包含渲染附件写入标志。
+    #[must_use]
+    pub const fn render_attachment(&self) -> bool {
+        self.render_attachment
+    }
 }
 
 /// 原生纹理格式标识符（要求与 hal descriptor 精确一一匹配）。
@@ -49,27 +68,99 @@ pub enum NativeTextureFormat {
 /// HAL 导入能力探测结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HalImportCapability {
+    kind: NativeHandleKind,
+    extension_enabled: bool,
+    same_queue: bool,
+}
+
+impl HalImportCapability {
+    /// 构造 HAL 导入能力探测结果。
+    #[must_use]
+    pub const fn new(kind: NativeHandleKind, extension_enabled: bool, same_queue: bool) -> Self {
+        Self {
+            kind,
+            extension_enabled,
+            same_queue,
+        }
+    }
+
     /// 目标句柄类型。
-    pub kind: NativeHandleKind,
-    /// wgpu 实例/设备是否已启用所需外部内存扩展。
-    pub extension_enabled: bool,
-    /// 是否与 UI 渲染处于同一设备队列（v1 同队列硬契约）。
-    pub same_queue: bool,
+    #[must_use]
+    pub const fn kind(&self) -> NativeHandleKind {
+        self.kind
+    }
+
+    /// 是否已启用所需外部内存扩展。
+    #[must_use]
+    pub const fn extension_enabled(&self) -> bool {
+        self.extension_enabled
+    }
+
+    /// 是否与 UI 渲染处于同一设备队列。
+    #[must_use]
+    pub const fn same_queue(&self) -> bool {
+        self.same_queue
+    }
 }
 
 /// 待校验的原生句柄导入描述符。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HalImportDescriptor {
+    kind: NativeHandleKind,
+    size_px: (u32, u32),
+    producer_format: NativeTextureFormat,
+    target_format: NativeTextureFormat,
+    usage: NativeTextureUsage,
+}
+
+impl HalImportDescriptor {
+    /// 构造原生句柄导入描述符。
+    #[must_use]
+    pub const fn new(
+        kind: NativeHandleKind,
+        size_px: (u32, u32),
+        producer_format: NativeTextureFormat,
+        target_format: NativeTextureFormat,
+        usage: NativeTextureUsage,
+    ) -> Self {
+        Self {
+            kind,
+            size_px,
+            producer_format,
+            target_format,
+            usage,
+        }
+    }
+
     /// 句柄种类。
-    pub kind: NativeHandleKind,
+    #[must_use]
+    pub const fn kind(&self) -> NativeHandleKind {
+        self.kind
+    }
+
     /// 物理像素尺寸 `(width, height)`。
-    pub size_px: (u32, u32),
+    #[must_use]
+    pub const fn size_px(&self) -> (u32, u32) {
+        self.size_px
+    }
+
     /// 生产者声明格式。
-    pub producer_format: NativeTextureFormat,
-    /// 目标 hal 描述符格式（必须与生产者格式完全一致）。
-    pub target_format: NativeTextureFormat,
-    /// 资源 usage（v1 仅允许只读采样）。
-    pub usage: NativeTextureUsage,
+    #[must_use]
+    pub const fn producer_format(&self) -> NativeTextureFormat {
+        self.producer_format
+    }
+
+    /// 目标 hal 描述符格式。
+    #[must_use]
+    pub const fn target_format(&self) -> NativeTextureFormat {
+        self.target_format
+    }
+
+    /// 资源 usage。
+    #[must_use]
+    pub const fn usage(&self) -> NativeTextureUsage {
+        self.usage
+    }
 }
 
 /// HAL 导入拒绝原因（触发自动回退 CPU 上传）。

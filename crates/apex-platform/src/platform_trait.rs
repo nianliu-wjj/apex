@@ -81,23 +81,77 @@ pub enum PlatformLifecycle {
 /// 屏幕安全区留白（刘海、灵动岛、系统手势条，逻辑像素）。
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct PlatformSafeArea {
+    top: f32,
+    right: f32,
+    bottom: f32,
+    left: f32,
+}
+
+impl PlatformSafeArea {
+    /// 构造安全区留白。
+    #[must_use]
+    pub const fn new(top: f32, right: f32, bottom: f32, left: f32) -> Self {
+        Self {
+            top,
+            right,
+            bottom,
+            left,
+        }
+    }
+
     /// 顶部安全区。
-    pub top: f32,
+    #[must_use]
+    pub const fn top(&self) -> f32 {
+        self.top
+    }
+
     /// 右侧安全区。
-    pub right: f32,
+    #[must_use]
+    pub const fn right(&self) -> f32 {
+        self.right
+    }
+
     /// 底部安全区。
-    pub bottom: f32,
+    #[must_use]
+    pub const fn bottom(&self) -> f32 {
+        self.bottom
+    }
+
     /// 左侧安全区。
-    pub left: f32,
+    #[must_use]
+    pub const fn left(&self) -> f32 {
+        self.left
+    }
 }
 
 /// 软键盘可见状态与高度（移动/平板/触控桌面预留）。
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct SoftKeyboardMetrics {
+    visible: bool,
+    height_logical: f32,
+}
+
+impl SoftKeyboardMetrics {
+    /// 构造软键盘度量。
+    #[must_use]
+    pub const fn new(visible: bool, height_logical: f32) -> Self {
+        Self {
+            visible,
+            height_logical,
+        }
+    }
+
     /// 是否弹出可见。
-    pub visible: bool,
+    #[must_use]
+    pub const fn is_visible(&self) -> bool {
+        self.visible
+    }
+
     /// 遮挡视口底部的逻辑高度。
-    pub height_logical: f32,
+    #[must_use]
+    pub const fn height_logical(&self) -> f32 {
+        self.height_logical
+    }
 }
 
 /// 窗口后端子 trait（见 §7.1 类图）。

@@ -28,21 +28,69 @@ pub enum BridgeExtError {
 /// 发起 IPC 调用的来源窗口上下文（MyGo `CallerWindow` 对标）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallerWindow {
+    window_id: u64,
+    origin: String,
+}
+
+impl CallerWindow {
+    /// 构造来源窗口上下文。
+    #[must_use]
+    pub fn new(window_id: u64, origin: impl Into<String>) -> Self {
+        Self {
+            window_id,
+            origin: origin.into(),
+        }
+    }
+
     /// 来源窗口逻辑 ID。
-    pub window_id: u64,
+    #[must_use]
+    pub const fn window_id(&self) -> u64 {
+        self.window_id
+    }
+
     /// 可信来源 Origin（例如 `myapp://app`）。
-    pub origin: String,
+    #[must_use]
+    pub fn origin(&self) -> &str {
+        &self.origin
+    }
 }
 
 /// 自定义 URI 协议响应。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UriResponse {
+    status: u16,
+    content_type: String,
+    body: Vec<u8>,
+}
+
+impl UriResponse {
+    /// 构造自定义协议响应。
+    #[must_use]
+    pub fn new(status: u16, content_type: impl Into<String>, body: Vec<u8>) -> Self {
+        Self {
+            status,
+            content_type: content_type.into(),
+            body,
+        }
+    }
+
     /// HTTP 语义状态码（如 200 / 404）。
-    pub status: u16,
+    #[must_use]
+    pub const fn status(&self) -> u16 {
+        self.status
+    }
+
     /// MIME 类型。
-    pub content_type: String,
+    #[must_use]
+    pub fn content_type(&self) -> &str {
+        &self.content_type
+    }
+
     /// 响应字节体。
-    pub body: Vec<u8>,
+    #[must_use]
+    pub fn body(&self) -> &[u8] {
+        &self.body
+    }
 }
 
 /// 自定义协议处理器 trait（例如处理 `myapp://assets/...`）。
@@ -54,12 +102,39 @@ pub trait UriHandler: Send + Sync {
 /// 本地开发服务器选项（仅绑定 `127.0.0.1` 回环地址防止局域网暴露）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DevServerOpts {
+    root: PathBuf,
+    hot_reload: bool,
+    port: u16,
+}
+
+impl DevServerOpts {
+    /// 构造本地开发服务器选项。
+    #[must_use]
+    pub fn new(root: impl Into<PathBuf>, hot_reload: bool, port: u16) -> Self {
+        Self {
+            root: root.into(),
+            hot_reload,
+            port,
+        }
+    }
+
     /// 静态资源根目录。
-    pub root: PathBuf,
-    /// 启用热重载推送。
-    pub hot_reload: bool,
-    /// 可选端口（0 表示随机可用端口）。
-    pub port: u16,
+    #[must_use]
+    pub fn root(&self) -> &std::path::Path {
+        &self.root
+    }
+
+    /// 是否启用热重载推送。
+    #[must_use]
+    pub const fn hot_reload(&self) -> bool {
+        self.hot_reload
+    }
+
+    /// 监听端口（0 表示随机可用端口）。
+    #[must_use]
+    pub const fn port(&self) -> u16 {
+        self.port
+    }
 }
 
 /// 浏览器存储分区类型（Session 内存临时分区 vs Persistent 持久化分区）。

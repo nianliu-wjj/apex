@@ -20,10 +20,8 @@ pub const RESIZE_HYSTERESIS_PX: u32 = 1;
 /// 2D 仿射变换（用于整层合成变换）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LayerTransform2D {
-    /// 2×2 线性矩阵 `[m00, m01, m10, m11]`。
-    pub matrix: [f32; 4],
-    /// 平移偏移 `[tx, ty]`（逻辑像素）。
-    pub translate: [f32; 2],
+    matrix: [f32; 4],
+    translate: [f32; 2],
 }
 
 impl Default for LayerTransform2D {
@@ -38,6 +36,24 @@ impl LayerTransform2D {
         matrix: [1.0, 0.0, 0.0, 1.0],
         translate: [0.0, 0.0],
     };
+
+    /// 构造 2D 仿射变换。
+    #[must_use]
+    pub const fn new(matrix: [f32; 4], translate: [f32; 2]) -> Self {
+        Self { matrix, translate }
+    }
+
+    /// 2×2 线性矩阵 `[m00, m01, m10, m11]`。
+    #[must_use]
+    pub const fn matrix(&self) -> [f32; 4] {
+        self.matrix
+    }
+
+    /// 平移偏移 `[tx, ty]`。
+    #[must_use]
+    pub const fn translate(&self) -> [f32; 2] {
+        self.translate
+    }
 
     /// 构造纯平移变换。
     #[must_use]
@@ -72,14 +88,52 @@ pub enum TexturePolicy {
 /// 整层合成效果参数。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LayerEffects {
-    /// 整层不透明度（`0.0..=1.0`）。
-    pub opacity: f32,
+    opacity: f32,
+    transform: LayerTransform2D,
+    blur_sigma: f32,
+    rounded_clip: Option<[f32; 4]>,
+}
+
+impl LayerEffects {
+    /// 构造整层合成效果参数。
+    #[must_use]
+    pub const fn new(
+        opacity: f32,
+        transform: LayerTransform2D,
+        blur_sigma: f32,
+        rounded_clip: Option<[f32; 4]>,
+    ) -> Self {
+        Self {
+            opacity,
+            transform,
+            blur_sigma,
+            rounded_clip,
+        }
+    }
+
+    /// 整层不透明度。
+    #[must_use]
+    pub const fn opacity(&self) -> f32 {
+        self.opacity
+    }
+
     /// 整层合成变换。
-    pub transform: LayerTransform2D,
-    /// 模糊标准差 σ（逻辑像素，0 表示不模糊）。
-    pub blur_sigma: f32,
-    /// 可选圆角裁剪半径 `[tl, tr, br, bl]`（逻辑像素）。
-    pub rounded_clip: Option<[f32; 4]>,
+    #[must_use]
+    pub const fn transform(&self) -> LayerTransform2D {
+        self.transform
+    }
+
+    /// 模糊标准差 σ。
+    #[must_use]
+    pub const fn blur_sigma(&self) -> f32 {
+        self.blur_sigma
+    }
+
+    /// 可选圆角裁剪半径。
+    #[must_use]
+    pub const fn rounded_clip(&self) -> Option<[f32; 4]> {
+        self.rounded_clip
+    }
 }
 
 impl Default for LayerEffects {
@@ -131,15 +185,29 @@ impl LayerTextureFormat {
 /// 对齐到物理像素网格的图层几何（见 §3.8.6）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PhysicalLayerRect {
-    /// 吸附整数物理像素后的左上角原点（物理像素）。
-    pub origin_px: [i32; 2],
-    /// 向上取整后的纹理尺寸（物理像素，至少 `1×1`）。
-    pub size_px: [u32; 2],
-    /// 按实际纹理尺寸换回的逻辑矩形，确保 UV 精确 `0..1`、文本不发虚。
-    pub aligned_logical: Rect,
+    origin_px: [i32; 2],
+    size_px: [u32; 2],
+    aligned_logical: Rect,
 }
 
 impl PhysicalLayerRect {
+    /// 吸附整数物理像素后的左上角原点（物理像素）。
+    #[must_use]
+    pub const fn origin_px(&self) -> [i32; 2] {
+        self.origin_px
+    }
+
+    /// 向上取整后的纹理尺寸（物理像素，至少 `1×1`）。
+    #[must_use]
+    pub const fn size_px(&self) -> [u32; 2] {
+        self.size_px
+    }
+
+    /// 按实际纹理尺寸换回的逻辑矩形。
+    #[must_use]
+    pub const fn aligned_logical(&self) -> Rect {
+        self.aligned_logical
+    }
     /// 把逻辑矩形在给定 DPI 缩放因子下吸附到整数物理像素网格。
     #[must_use]
     pub fn align(logical: Rect, scale: f32) -> Option<Self> {

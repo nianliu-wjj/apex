@@ -77,13 +77,22 @@ impl GpuBackend {
 /// GPU 可用性探测结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GpuProbe {
-    /// 是否探测到可用的 GPU 适配器与渲染表面支持。
-    pub available: bool,
-    /// 探测到的目标后端。
-    pub backend: GpuBackend,
+    available: bool,
+    backend: GpuBackend,
 }
 
 impl GpuProbe {
+    /// 是否探测到可用的 GPU 适配器与渲染表面支持。
+    #[must_use]
+    pub const fn is_available(&self) -> bool {
+        self.available
+    }
+
+    /// 探测到的目标后端。
+    #[must_use]
+    pub const fn backend(&self) -> GpuBackend {
+        self.backend
+    }
     /// 构造「GPU 可用」探测结果。
     #[must_use]
     pub const fn available(backend: GpuBackend) -> Self {
@@ -152,13 +161,22 @@ pub enum DecisionReason {
 /// 渲染后端决策结论（选型 + 原因）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BackendDecision {
-    /// 最终选择的渲染路径。
-    pub choice: BackendChoice,
-    /// 做出该选择的原因。
-    pub reason: DecisionReason,
+    choice: BackendChoice,
+    reason: DecisionReason,
 }
 
 impl BackendDecision {
+    /// 最终选择的渲染路径。
+    #[must_use]
+    pub const fn choice(self) -> BackendChoice {
+        self.choice
+    }
+
+    /// 做出该选择的原因。
+    #[must_use]
+    pub const fn reason(self) -> DecisionReason {
+        self.reason
+    }
     /// 是否决定走软件渲染。
     #[must_use]
     pub const fn is_software(self) -> bool {

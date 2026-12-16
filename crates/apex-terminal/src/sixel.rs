@@ -15,12 +15,29 @@ pub const MAX_SIXEL_DIMENSION: u32 = 2048;
 /// 已解码的 RGBA8 Sixel 图像。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecodedSixel {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+impl DecodedSixel {
     /// 图像像素宽度。
-    pub width: u32,
+    #[must_use]
+    pub const fn width(&self) -> u32 {
+        self.width
+    }
+
     /// 图像像素高度。
-    pub height: u32,
+    #[must_use]
+    pub const fn height(&self) -> u32 {
+        self.height
+    }
+
     /// 行主序紧密 RGBA8 字节（长度 = `width * height * 4`）。
-    pub rgba: Vec<u8>,
+    #[must_use]
+    pub fn rgba(&self) -> &[u8] {
+        &self.rgba
+    }
 }
 
 /// 解码一段 Sixel 数据体（可含或不含 `ESC P ... q` 前缀与 `ESC \` 结束符）。

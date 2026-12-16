@@ -69,14 +69,10 @@ impl GoldenReport {
 /// 黄金图运行环境指纹（OS / 架构 / DPI / 渲染后端，隔离异机字体/渲染基线目录）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GoldenFingerprint {
-    /// 操作系统标识（如 `windows` / `macos` / `linux`）。
-    pub os: &'static str,
-    /// CPU 架构（如 `x86_64` / `aarch64`）。
-    pub arch: &'static str,
-    /// 量化 DPI 百分比（例如 `100` / `150` / `200`）。
-    pub dpi_percent: u16,
-    /// 渲染与文本后端标识（如 `software-parley`）。
-    pub backend: String,
+    os: &'static str,
+    arch: &'static str,
+    dpi_percent: u16,
+    backend: String,
 }
 
 impl GoldenFingerprint {
@@ -89,6 +85,30 @@ impl GoldenFingerprint {
             dpi_percent: (scale * 100.0).round().clamp(50.0, 400.0) as u16,
             backend: backend.into(),
         }
+    }
+
+    /// 操作系统标识（如 `windows` / `macos` / `linux`）。
+    #[must_use]
+    pub const fn os(&self) -> &'static str {
+        self.os
+    }
+
+    /// CPU 架构（如 `x86_64` / `aarch64`）。
+    #[must_use]
+    pub const fn arch(&self) -> &'static str {
+        self.arch
+    }
+
+    /// 量化 DPI 百分比。
+    #[must_use]
+    pub const fn dpi_percent(&self) -> u16 {
+        self.dpi_percent
+    }
+
+    /// 渲染与文本后端标识。
+    #[must_use]
+    pub fn backend(&self) -> &str {
+        &self.backend
     }
 
     /// 生成用作黄金图隔离目录名的稳定键。

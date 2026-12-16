@@ -73,19 +73,66 @@ impl MediaSource {
 
 /// 活跃视频会话句柄。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct VideoHandle(pub u64);
+pub struct VideoHandle(u64);
+
+impl VideoHandle {
+    /// 构造视频句柄。
+    #[must_use]
+    pub const fn new(id: u64) -> Self {
+        Self(id)
+    }
+
+    /// 原始会话编号。
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.0
+    }
+}
 
 /// 平台产出的视频帧表面元数据（与 `apex-render::external` 外部纹理路径对接）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FrameSurface {
+    width: u32,
+    height: u32,
+    pts: Duration,
+    rgba: Vec<u8>,
+}
+
+impl FrameSurface {
+    /// 构造视频帧表面元数据。
+    #[must_use]
+    pub const fn new(width: u32, height: u32, pts: Duration, rgba: Vec<u8>) -> Self {
+        Self {
+            width,
+            height,
+            pts,
+            rgba,
+        }
+    }
+
     /// 物理像素宽度。
-    pub width: u32,
+    #[must_use]
+    pub const fn width(&self) -> u32 {
+        self.width
+    }
+
     /// 物理像素高度。
-    pub height: u32,
+    #[must_use]
+    pub const fn height(&self) -> u32 {
+        self.height
+    }
+
     /// 显示时间戳（PTS）。
-    pub pts: Duration,
-    /// 帧像素数据（RGBA8 兜底上传；同设备零拷贝路径可置空并由外部分配器接管）。
-    pub rgba: Vec<u8>,
+    #[must_use]
+    pub const fn pts(&self) -> Duration {
+        self.pts
+    }
+
+    /// 帧 RGBA8 像素数据。
+    #[must_use]
+    pub fn rgba(&self) -> &[u8] {
+        &self.rgba
+    }
 }
 
 /// 平台视频解码与播放服务 trait（见 §6.8.3 API 草案）。
@@ -209,12 +256,39 @@ impl VideoService for HeadlessVideoService {
 /// 平台音频输出设备描述符。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AudioDeviceInfo {
+    id: String,
+    name: String,
+    is_default: bool,
+}
+
+impl AudioDeviceInfo {
+    /// 构造音频输出设备描述符。
+    #[must_use]
+    pub fn new(id: impl Into<String>, name: impl Into<String>, is_default: bool) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            is_default,
+        }
+    }
+
     /// 稳定设备 ID。
-    pub id: String,
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     /// 可读设备名。
-    pub name: String,
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     /// 是否系统默认输出设备。
-    pub is_default: bool,
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        self.is_default
+    }
 }
 
 /// 平台音频输出服务契约（设备枚举/切换、音量、静音、媒体键联动，见 §6.8.3）。

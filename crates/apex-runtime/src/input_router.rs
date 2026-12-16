@@ -20,12 +20,39 @@ pub enum FocusStopKind {
 /// 窗口焦点遍历序列中的单个停靠点。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FocusStop {
+    node: RetainedNodeId,
+    kind: FocusStopKind,
+    tab_index: u32,
+}
+
+impl FocusStop {
+    /// 构造焦点停靠点。
+    #[must_use]
+    pub const fn new(node: RetainedNodeId, kind: FocusStopKind, tab_index: u32) -> Self {
+        Self {
+            node,
+            kind,
+            tab_index,
+        }
+    }
+
     /// 单一保留树中的稳定节点 ID。
-    pub node: RetainedNodeId,
+    #[must_use]
+    pub const fn node(&self) -> RetainedNodeId {
+        self.node
+    }
+
     /// 停靠点种类。
-    pub kind: FocusStopKind,
-    /// 显式 `tab_index`（0 表示自然文档序，>0 按升序优先排列，对齐 §6.8.3）。
-    pub tab_index: u32,
+    #[must_use]
+    pub const fn kind(&self) -> FocusStopKind {
+        self.kind
+    }
+
+    /// 显式 `tab_index`。
+    #[must_use]
+    pub const fn tab_index(&self) -> u32 {
+        self.tab_index
+    }
 }
 
 /// 中央持有的 IME 组合态（跨立即/保留边界永不丢失）。

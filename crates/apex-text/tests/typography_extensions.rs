@@ -364,10 +364,7 @@ fn first_letter_style_enlarges_only_the_first_grapheme() -> Result<(), Box<dyn s
     let plain = text.shape(sample, base, None)?;
     let large = text.shape(
         sample,
-        base.with_first_letter(FirstLetterStyle {
-            size_scale: 3.0,
-            weight: Some(700),
-        }),
+        base.with_first_letter(FirstLetterStyle::new(3.0, Some(700))),
         None,
     )?;
 
@@ -388,10 +385,7 @@ fn first_letter_style_enlarges_only_the_first_grapheme() -> Result<(), Box<dyn s
     let combining = "e\u{0301}cole";
     let composed = text.shape(
         combining,
-        base.with_first_letter(FirstLetterStyle {
-            size_scale: 2.0,
-            weight: None,
-        }),
+        base.with_first_letter(FirstLetterStyle::new(2.0, None)),
         None,
     )?;
     assert!(composed.advance_width() > 0.0);

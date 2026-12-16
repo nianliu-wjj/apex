@@ -13,10 +13,28 @@ use apex_core::Rect;
 /// 自定义 GPU 渲染回调的轻量上下文摘要（与后端解耦，便于单元测试和无头统计）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CustomPassContext {
+    clip_rect: Rect,
+    scale: f32,
+}
+
+impl CustomPassContext {
+    /// 构造自定义渲染回调上下文。
+    #[must_use]
+    pub const fn new(clip_rect: Rect, scale: f32) -> Self {
+        Self { clip_rect, scale }
+    }
+
     /// 目标逻辑裁剪矩形。
-    pub clip_rect: Rect,
+    #[must_use]
+    pub const fn clip_rect(&self) -> Rect {
+        self.clip_rect
+    }
+
     /// 当前监视器缩放因子。
-    pub scale: f32,
+    #[must_use]
+    pub const fn scale(&self) -> f32 {
+        self.scale
+    }
 }
 
 type CustomPassHook = Arc<dyn Fn(CustomPassContext) -> u32 + Send + Sync>;
@@ -65,18 +83,38 @@ impl GpuCallbackRegistry {
 #[cfg(feature = "gpu")]
 #[derive(Clone)]
 pub struct SharedGpuContext {
-    /// 共享 wgpu 实例。
-    pub instance: Arc<wgpu::Instance>,
-    /// 共享 GPU 适配器。
-    pub adapter: Arc<wgpu::Adapter>,
-    /// 共享逻辑设备。
-    pub device: Arc<wgpu::Device>,
-    /// 共享命令队列。
-    pub queue: Arc<wgpu::Queue>,
+    instance: Arc<wgpu::Instance>,
+    adapter: Arc<wgpu::Adapter>,
+    device: Arc<wgpu::Device>,
+    queue: Arc<wgpu::Queue>,
 }
 
 #[cfg(feature = "gpu")]
 impl SharedGpuContext {
+    /// 共享 wgpu 实例。
+    #[must_use]
+    pub fn instance(&self) -> &Arc<wgpu::Instance> {
+        &self.instance
+    }
+
+    /// 共享 GPU 适配器。
+    #[must_use]
+    pub fn adapter(&self) -> &Arc<wgpu::Adapter> {
+        &self.adapter
+    }
+
+    /// 共享逻辑设备。
+    #[must_use]
+    pub fn device(&self) -> &Arc<wgpu::Device> {
+        &self.device
+    }
+
+    /// 共享命令队列。
+    #[must_use]
+    pub fn queue(&self) -> &Arc<wgpu::Queue> {
+        &self.queue
+    }
+
     /// 将已创建的 wgpu 四元组封装为跨窗口共享上下文。
     #[must_use]
     pub fn from_parts(

@@ -539,13 +539,13 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 crate::manifest_gate::check_manifest(&kind, &manifest, min, check_aliases)?;
             Ok(format!(
                 "Checked {kind} manifest: {:.2}% ({}/{} complete, {} partial, {} missing, {} N/A, {} open P0)",
-                report.coverage * 100.0,
-                report.complete,
-                report.total.saturating_sub(report.not_applicable),
-                report.partial,
-                report.missing,
-                report.not_applicable,
-                report.open_p0.len(),
+                report.coverage() * 100.0,
+                report.complete(),
+                report.total().saturating_sub(report.not_applicable()),
+                report.partial(),
+                report.missing(),
+                report.not_applicable(),
+                report.open_p0().len(),
             ))
         }
         Command::TsBindings { out_path } => {

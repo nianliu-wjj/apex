@@ -12,15 +12,43 @@ use crate::render_policy::{
 /// 环境变量解析后的渲染覆盖项。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RenderOverrides {
-    /// 覆盖应用声明的 [`RenderPolicy`]。
-    pub policy: Option<RenderPolicy>,
-    /// 覆盖首选原生 GPU API。
-    pub backend: Option<GpuBackend>,
-    /// 是否偏好高性能 GPU 电源档位（`APEX_GPU_POWER=high`）。
-    pub power_high: bool,
+    policy: Option<RenderPolicy>,
+    backend: Option<GpuBackend>,
+    power_high: bool,
 }
 
 impl RenderOverrides {
+    /// 显式构造渲染覆盖项。
+    #[must_use]
+    pub const fn new(
+        policy: Option<RenderPolicy>,
+        backend: Option<GpuBackend>,
+        power_high: bool,
+    ) -> Self {
+        Self {
+            policy,
+            backend,
+            power_high,
+        }
+    }
+
+    /// 覆盖应用声明的 [`RenderPolicy`]。
+    #[must_use]
+    pub const fn policy(&self) -> Option<RenderPolicy> {
+        self.policy
+    }
+
+    /// 覆盖首选原生 GPU API。
+    #[must_use]
+    pub const fn backend(&self) -> Option<GpuBackend> {
+        self.backend
+    }
+
+    /// 是否偏好高性能 GPU 电源档位。
+    #[must_use]
+    pub const fn power_high(&self) -> bool {
+        self.power_high
+    }
     /// 从当前进程环境变量解析渲染覆盖项。
     #[must_use]
     pub fn from_env() -> Self {
@@ -68,9 +96,10 @@ impl RenderOverrides {
         probe: GpuProbe,
     ) -> BackendDecision {
         let effective_policy = self.policy.unwrap_or(base_policy);
-        let effective_probe = GpuProbe {
-            available: probe.available,
-            backend: self.backend.unwrap_or(probe.backend),
+        let effective_probe = if probe.is_available() {
+            GpuProbe::available(self.backend.unwrap_or(probe.backend()))
+        } else {
+            GpuProbe::unavailable(self.backend.unwrap_or(probe.backend()))
         };
         decide(effective_policy, profile, &effective_probe)
     }
@@ -111,8 +140,8 @@ mod tests {
             WindowProfile::Unknown,
             GpuProbe::unavailable(GpuBackend::Dx12),
         );
-        assert_eq!(decision.choice, BackendChoice::Software);
-        assert_eq!(decision.reason, DecisionReason::GpuUnavailable);
+        assert_eq!(decision.choice(), BackendChoice::Software);
+        assert_eq!(decision.reason(), DecisionReason::GpuUnavailable);
     }
 
     #[test]
@@ -123,8 +152,8 @@ mod tests {
             WindowProfile::Media,
             GpuProbe::available(GpuBackend::Metal),
         );
-        assert_eq!(decision.choice, BackendChoice::Software);
-        assert_eq!(decision.reason, DecisionReason::PolicyCpu);
+        assert_eq!(decision.choice(), BackendChoice::Software);
+        assert_eq!(decision.reason(), DecisionReason::PolicyCpu);
     }
 
     #[test]
@@ -135,7 +164,7 @@ mod tests {
             WindowProfile::Form,
             GpuProbe::unavailable(GpuBackend::Dx12),
         );
-        assert_eq!(decision.choice, BackendChoice::Unavailable);
-        assert_eq!(decision.reason, DecisionReason::GpuUnavailable);
+        assert_eq!(decision.choice(), BackendChoice::Unavailable);
+        assert_eq!(decision.reason(), DecisionReason::GpuUnavailable);
     }
 }

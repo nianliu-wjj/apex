@@ -6,12 +6,29 @@
 /// 稳定帧分配预算采样记录。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AllocSample {
+    frame: u64,
+    alloc_count: u64,
+    alloc_bytes: u64,
+}
+
+impl AllocSample {
     /// 帧序号。
-    pub frame: u64,
+    #[must_use]
+    pub const fn frame(&self) -> u64 {
+        self.frame
+    }
+
     /// 该帧新增分配次数。
-    pub alloc_count: u64,
+    #[must_use]
+    pub const fn alloc_count(&self) -> u64 {
+        self.alloc_count
+    }
+
     /// 该帧新增分配字节数。
-    pub alloc_bytes: u64,
+    #[must_use]
+    pub const fn alloc_bytes(&self) -> u64 {
+        self.alloc_bytes
+    }
 }
 
 /// 稳定帧分配预算门禁校验器（默认要求稳态帧 `max_allocs == 0`）。

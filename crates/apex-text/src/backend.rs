@@ -81,17 +81,48 @@ pub enum TextMode {
 /// 逻辑字体度量摘要。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FontMetrics {
-    /// 上升部（逻辑像素）。
-    pub ascent: f32,
-    /// 下降部（逻辑像素，正值）。
-    pub descent: f32,
-    /// 行间距（逻辑像素）。
-    pub line_gap: f32,
-    /// 建议默认行高。
-    pub line_height: f32,
+    ascent: f32,
+    descent: f32,
+    line_gap: f32,
+    line_height: f32,
 }
 
 impl FontMetrics {
+    /// 显式构造字体度量。
+    #[must_use]
+    pub const fn new(ascent: f32, descent: f32, line_gap: f32, line_height: f32) -> Self {
+        Self {
+            ascent,
+            descent,
+            line_gap,
+            line_height,
+        }
+    }
+
+    /// 上升部（逻辑像素）。
+    #[must_use]
+    pub const fn ascent(&self) -> f32 {
+        self.ascent
+    }
+
+    /// 下降部（逻辑像素，正值）。
+    #[must_use]
+    pub const fn descent(&self) -> f32 {
+        self.descent
+    }
+
+    /// 行间距（逻辑像素）。
+    #[must_use]
+    pub const fn line_gap(&self) -> f32 {
+        self.line_gap
+    }
+
+    /// 建议默认行高。
+    #[must_use]
+    pub const fn line_height(&self) -> f32 {
+        self.line_height
+    }
+
     /// 基于字号的典型比例度量。
     #[must_use]
     pub fn approximate(font_size: f32) -> Self {
@@ -316,14 +347,36 @@ pub const fn select_primary_backend(
 /// 双后端对比报告（用于 §5.4 验收：记录系统与 Parley 的宽度/高度/行数差异）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BackendParityReport {
+    primary_size: [f32; 2],
+    fallback_size: [f32; 2],
+    width_delta: f32,
+    height_delta: f32,
+}
+
+impl BackendParityReport {
     /// 主后端整形尺寸 `[width, height]`。
-    pub primary_size: [f32; 2],
+    #[must_use]
+    pub const fn primary_size(&self) -> [f32; 2] {
+        self.primary_size
+    }
+
     /// Parley 回退后端整形尺寸 `[width, height]`。
-    pub fallback_size: [f32; 2],
+    #[must_use]
+    pub const fn fallback_size(&self) -> [f32; 2] {
+        self.fallback_size
+    }
+
     /// 宽度绝对差（逻辑像素）。
-    pub width_delta: f32,
+    #[must_use]
+    pub const fn width_delta(&self) -> f32 {
+        self.width_delta
+    }
+
     /// 高度绝对差（逻辑像素）。
-    pub height_delta: f32,
+    #[must_use]
+    pub const fn height_delta(&self) -> f32 {
+        self.height_delta
+    }
 }
 
 /// 混合文本引擎：持有主后端 + Parley 回退后端，支持运行时透明降级与对比验收（见 §5.2–§5.4）。

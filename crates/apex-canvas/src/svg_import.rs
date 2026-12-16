@@ -29,12 +29,29 @@ use crate::transform::Transform2D;
 /// 导入结果。
 #[derive(Debug, Clone)]
 pub struct ImportedSvg {
+    scene: CanvasScene,
+    size: (f32, f32),
+    skipped: Vec<String>,
+}
+
+impl ImportedSvg {
     /// 生成的画布场景。
-    pub scene: CanvasScene,
+    #[must_use]
+    pub const fn scene(&self) -> &CanvasScene {
+        &self.scene
+    }
+
     /// 文档的 `viewBox` 或宽高推导出的逻辑尺寸。
-    pub size: (f32, f32),
+    #[must_use]
+    pub const fn size(&self) -> (f32, f32) {
+        self.size
+    }
+
     /// 无法识别而被跳过的元素名（去重）。
-    pub skipped: Vec<String>,
+    #[must_use]
+    pub fn skipped(&self) -> &[String] {
+        &self.skipped
+    }
 }
 
 /// 导入一份 SVG 文档。
@@ -230,8 +247,12 @@ impl Importer {
                 "path" => {
                     if let Some(d) = extract_attr(attrs, "d") {
                         let parsed = parse_svg_path(&d);
-                        if !parsed.path.verbs().is_empty() {
-                            self.push(format!("svg-path-{}", self.next_id), parsed.path, style);
+                        if !parsed.path().verbs().is_empty() {
+                            self.push(
+                                format!("svg-path-{}", self.next_id),
+                                parsed.into_path(),
+                                style,
+                            );
                         }
                     }
                 }

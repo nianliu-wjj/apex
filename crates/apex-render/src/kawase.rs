@@ -58,12 +58,23 @@ fn up(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct KawaseUniform {
+    texel: [f32; 2],
+    offset: f32,
+    _pad: f32,
+}
+
+impl KawaseUniform {
     /// 源纹理单像素 UV 步长。
-    pub texel: [f32; 2],
-    /// 采样偏移（`down` 用 0.5，`up` 用 1.0）。
-    pub offset: f32,
-    /// 对齐填充。
-    pub _pad: f32,
+    #[must_use]
+    pub const fn texel(&self) -> [f32; 2] {
+        self.texel
+    }
+
+    /// 采样偏移。
+    #[must_use]
+    pub const fn offset(&self) -> f32 {
+        self.offset
+    }
 }
 
 /// 按 §3.10.2 经验表由模糊半径 σ 决定 Kawase 金字塔级数。
@@ -100,12 +111,29 @@ pub fn kawase_pyramid_sizes(width: u32, height: u32, levels: usize) -> Vec<[u32;
 /// 规划整条 D+U 链的独立 uniform 动态偏移，防止同 submit 互相覆写导致读到错误尺寸。
 #[derive(Debug, Clone, PartialEq)]
 pub struct KawasePassSchedule {
+    pyramid: Vec<[u32; 2]>,
+    down_passes: Vec<(u32, KawaseUniform)>,
+    up_passes: Vec<(u32, KawaseUniform)>,
+}
+
+impl KawasePassSchedule {
     /// 每一级 `D[0..=n]` 的物理尺寸。
-    pub pyramid: Vec<[u32; 2]>,
+    #[must_use]
+    pub fn pyramid(&self) -> &[[u32; 2]] {
+        &self.pyramid
+    }
+
     /// D 链每一步的 `(dynamic_offset_bytes, uniform)`。
-    pub down_passes: Vec<(u32, KawaseUniform)>,
+    #[must_use]
+    pub fn down_passes(&self) -> &[(u32, KawaseUniform)] {
+        &self.down_passes
+    }
+
     /// U 链每一步的 `(dynamic_offset_bytes, uniform)`。
-    pub up_passes: Vec<(u32, KawaseUniform)>,
+    #[must_use]
+    pub fn up_passes(&self) -> &[(u32, KawaseUniform)] {
+        &self.up_passes
+    }
 }
 
 /// 生成一次完整 Kawase D+U 模糊链的 pass 调度表。

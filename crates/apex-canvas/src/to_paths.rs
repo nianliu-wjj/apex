@@ -26,12 +26,9 @@ use crate::scene::CanvasScene;
 /// 转换参数。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasToPaths {
-    /// 贝塞尔展平容差（逻辑像素，会被夹到 `0.05..=8.0`）。
-    pub tolerance: f32,
-    /// 额外的等比缩放（例如把 24×24 的 SVG 画到 48×48）。
-    pub scale: f32,
-    /// 平移量，按缩放后的坐标计。
-    pub offset: [f32; 2],
+    tolerance: f32,
+    scale: f32,
+    offset: [f32; 2],
 }
 
 impl Default for CanvasToPaths {
@@ -45,6 +42,33 @@ impl Default for CanvasToPaths {
 }
 
 impl CanvasToPaths {
+    /// 构造转换参数。
+    #[must_use]
+    pub const fn new(tolerance: f32, scale: f32, offset: [f32; 2]) -> Self {
+        Self {
+            tolerance,
+            scale,
+            offset,
+        }
+    }
+
+    /// 贝塞尔展平容差（逻辑像素）。
+    #[must_use]
+    pub const fn tolerance(&self) -> f32 {
+        self.tolerance
+    }
+
+    /// 等比缩放倍率。
+    #[must_use]
+    pub const fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    /// 缩放后的平移偏移。
+    #[must_use]
+    pub const fn offset(&self) -> [f32; 2] {
+        self.offset
+    }
     /// 等比缩放并平移到 `(x, y)`。
     #[must_use]
     pub fn scaled(scale: f32, x: f32, y: f32) -> Self {
@@ -166,16 +190,43 @@ fn split_subpaths(verbs: &[PathVerb]) -> Vec<Vec<PathVerb>> {
 /// 一个裁剪节点下，而不是把每个子路径变成独立场景节点。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlattenedShape {
+    points: Vec<[f32; 2]>,
+    fill: Option<Rgba>,
+    stroke: Option<(Rgba, f32)>,
+    fill_follows_tint: bool,
+    stroke_follows_tint: bool,
+}
+
+impl FlattenedShape {
     /// 展平后的闭合多边形顶点（不会首尾重复）。
-    pub points: Vec<[f32; 2]>,
+    #[must_use]
+    pub fn points(&self) -> &[[f32; 2]] {
+        &self.points
+    }
+
     /// 填充色；`None` 表示 `fill="none"`。
-    pub fill: Option<Rgba>,
+    #[must_use]
+    pub const fn fill(&self) -> Option<Rgba> {
+        self.fill
+    }
+
     /// 描边色与线宽；`None` 表示无描边。
-    pub stroke: Option<(Rgba, f32)>,
-    /// 填充色来自 `currentColor`，主题着色时应当替换。
-    pub fill_follows_tint: bool,
-    /// 描边色来自 `currentColor`，主题着色时应当替换。
-    pub stroke_follows_tint: bool,
+    #[must_use]
+    pub const fn stroke(&self) -> Option<(Rgba, f32)> {
+        self.stroke
+    }
+
+    /// 填充色是否来自 `currentColor`（主题着色时应当替换）。
+    #[must_use]
+    pub const fn fill_follows_tint(&self) -> bool {
+        self.fill_follows_tint
+    }
+
+    /// 描边色是否来自 `currentColor`（主题着色时应当替换）。
+    #[must_use]
+    pub const fn stroke_follows_tint(&self) -> bool {
+        self.stroke_follows_tint
+    }
 }
 
 /// 按形状展平画布场景。
@@ -254,14 +305,14 @@ mod tests {
     fn current_color_sources_are_flagged_and_explicit_colors_are_not() {
         let svg = r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="currentColor"/></svg>"##;
         let imported = import_svg(svg, black());
-        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        let shapes = flatten_shapes(imported.scene(), CanvasToPaths::default());
         assert_eq!(shapes.len(), 1);
         assert!(shapes[0].fill_follows_tint);
 
         let explicit =
             r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="#ff0000"/></svg>"##;
         let imported = import_svg(explicit, black());
-        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        let shapes = flatten_shapes(imported.scene(), CanvasToPaths::default());
         assert!(!shapes[0].fill_follows_tint);
     }
 
@@ -270,7 +321,7 @@ mod tests {
         // 字母 i：点 + 竖线，两个子路径。
         let svg = r##"<svg viewBox="0 0 24 24"><path d="M12 4 L14 4 L14 6 L12 6 Z M11 9 L13 9 L13 20 L11 20 Z" fill="#000000"/></svg>"##;
         let imported = import_svg(svg, black());
-        let prims = to_path_prims(&imported.scene, CanvasToPaths::default());
+        let prims = to_path_prims(imported.scene(), CanvasToPaths::default());
         assert_eq!(prims.len(), 2, "each subpath is its own polygon");
     }
 
@@ -368,7 +419,7 @@ mod tests {
     fn flatten_shapes_keeps_fill_and_stroke_style_per_shape() {
         let svg = r##"<svg viewBox="0 0 24 24"><path d="M2 2 L10 2 L10 10 Z" fill="#00ff00" stroke="#0000ff" stroke-width="2"/></svg>"##;
         let imported = import_svg(svg, black());
-        let shapes = flatten_shapes(&imported.scene, CanvasToPaths::default());
+        let shapes = flatten_shapes(imported.scene(), CanvasToPaths::default());
         assert_eq!(shapes.len(), 1);
         let shape = &shapes[0];
         assert!(shape.fill.is_some_and(|fill| *fill.alpha() == 255));

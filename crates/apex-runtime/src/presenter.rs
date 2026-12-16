@@ -119,14 +119,14 @@ impl Presenter {
     ) -> Result<Self, RenderError> {
         let overrides = RenderOverrides::from_env();
         let (base_policy, profile) = backend.to_policy();
-        let effective_policy = overrides.policy.unwrap_or(base_policy);
+        let effective_policy = overrides.policy().unwrap_or(base_policy);
         let probe = if BackendDecision::should_probe_gpu(effective_policy, profile) {
-            GpuProbe::compiled_default(overrides.backend)
+            GpuProbe::compiled_default(overrides.backend())
         } else {
             // 表单/工具/CpuOnly 路径彻底跳过 GPU 探测与设备创建。
             GpuProbe::unavailable(
                 overrides
-                    .backend
+                    .backend()
                     .unwrap_or_else(crate::render_policy::GpuBackend::platform_default),
             )
         };
@@ -135,12 +135,12 @@ impl Presenter {
         #[cfg(feature = "logging")]
         apex_log::info!(
             target: "apex.render",
-            choice = ?decision.choice,
-            reason = ?decision.reason,
+            choice = ?decision.choice(),
+            reason = ?decision.reason(),
             "resolved window presenter backend"
         );
 
-        match decision.choice {
+        match decision.choice() {
             BackendChoice::Software => Self::software(window, sample_stages),
             BackendChoice::Unavailable => {
                 let _ = vsync;

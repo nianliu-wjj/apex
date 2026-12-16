@@ -116,10 +116,28 @@ fn first_grapheme_end(text: &str) -> Option<usize> {
 /// 整形后行高仍可预测的组合。其他属性（颜色、装饰）仍走整段样式。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FirstLetterStyle {
+    size_scale: f32,
+    weight: Option<u16>,
+}
+
+impl FirstLetterStyle {
+    /// 构造 `::first-letter` 样式覆盖。
+    #[must_use]
+    pub const fn new(size_scale: f32, weight: Option<u16>) -> Self {
+        Self { size_scale, weight }
+    }
+
     /// 字号倍数（相对于段落字号）。
-    pub size_scale: f32,
+    #[must_use]
+    pub const fn size_scale(&self) -> f32 {
+        self.size_scale
+    }
+
     /// 字重覆盖（`None` 保持段落字重）。
-    pub weight: Option<u16>,
+    #[must_use]
+    pub const fn weight(&self) -> Option<u16> {
+        self.weight
+    }
 }
 
 /// 行内水平对齐（渲染层可用的四态）。

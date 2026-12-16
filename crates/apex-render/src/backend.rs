@@ -48,16 +48,11 @@ impl GpuBackendKind {
 /// GPU 后端能力声明（供决策层与图层隔离策略查询）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GpuBackendCapabilities {
-    /// 后端种类。
-    pub kind: GpuBackendKind,
-    /// 是否支持任意闭合矢量路径绘制。
-    pub supports_paths: bool,
-    /// 是否支持 `Rgba16Float` 线性中间目标（HDR 合成管线）。
-    pub supports_hdr_intermediate: bool,
-    /// 是否支持外部纹理导入（含 CPU 上传回退）。
-    pub supports_external_texture: bool,
-    /// 是否支持大半径 Kawase 降采样模糊链。
-    pub supports_kawase_blur: bool,
+    kind: GpuBackendKind,
+    supports_paths: bool,
+    supports_hdr_intermediate: bool,
+    supports_external_texture: bool,
+    supports_kawase_blur: bool,
 }
 
 impl GpuBackendCapabilities {
@@ -69,6 +64,36 @@ impl GpuBackendCapabilities {
         supports_external_texture: true,
         supports_kawase_blur: true,
     };
+
+    /// 后端种类。
+    #[must_use]
+    pub const fn kind(&self) -> GpuBackendKind {
+        self.kind
+    }
+
+    /// 是否支持任意闭合矢量路径绘制。
+    #[must_use]
+    pub const fn supports_paths(&self) -> bool {
+        self.supports_paths
+    }
+
+    /// 是否支持 HDR 线性中间目标。
+    #[must_use]
+    pub const fn supports_hdr_intermediate(&self) -> bool {
+        self.supports_hdr_intermediate
+    }
+
+    /// 是否支持外部纹理导入。
+    #[must_use]
+    pub const fn supports_external_texture(&self) -> bool {
+        self.supports_external_texture
+    }
+
+    /// 是否支持大半径 Kawase 降采样模糊链。
+    #[must_use]
+    pub const fn supports_kawase_blur(&self) -> bool {
+        self.supports_kawase_blur
+    }
 }
 
 /// 可插拔 GPU 光栅后端契约。

@@ -46,21 +46,46 @@ pub enum EditCommand {
 /// 轻量平台无关修饰键位掩码（`Primary` 在 macOS 映射 Cmd、Windows/Linux 映射 Ctrl）。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct KeyMod {
-    /// Ctrl（Win/Linux）或 Cmd（macOS）。
-    pub primary: bool,
-    /// Alt / Option。
-    pub alt: bool,
-    /// Shift。
-    pub shift: bool,
+    primary: bool,
+    alt: bool,
+    shift: bool,
+}
+
+impl KeyMod {
+    /// 构造修饰键组合。
+    #[must_use]
+    pub const fn new(primary: bool, alt: bool, shift: bool) -> Self {
+        Self {
+            primary,
+            alt,
+            shift,
+        }
+    }
+
+    /// 是否按下主修饰键（Ctrl / Cmd）。
+    #[must_use]
+    pub const fn primary(&self) -> bool {
+        self.primary
+    }
+
+    /// 是否按下 Alt / Option。
+    #[must_use]
+    pub const fn alt(&self) -> bool {
+        self.alt
+    }
+
+    /// 是否按下 Shift。
+    #[must_use]
+    pub const fn shift(&self) -> bool {
+        self.shift
+    }
 }
 
 /// 单步编辑器快捷键绑定键。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EditorChord {
-    /// 修饰键。
-    pub mods: KeyMod,
-    /// 规范化按键名（小写 ASCII，如 `"c"` / `"d"` / `"up"` / `"/"` / `"]"`）。
-    pub key: String,
+    mods: KeyMod,
+    key: String,
 }
 
 impl EditorChord {
@@ -71,6 +96,18 @@ impl EditorChord {
             mods,
             key: key.into().to_ascii_lowercase(),
         }
+    }
+
+    /// 修饰键组合。
+    #[must_use]
+    pub const fn mods(&self) -> KeyMod {
+        self.mods
+    }
+
+    /// 规范化按键名。
+    #[must_use]
+    pub fn key(&self) -> &str {
+        &self.key
     }
 }
 

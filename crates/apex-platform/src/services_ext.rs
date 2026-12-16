@@ -34,36 +34,110 @@ pub enum SystemThemePreference {
 /// 平台级系统偏好快照（强调色 / 主题 / 减少动效 / 读屏无障碍标志）。
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct PlatformPreferences {
+    theme: SystemThemePreference,
+    accent_rgb: Option<[u8; 3]>,
+    reduced_motion: bool,
+    reduced_transparency: bool,
+    screen_reader_active: bool,
+}
+
+impl PlatformPreferences {
+    /// 构造平台系统偏好快照。
+    #[must_use]
+    pub const fn new(
+        theme: SystemThemePreference,
+        accent_rgb: Option<[u8; 3]>,
+        reduced_motion: bool,
+        reduced_transparency: bool,
+        screen_reader_active: bool,
+    ) -> Self {
+        Self {
+            theme,
+            accent_rgb,
+            reduced_motion,
+            reduced_transparency,
+            screen_reader_active,
+        }
+    }
+
     /// 当前系统主题模式。
-    pub theme: SystemThemePreference,
-    /// 系统强调色 RGB（若平台可探测）。
-    pub accent_rgb: Option<[u8; 3]>,
-    /// 系统是否开启「减少动态效果」。
-    pub reduced_motion: bool,
-    /// 系统是否开启「减少透明度」。
-    pub reduced_transparency: bool,
+    #[must_use]
+    pub const fn theme(&self) -> SystemThemePreference {
+        self.theme
+    }
+
+    /// 系统强调色 RGB。
+    #[must_use]
+    pub const fn accent_rgb(&self) -> Option<[u8; 3]> {
+        self.accent_rgb
+    }
+
+    /// 是否开启减少动效。
+    #[must_use]
+    pub const fn reduced_motion(&self) -> bool {
+        self.reduced_motion
+    }
+
+    /// 是否开启减少透明度。
+    #[must_use]
+    pub const fn reduced_transparency(&self) -> bool {
+        self.reduced_transparency
+    }
+
     /// 是否检测到活跃的屏幕阅读器。
-    pub screen_reader_active: bool,
+    #[must_use]
+    pub const fn screen_reader_active(&self) -> bool {
+        self.screen_reader_active
+    }
 }
 
 /// Windows Jump List / 任务栏快捷任务条目。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JumpTask {
+    title: String,
+    arguments: String,
+    description: Option<String>,
+}
+
+impl JumpTask {
+    /// 构造 Jump List 任务条目。
+    #[must_use]
+    pub fn new(
+        title: impl Into<String>,
+        arguments: impl Into<String>,
+        description: Option<String>,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            arguments: arguments.into(),
+            description,
+        }
+    }
+
     /// 任务显示标题。
-    pub title: String,
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
     /// 启动参数或深链 URI。
-    pub arguments: String,
+    #[must_use]
+    pub fn arguments(&self) -> &str {
+        &self.arguments
+    }
+
     /// 可选工具提示。
-    pub description: Option<String>,
+    #[must_use]
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
 }
 
 /// 文件系统监视策略。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WatchPolicy {
-    /// 是否递归监视子目录。
-    pub recursive: bool,
-    /// 防抖窗口（毫秒）。
-    pub debounce_ms: u32,
+    recursive: bool,
+    debounce_ms: u32,
 }
 
 impl Default for WatchPolicy {
@@ -75,33 +149,125 @@ impl Default for WatchPolicy {
     }
 }
 
+impl WatchPolicy {
+    /// 构造文件监视策略。
+    #[must_use]
+    pub const fn new(recursive: bool, debounce_ms: u32) -> Self {
+        Self {
+            recursive,
+            debounce_ms,
+        }
+    }
+
+    /// 是否递归监视子目录。
+    #[must_use]
+    pub const fn recursive(&self) -> bool {
+        self.recursive
+    }
+
+    /// 防抖窗口（毫秒）。
+    #[must_use]
+    pub const fn debounce_ms(&self) -> u32 {
+        self.debounce_ms
+    }
+}
+
 /// 文件监视句柄（持有监视 ID，取消时交还宿主）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WatchHandle {
+    id: u64,
+    root: PathBuf,
+    policy: WatchPolicy,
+}
+
+impl WatchHandle {
+    /// 构造文件监视句柄。
+    #[must_use]
+    pub fn new(id: u64, root: impl Into<PathBuf>, policy: WatchPolicy) -> Self {
+        Self {
+            id,
+            root: root.into(),
+            policy,
+        }
+    }
+
     /// 监视器唯一编号。
-    pub id: u64,
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.id
+    }
+
     /// 被监视根目录。
-    pub root: PathBuf,
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// 生效策略。
-    pub policy: WatchPolicy,
+    #[must_use]
+    pub const fn policy(&self) -> WatchPolicy {
+        self.policy
+    }
 }
 
 /// 媒体键 / Now Playing 传输会话句柄。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaTransportHandle {
+    id: u64,
+    supports_hardware_keys: bool,
+}
+
+impl MediaTransportHandle {
+    /// 构造媒体传输会话句柄。
+    #[must_use]
+    pub const fn new(id: u64, supports_hardware_keys: bool) -> Self {
+        Self {
+            id,
+            supports_hardware_keys,
+        }
+    }
+
     /// 会话 ID。
-    pub id: u64,
-    /// 是否支持系统级播放/暂停/切歌媒体键回调。
-    pub supports_hardware_keys: bool,
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// 是否支持系统级硬件媒体键。
+    #[must_use]
+    pub const fn supports_hardware_keys(&self) -> bool {
+        self.supports_hardware_keys
+    }
 }
 
 /// 文件拖出载荷条目。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DragOutItem {
-    /// 本地文件路径（仅接受已校验路径）。
-    pub path: PathBuf,
+    path: PathBuf,
+    mime: String,
+}
+
+impl DragOutItem {
+    /// 构造拖出文件条目。
+    #[must_use]
+    pub fn new(path: impl Into<PathBuf>, mime: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            mime: mime.into(),
+        }
+    }
+
+    /// 本地文件路径。
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     /// MIME 类型提示。
-    pub mime: String,
+    #[must_use]
+    pub fn mime(&self) -> &str {
+        &self.mime
+    }
 }
 
 /// 剪贴板富格式写入载荷（HTML / 文件列表 / RGBA 图像）。
@@ -130,32 +296,112 @@ pub enum ClipboardPayload {
 /// 防休眠守卫（持有期间阻止屏幕/系统休眠，Drop 自动释放）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SleepGuard {
+    id: u64,
+    reason: String,
+}
+
+impl SleepGuard {
+    /// 构造防休眠守卫。
+    #[must_use]
+    pub fn new(id: u64, reason: impl Into<String>) -> Self {
+        Self {
+            id,
+            reason: reason.into(),
+        }
+    }
+
     /// 守卫编号。
-    pub id: u64,
-    /// 申请防休眠的原因说明（用于操作系统电源诊断报告）。
-    pub reason: String,
+    #[must_use]
+    pub const fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// 申请防休眠的原因说明。
+    #[must_use]
+    pub fn reason(&self) -> &str {
+        &self.reason
+    }
 }
 
 /// Windows Toast 通知操作按钮。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToastAction {
+    id: String,
+    label: String,
+}
+
+impl ToastAction {
+    /// 构造 Toast 操作按钮。
+    #[must_use]
+    pub fn new(id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+        }
+    }
+
     /// 操作唯一键。
-    pub id: String,
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     /// 按钮显示文本。
-    pub label: String,
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
 }
 
 /// Windows Toast 通知规格（见 §6.8.3 v1.5）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WindowsToastSpec {
-    /// 应用用户模型 ID（AUMID，如 `Apex.Workbench.Desktop`）。
-    pub aumid: String,
+    aumid: String,
+    title: String,
+    body: String,
+    actions: Vec<ToastAction>,
+}
+
+impl WindowsToastSpec {
+    /// 构造 Windows Toast 通知规格。
+    #[must_use]
+    pub fn new(
+        aumid: impl Into<String>,
+        title: impl Into<String>,
+        body: impl Into<String>,
+        actions: Vec<ToastAction>,
+    ) -> Self {
+        Self {
+            aumid: aumid.into(),
+            title: title.into(),
+            body: body.into(),
+            actions,
+        }
+    }
+
+    /// 应用用户模型 ID（AUMID）。
+    #[must_use]
+    pub fn aumid(&self) -> &str {
+        &self.aumid
+    }
+
     /// 标题。
-    pub title: String,
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
     /// 正文。
-    pub body: String,
-    /// 可选操作按钮列表。
-    pub actions: Vec<ToastAction>,
+    #[must_use]
+    pub fn body(&self) -> &str {
+        &self.body
+    }
+
+    /// 操作按钮列表。
+    #[must_use]
+    pub fn actions(&self) -> &[ToastAction] {
+        &self.actions
+    }
 }
 
 /// Windows Toast 投递结果：原生成功或显式降级为应用内 Toast（绝不静默丢弃）。

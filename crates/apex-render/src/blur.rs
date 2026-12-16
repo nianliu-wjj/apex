@@ -50,17 +50,31 @@ fn fs(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct BlurUniform {
-    /// 采样方向：`[1.0, 0.0]`（水平 H pass）或 `[0.0, 1.0]`（垂直 V pass）。
-    pub dir: [f32; 2],
-    /// 目标纹理单像素 UV 步长 `[1.0 / width, 1.0 / height]`。
-    pub texel: [f32; 2],
-    /// 物理像素模糊半径（约 `3 * sigma`）。
-    pub radius: f32,
-    /// 16 字节对齐填充。
-    pub _pad: [f32; 3],
+    dir: [f32; 2],
+    texel: [f32; 2],
+    radius: f32,
+    _pad: [f32; 3],
 }
 
 impl BlurUniform {
+    /// 采样方向。
+    #[must_use]
+    pub const fn dir(&self) -> [f32; 2] {
+        self.dir
+    }
+
+    /// 目标纹理单像素 UV 步长。
+    #[must_use]
+    pub const fn texel(&self) -> [f32; 2] {
+        self.texel
+    }
+
+    /// 物理像素模糊半径。
+    #[must_use]
+    pub const fn radius(&self) -> f32 {
+        self.radius
+    }
+
     /// 构造水平与垂直两趟独立的 uniform 描述。
     #[must_use]
     pub fn horizontal_and_vertical(width: u32, height: u32, sigma_px: f32) -> (Self, Self) {
@@ -85,14 +99,36 @@ impl BlurUniform {
 /// H/V 两趟模糊的动态偏移规划（确保同一 `queue.submit` 内绝不覆写彼此 uniform）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlurPassPlan {
+    h_offset_bytes: u32,
+    v_offset_bytes: u32,
+    downsample_factor: u32,
+    pad_px: u32,
+}
+
+impl BlurPassPlan {
     /// H pass 动态 uniform 字节偏移（256 字节对齐）。
-    pub h_offset_bytes: u32,
+    #[must_use]
+    pub const fn h_offset_bytes(&self) -> u32 {
+        self.h_offset_bytes
+    }
+
     /// V pass 动态 uniform 字节偏移（256 字节对齐）。
-    pub v_offset_bytes: u32,
+    #[must_use]
+    pub const fn v_offset_bytes(&self) -> u32 {
+        self.v_offset_bytes
+    }
+
     /// 推荐降采样倍数（1 / 2 / 4）。
-    pub downsample_factor: u32,
+    #[must_use]
+    pub const fn downsample_factor(&self) -> u32 {
+        self.downsample_factor
+    }
+
     /// 透明边缘外扩像素 `ceil(3σ)`。
-    pub pad_px: u32,
+    #[must_use]
+    pub const fn pad_px(&self) -> u32 {
+        self.pad_px
+    }
 }
 
 /// 计算防止 `ClampToEdge` 硬边所需的透明边缘填充 `ceil(3σ)`（见 §3.8.4）。

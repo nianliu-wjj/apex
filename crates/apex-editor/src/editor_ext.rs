@@ -24,12 +24,39 @@ pub enum PhantomKind {
 /// 插入到文档字节位置但不计入真实缓冲区的虚拟文本片段。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhantomText {
+    byte_offset: usize,
+    text: String,
+    kind: PhantomKind,
+}
+
+impl PhantomText {
+    /// 构造幽灵文本片段。
+    #[must_use]
+    pub fn new(byte_offset: usize, text: impl Into<String>, kind: PhantomKind) -> Self {
+        Self {
+            byte_offset,
+            text: text.into(),
+            kind,
+        }
+    }
+
     /// 锚定在真实文档中的字节偏移。
-    pub byte_offset: usize,
+    #[must_use]
+    pub const fn byte_offset(&self) -> usize {
+        self.byte_offset
+    }
+
     /// 渲染显示的虚拟文本内容。
-    pub text: String,
-    /// 类别。
-    pub kind: PhantomKind,
+    #[must_use]
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// 幽灵文本类别。
+    #[must_use]
+    pub const fn kind(&self) -> PhantomKind {
+        self.kind
+    }
 }
 
 /// 幽灵文本层：提供文档字节↔视觉显示字节的精确双向转换。
@@ -100,14 +127,36 @@ impl PhantomTextLayer {
 /// 单个软换行视觉行切片。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VisualLine {
+    logical_line: usize,
+    wrap_index: usize,
+    byte_start: usize,
+    byte_end: usize,
+}
+
+impl VisualLine {
     /// 所属逻辑行号（0-based）。
-    pub logical_line: usize,
-    /// 在该逻辑行内的相对折行序号（`RVLine`）。
-    pub wrap_index: usize,
-    /// 在该逻辑行中的字节切片起始（含）。
-    pub byte_start: usize,
-    /// 在该逻辑行中的字节切片结束（不含）。
-    pub byte_end: usize,
+    #[must_use]
+    pub const fn logical_line(&self) -> usize {
+        self.logical_line
+    }
+
+    /// 逻辑行内相对折行序号。
+    #[must_use]
+    pub const fn wrap_index(&self) -> usize {
+        self.wrap_index
+    }
+
+    /// 逻辑行内字节切片起始（含）。
+    #[must_use]
+    pub const fn byte_start(&self) -> usize {
+        self.byte_start
+    }
+
+    /// 逻辑行内字节切片结束（不含）。
+    #[must_use]
+    pub const fn byte_end(&self) -> usize {
+        self.byte_end
+    }
 }
 
 /// 软换行视觉行映射表。
