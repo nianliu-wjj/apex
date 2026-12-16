@@ -261,6 +261,8 @@ pub(crate) struct PaintStyle {
     pub(crate) reduced_motion: bool,
     /// 由 Tailwind 链式 API 显式写入的属性位掩码（保证「链式方法 > style! > CSS 类」优先级，见 §4.3）。
     pub(crate) tw_overrides: u8,
+    /// 由内联 setter 在 `.classes(...)` 之后显式写入的属性位掩码（调用 `.classes()` 时重置，保证后写优先）。
+    pub(crate) inline_overrides: u8,
 }
 
 /// Tailwind 链式与显式内联属性覆盖位掩码常量（链式/内联 > style! > CSS 类）。
@@ -601,6 +603,7 @@ impl Element {
                 transition_border: None,
                 reduced_motion: false,
                 tw_overrides: 0,
+                inline_overrides: 0,
             },
             font_size: 16.0,
             font_weight: 400,
@@ -672,6 +675,7 @@ impl Element {
     /// to layout style, while interactive/theme/responsive variants (`hover:`, `active:`, `focus:`,
     /// `disabled:`, `dark:`, `rtl:`, `sm:`..`2xl:`) evaluate dynamically inside `Ui::sync`.
     pub fn classes(mut self, class_list: impl Into<Rc<str>>) -> Self {
+        self.paint.inline_overrides = 0;
         let rc: Rc<str> = class_list.into();
         let compiler = crate::css::UtilityCompiler::default();
         let base = compiler.evaluate(&rc, &crate::css::StyleState::new());
@@ -963,7 +967,7 @@ impl Element {
         self.style.padding.top = padding;
         self.style.padding.right = padding;
         self.style.padding.bottom = padding;
-        self.paint.tw_overrides |= TW_OVERRIDE_PADDING;
+        self.paint.inline_overrides |= TW_OVERRIDE_PADDING;
         self
     }
 
@@ -974,7 +978,7 @@ impl Element {
             width: gap,
             height: gap,
         };
-        self.paint.tw_overrides |= TW_OVERRIDE_GAP;
+        self.paint.inline_overrides |= TW_OVERRIDE_GAP;
         self
     }
 
@@ -982,14 +986,14 @@ impl Element {
     pub const fn background(mut self, color: Rgba) -> Self {
         self.paint.material = None;
         self.paint.background = Some(ColorSource::Literal(color));
-        self.paint.tw_overrides |= TW_OVERRIDE_BG;
+        self.paint.inline_overrides |= TW_OVERRIDE_BG;
         self
     }
 
     /// Sets the node's text color without affecting layout.
     pub const fn foreground(mut self, color: Rgba) -> Self {
         self.paint.foreground = Some(ColorSource::Literal(color));
-        self.paint.tw_overrides |= TW_OVERRIDE_FG;
+        self.paint.inline_overrides |= TW_OVERRIDE_FG;
         self
     }
 
@@ -1022,7 +1026,7 @@ impl Element {
     /// Sets the background corner radius without affecting layout.
     pub fn radius(mut self, radius: f32) -> Self {
         self.paint.radius = positive(radius);
-        self.paint.tw_overrides |= TW_OVERRIDE_RADIUS;
+        self.paint.inline_overrides |= TW_OVERRIDE_RADIUS;
         self
     }
 

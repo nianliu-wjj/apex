@@ -66,7 +66,10 @@ pub use services_ext::{
     ToastAction, ToastDelivery, WatchHandle, WatchPolicy, WindowsToastSpec, is_valid_aumid,
 };
 pub use surface_ext::{Backdrop, BackdropMask, PollCadence, ScreenInfo, WindowLevel, WindowStyle};
-pub use text_services::{HeadlessTextServices, NativeTextServices, SpellIssue, TextServices};
+pub use text_services::{
+    AlertSoundKind, AlertSoundService, HeadlessAlertSound, HeadlessTextServices, NativeAlertSound,
+    NativeTextServices, SpellIssue, TextServices,
+};
 pub use webview::{
     HeadlessWebViewService, NativeWebViewService, WebViewHandle, WebViewOptions, WebViewService,
 };

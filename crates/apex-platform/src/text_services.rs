@@ -152,6 +152,66 @@ impl TextServices for NativeTextServices {
     }
 }
 
+/// 系统提示音类型（对齐 #86：macOS `NSBeep`/`NSSound`、Windows `MessageBeep`、Linux 铃声/视觉闪屏）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AlertSoundKind {
+    /// 默认系统提示音。
+    #[default]
+    Default,
+    /// 警告提示音。
+    Warning,
+    /// 错误提示音。
+    Error,
+}
+
+/// 平台系统提示音服务契约（#86，尊重系统静音与无障碍视觉提示偏好）。
+pub trait AlertSoundService: Send + Sync {
+    /// 播放一次系统提示音。
+    ///
+    /// # Errors
+    /// 当当前环境禁止声音输出或缺少原生音频提示后端时返回 [`ServiceError::Unsupported`]。
+    fn play_alert(&mut self, kind: AlertSoundKind) -> Result<(), ServiceError>;
+}
+
+/// 无头确定性提示音记录器（用于测试验证输入边界触发的声反馈）。
+#[derive(Debug, Default, Clone)]
+pub struct HeadlessAlertSound {
+    played: Vec<AlertSoundKind>,
+    muted: bool,
+}
+
+impl HeadlessAlertSound {
+    /// 静音开关（静音时仍记录 0 次真实发声）。
+    pub fn set_muted(&mut self, muted: bool) {
+        self.muted = muted;
+    }
+
+    /// 已触发的提示音历史。
+    #[must_use]
+    pub fn played(&self) -> &[AlertSoundKind] {
+        &self.played
+    }
+}
+
+impl AlertSoundService for HeadlessAlertSound {
+    fn play_alert(&mut self, kind: AlertSoundKind) -> Result<(), ServiceError> {
+        if !self.muted {
+            self.played.push(kind);
+        }
+        Ok(())
+    }
+}
+
+/// 默认原生提示音服务壳：在无头/未启用系统提示音 FFI 时诚实返回 `Unsupported`。
+#[derive(Debug, Default, Clone, Copy)]
+pub struct NativeAlertSound;
+
+impl AlertSoundService for NativeAlertSound {
+    fn play_alert(&mut self, _kind: AlertSoundKind) -> Result<(), ServiceError> {
+        Err(ServiceError::Unsupported("alert_sound.play_alert"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

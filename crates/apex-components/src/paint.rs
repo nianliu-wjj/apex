@@ -863,7 +863,7 @@ fn paint(
         .map_or_else(Default::default, |u| u.filter());
     // 过渡采样优先于静态配色：过渡进行中时用它给出的中间值。
     let sample = node.effective_transition_sample();
-    let tw_mask = node.paint.tw_overrides;
+    let tw_mask = node.paint.tw_overrides | node.paint.inline_overrides;
     let foreground = sample.map_or_else(
         || {
             let class_fg = (tw_mask & crate::element::TW_OVERRIDE_FG == 0)

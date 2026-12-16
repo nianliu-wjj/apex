@@ -1676,7 +1676,7 @@ fn apply_runtime_css(
     let tag = css_tag_for_role(element.role);
     let css = engine.resolve_for(tag, &classes, hovered, focused, element.disabled);
 
-    let mask = element.paint.tw_overrides;
+    let mask = element.paint.tw_overrides | element.paint.inline_overrides;
     if mask & crate::element::TW_OVERRIDE_BG == 0
         && let Some(c) = css.background()
     {

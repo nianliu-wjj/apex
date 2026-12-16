@@ -202,6 +202,15 @@ pub enum Command {
         /// Path to `MATURITY_CHECKLIST.yaml`.
         file: PathBuf,
     },
+    /// `apex theme <export|import|lint> [--file <path>] [--dark]` (#101 DTCG 主题工具)
+    Theme {
+        /// Sub-action: `"export"`, `"import"`, or `"lint"`.
+        mode: String,
+        /// Optional DTCG JSON file path.
+        file: Option<PathBuf>,
+        /// Use dark theme preset as baseline.
+        dark: bool,
+    },
 }
 
 /// Parses CLI arguments and executes the matching command, returning human-readable output.
@@ -594,6 +603,52 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 file.display()
             ))
         }
+        Command::Theme { mode, file, dark } => {
+            let mut registry = apex_components::ThemeRegistry::new(dark);
+            match mode.as_str() {
+                "export" => {
+                    let json = registry.export_dtcg();
+                    if let Some(path) = file {
+                        fs::write(&path, &json).map_err(|source| CliError::Io {
+                            path: path.display().to_string(),
+                            source,
+                        })?;
+                        Ok(format!("Exported DTCG theme to {}", path.display()))
+                    } else {
+                        Ok(json)
+                    }
+                }
+                "import" | "lint" => {
+                    let path = file.ok_or_else(|| {
+                        CliError::InvalidArgs(format!(
+                            "apex theme {mode} requires --file <dtcg.json>"
+                        ))
+                    })?;
+                    let raw = fs::read_to_string(&path).map_err(|source| CliError::Io {
+                        path: path.display().to_string(),
+                        source,
+                    })?;
+                    registry
+                        .load_user_theme(&raw)
+                        .map_err(|e| CliError::InvalidArgs(e.to_string()))?;
+                    let issues = registry.lint_contrast();
+                    if mode == "lint" && !issues.is_empty() {
+                        return Err(CliError::BudgetFailed(format!(
+                            "DTCG theme failed WCAG contrast lint ({} issue(s))",
+                            issues.len()
+                        )));
+                    }
+                    Ok(format!(
+                        "Validated DTCG theme '{}' (contrast issues={})",
+                        path.display(),
+                        issues.len()
+                    ))
+                }
+                other => Err(CliError::InvalidArgs(format!(
+                    "unknown theme mode '{other}'; expected export, import, or lint"
+                ))),
+            }
+        }
         Command::TsBindings { out_path } => {
             let dts = generate_ts_bindings();
             if let Some(parent) = out_path.parent()
@@ -868,6 +923,21 @@ fn parse_args(args: &[String]) -> Result<Command, CliError> {
             sign_identity: find_flag(args, "--sign-identity"),
             dry_run: args.iter().any(|arg| arg == "--dry-run"),
         }),
+        "theme" => {
+            let mode = args
+                .get(1)
+                .ok_or_else(|| {
+                    CliError::InvalidArgs(String::from(
+                        "usage: apex theme <export|import|lint> [--file <path>] [--dark]",
+                    ))
+                })?
+                .clone();
+            Ok(Command::Theme {
+                mode,
+                file: find_flag(args, "--file").map(PathBuf::from),
+                dark: args.iter().any(|arg| arg == "--dark"),
+            })
+        }
         "component-manifest" => Ok(Command::ManifestWrite {
             kind: String::from("component"),
             out_path: find_flag(args, "--out")

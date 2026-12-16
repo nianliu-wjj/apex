@@ -57,7 +57,7 @@ fn draw_frame(
     }
 }
 
-fn exercise_surface(window: Arc<Window>) -> TestResult {
+fn exercise_surface(window: Arc<Window>, transparent_window: Arc<Window>) -> TestResult {
     let size = PhysicalSize::new(96, 64);
     let background = Color::rgb(20, 30, 40);
     let mut surface = pollster::block_on(GpuSurface::new(Arc::clone(&window)))?;
@@ -112,6 +112,7 @@ fn exercise_surface(window: Arc<Window>) -> TestResult {
         GpuDraw::Retry
     );
     let second = surface.frames.fence();
+    let third = surface.frames.fence();
     surface.configured_size = Some(size);
     assert_eq!(
         surface.draw(size, background, 1.0, &[], || callbacks
@@ -121,6 +122,7 @@ fn exercise_surface(window: Arc<Window>) -> TestResult {
     surface.configured_size = None;
     first();
     second();
+    third();
     assert_eq!(callbacks.get(), 0);
 
     let frame = draw_frame(&mut surface, &window, size, 1.0, &[], None)?;
@@ -246,8 +248,10 @@ fn exercise_surface(window: Arc<Window>) -> TestResult {
     let options = SurfaceOptions::default()
         .with_alpha(SurfaceAlphaMode::Premultiplied)
         .with_vsync(false);
-    let mut transparent =
-        pollster::block_on(GpuSurface::new_with_options(Arc::clone(&window), options))?;
+    let mut transparent = pollster::block_on(GpuSurface::new_with_options(
+        Arc::clone(&transparent_window),
+        options,
+    ))?;
     assert_eq!(transparent.options, options);
     assert!(
         !transparent
@@ -257,7 +261,7 @@ fn exercise_surface(window: Arc<Window>) -> TestResult {
     );
     let frame = draw_frame(
         &mut transparent,
-        &window,
+        &transparent_window,
         size,
         1.0,
         &scene.paint_items(),
@@ -280,10 +284,22 @@ impl ApplicationHandler for Driver {
             .with_title("Apex hidden surface test")
             .with_visible(false)
             .with_inner_size(winit::dpi::PhysicalSize::new(96, 64));
-        self.result = Some(match event_loop.create_window(attributes) {
-            Ok(window) => exercise_surface(Arc::new(window)),
-            Err(error) => Err(error.into()),
-        });
+        let transparent_attrs = Window::default_attributes()
+            .with_title("Apex hidden transparent surface test")
+            .with_visible(false)
+            .with_transparent(true)
+            .with_inner_size(winit::dpi::PhysicalSize::new(96, 64));
+        self.result = Some(
+            match (
+                event_loop.create_window(attributes),
+                event_loop.create_window(transparent_attrs),
+            ) {
+                (Ok(window), Ok(transparent_window)) => {
+                    exercise_surface(Arc::new(window), Arc::new(transparent_window))
+                }
+                (Err(error), _) | (_, Err(error)) => Err(error.into()),
+            },
+        );
         event_loop.exit();
     }
 
