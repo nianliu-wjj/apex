@@ -3,6 +3,7 @@ param(
     [string]$Bin = "target/release/examples/hello.exe",
     [int]$Seconds = $(if ($env:APEX_SOAK_SECONDS) { [int]$env:APEX_SOAK_SECONDS } else { 3600 }),
     [int]$SampleInterval = $(if ($env:APEX_SOAK_SAMPLE_INTERVAL) { [int]$env:APEX_SOAK_SAMPLE_INTERVAL } else { 30 }),
+    [int]$WarmupSeconds = $(if ($env:APEX_SOAK_WARMUP_SECONDS) { [int]$env:APEX_SOAK_WARMUP_SECONDS } else { 2 }),
     [int]$MaxGrowthPct = $(if ($env:APEX_SOAK_MAX_GROWTH_PCT) { [int]$env:APEX_SOAK_MAX_GROWTH_PCT } else { 20 }),
     [string]$LogPath = $(if ($env:APEX_SOAK_LOG) { $env:APEX_SOAK_LOG } else { "target/soak-windows.log" })
 )
@@ -28,6 +29,10 @@ $peakRss = 0L
 $samples = 0
 
 try {
+    # 等待窗口映射与首帧呈现完成再采集稳态内存基线，避免把 PE 刚加载瞬间的 2MB 误作稳态基线。
+    if ($WarmupSeconds -gt 0 -and -not $proc.HasExited) {
+        Start-Sleep -Seconds ([Math]::Min($WarmupSeconds, [Math]::Max(1, $Seconds - 1)))
+    }
     while (-not $proc.HasExited) {
         try {
             $p = Get-Process -Id $proc.Id -ErrorAction Stop
