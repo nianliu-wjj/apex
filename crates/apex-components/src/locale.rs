@@ -1,8 +1,11 @@
-//! 68 键组件内置多语言契约（对齐 `docs/MISSING-FEATURES-REQUIREMENTS.md` §5.6 `REQ-STYLE-001` & 附录 E）。
+//! 68 键组件内置多语言契约（对齐 `docs/MISSING-FEATURES-REQUIREMENTS.md` §5.6 `REQ-STYLE-001` & U7）。
 //!
 //! 覆盖分页、对话框、表单、查找替换、上传、密码显隐、日期时间、数据表格、菜单、无障碍等
 //! 68 个标准组件文案键；支持 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` / `ko-KR` / `de-DE` /
-//! `fr-FR` / `es-ES` / `pt-BR` / `ru-RU` / `ar-SA` / `it-IT` 等语种及宿主经 [`crate::UiConfig::with_text`] 覆写。
+//! `fr-FR` / `es-ES` / `pt-BR` / `ru-RU` / `it-IT` / `ar-SA` / `he-IL` 等 13 语种及宿主经
+//! [`crate::UiConfig::with_text`] / `FluentI18n` 覆写。
+
+use crate::Direction;
 
 /// 68 个标准组件内置多语言键全集。
 pub const COMPONENT_LOCALE_KEYS: &[&str] = &[
@@ -76,7 +79,43 @@ pub const COMPONENT_LOCALE_KEYS: &[&str] = &[
     "dismiss",
 ];
 
-/// 按语言标签（如 `"zh-CN"` / `"zh"` / `"ja-JP"` / `"en-US"`）和键名查找内置组件翻译。
+/// 按语言标签推导默认文字排布方向（`ar` / `he` / `fa` / `ur` 为 RTL，其余为 LTR）。
+#[must_use]
+pub fn locale_direction(locale: &str) -> Direction {
+    let lang = locale.trim().to_ascii_lowercase();
+    let base = lang.split(['-', '_']).next().unwrap_or("en");
+    match base {
+        "ar" | "he" | "iw" | "fa" | "ur" => Direction::Rtl,
+        _ => Direction::Ltr,
+    }
+}
+
+/// 严格按指定语言标签查找组件翻译（不回退到 `en-US`，用于键集完整性门禁与覆盖校验）。
+#[must_use]
+pub fn lookup_component_text_strict(locale: &str, key: &str) -> Option<&'static str> {
+    let lang = locale.trim().to_ascii_lowercase();
+    let base = lang.split(['-', '_']).next().unwrap_or("en");
+    if lang.starts_with("zh-tw") || lang.starts_with("zh-hk") || lang.starts_with("zh-hant") {
+        return zh_tw(key);
+    }
+    match base {
+        "en" => en_us(key),
+        "zh" => zh_cn(key),
+        "ja" => ja_jp(key),
+        "ko" => ko_kr(key),
+        "de" => de_de(key),
+        "fr" => fr_fr(key),
+        "es" => es_es(key),
+        "pt" => pt_br(key),
+        "ru" => ru_ru(key),
+        "it" => it_it(key),
+        "ar" => ar_sa(key),
+        "he" | "iw" => he_il(key),
+        _ => None,
+    }
+}
+
+/// 按语言标签（如 `"zh-CN"` / `"ja-JP"` / `"de-DE"` / `"ar-SA"` / `"he-IL"` / `"en-US"`）和键名查找内置组件翻译。
 #[must_use]
 pub fn lookup_component_text(locale: &str, key: &str) -> Option<&'static str> {
     let lang = locale.trim().to_ascii_lowercase();
@@ -97,6 +136,7 @@ pub fn lookup_component_text(locale: &str, key: &str) -> Option<&'static str> {
         "ru" => ru_ru(key).or_else(|| en_us(key)),
         "it" => it_it(key).or_else(|| en_us(key)),
         "ar" => ar_sa(key).or_else(|| en_us(key)),
+        "he" | "iw" => he_il(key).or_else(|| en_us(key)),
         _ => en_us(key),
     }
 }
@@ -276,11 +316,68 @@ fn ja_jp(key: &str) -> Option<&'static str> {
         "close" => "閉じる",
         "save" => "保存",
         "delete" => "削除",
+        "edit" => "編集",
+        "add" => "追加",
+        "remove" => "削除",
+        "reset" => "リセット",
+        "apply" => "適用",
+        "submit" => "送信",
         "search" => "検索",
+        "search_placeholder" => "検索...",
+        "clear" => "クリア",
+        "clear_all" => "すべてクリア",
+        "select_all" => "すべて選択",
+        "deselect_all" => "選択を解除",
+        "no_data" => "データがありません",
+        "no_results" => "一致する結果がありません",
         "loading" => "読み込み中...",
+        "retry" => "再試行",
+        "error" => "エラー",
+        "warning" => "警告",
+        "info" => "情報",
+        "success" => "成功",
+        "copy" => "コピー",
+        "copied" => "コピーしました",
+        "paste" => "貼り付け",
+        "cut" => "切り取り",
+        "undo" => "元に戻す",
+        "redo" => "やり直す",
+        "find" => "検索",
+        "replace" => "置換",
+        "replace_all" => "すべて置換",
+        "match_case" => "大文字と小文字を区別",
+        "previous_match" => "前の一致",
+        "next_match" => "次の一致",
         "show_password" => "パスワードを表示",
         "hide_password" => "パスワードを隠す",
+        "first_page" => "最初のページ",
+        "previous_page" => "前のページ",
+        "next_page" => "次のページ",
+        "last_page" => "最後のページ",
+        "page_size" => "表示件数",
+        "go_to_page" => "ページへ移動",
+        "total_items" => "合計",
+        "sort_ascending" => "昇順で並べ替え",
+        "sort_descending" => "降順で並べ替え",
+        "filter" => "フィルター",
+        "columns" => "列",
+        "export" => "エクスポート",
+        "upload" => "アップロード",
+        "drop_files" => "ここにファイルをドロップ",
+        "cancel_upload" => "アップロードをキャンセル",
+        "retry_upload" => "アップロードを再試行",
         "today" => "今日",
+        "now" => "現在",
+        "select_date" => "日付を選択",
+        "select_time" => "時刻を選択",
+        "expand" => "展開",
+        "collapse" => "折りたたむ",
+        "back" => "戻る",
+        "forward" => "進む",
+        "more" => "その他",
+        "required_field" => "必須項目です",
+        "invalid_value" => "無効な値です",
+        "dismiss" => "閉じる",
         _ => return None,
     })
 }
@@ -302,11 +399,72 @@ fn de_de(key: &str) -> Option<&'static str> {
     Some(match key {
         "ok" => "OK",
         "cancel" => "Abbrechen",
+        "confirm" => "Bestätigen",
         "close" => "Schließen",
         "save" => "Speichern",
         "delete" => "Löschen",
+        "edit" => "Bearbeiten",
+        "add" => "Hinzufügen",
+        "remove" => "Entfernen",
+        "reset" => "Zurücksetzen",
+        "apply" => "Anwenden",
+        "submit" => "Absenden",
         "search" => "Suchen",
+        "search_placeholder" => "Suchen...",
+        "clear" => "Leeren",
+        "clear_all" => "Alle leeren",
+        "select_all" => "Alle auswählen",
+        "deselect_all" => "Auswahl aufheben",
+        "no_data" => "Keine Daten",
+        "no_results" => "Keine Ergebnisse",
         "loading" => "Wird geladen...",
+        "retry" => "Erneut versuchen",
+        "error" => "Fehler",
+        "warning" => "Warnung",
+        "info" => "Info",
+        "success" => "Erfolg",
+        "copy" => "Kopieren",
+        "copied" => "Kopiert",
+        "paste" => "Einfügen",
+        "cut" => "Ausschneiden",
+        "undo" => "Rückgängig",
+        "redo" => "Wiederholen",
+        "find" => "Suchen",
+        "replace" => "Ersetzen",
+        "replace_all" => "Alle ersetzen",
+        "match_case" => "Groß-/Kleinschreibung beachten",
+        "previous_match" => "Vorheriger Treffer",
+        "next_match" => "Nächster Treffer",
+        "show_password" => "Passwort anzeigen",
+        "hide_password" => "Passwort verbergen",
+        "first_page" => "Erste Seite",
+        "previous_page" => "Vorherige Seite",
+        "next_page" => "Nächste Seite",
+        "last_page" => "Letzte Seite",
+        "page_size" => "Zeilen pro Seite",
+        "go_to_page" => "Gehe zu Seite",
+        "total_items" => "Gesamt",
+        "sort_ascending" => "Aufsteigend sortieren",
+        "sort_descending" => "Absteigend sortieren",
+        "filter" => "Filtern",
+        "columns" => "Spalten",
+        "export" => "Exportieren",
+        "upload" => "Hochladen",
+        "drop_files" => "Dateien hier ablegen",
+        "cancel_upload" => "Upload abbrechen",
+        "retry_upload" => "Upload wiederholen",
+        "today" => "Heute",
+        "now" => "Jetzt",
+        "select_date" => "Datum wählen",
+        "select_time" => "Uhrzeit wählen",
+        "expand" => "Erweitern",
+        "collapse" => "Einklappen",
+        "back" => "Zurück",
+        "forward" => "Vorwärts",
+        "more" => "Mehr",
+        "required_field" => "Dieses Feld ist erforderlich",
+        "invalid_value" => "Ungültiger Wert",
+        "dismiss" => "Verwerfen",
         _ => return None,
     })
 }
@@ -341,11 +499,146 @@ fn ar_sa(key: &str) -> Option<&'static str> {
     Some(match key {
         "ok" => "موافق",
         "cancel" => "إلغاء",
+        "confirm" => "تأكيد",
         "close" => "إغلاق",
         "save" => "حفظ",
         "delete" => "حذف",
+        "edit" => "تعديل",
+        "add" => "إضافة",
+        "remove" => "إزالة",
+        "reset" => "إعادة تعيين",
+        "apply" => "تطبيق",
+        "submit" => "إرسال",
         "search" => "بحث",
+        "search_placeholder" => "بحث...",
+        "clear" => "مسح",
+        "clear_all" => "مسح الكل",
+        "select_all" => "تحديد الكل",
+        "deselect_all" => "إلغاء تحديد الكل",
+        "no_data" => "لا توجد بيانات",
+        "no_results" => "لا توجد نتائج",
         "loading" => "جاري التحميل...",
+        "retry" => "إعادة المحاولة",
+        "error" => "خطأ",
+        "warning" => "تحذير",
+        "info" => "معلومات",
+        "success" => "نجاح",
+        "copy" => "نسخ",
+        "copied" => "تم النسخ",
+        "paste" => "لصق",
+        "cut" => "قص",
+        "undo" => "تراجع",
+        "redo" => "إعادة",
+        "find" => "بحث",
+        "replace" => "استبدال",
+        "replace_all" => "استبدال الكل",
+        "match_case" => "مطابقة حالة الأحرف",
+        "previous_match" => "التطابق السابق",
+        "next_match" => "التطابق التالي",
+        "show_password" => "إظهار كلمة المرور",
+        "hide_password" => "إخفاء كلمة المرور",
+        "first_page" => "الصفحة الأولى",
+        "previous_page" => "الصفحة السابقة",
+        "next_page" => "الصفحة التالية",
+        "last_page" => "الصفحة الأخيرة",
+        "page_size" => "الصفوف لكل صفحة",
+        "go_to_page" => "الانتقال إلى صفحة",
+        "total_items" => "الإجمالي",
+        "sort_ascending" => "ترتيب تصاعدي",
+        "sort_descending" => "ترتيب تنازلي",
+        "filter" => "تصفية",
+        "columns" => "الأعمدة",
+        "export" => "تصدير",
+        "upload" => "رفع",
+        "drop_files" => "أفلت الملفات هنا",
+        "cancel_upload" => "إلغاء الرفع",
+        "retry_upload" => "إعادة الرفع",
+        "today" => "اليوم",
+        "now" => "الآن",
+        "select_date" => "اختر التاريخ",
+        "select_time" => "اختر الوقت",
+        "expand" => "توسيع",
+        "collapse" => "طي",
+        "back" => "رجوع",
+        "forward" => "تقدم",
+        "more" => "المزيد",
+        "required_field" => "هذا الحقل مطلوب",
+        "invalid_value" => "قيمة غير صالحة",
+        "dismiss" => "تجاهل",
+        _ => return None,
+    })
+}
+
+fn he_il(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "ok" => "אישור",
+        "cancel" => "ביטול",
+        "confirm" => "אשר",
+        "close" => "סגור",
+        "save" => "שמור",
+        "delete" => "מחק",
+        "edit" => "ערוך",
+        "add" => "הוסף",
+        "remove" => "הסר",
+        "reset" => "אפס",
+        "apply" => "החל",
+        "submit" => "שלח",
+        "search" => "חיפוש",
+        "search_placeholder" => "חיפוש...",
+        "clear" => "נקה",
+        "clear_all" => "נקה הכול",
+        "select_all" => "בחר הכול",
+        "deselect_all" => "בטל בחירה",
+        "no_data" => "אין נתונים",
+        "no_results" => "אין תוצאות",
+        "loading" => "טוען...",
+        "retry" => "נסה שוב",
+        "error" => "שגיאה",
+        "warning" => "אזהרה",
+        "info" => "מידע",
+        "success" => "הצלחה",
+        "copy" => "העתק",
+        "copied" => "הועתק",
+        "paste" => "הדבק",
+        "cut" => "גזור",
+        "undo" => "בטל פעולה",
+        "redo" => "בצע שוב",
+        "find" => "מצא",
+        "replace" => "החלף",
+        "replace_all" => "החלף הכול",
+        "match_case" => "התאם רישיות",
+        "previous_match" => "התאמה קודמת",
+        "next_match" => "התאמה הבאה",
+        "show_password" => "הצג סיסמה",
+        "hide_password" => "הסתר סיסמה",
+        "first_page" => "עמוד ראשון",
+        "previous_page" => "עמוד קודם",
+        "next_page" => "עמוד הבא",
+        "last_page" => "עמוד אחרון",
+        "page_size" => "שורות בעמוד",
+        "go_to_page" => "עבור לעמוד",
+        "total_items" => "סה״כ",
+        "sort_ascending" => "מיין בסדר עולה",
+        "sort_descending" => "מיין בסדר יורד",
+        "filter" => "סנן",
+        "columns" => "עמודות",
+        "export" => "ייצוא",
+        "upload" => "העלאה",
+        "drop_files" => "גרור קבצים לכאן",
+        "cancel_upload" => "בטל העלאה",
+        "retry_upload" => "נסה להעלות שוב",
+        "today" => "היום",
+        "now" => "עכשיו",
+        "select_date" => "בחר תאריך",
+        "select_time" => "בחר שעה",
+        "expand" => "הרחב",
+        "collapse" => "כווץ",
+        "back" => "הקודם",
+        "forward" => "הבא",
+        "more" => "עוד",
+        "required_field" => "שדה זה הוא חובה",
+        "invalid_value" => "ערך לא תקין",
+        "dismiss" => "התעלם",
         _ => return None,
     })
 }
@@ -460,11 +753,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_68_locale_keys_resolve_across_all_12_declared_locales() {
+    fn all_68_locale_keys_resolve_across_all_13_declared_locales() {
         assert_eq!(COMPONENT_LOCALE_KEYS.len(), 68);
         let declared = [
             "en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "de-DE", "fr-FR", "es-ES", "pt-BR",
-            "ru-RU", "it-IT", "ar-SA",
+            "ru-RU", "it-IT", "ar-SA", "he-IL",
         ];
         for locale in declared {
             for &key in COMPONENT_LOCALE_KEYS {
@@ -474,15 +767,28 @@ mod tests {
                 );
             }
         }
-        assert_eq!(
-            lookup_component_text("zh-CN", "show_password"),
-            Some("显示密码")
-        );
-        assert_eq!(lookup_component_text("zh-TW", "save"), Some("儲存"));
-        assert_eq!(lookup_component_text("ja-JP", "search"), Some("検索"));
-        assert_eq!(lookup_component_text("pt-BR", "save"), Some("Salvar"));
-        assert_eq!(lookup_component_text("ru-RU", "save"), Some("Сохранить"));
-        assert_eq!(lookup_component_text("it-IT", "save"), Some("Salva"));
-        assert_eq!(lookup_component_text("ar-SA", "save"), Some("حفظ"));
+        // 核心 6 语种必须 100% 严格覆盖全部 68 键（不得依赖 en-US 兜底）。
+        for strict_locale in ["en-US", "zh-CN", "ja-JP", "de-DE", "ar-SA", "he-IL", "he"] {
+            for &key in COMPONENT_LOCALE_KEYS {
+                let text = lookup_component_text_strict(strict_locale, key);
+                assert!(
+                    text.is_some_and(|v| !v.is_empty()),
+                    "strict missing {strict_locale} key `{key}`"
+                );
+            }
+        }
+        // 希伯来语所有键必须为真实希伯来语文案，不得回退英文。
+        for &key in COMPONENT_LOCALE_KEYS {
+            assert_ne!(
+                lookup_component_text("he-IL", key),
+                lookup_component_text("en-US", key),
+                "he-IL key `{key}` unexpectedly fell back to en-US"
+            );
+        }
+        assert_eq!(locale_direction("en-US"), Direction::Ltr);
+        assert_eq!(locale_direction("zh-CN"), Direction::Ltr);
+        assert_eq!(locale_direction("ar-SA"), Direction::Rtl);
+        assert_eq!(locale_direction("he-IL"), Direction::Rtl);
+        assert_eq!(locale_direction("he"), Direction::Rtl);
     }
 }
