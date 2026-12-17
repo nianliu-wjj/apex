@@ -1,0 +1,25 @@
+[package]
+name = "apex-app-data-workbench"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "data-workbench"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apex-app.workspace = true
+apex-canvas.workspace = true
+apex-components.workspace = true
+apex-core.workspace = true
+apex-log.workspace = true
+apex-platform.workspace = true
+apex-reactive.workspace = true
+apex-runtime.workspace = true

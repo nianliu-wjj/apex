@@ -161,3 +161,57 @@ fn password_caps_hint_observes_only_matching_ascii_letter_case() {
     assert_eq!(observe("e", "\u{e9}", Mods::empty()), None);
     assert_eq!(observe("1", "1", Mods::empty()), None);
 }
+
+#[test]
+fn scale_factor_changes_and_occlusion_transitions_are_normalized_in_order() {
+    let device_id = DeviceId::dummy();
+    // 模拟 1x -> 2x -> 1.5x -> 1x 多屏混合 DPI 迁移顺序，同时过滤非法缩放值。
+    let sequence = [1.0, 2.0, 1.5, 1.0];
+    let normalized: Vec<Option<Event>> = sequence.into_iter().map(normalize_scale_factor).collect();
+    assert_eq!(
+        normalized,
+        vec![
+            Some(Event::ScaleFactorChanged(1.0)),
+            Some(Event::ScaleFactorChanged(2.0)),
+            Some(Event::ScaleFactorChanged(1.5)),
+            Some(Event::ScaleFactorChanged(1.0)),
+        ]
+    );
+    assert_eq!(normalize_scale_factor(0.0), None);
+    assert_eq!(normalize_scale_factor(-2.0), None);
+    assert_eq!(normalize_scale_factor(f64::NAN), None);
+    assert_eq!(normalize_scale_factor(f64::INFINITY), None);
+
+    // 同一物理坐标在不同 DPI 屏上必须按最新缩放比正确归一化为逻辑坐标。
+    let moved = |scale| {
+        normalize(
+            WindowEvent::CursorMoved {
+                device_id,
+                position: PhysicalPosition::new(300.0, 150.0),
+            },
+            scale,
+        )
+    };
+    assert_eq!(
+        moved(1.0),
+        Some(Event::PointerMoved(Point::new(300.0, 150.0)))
+    );
+    assert_eq!(
+        moved(1.5),
+        Some(Event::PointerMoved(Point::new(200.0, 100.0)))
+    );
+    assert_eq!(
+        moved(2.0),
+        Some(Event::PointerMoved(Point::new(150.0, 75.0)))
+    );
+
+    // 最小化/遮挡与恢复事件必须按序透传。
+    assert_eq!(
+        normalize(WindowEvent::Occluded(true), 2.0),
+        Some(Event::Occluded(true))
+    );
+    assert_eq!(
+        normalize(WindowEvent::Occluded(false), 2.0),
+        Some(Event::Occluded(false))
+    );
+}

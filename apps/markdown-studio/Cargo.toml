@@ -1,0 +1,26 @@
+[package]
+name = "apex-app-markdown-studio"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "markdown-studio"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apex-app.workspace = true
+apex-components.workspace = true
+apex-core.workspace = true
+apex-editor.workspace = true
+apex-log.workspace = true
+apex-markdown.workspace = true
+apex-platform.workspace = true
+apex-reactive.workspace = true
+apex-runtime.workspace = true

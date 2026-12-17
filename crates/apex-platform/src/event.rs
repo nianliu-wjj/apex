@@ -155,7 +155,7 @@ pub(crate) fn normalize(event: WindowEvent, scale: f64) -> Option<Event> {
         WindowEvent::Resized(size) => Event::Resized(PhysicalSize::new(size.width, size.height)),
         WindowEvent::Moved(_) => Event::Moved,
         WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
-            Event::ScaleFactorChanged(scale_factor)
+            return normalize_scale_factor(scale_factor);
         }
         WindowEvent::Focused(focused) => Event::Focused(focused),
         WindowEvent::CursorMoved { position, .. } => {
@@ -219,6 +219,15 @@ const fn map_touch_phase(phase: WinitTouchPhase) -> PlatformTouchPhase {
         WinitTouchPhase::Moved => PlatformTouchPhase::Moved,
         WinitTouchPhase::Ended => PlatformTouchPhase::Ended,
         WinitTouchPhase::Cancelled => PlatformTouchPhase::Cancelled,
+    }
+}
+
+/// 归一化显示缩放因子变更事件，过滤非有限值或 `<= 0.0` 的异常驱动上报。
+pub(crate) fn normalize_scale_factor(scale_factor: f64) -> Option<Event> {
+    if scale_factor.is_finite() && scale_factor > 0.0 {
+        Some(Event::ScaleFactorChanged(scale_factor))
+    } else {
+        None
     }
 }
 
