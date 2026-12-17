@@ -14,13 +14,22 @@ const GOLD: Color = Color::rgb(220, 151, 60);
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let mut backend = Backend::Auto;
     let mut idle = false;
+    let mut soak_seconds: Option<u64> = None;
     for arg in args {
         match arg.as_str() {
             "--gpu" => backend = Backend::Gpu,
             "--software" => backend = Backend::Software,
             "--headless" => return headless(),
             "--idle-check" => idle = true,
-            _ => bail!("Unknown hello argument: {arg}"),
+            other => {
+                if let Some(raw) = other.strip_prefix("--soak-seconds=") {
+                    let parsed: u64 = raw.parse().context("invalid --soak-seconds")?;
+                    ensure!(parsed > 0, "--soak-seconds must be greater than zero");
+                    soak_seconds = Some(parsed);
+                } else {
+                    bail!("Unknown hello argument: {arg}");
+                }
+            }
         }
     }
     let mut app = Hello {
@@ -30,6 +39,8 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
         timer: None,
         presented: Arc::new(Mutex::new(FrameStats::default())),
         idle,
+        soak_seconds,
+        soak_timer_started: false,
         color: BLUE,
     };
     let stats = apex_runtime::run(
@@ -39,23 +50,26 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
         |context, event| app.event(context, event),
     )
     .map_err(|error| anyhow::anyhow!("Run Apex hello on the desktop: {error:?}"))?;
-    if idle {
+    if idle || soak_seconds.is_some() {
         app.first_frame.context("No desktop frame was presented")?;
-        let timer = app.timer.context("Idle check did not start")?;
+        let timer = app.timer.context("Lifecycle timer did not start")?;
         let baseline = timer
             .join()
-            .map_err(|_| anyhow::anyhow!("Idle check timer panicked"))?
-            .context("Idle check failed")?;
-        ensure!(
-            stats == baseline,
-            "Expected zero frames and submissions during the 10 s idle interval: {baseline:?} -> {stats:?}"
-        );
+            .map_err(|_| anyhow::anyhow!("Lifecycle timer panicked"))?
+            .context("Lifecycle timer failed")?;
+        if idle {
+            ensure!(
+                stats == baseline,
+                "Expected zero frames and submissions during the 10 s idle interval: {baseline:?} -> {stats:?}"
+            );
+        }
     }
     apex_log::info!(
         target: "apex.example.hello",
         frames = stats.frames(),
         gpu_submissions = stats.gpu_submissions(),
         idle_check = idle,
+        soak_seconds = soak_seconds.unwrap_or(0),
         "Apex hello closed"
     );
     Ok(())
@@ -67,6 +81,8 @@ struct Hello {
     timer: Option<thread::JoinHandle<Result<FrameStats>>>,
     presented: Arc<Mutex<FrameStats>>,
     idle: bool,
+    soak_seconds: Option<u64>,
+    soak_timer_started: bool,
     color: Color,
     /// 窗口就绪（presenter 已创建）的时刻，用于拆分启动耗时。
     ready_at: Option<Instant>,
@@ -113,6 +129,22 @@ impl Hello {
                             .request_close()
                             .context("Close the window after the idle interval")?;
                         Ok(baseline)
+                    }));
+                } else if let Some(seconds) = self.soak_seconds
+                    && !self.soak_timer_started
+                {
+                    self.soak_timer_started = true;
+                    let dispatcher = context.dispatcher().clone();
+                    let presented = Arc::clone(&self.presented);
+                    self.timer = Some(thread::spawn(move || {
+                        thread::sleep(Duration::from_secs(seconds));
+                        let snapshot = *presented
+                            .lock()
+                            .map_err(|_| anyhow::anyhow!("Frame counters lock poisoned"))?;
+                        dispatcher
+                            .request_close()
+                            .context("Close the window after the soak interval")?;
+                        Ok(snapshot)
                     }));
                 }
             }

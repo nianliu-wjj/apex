@@ -83,10 +83,52 @@ jobs:
           cargo run -p apex-app --example settings_panel -- --headless
           cargo build --release -p apex-runtime --example hello
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe
+            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe > bench-${{ runner.os }}.json
           else
-            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello
+            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello > bench-${{ runner.os }}.json
           fi
+
+      - name: Upload benchmark artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ runner.os }}
+          path: bench-${{ runner.os }}.json
+
+  fuzz:
+    name: Fuzz smoke (60s per target)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Run all 6 fuzz targets for 60 seconds
+        run: |
+          for target in css_parse svg_import markdown_parse image_decode term_vt url_sanitize; do
+            cargo fuzz run --fuzz-dir fuzz "$target" -- -max_total_time=60
+          done
+
+  api-compat:
+    name: API compatibility & CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.96.1
+      - name: Install cargo-semver-checks & cargo-cyclonedx
+        run: cargo install --locked cargo-semver-checks cargo-cyclonedx
+      - name: SemVer API compatibility
+        run: cargo semver-checks check-release --workspace --baseline-rev origin/main
+      - name: Generate SBOM (CycloneDX)
+        run: cargo cyclonedx --format json --all
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: "**/*.cdx.json"
 
   security:
     name: Supply-Chain Security (audit & deny)

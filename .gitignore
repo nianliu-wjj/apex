@@ -9,3 +9,4 @@ target
 
 docs
 apex-src
+fuzz/artifacts/
