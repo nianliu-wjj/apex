@@ -13,7 +13,8 @@
 ## 2. 文本与平台服务诚实声明
 
 - **文本排版（`apex-text`）**：当前核心排版、复杂脚本整形、字形图集与命中映射均由纯 Rust **Parley + Fontique + Swash** 单引擎实现；`TextBackend` / `HybridTextSystem` 预留了可插拔平台原生后端接口，Windows DirectWrite / macOS CoreText / Linux Pango 原生 FFI 适配器尚未接入。
-- **macOS 专属能力（`apex-macos`）**：纯 Rust 刘海几何、弹簧状态机、渐进模糊与材质降级模型已完成；AppKit ObjC FFI（`NSScreen` / `NSVisualEffectView` / `NSWorkspace`）受 `#[cfg(target_os = "macos")]` 条件编译隔离并在非 macOS 主机安全降级。
+- **macOS 专属能力（`apex-macos`）**：纯 Rust 刘海几何、弹簧状态机、渐进模糊与材质降级模型已完成；`appkit.rs` 通过 `objc2`/`objc2-app-kit` 在 `#[cfg(target_os = "macos")]` 主线程查询真实 `NSScreen`/`NSProcessInfo`/`NSWorkspace` 并提供 `NSVisualEffectView` 材质入口，非 macOS 与非主线程走确定性安全降级。
+- **平台能力诚实矩阵（`apex-platform`）**：`PlatformCapabilities::detect()` 按实际编译特性与平台后端如实上报三态能力（当前通知走子进程实现，如实上报 `Degraded`，待原生 UNUserNotificationCenter / WinRT Toast 接入后升级 `Supported`）；`apex-windows` 与 `apex-macos` 均已通过 `apex-platform` / `apex-app::PlatformRuntime` 接入主链路。
 - **平台文本服务（拼写/纠错，#91）**：`apex-platform::TextServices` 提供统一 trait 与无头/mock 实现及组件侧 `spellcheck` 扩展点；三平台系统拼写引擎 FFI 列为 v1 扩展点而非硬阻塞项。
 - **打印 / PDF 导出（#88）**：v1 核心定位为交互式桌面 UI 渲染，系统打印对话框与原生 PDF 分页后端列为可选扩展非目标。
 

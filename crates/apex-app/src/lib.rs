@@ -21,6 +21,7 @@ mod mitt;
 mod mobile_web;
 mod navigator;
 mod persist;
+mod platform_runtime;
 mod plugin;
 mod recovery;
 mod resource;
@@ -68,6 +69,7 @@ pub use mobile_web::{
 };
 pub use navigator::{GuardOutcome, NavNode, NavSnapshot, NavTarget, NavToken, Navigator};
 pub use persist::{PersistError, SettingsSchema, SettingsStore};
+pub use platform_runtime::{PlatformRuntime, PlatformRuntimeReport};
 pub use plugin::{Plugin, PluginCapability, PluginContext, PluginError, PluginHost};
 pub use recovery::{
     DocumentEngine, DocumentHost, DocumentRisk, RecoveryError, RecoveryPoint, RecoveryStore,
@@ -107,5 +109,5 @@ pub use webview_ext::{
     StoragePartition, UriHandler, UriResponse, WebViewBridgeHub, is_plugin_version_compatible,
     is_safe_custom_scheme, pseudo_localize, should_mirror_icon_in_rtl,
 };
-pub use window_state::WindowStateStore;
+pub use window_state::{WindowStateStore, clamp_window_options_to_screens};
 pub use workspace::{WindowRecord, WorkspaceManager, WorkspaceTab};

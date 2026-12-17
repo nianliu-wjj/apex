@@ -58,7 +58,7 @@ pub use services::{
     HeadlessNotificationService, HeadlessServices, MenuItemSpec, MenuSpec, NativeServices,
     NativeShell, NotificationAction, NotificationResponse, NotificationService, NotificationSpec,
     PlatformCapabilities, ServiceError, ShortcutSpec, SystemServices, TraySpec,
-    escape_notification_text,
+    backdrop_backend_label, backdrop_capability, escape_notification_text,
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,

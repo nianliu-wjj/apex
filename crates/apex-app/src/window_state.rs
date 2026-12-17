@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use apex_platform::{WindowOptions, WindowStateSnapshot};
+use apex_platform::{ScreenInfo, WindowOptions, WindowStateSnapshot};
 
 /// 跨会话窗口状态持久化表（采用临时文件 + 原子重命名防崩溃写坏，损坏时安全降级为空表）。
 #[derive(Debug, Clone)]
@@ -72,6 +72,21 @@ impl WindowStateStore {
         opts
     }
 
+    /// 将已保存的尺寸与位置应用到基础 [`WindowOptions`]，并按当前可用显示器工作区做安全裁剪。
+    ///
+    /// 当外接显示器拔出或分辨率缩小时，自动把窗口拉回主屏可见工作区，并在顶部避开
+    /// 菜单栏/刘海安全区（`safe_area_top`），避免窗口恢复在屏幕之外。
+    #[must_use]
+    pub fn restore_options_clamped(
+        &self,
+        window_id: &str,
+        base: WindowOptions,
+        screens: &[ScreenInfo],
+    ) -> WindowOptions {
+        let restored = self.restore_options(window_id, base);
+        clamp_window_options_to_screens(restored, screens)
+    }
+
     /// 原子写盘保存所有窗口状态。
     ///
     /// # Errors
@@ -109,9 +124,80 @@ impl WindowStateStore {
     }
 }
 
+/// 将 [`WindowOptions`] 的尺寸与位置裁剪到给定显示器集合的可见工作区内。
+#[must_use]
+pub fn clamp_window_options_to_screens(
+    options: WindowOptions,
+    screens: &[ScreenInfo],
+) -> WindowOptions {
+    let Some(primary) = screens.first() else {
+        return options;
+    };
+    let (raw_w, raw_h) = options.logical_size();
+    let Some((x, y)) = options.position() else {
+        let [l, t, r, b] = primary.work_area().edges();
+        let max_w = ((r - l).max(1.0)) as u32;
+        let max_h = ((b - t).max(1.0)) as u32;
+        return options.with_size(raw_w.min(max_w).max(1), raw_h.min(max_h).max(1));
+    };
+
+    // 选择包含窗口中心点或与之相交的屏幕；若全都不相交（例如外接屏已断开）则回退到主屏。
+    let cx = x + f64::from(raw_w) * 0.5;
+    let cy = y + f64::from(raw_h) * 0.5;
+    let target = screens
+        .iter()
+        .find(|screen| {
+            let [l, t, r, b] = screen.work_area().edges();
+            cx >= f64::from(l) && cx <= f64::from(r) && cy >= f64::from(t) && cy <= f64::from(b)
+        })
+        .unwrap_or(primary);
+
+    let [left, top, right, bottom] = target.work_area().edges();
+    let work_left = f64::from(left);
+    // 顶部同时尊重工作区顶边和刘海/菜单栏安全区高度。
+    let work_top = f64::from(top).max(target.safe_area_top());
+    let work_right = f64::from(right);
+    let work_bottom = f64::from(bottom);
+    let avail_w = (work_right - work_left).max(1.0);
+    let avail_h = (work_bottom - work_top).max(1.0);
+
+    let clamped_w = raw_w.min(avail_w as u32).max(1);
+    let clamped_h = raw_h.min(avail_h as u32).max(1);
+    let max_x = (work_right - f64::from(clamped_w)).max(work_left);
+    let max_y = (work_bottom - f64::from(clamped_h)).max(work_top);
+    let clamped_x = x.clamp(work_left, max_x);
+    let clamped_y = y.clamp(work_top, max_y);
+
+    options
+        .with_size(clamped_w, clamped_h)
+        .with_position(clamped_x, clamped_y)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use apex_core::Rect;
+
+    #[test]
+    fn window_state_store_clamps_offscreen_window_into_visible_work_area() {
+        let Some(frame) = Rect::from_xywh(0.0, 0.0, 1440.0, 900.0) else {
+            return;
+        };
+        let Some(work) = Rect::from_xywh(0.0, 32.0, 1440.0, 868.0) else {
+            return;
+        };
+        let screen = ScreenInfo::new(0, "Built-in", frame, work, 2.0, 37.0, None, None);
+        let opts = WindowOptions::new("Main", 1600, 1000).with_position(4000.0, -200.0);
+        let clamped = clamp_window_options_to_screens(opts, &[screen]);
+        let (w, h) = clamped.logical_size();
+        assert!(w <= 1440);
+        assert!(h <= 863);
+        assert!(clamped.position().is_some());
+        if let Some((x, y)) = clamped.position() {
+            assert!(x >= 0.0 && x + f64::from(w) <= 1440.0);
+            assert!(y >= 37.0 && y + f64::from(h) <= 900.0);
+        }
+    }
 
     #[test]
     fn window_state_store_roundtrips_atomically_and_tolerates_corruption() -> std::io::Result<()> {

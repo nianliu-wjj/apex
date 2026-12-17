@@ -14,6 +14,7 @@ default = []
 i18n-fluent = ["dep:fluent-bundle", "dep:fluent-langneg", "dep:fluent-syntax", "dep:unic-langid"]
 js-runtime = ["dep:apex-js"]
 web-host = ["dep:apex-web"]
+native-shell = ["apex-platform/native-shell"]
 logging = ["dep:apex-log"]
 
 [dependencies]
@@ -40,6 +41,9 @@ fluent-syntax = { workspace = true, optional = true }
 indexmap.workspace = true
 thiserror.workspace = true
 unic-langid = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+apex-windows.workspace = true
 
 [dev-dependencies]
 anyhow.workspace = true

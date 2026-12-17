@@ -132,6 +132,18 @@ impl WindowOptions {
         self.style
     }
 
+    /// The configured logical window size `(width, height)`.
+    #[must_use]
+    pub const fn logical_size(&self) -> (u32, u32) {
+        (self.size.width, self.size.height)
+    }
+
+    /// The configured initial outer logical window position, if set.
+    #[must_use]
+    pub const fn position(&self) -> Option<(f64, f64)> {
+        self.position
+    }
+
     /// Enables the native accessibility bridge for hosts that provide tree updates.
     #[must_use]
     pub const fn with_accessibility(mut self) -> Self {

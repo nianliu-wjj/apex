@@ -104,29 +104,12 @@ pub enum ResolvedBackdrop {
 }
 
 /// Probes current runtime macOS capabilities safely without panicking on older OS versions.
+///
+/// macOS 目标通过 AppKit（`NSProcessInfo` / `NSWorkspace`）实时探测版本与无障碍降级开关；
+/// 非 macOS 目标返回全关能力描述符。
 #[must_use]
 pub fn detect_capabilities() -> MacCapabilities {
-    #[cfg(target_os = "macos")]
-    {
-        // On macOS, Vibrancy and non-activating NSPanel are available since macOS 13+.
-        // Liquid Glass (`NSGlassEffectView`) is gated on Darwin kernel >= 25 (macOS 26+).
-        let liquid_glass = darwin_major_version().is_some_and(|major| major >= 25);
-        MacCapabilities::custom(true, true, liquid_glass, true, false, false)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        MacCapabilities::custom(false, false, false, false, false, false)
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn darwin_major_version() -> Option<u32> {
-    let output = std::process::Command::new("uname")
-        .arg("-r")
-        .output()
-        .ok()?;
-    let text = String::from_utf8(output.stdout).ok()?;
-    text.trim().split('.').next()?.parse::<u32>().ok()
+    crate::appkit::capabilities()
 }
 
 /// Resolves the requested [`Backdrop`] along the safe degradation chain:
@@ -163,8 +146,14 @@ pub fn resolve_backdrop(requested: Backdrop, caps: MacCapabilities) -> ResolvedB
 }
 
 /// Returns active screens on macOS or a deterministic non-notched fallback screen descriptor on other platforms.
+///
+/// macOS 主线程优先查询真实 AppKit `NSScreen::screens`；非主线程、无窗口服务器或非 macOS 平台
+/// 均安全回退为确定性单屏（1512×982 @ 2x），保证无头测试与 CI 结果稳定。
 #[must_use]
 pub fn screens_or_fallback() -> Vec<ScreenInfo> {
+    if let Ok(screens) = crate::appkit::screens() {
+        return screens;
+    }
     let Some(fallback_frame) = Rect::from_xywh(0.0, 0.0, 1512.0, 982.0) else {
         return Vec::new();
     };

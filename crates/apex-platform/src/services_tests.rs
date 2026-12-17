@@ -19,12 +19,48 @@ fn capabilities_reflect_compiled_features_and_all_accessors() {
     } else {
         CapabilitySupport::Degraded
     };
+    let desktop = cfg!(any(
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "windows"
+    ));
+    let expected_notifications = if desktop {
+        CapabilitySupport::Degraded
+    } else {
+        CapabilitySupport::Unsupported
+    };
+    let expected_desktop_core = if desktop {
+        CapabilitySupport::Supported
+    } else {
+        CapabilitySupport::Unsupported
+    };
     assert_eq!(caps.native_menu(), shell);
     assert_eq!(caps.tray_icon(), shell);
     assert_eq!(caps.global_hotkeys(), shell);
-    assert_eq!(caps.notifications(), CapabilitySupport::Supported);
-    assert_eq!(caps.clipboard(), CapabilitySupport::Supported);
-    assert_eq!(caps.accessibility(), CapabilitySupport::Supported);
+    assert_eq!(caps.notifications(), expected_notifications);
+    assert_eq!(caps.clipboard(), expected_desktop_core);
+    assert_eq!(caps.accessibility(), expected_desktop_core);
+}
+
+#[test]
+fn backdrop_capability_and_label_are_observable() {
+    let cap = backdrop_capability();
+    let label = backdrop_backend_label();
+    assert!(!label.is_empty());
+    if cfg!(target_os = "macos") {
+        assert_eq!(cap, CapabilitySupport::Supported);
+        assert_eq!(label, "macos-appkit-vibrancy");
+    } else if cfg!(target_os = "linux") {
+        assert_eq!(cap, CapabilitySupport::Unsupported);
+        assert_eq!(label, "opaque-fallback");
+    } else {
+        // Windows 经 apex-windows 探测真实 DWM 能力，结果必为合法三态之一且标签匹配。
+        assert!(matches!(
+            cap,
+            CapabilitySupport::Supported | CapabilitySupport::Unsupported
+        ));
+        assert!(label.starts_with("windows-"));
+    }
 }
 
 #[cfg(all(

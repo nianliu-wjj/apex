@@ -60,14 +60,33 @@ impl PlatformCapabilities {
         } else {
             CapabilitySupport::Unsupported
         };
+        let desktop = cfg!(any(
+            target_os = "macos",
+            target_os = "linux",
+            target_os = "windows"
+        ));
         Self {
             file_dialogs,
             native_menu: native_shell,
             tray_icon: native_shell,
             global_hotkeys: native_shell,
-            notifications: CapabilitySupport::Supported,
-            clipboard: CapabilitySupport::Supported,
-            accessibility: CapabilitySupport::Supported,
+            // 当前原生通知通过 osascript / notify-send / cmd 子进程实现，尚未接入
+            // UNUserNotificationCenter / WinRT Toast：按诚实能力矩阵上报 Degraded。
+            notifications: if desktop {
+                CapabilitySupport::Degraded
+            } else {
+                CapabilitySupport::Unsupported
+            },
+            clipboard: if desktop {
+                CapabilitySupport::Supported
+            } else {
+                CapabilitySupport::Unsupported
+            },
+            accessibility: if desktop {
+                CapabilitySupport::Supported
+            } else {
+                CapabilitySupport::Unsupported
+            },
             now_playing,
         }
     }
@@ -118,6 +137,59 @@ impl PlatformCapabilities {
     #[must_use]
     pub const fn now_playing(self) -> CapabilitySupport {
         self.now_playing
+    }
+}
+
+/// 探测当前平台的原生窗口背景材质能力。
+///
+/// - Windows：经 `apex_windows::detect_capability()` 探测 Win11 SystemBackdrop（Mica/Acrylic）或 Win10 LegacyAcrylic；
+/// - macOS：支持 `NSVisualEffectView` Vibrancy；
+/// - 其他平台：返回 [`CapabilitySupport::Unsupported`]，调用方回退到纯色背景。
+#[must_use]
+pub fn backdrop_capability() -> CapabilitySupport {
+    #[cfg(target_os = "windows")]
+    {
+        let cap = apex_windows::detect_capability();
+        #[cfg(feature = "logging")]
+        apex_log::debug!(
+            target: "apex.platform",
+            capability = ?cap,
+            "probed Windows native backdrop capability"
+        );
+        match cap {
+            apex_windows::BackdropCapability::Unsupported => CapabilitySupport::Unsupported,
+            apex_windows::BackdropCapability::LegacyAcrylic
+            | apex_windows::BackdropCapability::SystemBackdrop => CapabilitySupport::Supported,
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        CapabilitySupport::Supported
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        CapabilitySupport::Unsupported
+    }
+}
+
+/// 返回当前平台原生背景材质的可读描述（供启动诊断与跨平台对账使用）。
+#[must_use]
+pub fn backdrop_backend_label() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        match apex_windows::detect_capability() {
+            apex_windows::BackdropCapability::SystemBackdrop => "windows-dwm-system-backdrop",
+            apex_windows::BackdropCapability::LegacyAcrylic => "windows-dwm-legacy-acrylic",
+            apex_windows::BackdropCapability::Unsupported => "windows-opaque-fallback",
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "macos-appkit-vibrancy"
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        "opaque-fallback"
     }
 }
 
