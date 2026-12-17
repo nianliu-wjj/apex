@@ -661,6 +661,20 @@ impl ReactiveStore {
         );
     }
 
+    /// 用服务端/持久化快照批量注水（SSR `hydrate` 语义），与现存字段做深度合并并通知订阅者。
+    pub fn hydrate(&self, payload: BTreeMap<String, StoreValue>) {
+        if self.is_disposed() {
+            return;
+        }
+        self.patch_object(payload);
+    }
+
+    /// 导出当前所有字段的平面快照（SSR `dehydrate` / 状态持久化语义）。
+    #[must_use]
+    pub fn dehydrate(&self) -> BTreeMap<String, StoreValue> {
+        self.snapshot()
+    }
+
     /// Returns a snapshot of the devtools timeline entries recorded for this store.
     #[must_use]
     pub fn timeline(&self) -> Vec<StoreTimelineEntry> {
@@ -729,12 +743,15 @@ impl ReactiveStore {
 }
 
 type LazyStoreFactory = Rc<dyn Fn() -> Rc<ReactiveStore>>;
+type FallibleSetupFactory = Rc<dyn Fn() -> Result<Rc<ReactiveStore>, String>>;
 
 /// Registry supporting lazy store factories guaranteed to run at most once on first access,
-/// global reset, and aggregated devtools timeline inspection.
+/// fallible Setup store initialization with zero half-initialized leakage, SSR hydrate/dehydrate,
+/// explicit disposal, global reset, and aggregated devtools timeline inspection.
 #[derive(Default)]
 pub struct LazyStoreRegistry {
     factories: RefCell<BTreeMap<String, LazyStoreFactory>>,
+    fallible_setups: RefCell<BTreeMap<String, FallibleSetupFactory>>,
     instances: RefCell<BTreeMap<String, Rc<ReactiveStore>>>,
 }
 
@@ -756,6 +773,18 @@ impl LazyStoreRegistry {
             .insert(id.into(), Rc::new(factory));
     }
 
+    /// 注册可失败的 Setup Store 工厂：若首次初始化返回 `Err`，保证不在缓存中残留半成品实例，
+    /// 允许修复外部前提后再次调用 [`Self::try_store`] 重试成功（Pinia Setup Store 错误安全语义）。
+    pub fn define_setup_fallible(
+        &self,
+        id: impl Into<String>,
+        setup: impl Fn() -> Result<Rc<ReactiveStore>, String> + 'static,
+    ) {
+        self.fallible_setups
+            .borrow_mut()
+            .insert(id.into(), Rc::new(setup));
+    }
+
     /// Resolves store `id`, invoking its registered factory at most once on first access.
     #[must_use]
     pub fn store(&self, id: &str) -> Option<Rc<ReactiveStore>> {
@@ -768,6 +797,52 @@ impl LazyStoreRegistry {
             .borrow_mut()
             .insert(id.to_owned(), Rc::clone(&created));
         Some(created)
+    }
+
+    /// 解析可失败的 Setup Store 或普通懒加载 Store；setup 失败时不写入 `instances`（零半成品残留）。
+    ///
+    /// # Errors
+    /// 当 Setup Store 工厂返回 `Err(reason)` 时透传错误且不留下缓存实例。
+    pub fn try_store(&self, id: &str) -> Result<Option<Rc<ReactiveStore>>, String> {
+        if let Some(existing) = self.instances.borrow().get(id) {
+            return Ok(Some(Rc::clone(existing)));
+        }
+        if let Some(setup) = self.fallible_setups.borrow().get(id).cloned() {
+            let created = setup()?;
+            self.instances
+                .borrow_mut()
+                .insert(id.to_owned(), Rc::clone(&created));
+            return Ok(Some(created));
+        }
+        Ok(self.store(id))
+    }
+
+    /// 销毁并从注册表中移除指定 Store 实例（`$dispose` 共享根状态清理语义）。
+    pub fn dispose_store(&self, id: &str) -> bool {
+        if let Some(store) = self.instances.borrow_mut().remove(id) {
+            store.dispose();
+            return true;
+        }
+        false
+    }
+
+    /// 将多 Store SSR 根状态快照批量注水到注册表中对应的已注册 Store。
+    pub fn hydrate_all(&self, root_state: BTreeMap<String, BTreeMap<String, StoreValue>>) {
+        for (id, payload) in root_state {
+            if let Ok(Some(store)) = self.try_store(&id) {
+                store.hydrate(payload);
+            }
+        }
+    }
+
+    /// 导出注册表中所有已初始化 Store 的共享根状态快照（SSR `dehydrate`）。
+    #[must_use]
+    pub fn dehydrate_all(&self) -> BTreeMap<String, BTreeMap<String, StoreValue>> {
+        self.instances
+            .borrow()
+            .iter()
+            .map(|(id, store)| (id.clone(), store.dehydrate()))
+            .collect()
     }
 
     /// Returns whether store `id` has already been instantiated.

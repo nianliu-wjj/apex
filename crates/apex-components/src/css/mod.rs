@@ -30,7 +30,7 @@ pub use less::{
     ContainerQueryRule, CssLayerOrder, LessCompileOutput, LessCompiler, LessDependencyGraph,
     LessError, SourceMapEntry, SubpartStyleRule,
 };
-pub use less_ext::expand_less_advanced;
+pub use less_ext::{expand_less_advanced, expand_less_with_imports};
 pub use media::{ColorScheme, MediaCondition, MediaEnv, MediaQuery};
 pub use patterns::{CssPattern, GALAXY_PATTERNS, PatternFamily, find_pattern, pattern_css};
 pub use preflight::{PREFLIGHT_CSS, preflight_css};

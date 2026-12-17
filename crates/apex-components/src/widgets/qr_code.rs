@@ -55,14 +55,19 @@ pub enum QrCodeError {
     Bitmap(#[from] BitmapError),
 }
 
-/// Integer raster dimensions and opaque sRGB colors for a native QR image.
-/// Naive CSS color parsing, alpha composition and exact size/padding mapping are separate gaps.
+/// Raster and vector rendering options for a QR code, supporting exact `size`/`padding`,
+/// foreground/background RGBA alpha, and optional center logo slot carving.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QrCodeRenderOptions {
     module_size: u32,
     quiet_zone: u32,
     dark: Color,
     light: Color,
+    dark_alpha: u8,
+    light_alpha: u8,
+    padding_px: Option<u32>,
+    target_size_px: Option<u32>,
+    icon_size_pct: u8,
 }
 
 impl Default for QrCodeRenderOptions {
@@ -72,6 +77,11 @@ impl Default for QrCodeRenderOptions {
             quiet_zone: 4,
             dark: Theme::CONTRAST.color(ColorToken::Canvas),
             light: Theme::CONTRAST.color(ColorToken::Text),
+            dark_alpha: 255,
+            light_alpha: 255,
+            padding_px: None,
+            target_size_px: None,
+            icon_size_pct: 0,
         }
     }
 }
@@ -101,6 +111,36 @@ impl QrCodeRenderOptions {
         self.light
     }
 
+    /// Returns foreground (dark module) alpha (`0..=255`).
+    #[must_use]
+    pub const fn dark_alpha(&self) -> u8 {
+        self.dark_alpha
+    }
+
+    /// Returns background (light module) alpha (`0..=255`).
+    #[must_use]
+    pub const fn light_alpha(&self) -> u8 {
+        self.light_alpha
+    }
+
+    /// Returns explicit pixel padding override, when set (Naive UI `padding` parity).
+    #[must_use]
+    pub const fn padding_px(&self) -> Option<u32> {
+        self.padding_px
+    }
+
+    /// Returns explicit target viewport extent in pixels, when set (Naive UI `size` parity).
+    #[must_use]
+    pub const fn target_size_px(&self) -> Option<u32> {
+        self.target_size_px
+    }
+
+    /// Returns center logo/icon reserve percentage (`0` = disabled, `8..=28` = active).
+    #[must_use]
+    pub const fn icon_size_pct(&self) -> u8 {
+        self.icon_size_pct
+    }
+
     /// Sets integer pixels per module; zero or excessive final extents fail when rendered.
     #[must_use]
     pub const fn with_module_size(mut self, pixels: u32) -> Self {
@@ -120,6 +160,43 @@ impl QrCodeRenderOptions {
     pub const fn with_colors(mut self, dark: Color, light: Color) -> Self {
         self.dark = dark;
         self.light = light;
+        self
+    }
+
+    /// Sets foreground and background RGBA alpha channels (`0..=255`).
+    #[must_use]
+    pub const fn with_alpha(mut self, dark_alpha: u8, light_alpha: u8) -> Self {
+        self.dark_alpha = dark_alpha;
+        self.light_alpha = light_alpha;
+        self
+    }
+
+    /// Sets exact pixel padding around the QR matrix (overrides `quiet_zone * module_size` in SVG output).
+    #[must_use]
+    pub const fn with_padding_px(mut self, padding_px: u32) -> Self {
+        self.padding_px = Some(padding_px);
+        self
+    }
+
+    /// Sets exact target output width/height in pixels for Naive UI `size` parity.
+    #[must_use]
+    pub const fn with_target_size_px(mut self, size_px: u32) -> Self {
+        self.target_size_px = Some(size_px);
+        self
+    }
+
+    /// Reserves a centered logo/icon safe zone (`pct` clamped to `8..=28`; `0` disables).
+    #[must_use]
+    pub const fn with_icon_size_pct(mut self, pct: u8) -> Self {
+        self.icon_size_pct = if pct == 0 {
+            0
+        } else if pct < 8 {
+            8
+        } else if pct > 28 {
+            28
+        } else {
+            pct
+        };
         self
     }
 }
@@ -284,6 +361,95 @@ impl QrCodeModel {
         }
         *cache = Some((*options, bitmap.clone()));
         Ok(bitmap)
+    }
+
+    /// 将当前 QR 矩阵导出为确定性矢量 `<svg>`（支持精确 `size`/`padding`、RGBA alpha 与中心 logo 槽位）。
+    #[must_use]
+    pub fn to_svg(&self, options: &QrCodeRenderOptions, icon_href: Option<&str>) -> String {
+        let modules_u32 = self.size as u32;
+        let padding = options
+            .padding_px
+            .unwrap_or_else(|| options.quiet_zone.saturating_mul(options.module_size));
+        let natural_matrix = modules_u32.saturating_mul(options.module_size.max(1));
+        let total = options
+            .target_size_px
+            .unwrap_or_else(|| natural_matrix.saturating_add(padding.saturating_mul(2)))
+            .max(padding.saturating_mul(2).saturating_add(modules_u32.max(1)));
+        let inner = total.saturating_sub(padding.saturating_mul(2)) as f64;
+        let cell = inner / (self.size.max(1) as f64);
+
+        let bg = format_svg_rgba(options.light, options.light_alpha);
+        let fg = format_svg_rgba(options.dark, options.dark_alpha);
+
+        // 若启用中心 icon 槽位，计算需挖空的模块坐标范围。
+        let icon_span = if options.icon_size_pct > 0 {
+            ((self.size as f64) * (f64::from(options.icon_size_pct) / 100.0)).round() as usize
+        } else {
+            0
+        };
+        let icon_start = self.size.saturating_sub(icon_span) / 2;
+        let icon_end = icon_start.saturating_add(icon_span);
+
+        let mut out = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{total}\" height=\"{total}\" viewBox=\"0 0 {total} {total}\">"
+        );
+        if options.light_alpha > 0 {
+            out.push_str(&format!(
+                "<rect width=\"{total}\" height=\"{total}\" fill=\"{bg}\"/>"
+            ));
+        }
+        out.push_str(&format!("<g fill=\"{fg}\">"));
+        for row in 0..self.size {
+            for col in 0..self.size {
+                if !self.modules[row * self.size + col] {
+                    continue;
+                }
+                if icon_span > 0
+                    && row >= icon_start
+                    && row < icon_end
+                    && col >= icon_start
+                    && col < icon_end
+                {
+                    continue;
+                }
+                let x = f64::from(padding) + (col as f64) * cell;
+                let y = f64::from(padding) + (row as f64) * cell;
+                out.push_str(&format!(
+                    "<rect x=\"{x:.2}\" y=\"{y:.2}\" width=\"{cell:.2}\" height=\"{cell:.2}\"/>"
+                ));
+            }
+        }
+        out.push_str("</g>");
+        if icon_span > 0 {
+            let ix = f64::from(padding) + (icon_start as f64) * cell;
+            let iy = f64::from(padding) + (icon_start as f64) * cell;
+            let iw = (icon_span as f64) * cell;
+            if let Some(href) = icon_href.filter(|h| !h.is_empty()) {
+                let safe_href = href.replace('"', "&quot;").replace('<', "&lt;");
+                out.push_str(&format!(
+                    "<image href=\"{safe_href}\" x=\"{ix:.2}\" y=\"{iy:.2}\" width=\"{iw:.2}\" height=\"{iw:.2}\"/>"
+                ));
+            } else {
+                out.push_str(&format!(
+                    "<rect data-role=\"qr-icon-slot\" x=\"{ix:.2}\" y=\"{iy:.2}\" width=\"{iw:.2}\" height=\"{iw:.2}\" fill=\"{bg}\"/>"
+                ));
+            }
+        }
+        out.push_str("</svg>");
+        out
+    }
+}
+
+fn format_svg_rgba(color: Color, alpha: u8) -> String {
+    let rgb = color.rgb32();
+    let r = ((rgb >> 16) & 0xff) as u8;
+    let g = ((rgb >> 8) & 0xff) as u8;
+    let b = (rgb & 0xff) as u8;
+    if alpha == 255 {
+        format!("#{r:02x}{g:02x}{b:02x}")
+    } else {
+        let a = f32::from(alpha) / 255.0;
+        format!("rgba({r},{g},{b},{a:.3})")
     }
 }
 

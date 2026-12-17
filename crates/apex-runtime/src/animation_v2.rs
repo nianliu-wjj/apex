@@ -258,8 +258,29 @@ struct DslEntry {
     easing: Easing,
 }
 
-/// Interactive timeline supporting anime-style position DSL, `restart`, `complete`, `revert`,
-/// `stretch`, and Promise-like completion notification.
+/// 时间轴单位（Anime.js `duration` / 位置偏移支持毫秒与秒）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum TimeUnit {
+    /// 毫秒（默认）。
+    #[default]
+    Milliseconds,
+    /// 秒（换算系数 `× 1000.0`）。
+    Seconds,
+}
+
+impl TimeUnit {
+    /// 将该单位下的数值换算为毫秒。
+    #[must_use]
+    pub fn to_milliseconds(self, value: f64) -> f64 {
+        match self {
+            Self::Milliseconds => value,
+            Self::Seconds => value * 1_000.0,
+        }
+    }
+}
+
+/// Interactive timeline supporting anime-style position DSL, nested child timelines, time units,
+/// begin/update/complete callbacks, `restart`, `complete`, `revert`, `stretch`, and completion handle.
 #[derive(Clone)]
 pub struct TimelineDsl {
     entries: Vec<DslEntry>,
@@ -268,6 +289,9 @@ pub struct TimelineDsl {
     duration: Duration,
     duration_ms: f64,
     position: f64,
+    began: bool,
+    on_begin_hooks: Vec<Rc<dyn Fn()>>,
+    on_update_hooks: Vec<Rc<dyn Fn(f32)>>,
     completion: CompletionHandle,
 }
 
@@ -288,8 +312,79 @@ impl TimelineDsl {
             duration: Duration::ZERO,
             duration_ms: 0.0,
             position: 0.0,
+            began: false,
+            on_begin_hooks: Vec::new(),
+            on_update_hooks: Vec::new(),
             completion: CompletionHandle::new(),
         }
+    }
+
+    /// 注册时间轴首次进入播放时的 `on_begin` 回调。
+    pub fn on_begin(&mut self, cb: impl Fn() + 'static) -> &mut Self {
+        self.on_begin_hooks.push(Rc::new(cb));
+        self
+    }
+
+    /// 注册每帧 `advance` 推进时的 `on_update(progress: 0.0..=1.0)` 回调。
+    pub fn on_update(&mut self, cb: impl Fn(f32) + 'static) -> &mut Self {
+        self.on_update_hooks.push(Rc::new(cb));
+        self
+    }
+
+    /// 按指定 [`TimeUnit`] 添加动画轨道（支持毫秒或秒，自动换算为毫秒存储）。
+    ///
+    /// # Errors
+    /// 当位置表达式、持续时间或目标数值非法时返回 [`AnimationError`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_in_unit<'a>(
+        &mut self,
+        target: impl Into<String>,
+        from: f32,
+        to: f32,
+        duration: f64,
+        unit: TimeUnit,
+        easing: Easing,
+        position: impl Into<Option<&'a str>>,
+    ) -> Result<&mut Self, AnimationError> {
+        let _ = self.add_milliseconds(
+            target,
+            position,
+            unit.to_milliseconds(duration),
+            from,
+            to,
+            easing,
+        )?;
+        Ok(self)
+    }
+
+    /// 将一个子时间轴嵌套合成到父时间轴指定位置（所有子轨道与标签均按解析偏移量平移）。
+    ///
+    /// # Errors
+    /// 位置表达式非法时返回 [`AnimationError`]。
+    pub fn add_nested<'a>(
+        &mut self,
+        child: &Self,
+        position: impl Into<Option<&'a str>>,
+    ) -> Result<&mut Self, AnimationError> {
+        let base_offset = self.resolve(PositionSpec::parse_optional(position.into())?)?;
+        for (name, baseline) in &child.baselines {
+            self.baselines.entry(name.clone()).or_insert(*baseline);
+        }
+        for (label, &time) in &child.labels {
+            self.labels
+                .insert(label.clone(), round_milliseconds(base_offset + time));
+        }
+        for entry in &child.entries {
+            let mut shifted = entry.clone();
+            shifted.offset = round_milliseconds(base_offset + entry.offset);
+            let end = round_milliseconds(shifted.offset + shifted.duration);
+            if end > self.duration_ms {
+                self.duration_ms = end;
+                self.duration = clock_duration(end)?;
+            }
+            self.entries.push(shifted);
+        }
+        Ok(self)
     }
 
     /// Defines a named label at `time`.
@@ -509,18 +604,33 @@ impl TimelineDsl {
         };
     }
 
-    /// Advances playback by `dt` and resolves [`Self::completion`] when reaching the end.
+    /// Advances playback by `dt`, firing `on_begin`, `on_update`, and [`Self::completion`].
     pub fn advance(&mut self, dt: Duration) {
         let total = self.total_duration_milliseconds();
+        if !self.began {
+            self.began = true;
+            for cb in &self.on_begin_hooks {
+                cb();
+            }
+        }
         self.position = (self.position + dt.as_secs_f64() * 1_000.0).min(total);
+        let progress = if total > 0.0 {
+            (self.position / total).clamp(0.0, 1.0) as f32
+        } else {
+            1.0
+        };
+        for cb in &self.on_update_hooks {
+            cb(progress);
+        }
         if self.position >= total {
             self.completion.resolve();
         }
     }
 
-    /// Rewinds to zero and resets completion state (`restart`).
+    /// Rewinds to zero and resets begin and completion state (`restart`).
     pub fn restart(&mut self) {
         self.position = 0.0;
+        self.began = false;
         self.completion.reset();
     }
 

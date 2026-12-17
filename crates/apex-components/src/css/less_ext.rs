@@ -906,6 +906,217 @@ pub fn expand_less_advanced(source: &str) -> String {
     out
 }
 
+/// 完整 Less 预处理入口：依次展开 `@import`（带循环保护）、带 `when (...)` 守卫的 Mixin、
+/// `:extend(.base)` 选择器合并以及 [`expand_less_advanced`] 高阶语法。
+#[must_use]
+pub fn expand_less_with_imports(source: &str, resolver: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut visited = std::collections::BTreeSet::new();
+    let inlined = resolve_less_imports(source, resolver, &mut visited, 0);
+    let guarded = expand_guarded_mixins(&inlined);
+    let extended = expand_selector_extends(&guarded);
+    expand_less_advanced(&extended)
+}
+
+fn resolve_less_imports(
+    source: &str,
+    resolver: &dyn Fn(&str) -> Option<String>,
+    visited: &mut std::collections::BTreeSet<String>,
+    depth: usize,
+) -> String {
+    if depth >= 16 {
+        return source.to_owned();
+    }
+    let mut out = String::with_capacity(source.len());
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("@import") {
+            let after_opts = rest.trim_start();
+            let path_part = if let Some(after_paren) = after_opts.strip_prefix('(') {
+                after_paren
+                    .split_once(')')
+                    .map_or(after_opts, |(_, tail)| tail.trim())
+            } else {
+                after_opts
+            };
+            let target = path_part
+                .trim_end_matches(';')
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'');
+            if !target.is_empty() && visited.insert(target.to_owned()) {
+                if let Some(imported) = resolver(target) {
+                    let expanded = resolve_less_imports(&imported, resolver, visited, depth + 1);
+                    out.push_str(&expanded);
+                    out.push('\n');
+                    continue;
+                }
+            } else if !target.is_empty() {
+                continue;
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+/// 展开带单参数数值/字符串比较守卫的 Mixin（例如 `.pad(@n) when (@n > 10) { padding: @n; }`）。
+fn expand_guarded_mixins(source: &str) -> String {
+    struct GuardMixin {
+        name: String,
+        param: String,
+        op: String,
+        rhs: String,
+        body: String,
+    }
+    let mut mixins: Vec<GuardMixin> = Vec::new();
+    let mut kept_lines = Vec::new();
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('.')
+            && let Some(when_pos) = trimmed.find(") when (")
+            && let Some(open_paren) = trimmed[..when_pos].find('(')
+            && let Some(brace_open) = trimmed[when_pos..].find('{')
+            && let Some(brace_close) = trimmed.rfind('}')
+        {
+            let name = trimmed[1..open_paren].trim().to_owned();
+            let param = trimmed[open_paren + 1..when_pos]
+                .trim()
+                .trim_start_matches('@')
+                .to_owned();
+            let cond_start = when_pos + ") when (".len();
+            let cond_end = trimmed[cond_start..when_pos + brace_open]
+                .rfind(')')
+                .map_or(when_pos + brace_open, |p| cond_start + p);
+            let cond = trimmed[cond_start..cond_end].trim();
+            let body = trimmed[when_pos + brace_open + 1..brace_close]
+                .trim()
+                .to_owned();
+            if let Some((op, rhs)) = parse_guard_condition(cond, &param) {
+                mixins.push(GuardMixin {
+                    name,
+                    param,
+                    op,
+                    rhs,
+                    body,
+                });
+                continue;
+            }
+        }
+        kept_lines.push(line);
+    }
+    if mixins.is_empty() {
+        return source.to_owned();
+    }
+    let mut out = kept_lines.join("\n");
+    for m in &mixins {
+        let call_prefix = format!(".{}(", m.name);
+        let mut rewritten = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        while let Some(pos) = rest.find(&call_prefix) {
+            rewritten.push_str(&rest[..pos]);
+            let after = &rest[pos + call_prefix.len()..];
+            if let Some(close) = after.find(");") {
+                let arg = after[..close].trim();
+                if eval_guard_condition(arg, &m.op, &m.rhs) {
+                    rewritten.push_str(&m.body.replace(&format!("@{}", m.param), arg));
+                }
+                rest = &after[close + 2..];
+            } else {
+                rewritten.push_str(&call_prefix);
+                rest = after;
+            }
+        }
+        rewritten.push_str(rest);
+        out = rewritten;
+    }
+    out
+}
+
+fn parse_guard_condition(cond: &str, param: &str) -> Option<(String, String)> {
+    let lhs = format!("@{param}");
+    let rest = cond.trim().strip_prefix(&lhs)?.trim_start();
+    for op in [">=", "<=", "!=", ">", "<", "="] {
+        if let Some(rhs) = rest.strip_prefix(op) {
+            return Some((op.to_owned(), rhs.trim().to_owned()));
+        }
+    }
+    None
+}
+
+fn eval_guard_condition(arg: &str, op: &str, rhs: &str) -> bool {
+    let parse_num = |s: &str| -> Option<f64> {
+        let cleaned = s.trim().trim_end_matches("px").trim_end_matches('%');
+        cleaned.parse::<f64>().ok()
+    };
+    if let (Some(a), Some(b)) = (parse_num(arg), parse_num(rhs)) {
+        match op {
+            ">" => a > b,
+            ">=" => a >= b,
+            "<" => a < b,
+            "<=" => a <= b,
+            "=" => (a - b).abs() < 1e-6,
+            "!=" => (a - b).abs() >= 1e-6,
+            _ => false,
+        }
+    } else {
+        match op {
+            "=" => arg.trim() == rhs.trim(),
+            "!=" => arg.trim() != rhs.trim(),
+            _ => false,
+        }
+    }
+}
+
+/// 展开顶层 `.child:extend(.base) { ... }` 选择器继承：将 `.child` 合并进 `.base` 的选择器列表。
+fn expand_selector_extends(source: &str) -> String {
+    let mut extensions: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut cleaned = String::with_capacity(source.len());
+    for line in source.lines() {
+        if let Some(ext_pos) = line.find(":extend(")
+            && let Some(close) = line[ext_pos + 8..].find(')')
+        {
+            let child_sel = line[..ext_pos].trim().to_owned();
+            let base_sel = line[ext_pos + 8..ext_pos + 8 + close].trim().to_owned();
+            if !child_sel.is_empty() && !base_sel.is_empty() {
+                extensions.entry(base_sel).or_default().push(child_sel);
+            }
+            cleaned.push_str(&line[..ext_pos]);
+            cleaned.push_str(&line[ext_pos + 8 + close + 1..]);
+            cleaned.push('\n');
+        } else {
+            cleaned.push_str(line);
+            cleaned.push('\n');
+        }
+    }
+    if extensions.is_empty() {
+        return source.to_owned();
+    }
+    let mut out = String::with_capacity(cleaned.len() + 64);
+    for line in cleaned.lines() {
+        let mut matched = false;
+        if let Some((sel_part, tail)) = line.split_once('{') {
+            let sel_trimmed = sel_part.trim();
+            if let Some(children) = extensions.get(sel_trimmed) {
+                out.push_str(sel_trimmed);
+                for child in children {
+                    out.push_str(", ");
+                    out.push_str(child);
+                }
+                out.push_str(" {");
+                out.push_str(tail);
+                out.push('\n');
+                matched = true;
+            }
+        }
+        if !matched {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
 fn try_parse_detached_ruleset(source: &str, start: usize) -> Option<(String, String, usize)> {
     let rest = &source[start + 1..];
     let colon = rest.find(':')?;

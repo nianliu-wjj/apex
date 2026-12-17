@@ -51,7 +51,7 @@ pub use animation_v2::{
     CursorDot, CursorDotFrame, Gesture, GestureRecognizer, IconSwitchFrame, IconSwitchTransition,
     KnobRing, KnobRingFrame, LayoutTransition, MotionPath, NumberAnimation, PositionSpec,
     SplitMode, SplitTextItem, StaggerAxis, StaggerFrom, SvgDrawable, SvgMorph, TextScramble,
-    TimelineDsl, WaveFrame, compose_property_values, split_text,
+    TimeUnit, TimelineDsl, WaveFrame, compose_property_values, split_text,
 };
 pub use apex_components::widgets::SharedElement;
 pub use apex_components::{

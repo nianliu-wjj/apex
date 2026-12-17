@@ -215,6 +215,12 @@ impl PathPattern {
         &self.segments
     }
 
+    /// 按 Vue Router 4 路径优先级规则返回得分向量（静态段 > 正则约束参数 > 普通参数 > 通配符）。
+    #[must_use]
+    pub fn specificity_score(&self) -> Vec<u8> {
+        self.specificity(true)
+    }
+
     /// Attempts to match `path` against this pattern, returning specificity score and captured params.
     #[must_use]
     pub fn match_path(&self, path: &str) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
@@ -1615,6 +1621,29 @@ impl RouterV2 {
     #[must_use]
     pub fn current(&self) -> &RouterState {
         &self.history[self.cursor].state
+    }
+
+    /// 返回给定路径的所有匹配路由模式（按 Vue Router 4 静态/约束/参数/通配符优先级降序排列）。
+    #[must_use]
+    pub fn rank_matching_patterns(&self, path: &str) -> Vec<String> {
+        let mut hits: Vec<(Vec<u8>, String)> = self
+            .records
+            .iter()
+            .filter_map(|rec| {
+                let pat = PathPattern::parse(&rec.path);
+                let (score, _) = pat.match_path(path)?;
+                Some((score, rec.path.clone()))
+            })
+            .collect();
+        hits.sort_by(|a, b| b.0.cmp(&a.0));
+        hits.into_iter().map(|(_, pat)| pat).collect()
+    }
+
+    /// 解析指定路由状态对应的目标滚动坐标（优先 `#anchor` 注册锚点，其次为路径保存位置）。
+    #[must_use]
+    pub fn resolve_scroll_target(&self, state: &RouterState) -> (f32, f32) {
+        self.scroll
+            .resolve_navigation_scroll(state.path(), state.hash(), true)
     }
 
     /// Resolves a link without navigating or following redirects. Activity compares the
