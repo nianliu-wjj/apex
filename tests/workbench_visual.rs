@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use anyhow::Context as _;
 use apex_core::{Color, PhysicalSize};
 use apex_reactive::Reactive;
 use apex_runtime::{HeadlessWindow, ViewHost};
@@ -58,10 +59,15 @@ fn workbench_visual_matrix() -> anyhow::Result<()> {
         Ok("check") => Some("check"),
         Ok("skip") => None,
         Ok(other) => anyhow::bail!("unknown APEX_WORKBENCH_GOLDEN mode: {other}"),
-        // 当平台基线目录存在时默认开启真实像素比对（不再静默只做双次自比）。
-        Err(_) if directory.is_dir() => Some("check"),
-        Err(_) => None,
+        // 缺省默认走 check：缺失平台基线目录时显式报错，避免静默退回自比。
+        Err(_) => Some("check"),
     };
+    if golden == Some("check") && !directory.is_dir() {
+        anyhow::bail!(
+            "missing baseline directory {}; run APEX_WORKBENCH_GOLDEN=update on this platform",
+            directory.display()
+        );
+    }
     let diff = GoldenDiff::default();
     for tab in [
         WorkbenchTab::StressLab,
@@ -108,7 +114,9 @@ fn workbench_visual_matrix() -> anyhow::Result<()> {
                         )?;
                     }
                     Some("check") => {
-                        let expected = image::open(path)?.to_rgb8();
+                        let expected = image::open(&path)
+                            .with_context(|| format!("missing baseline {}", path.display()))?
+                            .to_rgb8();
                         assert_eq!(expected.dimensions(), (WINDOW_WIDTH, WINDOW_HEIGHT));
                         let pixels: Vec<_> = expected
                             .pixels()

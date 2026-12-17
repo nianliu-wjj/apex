@@ -112,9 +112,16 @@ fn four_theme_component_goldens_are_bit_deterministic_with_fingerprint()
         Ok("check") => "check",
         Ok("skip") => "skip",
         Ok(other) => return Err(format!("unknown APEX_COMPONENT_GOLDEN mode: {other}").into()),
-        Err(_) if baseline_dir.is_dir() => "check",
-        Err(_) => "skip",
+        // 缺省默认走 check：缺失平台基线时显式失败而不是静默退回双次自比。
+        Err(_) => "check",
     };
+    if mode == "check" && !baseline_dir.is_dir() {
+        return Err(format!(
+            "missing baseline directory {}; run APEX_COMPONENT_GOLDEN=update on this platform",
+            baseline_dir.display()
+        )
+        .into());
+    }
     let only_filter = std::env::var("APEX_COMPONENT_ONLY").ok();
 
     let presets = [

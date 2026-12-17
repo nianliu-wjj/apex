@@ -38,6 +38,7 @@ pub enum BackdropMaterial {
 
 impl BackdropMaterial {
     /// 对应的 `DWM_SYSTEMBACKDROP_TYPE` 取值。
+    #[cfg(any(target_os = "windows", test))]
     const fn dwm_type(self) -> i32 {
         match self {
             Self::Mica => 2,    // DWMSBT_MAINWINDOW
