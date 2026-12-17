@@ -1,13 +1,28 @@
-# Apex 性能、内存与体积预算（PERFORMANCE_BUDGET）
+# Apex 三平台性能、内存与体积预算对照（PERFORMANCE_BUDGET）
 
-> 更新日期：2026-12-16 · 对应路线图 §8.15
+> 更新日期：2026-12-17 · 对应审计项 U9 / 路线图 §8.15 / §10 #10
+>
+> 说明：本表严格区分**实机已测数据**与**未在当前主机运行的平台项**，不把单平台通过外推为三平台通过。
 
-| 指标 | Release 预算目标 | 测量命令 |
-|---|---|---|
-| 空闲帧数 / GPU 提交 | `0` 帧 / `0` 提交 | `cargo run --release -p apex-runtime --example hello -- --idle-check` |
-| 无头静态 1080p p50 / p99 | p50 ≤ `1.0 ms`，p99 ≤ `4.0 ms` | `cargo run -p apex-cli -- bench --stress 256 --json` |
-| 10 万行虚拟表滚动准备 | ≤ `1.0 ms`（120Hz 呈现 p95 ≤ `8.33 ms`） | `cargo run -p apex-cli -- bench --json` |
-| 文本整形 / 字形图集命中率 | 整形 ≥ `90%`，字形 ≥ `98%` | `cargo run -p apex-cli -- bench --json` |
-| 启动私有工作集内存（Windows） | ≤ `50 MiB` | `pwsh -NoProfile -File scripts/check-startup-memory.ps1` |
-| Release `hello` 二进制体积 | 通过 `apex bench --hello-bin` 记录并受门禁守卫 | `cargo build --release -p apex-runtime --example hello && cargo run -p apex-cli -- bench --json --hello-bin target/release/examples/hello[.exe]` |
-| 长稳 60 分钟 soak | 内存增长 ≤ `5%`，无连续掉帧恶化 | 夜间实机 soak 采样 |
+## 1. 三平台核心指标对照表
+
+| 指标 | Release 预算目标 | Windows 实测（2026-12-17，x86_64 Win11） | macOS 状态 | Linux 状态 |
+|---|---|---|---|---|
+| **空闲帧数 / GPU 提交** | `0` 帧 / `0` 提交 | ✅ **`0` 帧 / `0` 提交**（10s `--idle-check` 实测 `frames=1, gpu_submissions=0`，[idle 日志](../evidence/perf/idle-windows-2026-12-17.log)） | ⬜ 待在无沙箱 macOS 实机回填 | ⬜ 本轮未运行 |
+| **无头静态 1080p p50 / p99** | p50 ≤ `1.0 ms`，p99 ≤ `4.0 ms` | ✅ **p50 `0.299 ms`，p99 `2.010 ms`**（[bench JSON](../evidence/perf/windows-2026-12-17.json)） | ⬜ 待跑 `verify-macos.sh` 回填 | ⬜ 本轮未运行 |
+| **10 万行虚拟表滚动准备** | ≤ `1.0 ms` | ✅ **`0.878 ms`**（[bench JSON](../evidence/perf/windows-2026-12-17.json)） | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **文本整形 / 字形图集命中率** | 整形 ≥ `90%`，字形 ≥ `98%` | ✅ **整形 `93.39%`，字形 `99.17%`** | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **Release `hello` 体积** | ≤ `7.83 MiB` | ✅ **`830,464 B`（`0.7920 MiB`）**（[sizes JSON](../evidence/perf/windows-release-sizes-2026-12-17.json)） | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **Release `apex-workbench` 体积** | ≤ `7,830,000 B` | ✅ **翻案通过：`7,459,328 B`（`7.1138 MiB`）**（历史 `14,041,088 B` 已缩减 46.9%） | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **稳态空闲工作集内存** | ≤ `35 MiB` | ✅ **`20.28 MiB`（`20,764 KiB` → `20,768 KiB`，+0.019%）**（[45s soak](../evidence/perf/soak-windows-2026-12-17.log)） | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **框架首帧绘制 (`since_ready_ms`)** | ≤ `16 ms` | ✅ **`2–11 ms`**（5 轮软件后端实测，[hello 日志](../evidence/perf/hello-log-windows-2026-12-17.log)） | ⬜ 待回填 | ⬜ 本轮未运行 |
+| **端到端冷启动到首帧 (`startup_ms`)** | ≤ `95 ms` | ⚠️ **未达标：`134–212 ms`**（主要耗时在 Win32 `CreateWindowExW` + DWM 首次映射；框架自身渲染仅 2–11 ms） | ⚠️ 待优化与复测 | ⬜ 本轮未运行 |
+| **长稳 60 分钟 soak** | 内存增长 ≤ `5%` | ⚠️ **短稳态 45s 通过（+0.019%）；完整 3600s 未跑满**（[soak.ps1](../scripts/soak.ps1) 就绪） | ⚠️ 完整 3600s 未跑满 | ⬜ 本轮未运行 |
+| **120–180 Hz 物理显示与输入到像素** | p95 ≤ 1 帧 / 180 Hz 实测 | ⚠️ **未重新采集五轮物理显示样本（本机 165 Hz，无 180 Hz 物理屏）** | ⬜ 待实机采集 | ⬜ 本轮未运行 |
+
+## 2. 历史失败项逐条翻案台账（Windows）
+
+1. **Release 体积超标（历史 `14,041,088 B` vs 预算 `7,830,000 B`）→ ✅ 已翻案**：经 `opt-level = "z"` + `lto = "fat"` + `codegen-units = 1` + `strip = true`（仅 `apex-software` 保留 `opt-level = 3`），当前 `apex-workbench.exe = 7,459,328 B`、`hello.exe = 830,464 B`，均满足预算。
+2. **启动/空闲内存预算（目标 ≤ `35 MiB`）→ ✅ `hello` 软件后端已达标**：45 秒真实窗口稳态 `WorkingSet64 = 20,764–20,768 KiB`（`20.28 MiB`）；100 MB 完整编辑器与 DX12 双后端独立峰值仍保留在待补项中。
+3. **端到端冷启动 ≤ `95 ms` → ⚠️ 保持诚实未达标**：框架首帧本身仅 `2–11 ms`，但含 OS 窗口创建与 DWM 映射总计 `134–212 ms`，继续列为后续窗口启动优化项。
+4. **60 分钟 soak 与 180 Hz 物理显示 → ⚠️ 保持诚实未达标**：自动化脚本（`scripts/soak.ps1` / `scripts/soak.sh`）已验证闭环，待夜间 60 分钟窗口跑满与 180 Hz 显示器采集后改判。

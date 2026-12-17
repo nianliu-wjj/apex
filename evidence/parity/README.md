@@ -2,6 +2,8 @@
 
 **总门禁未通过；连续全面复检通过 0/3。**
 
+> **2026-12-17 Windows 补记（不改判三平台总门禁 0/3）**：当前工作区已演进至 **28 个库/工具 crate + 3 个独立应用（`apps/*`）+ 根工作台**。本轮在 Windows 11 x86_64 实机完成了 T1–T3 修复、U1 AppKit FFI 条件隔离、U2 平台能力诚实化与 `apex-windows`/`PlatformRuntime` 主链路接线、U3 soak 预热与 fuzz CI 配置、U4 78 组件全量矩阵与 3 个独立应用无头验收、U5/U6 发布策略与 Storybook/Migration、U7 希伯来语 `he-IL` 与 6 语种 68 键 `.ftl` 资源、U8 缩放归一化测试、U9 Windows Release 体积翻案（`apex-workbench.exe` `7,459,328 B ≤ 7,830,000 B`，`hello.exe` `830,464 B`，45s 稳态 `20.28 MiB` +0.019%，`apex bench` `passed=true`）、U10 严格 `checklist-verify` 元数据校验以及生态缺口补强（Pinia Setup 零半成品残留/SSR 注水、Vue Router 优先级与锚点、Anime 嵌套/单位/回调、QR SVG+Alpha+Icon、Less import/guard/extend）。十框架完整上游范围、Galaxy 3,802 样例、60 分钟完整 soak、端到端冷启动 ≤95 ms、180 Hz 物理显示、三平台真机读屏录屏以及 macOS/Linux 真机复测仍未完成，故整体完整复检维持 **0/3**。
+
 [MirUI Q24.8 核心](mirui/fixed-point-windows/README.md)已实现私有定点表示、比例与普通算术、舍入、双向整数比较、Debug 和既有 Point/Rect 的精确坐标桥接。Windows 实际 core debug 全目标/全特性、release fixed_point、私有表示 doctest 与 Clippy 均通过，两个默认 profile 分别执行 9 项 fixed 测试，另有 1 项 doctest。正式归档 121 个文件，保留原 35 项候选、28 项修订、首次格式和审计语法失败、同轮 Dock 失败与最终实际 core 结果；离线审计核验原字节、观察的完整 692 文件守卫和四份实际 Git 源码。该阶段未实现 Fixed64、高级数学、MRVM/live 绑定，未进行原生 UI、macOS/Linux、像素或性能验收，不计完整 MirUI 或整体通过。
 
 [Floem 作用域频道与 Windows 双窗](floem/scoped-windows/README.md)已接入作用域 Signal、可取消的后台频道、弱回调和外部唤醒。冻结 682 文件源码下，最终六项检查全部通过，四 crate 回归 535 通过、1 已有忽略；五次先前编译或 Clippy 失败完整保留。作用域频道 GPU/软件及共享 Fluent GPU/软件共四组真实原生运行通过，验证同时可见的两个窗口、FIFO 重复值、第一窗关闭后另一窗继续更新及关闭后的弱句柄拒绝。归档保留原 115 项候选与最终原始记录，不包含 EXE 文件。该阶段只证明所列功能，完整 Floem、十框架、组件生态、像素、性能和物理显示仍未通过；后续 Dock 与水印改动不刷新该冻结源码结论。

@@ -1,0 +1,4 @@
+1797526801694 INFO apex.example.hello - - Apex window ready scale=1.5 size=PhysicalSize { width: 960, height: 600 }
+1797526801705 INFO apex.example.hello - - Apex first frame presented backend=Software startup_ms=205 since_ready_ms=11
+1797526846712 INFO apex.example.hello - - Apex hello closed frames=1 gpu_submissions=0 idle_check=false soak_seconds=45
+soak_seconds=45 samples=9 first_rss_kib=20764 last_rss_kib=20768 peak_rss_kib=20768 exit_code=0

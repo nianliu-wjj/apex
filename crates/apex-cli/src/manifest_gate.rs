@@ -459,10 +459,14 @@ fn collect_rs_contents(dir: &Path, out: &mut Vec<String>) {
     }
 }
 
-/// 校验 `MATURITY_CHECKLIST.yaml` 中每条 `evidence:` 路径在工作区内真实存在（§18 收口）。
+/// 校验 `MATURITY_CHECKLIST.yaml` 中每个条目（按 `- id:` 分块解析，U10 加严门禁）：
+/// 1. 禁止模糊 `platform: "all"`，仅允许明确平台名或其管道组合（`windows`/`macos`/`linux`）；
+/// 2. 每条 `evidence:` 路径必须在工作区内真实存在；
+/// 3. `status` 仅允许 `passed` / `pending` / `failed`；
+/// 4. 凡 `status: "passed"` 条目自身必须具备合法 `verified_on` 与 `verified_at`（`YYYY-MM-DD`）。
 ///
 /// # Errors
-/// 文件无法读取或存在缺失证据路径时返回 [`CliError`]。
+/// 文件无法读取、格式非法、存在缺失证据路径或 `passed` 条目缺少验证元数据时返回 [`CliError`]。
 pub fn verify_maturity_checklist(
     checklist_path: &Path,
     workspace_root: &Path,
@@ -471,33 +475,161 @@ pub fn verify_maturity_checklist(
         path: checklist_path.display().to_string(),
         source,
     })?;
-    let mut checked = 0usize;
-    let mut missing = Vec::new();
-    for line in raw.lines() {
-        let trimmed = line.trim();
-        if let Some(rest) = trimmed.strip_prefix("evidence:") {
-            let rel = rest.trim().trim_matches('"').trim_matches('\'');
-            if !rel.is_empty() {
-                checked += 1;
-                if !workspace_root.join(rel).exists() {
-                    missing.push(rel.to_owned());
-                }
+
+    #[derive(Default)]
+    struct Entry {
+        id: String,
+        platform: Option<String>,
+        evidence: Option<String>,
+        status: Option<String>,
+        verified_on: Option<String>,
+        verified_at: Option<String>,
+    }
+
+    let mut entries: Vec<Entry> = Vec::new();
+    let mut current: Option<Entry> = None;
+
+    for raw_line in raw.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed == "checklist:" {
+            continue;
+        }
+        // 剥离行尾注释（但保留引号内部内容）。
+        let line = strip_yaml_inline_comment(trimmed);
+        if let Some(rest) = line.strip_prefix("- id:") {
+            if let Some(prev) = current.take() {
+                entries.push(prev);
             }
+            let id = unquote_yaml(rest);
+            current = Some(Entry {
+                id,
+                ..Entry::default()
+            });
+            continue;
+        }
+        let Some(entry) = current.as_mut() else {
+            continue;
+        };
+        if let Some(rest) = line.strip_prefix("platform:") {
+            entry.platform = Some(unquote_yaml(rest));
+        } else if let Some(rest) = line.strip_prefix("evidence:") {
+            entry.evidence = Some(unquote_yaml(rest));
+        } else if let Some(rest) = line.strip_prefix("status:") {
+            entry.status = Some(unquote_yaml(rest));
+        } else if let Some(rest) = line.strip_prefix("verified_on:") {
+            entry.verified_on = Some(unquote_yaml(rest));
+        } else if let Some(rest) = line.strip_prefix("verified_at:") {
+            entry.verified_at = Some(unquote_yaml(rest));
         }
     }
-    if checked == 0 {
+    if let Some(last) = current.take() {
+        entries.push(last);
+    }
+
+    if entries.is_empty() {
         return Err(CliError::InvalidArgs(format!(
-            "checklist '{}' contains zero evidence entries",
+            "checklist '{}' contains zero entries",
             checklist_path.display()
         )));
     }
-    if !missing.is_empty() {
+
+    let mut checked = 0usize;
+    let mut problems = Vec::new();
+
+    for entry in &entries {
+        let id = if entry.id.is_empty() {
+            "<unnamed>"
+        } else {
+            entry.id.as_str()
+        };
+        match entry.platform.as_deref() {
+            Some(plat) if is_valid_platform_spec(plat) => {}
+            Some(plat) => problems.push(format!(
+                "{id}: invalid platform '{plat}' (use explicit windows/macos/linux, not 'all')"
+            )),
+            None => problems.push(format!("{id}: missing platform")),
+        }
+        match entry.evidence.as_deref() {
+            Some(rel) if !rel.is_empty() => {
+                checked += 1;
+                if !workspace_root.join(rel).exists() {
+                    problems.push(format!("{id}: missing evidence '{rel}'"));
+                }
+            }
+            _ => problems.push(format!("{id}: missing evidence")),
+        }
+        match entry.status.as_deref() {
+            Some("passed") => {
+                let valid_on = entry
+                    .verified_on
+                    .as_deref()
+                    .is_some_and(is_valid_platform_spec);
+                let valid_at = entry.verified_at.as_deref().is_some_and(is_iso_date);
+                if !valid_on {
+                    problems.push(format!("{id}: passed entry missing valid verified_on"));
+                }
+                if !valid_at {
+                    problems.push(format!(
+                        "{id}: passed entry missing valid YYYY-MM-DD verified_at"
+                    ));
+                }
+            }
+            Some("pending" | "failed") => {}
+            Some(other) => problems.push(format!("{id}: invalid status '{other}'")),
+            None => problems.push(format!("{id}: missing status")),
+        }
+    }
+
+    if !problems.is_empty() {
         return Err(CliError::BudgetFailed(format!(
-            "missing maturity checklist evidence paths: {}",
-            missing.join(", ")
+            "maturity checklist verification failed ({} issues): {}",
+            problems.len(),
+            problems.join("; ")
         )));
     }
     Ok(checked)
+}
+
+fn strip_yaml_inline_comment(line: &str) -> &str {
+    let mut in_double = false;
+    let mut in_single = false;
+    for (idx, ch) in line.char_indices() {
+        match ch {
+            '"' if !in_single => in_double = !in_double,
+            '\'' if !in_double => in_single = !in_single,
+            '#' if !in_double && !in_single => return line[..idx].trim_end(),
+            _ => {}
+        }
+    }
+    line
+}
+
+fn unquote_yaml(raw: &str) -> String {
+    raw.trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .trim()
+        .to_owned()
+}
+
+fn is_valid_platform_spec(spec: &str) -> bool {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    trimmed
+        .split('|')
+        .all(|part| matches!(part.trim(), "windows" | "macos" | "linux"))
+}
+
+fn is_iso_date(raw: &str) -> bool {
+    let b = raw.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[8..10].iter().all(u8::is_ascii_digit)
 }
 
 /// 将清单编码为确定性 TOML 文本。

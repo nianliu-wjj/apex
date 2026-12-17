@@ -137,13 +137,13 @@ cargo run -p apex-cli -- bench --json
 
 ## 三平台实测验收结果
 
-下表保留既有文档中的历史环境与结果，不代表当前源码已在三平台重新验收。本轮实际 Windows 命令、冻结源码身份与未通过项以 [验收台账](evidence/parity/README.md) 为准；当前 macOS/Linux 新增功能尚未进行原生测试。
+下表严格区分**2026-12-17 本轮 Windows 实测结果（28 crates + 3 独立 apps + 根工作台）**与**尚未在本机重跑的 macOS / Linux 历史记录**；完整十框架对标与剩余未满足项均以 [全量对标验收](evidence/parity/README.md) 及 [`guides/MATURITY_CHECKLIST.yaml`](guides/MATURITY_CHECKLIST.yaml) 为准（总门禁仍为 **0/3**）。
 
-| 平台 | 实测环境 | `fmt` & `clippy -D warnings` | 全量测试与文档测试 | 无头示例与 CLI 门禁 |
+| 平台 | 实测环境与范围 | `fmt` & `clippy -D warnings` | 全量测试与专项门禁 | 性能 / 体积 / 无头验收 |
 | --- | --- | --- | --- | --- |
-| **Windows** | Windows 11 x86_64 · `rustc 1.96.1` · RTX 4060 DX12 | 23 crates 0 告警通过 | 全 23 crates 单元/集成/文档测试全绿 | `hello`/`catalog`/`markdown_studio`/`ops_console`/`apex bench` 全通；1080p GPU p50 `0.165ms` / p99 `0.692ms` |
-| **Linux** | Ubuntu `7.0.0-44-generic` x86_64 VM (`192.168.37.129`) & Ubuntu 26.04 · `rustc 1.96.1` | 23 crates 0 告警通过 | 全 23 crates 单元/集成/文档测试全绿 | 全部无头示例（`hello` 首帧 `8.1µs`）与 `apex bench` 全通；AT-SPI 无障碍读写已验证 |
-| **macOS** | macOS Darwin `25.6.0` x86_64 VM (`192.168.37.128`) · `rustc 1.96.1` | 23 crates 0 告警通过 | 全 23 crates（含真 `target_os = "macos"` `apex-macos`）测试与文档测试全绿 | 全部无头示例（`hello` 首帧 `18.6µs`）与 `apex bench` 全通 |
+| **Windows（2026-12-17 实测）** | Windows 11 x86_64 · `rustc 1.96.1` · DX12 | 28 crates + 3 apps + 根工作台 默认 & `--all-features` 0 告警通过 | 全工作区测试通过、零 `pub` 字段硬零、DX12 GPU 5/5、ConPTY 1/1、隐藏窗口 1/1、6 语种 `.ftl`、78 组件矩阵覆盖、3 独立应用无头通过 | `apex bench` `passed=true`（p50 `0.299ms` / p99 `2.010ms` / 100k scroll `0.878ms`）；`hello.exe` `0.792 MiB`、`apex-workbench.exe` `7.114 MiB`（≤7.83 MB）；45s 稳态 `20.28 MiB`（+0.019%）；端到端冷启动 `134–212ms`（待优化至 ≤95ms） |
+| **macOS（待本轮在 macOS 复跑）** | `scripts/verify-macos.sh` 已三端同步 | 待在 macOS 真机执行 `verify-macos.sh` | 已完成 `apex-macos` AppKit FFI 与 `T1/T2/T3` 修复，待 macOS 真机生成基线并复跑 | 待 macOS 真机回填 `evidence/perf/` |
+| **Linux（待本轮在 Linux 复跑）** | `scripts/verify-linux.sh` 已三端同步 | 待在 Linux 图形会话执行 `verify-linux.sh` | 历史仅 VMware 43 项运行时；待 Linux 生成黄金基线并跑 Vulkan GPU 与 `cargo-fuzz` | 待 Linux 真机回填 `evidence/perf/` |
 
 ---
 
@@ -163,6 +163,10 @@ cargo run -p apex-cli -- bench --json
 - [`guides/GETTING_STARTED.md`](guides/GETTING_STARTED.md)：环境准备、`apex init` 脚手架、打包、黄金图与基准门禁
 - [`guides/COOKBOOK.md`](guides/COOKBOOK.md)：运行时 CSS、多语言、局部状态与加密配置实战配方
 - [`guides/CSS_SUPPORT.md`](guides/CSS_SUPPORT.md)：CSS 选择器、原子类、级联优先级与属性支持矩阵
+- [`guides/COMPONENT_MATRIX.md`](guides/COMPONENT_MATRIX.md) & [`guides/COMPONENT_STORYBOOK.md`](guides/COMPONENT_STORYBOOK.md)：78 条 canonical 组件八维验收矩阵与可运行故事书索引
+- [`guides/PERFORMANCE_BUDGET.md`](guides/PERFORMANCE_BUDGET.md) & [`guides/PLATFORM_PARITY.md`](guides/PLATFORM_PARITY.md)：三平台性能预算实测对照与桌面能力对齐表
+- [`guides/A11Y_ACCEPTANCE.md`](guides/A11Y_ACCEPTANCE.md)：WCAG 2.1 AA 自动化门禁与三平台读屏走查规范
+- [`guides/API_POLICY.md`](guides/API_POLICY.md) & [`guides/MIGRATION.md`](guides/MIGRATION.md)：SemVer/弃用/SBOM 发布策略与版本迁移指南
 - [`guides/PLATFORM_PARITY.md`](guides/PLATFORM_PARITY.md)：Windows / macOS / Linux 三端能力对齐矩阵
 - [`guides/PERFORMANCE_BUDGET.md`](guides/PERFORMANCE_BUDGET.md)：帧率、内存、体积与长稳性能预算
 - [`guides/THREAT_MODEL.md`](guides/THREAT_MODEL.md)：不可信输入边界与 STRIDE 安全威胁模型

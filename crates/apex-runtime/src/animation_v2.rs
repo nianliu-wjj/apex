@@ -1074,7 +1074,7 @@ impl CursorDotFrame {
 
 /// 光标点反馈：按下位置的小圆点，停留后淡出。
 ///
-/// 时序分两段：前 [`CursorDot::hold_ratio`] 比例内保持满不透明度并轻微扩张，
+/// 时序分两段：前 `hold_ratio` 比例内保持满不透明度并轻微扩张，
 /// 之后线性淡出。这段「停留」是它与纯淡出动画的差别——短按也能被看见。
 #[derive(Debug, Clone)]
 pub struct CursorDot {

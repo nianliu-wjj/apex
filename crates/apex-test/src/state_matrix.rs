@@ -11,7 +11,7 @@
 pub const STATE_MATRIX_CELLS_PER_WIDGET: usize =
     apex_components::WidgetStateKind::ALL.len() * apex_components::ThemePreset::ALL.len();
 
-/// 运行核心控件的 recipe 状态矩阵审计，供 [`state_matrix!`] 使用。
+/// 运行核心控件的 recipe 状态矩阵审计，供 [`crate::state_matrix!`] 使用。
 #[must_use]
 pub fn apex_components_state_matrix_audit() -> apex_components::StateMatrixAudit {
     apex_components::StateMatrixAudit::generate()

@@ -51,7 +51,7 @@ impl SurfaceOptions {
         self
     }
 
-    /// Sets the swap-chain frame latency; clamped to [`MAX_FRAME_LATENCY`].
+    /// Sets the swap-chain frame latency; clamped to `MAX_FRAME_LATENCY`.
     ///
     /// A deeper chain lets the compositor absorb one late submission without forcing the
     /// application to wait a whole extra refresh interval, at the cost of one extra buffered

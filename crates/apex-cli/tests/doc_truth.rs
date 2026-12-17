@@ -80,9 +80,43 @@ fn readme_testing_and_manifests_match_workspace_facts() -> Result<(), Box<dyn st
         "features.toml should have zero not_applicable entries: {na_feats:?}"
     );
 
-    // 校验成熟度检查清单的所有 evidence 路径均存在。
+    // 校验成熟度检查清单的所有 evidence 路径、platform 与 verified_on/verified_at 元数据。
     let checked =
         apex_cli::verify_maturity_checklist(&root.join("guides/MATURITY_CHECKLIST.yaml"), root)?;
-    assert!(checked >= 8);
+    assert!(checked >= 20);
+    Ok(())
+}
+
+#[test]
+fn checklist_verify_rejects_vague_all_platform_and_unverified_passed_entries()
+-> Result<(), Box<dyn std::error::Error>> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("workspace root")?;
+    let tmp =
+        std::env::temp_dir().join(format!("apex-checklist-strict-{}.yaml", std::process::id()));
+
+    // 1. 拒绝模糊的 platform: "all"
+    fs::write(
+        &tmp,
+        "checklist:\n  - id: bad-all\n    platform: \"all\"\n    evidence: \"Cargo.toml\"\n    verified_on: \"windows\"\n    verified_at: \"2026-12-17\"\n    status: \"passed\"\n",
+    )?;
+    assert!(apex_cli::verify_maturity_checklist(&tmp, root).is_err());
+
+    // 2. 拒绝 passed 条目缺少 verified_on / verified_at
+    fs::write(
+        &tmp,
+        "checklist:\n  - id: missing-meta\n    platform: \"windows\"\n    evidence: \"Cargo.toml\"\n    status: \"passed\"\n",
+    )?;
+    assert!(apex_cli::verify_maturity_checklist(&tmp, root).is_err());
+
+    // 3. 允许 pending 条目不带 verified_on，且 passed 条目带合法平台和日期时通过
+    fs::write(
+        &tmp,
+        "checklist:\n  - id: ok-passed\n    platform: \"windows|macos|linux\"\n    verified_on: \"windows\"\n    verified_at: \"2026-12-17\"\n    evidence: \"Cargo.toml\"\n    status: \"passed\"\n  - id: ok-pending\n    platform: \"linux\"\n    evidence: \"Cargo.toml\"\n    status: \"pending\"\n",
+    )?;
+    assert_eq!(apex_cli::verify_maturity_checklist(&tmp, root)?, 2);
+    let _ = fs::remove_file(&tmp);
     Ok(())
 }

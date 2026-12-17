@@ -98,7 +98,7 @@ impl NativeView {
     /// Creates a desktop layout observer owning the native child. Use it with
     /// [`crate::run_view_with_observer`] or forward [`ViewObserver::on_view_layout`] from an
     /// application observer. The factory is only called for a slot whose visible area reaches
-    /// [`crate::DEFAULT_MIN_VISIBLE_RATIO`] after subtracting active modal regions, and is not
+    /// `DEFAULT_MIN_VISIBLE_RATIO` after subtracting active modal regions, and is not
     /// retried after failure until the slot is removed and mounted again.
     ///
     /// A child is not an Apex-composited surface: it is a rectangular OS window, so a partially

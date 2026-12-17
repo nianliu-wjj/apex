@@ -295,7 +295,7 @@ impl StyleEngine {
         Ok(engine)
     }
 
-    /// 用完整 [`StyleNode`]（含祖先链、前置兄弟与子节点）解析运行时样式。
+    /// 用完整 [`crate::css::StyleNode`]（含祖先链、前置兄弟与子节点）解析运行时样式。
     ///
     /// 与 [`Self::resolve_for`] 的区别：本入口支持 W3C Selectors Level 4 的结构选择器——
     /// 组合子（` `、`>`、`+`、`~`）、`:has()`、`:nth-child(An+B)`、`:is()`、`:where()`、

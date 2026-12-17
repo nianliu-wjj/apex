@@ -3,6 +3,7 @@
 
 logs
 *.log
+!evidence/perf/*.log
 
 build
 target

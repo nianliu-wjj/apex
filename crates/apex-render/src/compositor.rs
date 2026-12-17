@@ -10,7 +10,7 @@ use bytemuck::{Pod, Zeroable};
 pub const MAX_OFFSCREEN_EXTENT: u32 = 4096;
 
 /// Maps any of the 16 [`BlendMode`] variants to a compatible [`wgpu::BlendState`] for fixed-function
-/// single-pass blending (full 16-mode exact compositing runs via [`GpuCompositor`] + `composite.wgsl`).
+/// single-pass blending (full 16-mode exact compositing runs via `GpuCompositor` + `composite.wgsl`).
 #[must_use]
 pub const fn blend_state_for(mode: BlendMode) -> wgpu::BlendState {
     match mode {

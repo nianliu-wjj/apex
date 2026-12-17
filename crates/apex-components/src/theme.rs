@@ -998,7 +998,7 @@ impl Ui {
 
     /// 以渐变方式切换主题，而不是瞬间换色。
     ///
-    /// 返回的 [`ThemeTransition`] 由调用方持有并逐帧 `sample`：每次采样得到的中间主题
+    /// 返回的 [`crate::ThemeTransition`] 由调用方持有并逐帧 `sample`：每次采样得到的中间主题
     /// 通过 [`Self::set_theme`] 应用即可。Apex 不在这里自行驱动帧，因为帧调度属于
     /// 运行时层（`apex-runtime` 的 `FramePacer`），组件层不应假设存在事件循环。
     ///

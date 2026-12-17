@@ -241,7 +241,7 @@ impl TouchSelection {
 
     /// 在 `now` 检查长按是否成立；成立时对 `id` 执行长按选词并生成手柄与菜单。
     ///
-    /// 词边界由 [`select_word_at`] 以 grapheme 安全的方式推导，选区通过
+    /// 词边界由 `select_word_at` 以 grapheme 安全的方式推导，选区通过
     /// `Ui::set_input_selection` 提交，因此 readonly、IME composition 与密码保护保持原行为。
     pub fn poll_long_press(&mut self, ui: &mut Ui, now: Instant) -> bool {
         if !self.long_press.check_long_press(now) {
