@@ -933,6 +933,49 @@ impl Element {
         self
     }
 
+    /// 设置绝对/相对定位的左上偏移坐标 `(left, top)`（逻辑像素）。
+    pub fn inset_xy(mut self, left: f32, top: f32) -> Self {
+        if left.is_finite() {
+            self.style.inset.left = length(left);
+        }
+        if top.is_finite() {
+            self.style.inset.top = length(top);
+        }
+        self
+    }
+
+    /// 按优先级设置容器过窄时的收缩权重（`0` = 永不收缩，`1..=255` 数值越大越优先收缩，`cpui.core-widgets.layout-shrink-priority`）。
+    pub fn shrink_priority(mut self, priority: u8) -> Self {
+        self.style.flex_shrink = f32::from(priority);
+        self
+    }
+
+    /// 声明式条件区域（`nsh.reactive.dynamic`）：条件为真时构建子视图，否则返回零尺寸占位容器。
+    pub fn show(visible: bool, then: impl FnOnce() -> Self) -> Self {
+        if visible { then() } else { Self::column([]) }
+    }
+
+    /// 声明式动态重建区域（`nsh.reactive.dynamic`）：将细粒度响应式读取隔离在局部组件作用域内。
+    pub fn dynamic(build: impl Fn() -> Self + 'static) -> Self {
+        Self::component(move |_cx| build())
+    }
+
+    /// 声明式键控迭代列表（`nsh.reactive.dynamic`）：自动为每个渲染项绑定稳定 `key` 以复用保留节点。
+    pub fn for_each_keyed<T>(
+        items: impl IntoIterator<Item = T>,
+        key_fn: impl Fn(&T) -> String,
+        render: impl Fn(&T) -> Self,
+    ) -> Self {
+        let children: Vec<Self> = items
+            .into_iter()
+            .map(|item| {
+                let key = key_fn(&item);
+                render(&item).key(key)
+            })
+            .collect();
+        Self::column(children)
+    }
+
     /// 设为 sticky 元素：在滚动容器内向上滚动时贴住距顶部 `inset` 的位置。
     ///
     /// 只记录约束；实际平移由布局后调用

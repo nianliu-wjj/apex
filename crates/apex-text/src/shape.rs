@@ -9,7 +9,8 @@ use lru::LruCache;
 use parley::fontique::{Blob, Collection, CollectionOptions};
 use parley::{
     Affinity, Alignment, AlignmentOptions, Cursor, FontContext, FontFamily, FontFeatures,
-    FontStyle, FontWeight, Layout, LayoutContext, LineHeight, Selection, StyleProperty,
+    FontStyle, FontVariations, FontWeight, Layout, LayoutContext, LineHeight, Selection,
+    StyleProperty,
 };
 use thiserror::Error;
 
@@ -533,9 +534,41 @@ pub struct ShapedText {
     pub(super) max_rows: Option<usize>,
     /// 整形时的标点挤压强度，供布局层复用。
     pub(super) punctuation_squeeze: crate::PunctuationSqueeze,
+    /// 排版书写方向（横排 / 竖排，`WritingMode`）。
+    pub(super) writing_mode: crate::WritingMode,
+    /// 竖排纵中横策略（`TextCombineUpright`）。
+    pub(super) combine_upright: crate::TextCombineUpright,
 }
 
 impl ShapedText {
+    /// 返回本次整形记录的书写方向。
+    #[must_use]
+    pub const fn writing_mode(&self) -> crate::WritingMode {
+        self.writing_mode
+    }
+
+    /// 返回本次整形记录的纵中横策略。
+    #[must_use]
+    pub const fn combine_upright(&self) -> crate::TextCombineUpright {
+        self.combine_upright
+    }
+
+    /// 按当前标点挤压策略对一行字素步进列表计算挤压后的水平起始位置（`cpui.render.punctuation-squeeze`）。
+    #[must_use]
+    pub fn squeezed_positions(&self, line_text: &str, advances: &[f32]) -> Vec<f32> {
+        let chars: Vec<char> = line_text.chars().collect();
+        let mut cursor = 0usize;
+        crate::punctuation::squeeze_positions(
+            &chars,
+            |_| {
+                let adv = advances.get(cursor).copied().unwrap_or(0.0);
+                cursor += 1;
+                adv
+            },
+            self.punctuation_squeeze,
+        )
+    }
+
     /// 返回一个只显示前 `rows` 行的副本视角。
     ///
     /// 用于实现 CSS `line-clamp` / egui `max_rows`：高度按可见行累加，
@@ -559,6 +592,8 @@ impl ShapedText {
                     layout: shared.layout.clone(),
                     max_rows: Some(rows),
                     punctuation_squeeze: shared.punctuation_squeeze,
+                    writing_mode: shared.writing_mode,
+                    combine_upright: shared.combine_upright,
                 };
                 if let Some(current) = shared.max_rows {
                     owned.max_rows = Some(current.min(rows));
@@ -734,6 +769,10 @@ struct ShapeKey {
     font_features: Option<String>,
     /// 可变字体轴设置字符串参与缓存键。
     font_variations: Option<String>,
+    /// 书写方向参与缓存键（横排 / 竖排）。
+    writing_mode: u8,
+    /// 竖排纵中横策略参与缓存键。
+    combine_upright: u8,
     wrap: Option<u32>,
 }
 
@@ -998,6 +1037,9 @@ impl TextSystem {
         if style.letter_spacing != 0.0 {
             builder.push_default(StyleProperty::LetterSpacing(style.letter_spacing));
         }
+        if let Some(vars) = style.font_variations {
+            builder.push_default(StyleProperty::FontVariations(FontVariations::from(vars)));
+        }
         let mut layout = builder.build(shaped_input);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
@@ -1005,6 +1047,8 @@ impl TextSystem {
             layout,
             max_rows: style.max_rows,
             punctuation_squeeze: style.punctuation_squeeze,
+            writing_mode: style.writing_mode,
+            combine_upright: style.combine_upright,
         });
         partition.put(self.lookup.clone(), Arc::clone(&shaped));
         self.stats.shape_misses += 1;
@@ -1149,26 +1193,43 @@ impl TextSystem {
                 .first_letter
                 .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
             self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
-            // 注意：任何影响整形结果的 TextStyle 字段都必须写进 ShapeKey，否则不同参数
-            // 会命中同一条缓存（本轮已连续三次踩到：letter_spacing/alignment/max_rows，
-            // 以及现在的 first_letter/first_line）。
-            self.lookup.first_letter = style
-                .first_letter
-                .map(|first| (first.size_scale.to_bits(), first.weight.unwrap_or(0)));
-            self.lookup.first_line_scale = style.first_line_scale.map(f32::to_bits);
             self.lookup.tab_size = style.tab_size;
             self.lookup.auto_hyphens = style.auto_hyphens;
             self.lookup.font_features = style.font_features.map(str::to_owned);
             self.lookup.font_variations = style.font_variations.map(str::to_owned);
+            self.lookup.writing_mode = style.writing_mode as u8;
+            self.lookup.combine_upright = match style.combine_upright {
+                crate::TextCombineUpright::None => 0,
+                crate::TextCombineUpright::All => 1,
+                crate::TextCombineUpright::Digits(n) => 2u8.saturating_add(n),
+            };
             self.lookup.wrap = wrap.map(|width| (width + 0.0).to_bits());
             if let Some(shaped) = shapes.get(&self.lookup) {
                 self.stats.shape_hits += 1;
                 return Ok(Arc::clone(shaped));
             }
         }
+        // 标准整形主路径同步应用 Tab 展开与自动软连字符（带显式字节区间着色的富文本保留原字节索引以免错位）。
+        let preprocessed: std::borrow::Cow<'_, str> =
+            if foregrounds.is_empty() && (style.tab_size > 0 || style.auto_hyphens) {
+                let mut owned = if style.tab_size > 0 {
+                    crate::expand_tabs(text, usize::from(style.tab_size))
+                        .expanded()
+                        .to_owned()
+                } else {
+                    text.to_owned()
+                };
+                if style.auto_hyphens {
+                    owned = insert_soft_hyphens(&owned);
+                }
+                std::borrow::Cow::Owned(owned)
+            } else {
+                std::borrow::Cow::Borrowed(text)
+            };
+        let shaped_input = preprocessed.as_ref();
         let mut builder =
             self.context
-                .ranged_builder(&mut self.fonts, text, 1.0, style.quantized_layout);
+                .ranged_builder(&mut self.fonts, shaped_input, 1.0, style.quantized_layout);
         builder.push_default(FontFamily::from(family));
         builder.push_default(StyleProperty::FontSize(style.size));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(f32::from(
@@ -1189,8 +1250,14 @@ impl TextSystem {
         } else if style.tabular_numbers {
             builder.push_default(StyleProperty::FontFeatures(FontFeatures::from("'tnum' 1")));
         }
+        if let Some(vars) = style.font_variations {
+            builder.push_default(StyleProperty::FontVariations(FontVariations::from(vars)));
+        }
         if let Some(height) = line_height {
             builder.push_default(StyleProperty::LineHeight(height));
+        }
+        if style.letter_spacing != 0.0 {
+            builder.push_default(StyleProperty::LetterSpacing(style.letter_spacing));
         }
         for (range, color) in foregrounds {
             builder.push(StyleProperty::Brush(Some(*color)), range.clone());
@@ -1198,7 +1265,7 @@ impl TextSystem {
         // `::first-letter`：只覆盖首个字素簇的字号/字重。字素簇边界用
         // `unicode_segmentation` 求，避免把组合字符或代理对切开。
         if let Some(first) = style.first_letter
-            && let Some(end) = first_grapheme_end(text)
+            && let Some(end) = first_grapheme_end(shaped_input)
         {
             let scale = if first.size_scale.is_finite() && first.size_scale > 0.0 {
                 first.size_scale.clamp(0.5, 8.0)
@@ -1216,7 +1283,7 @@ impl TextSystem {
                 );
             }
         }
-        let mut layout = builder.build(text);
+        let mut layout = builder.build(shaped_input);
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
         // `::first-line`：行边界只有断行后才知道，因此需要两遍——先断一次求出首行
@@ -1231,16 +1298,14 @@ impl TextSystem {
                 Some(range) if !range.is_empty() => {
                     let mut builder = self.context.ranged_builder(
                         &mut self.fonts,
-                        text,
+                        shaped_input,
                         1.0,
                         style.quantized_layout,
                     );
                     builder.push_default(FontFamily::from(family));
-                    // 段落级样式需要重放一遍：这里只重放与字号/行高相关的部分，
-                    // 其余（颜色、装饰）由绘制期处理。
                     let size = (style.size * scale.clamp(0.5, 8.0)).clamp(0.5, 128.0);
                     builder.push(StyleProperty::FontSize(size), range.clone());
-                    let mut second = builder.build(text);
+                    let mut second = builder.build(shaped_input);
                     apply_alignment(&mut second, style.alignment, style.centered_lines);
                     second.break_all_lines(wrap);
                     second
@@ -1256,6 +1321,8 @@ impl TextSystem {
             layout,
             max_rows: style.max_rows,
             punctuation_squeeze: style.punctuation_squeeze,
+            writing_mode: style.writing_mode,
+            combine_upright: style.combine_upright,
         });
         if cache {
             shapes.put(self.lookup.clone(), Arc::clone(&shaped));

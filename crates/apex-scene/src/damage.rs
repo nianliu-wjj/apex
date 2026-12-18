@@ -159,6 +159,25 @@ impl DamageTracker {
         self.rects.iter().map(|r| f64::from(r.area()) * s * s).sum()
     }
 
+    /// 当已请求全帧重绘或脏区像素总面积占视口面积达到 `ratio`（如 `0.55`）时返回 `true`，
+    /// 指示光栅器直接提升为整帧绘制以避开多块局部重绘开销（`cpui.render.partial-threshold`）。
+    #[must_use]
+    pub fn exceeds_threshold(
+        &self,
+        viewport: apex_core::PhysicalSize,
+        scale: f32,
+        ratio: f64,
+    ) -> bool {
+        if self.full_redraw {
+            return true;
+        }
+        let vp_area = f64::from(*viewport.width()) * f64::from(*viewport.height());
+        if vp_area <= 0.0 || !ratio.is_finite() || ratio <= 0.0 {
+            return true;
+        }
+        self.dirty_pixel_area(scale) >= vp_area * ratio.clamp(0.0, 1.0)
+    }
+
     fn push_rect(&mut self, incoming: Rect) {
         // 先尝试与已有相交矩形合并，避免重复光栅重叠瓦片。
         for existing in &mut self.rects {

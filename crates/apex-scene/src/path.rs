@@ -5,6 +5,65 @@
 use apex_core::{Point, Rect, Rgba};
 use apex_macros::{AllArgsConstructor, Getter};
 
+/// 生成单个反向凹圆角（外角实体、内侧四分之一圆弧挖空）的矢量填充路径原语（`cpui.render.round-corners-inverse`）。
+///
+/// `quadrant` 指定拐角位置：`0 = 左上`、`1 = 右上`、`2 = 右下`、`3 = 左下`。
+#[must_use]
+pub fn inverse_rounded_rect(
+    corner: Rect,
+    radius: f32,
+    quadrant: u8,
+    fill: Rgba,
+) -> Option<PathPrim> {
+    if !radius.is_finite() || radius <= 0.0 {
+        return None;
+    }
+    let [left, top, right, bottom] = corner.edges();
+    let r = radius.min(right - left).min(bottom - top);
+    if r <= 0.0 {
+        return None;
+    }
+    let (outer_pt, cx, cy, start_angle, end_angle) = match quadrant % 4 {
+        0 => (
+            [left, top],
+            left + r,
+            top + r,
+            std::f32::consts::PI,
+            1.5 * std::f32::consts::PI,
+        ),
+        1 => (
+            [right, top],
+            right - r,
+            top + r,
+            1.5 * std::f32::consts::PI,
+            2.0 * std::f32::consts::PI,
+        ),
+        2 => (
+            [right, bottom],
+            right - r,
+            bottom - r,
+            0.0,
+            0.5 * std::f32::consts::PI,
+        ),
+        _ => (
+            [left, bottom],
+            left + r,
+            bottom - r,
+            0.5 * std::f32::consts::PI,
+            std::f32::consts::PI,
+        ),
+    };
+    const SEGMENTS: usize = 10;
+    let mut pts = Vec::with_capacity(SEGMENTS + 2);
+    pts.push(outer_pt);
+    for step in 0..=SEGMENTS {
+        let t = (step as f32) / (SEGMENTS as f32);
+        let angle = start_angle + (end_angle - start_angle) * t;
+        pts.push([cx + r * angle.cos(), cy + r * angle.sin()]);
+    }
+    PathPrim::new(pts, fill)
+}
+
 /// Corner join style connecting consecutive vector stroke segments.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum LineJoin {

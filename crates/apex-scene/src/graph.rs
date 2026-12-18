@@ -817,6 +817,51 @@ impl Scene {
         batch.quads.len() - (items.len() - before)
     }
 
+    /// 采集当前场景绘制列表并执行反向不透明矩形遮挡剔除（`cpui.render.cover-next-frame`）。
+    ///
+    /// 若上层存在完全不透明、无圆角、无离屏特效的实色矩形，覆盖在其正下方的同层/底层矩形将被剔除。
+    #[must_use]
+    pub fn paint_items_with_occlusion(&self) -> Vec<PaintItem> {
+        let raw = self.paint_items();
+        let mut occluders: Vec<Rect> = Vec::new();
+        let mut keep = vec![true; raw.len()];
+        for idx in (0..raw.len()).rev() {
+            let item = &raw[idx];
+            let bounds = match item.draw() {
+                Primitive::Quad(q) => Some(q.bounds()),
+                Primitive::Image(img) => Some(img.bounds()),
+                _ => None,
+            };
+            if let Some(b) = bounds {
+                let effective = item.clip().map_or(Some(b), |c| c.intersect(b));
+                if let Some(eff) = effective {
+                    let [el, et, er, eb] = eff.edges();
+                    let occluded = occluders.iter().any(|occ| {
+                        let [ol, ot, or, ob] = occ.edges();
+                        el >= ol && et >= ot && er <= or && eb <= ob
+                    });
+                    if occluded {
+                        keep[idx] = false;
+                        continue;
+                    }
+                    // 仅当本图元为完全不透明、无圆角、无模糊/混合的实色矩形时加入遮挡集合。
+                    if let Primitive::Quad(q) = item.draw()
+                        && let crate::Fill::Solid(rgba) = q.fill()
+                        && *rgba.alpha() == 255
+                        && q.radius() <= 0.0
+                        && item.layer_spec().is_none()
+                    {
+                        occluders.push(eff);
+                    }
+                }
+            }
+        }
+        raw.into_iter()
+            .zip(keep)
+            .filter_map(|(item, k)| k.then_some(item))
+            .collect()
+    }
+
     /// Partitions an ordered `PaintItem` list into contiguous draw batches while preserving exact
     /// interleaved occlusion order across quads, images, paths, and custom callbacks.
     #[must_use]

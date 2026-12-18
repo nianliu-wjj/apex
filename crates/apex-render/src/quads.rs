@@ -552,11 +552,10 @@ fn upload(
     buffer: &wgpu::Buffer,
     cache: &[Instance],
     range: Range<usize>,
-    staging: &mut StagingRingBelt,
+    _staging: &mut StagingRingBelt,
 ) -> u64 {
     let offset = (range.start * size_of::<Instance>()) as u64;
     let bytes = bytemuck::cast_slice(&cache[range]);
-    let _ = staging.write_slice(bytes);
     queue.write_buffer(buffer, offset, bytes);
     bytes.len() as u64
 }

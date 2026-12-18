@@ -107,6 +107,10 @@ impl GpuFrame {
     }
 }
 
+/// 注册到 [`GpuSurface`] 的真实原生 `wgpu` 渲染回调类型（按 `GpuCallback::id()` 绑定）。
+pub type GpuRenderCallback =
+    Arc<dyn Fn(&wgpu::Device, &wgpu::Queue, &mut wgpu::RenderPass<'_>) + Send + Sync>;
+
 /// Result of attempting to draw to a GPU surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GpuDraw {
@@ -142,6 +146,8 @@ pub struct GpuSurface {
     damaged_items: Vec<PaintItem>,
     /// 本帧参与绘制的 GPU 回调（由 `draw_with_damage` 从 `PaintItem` 收集）。
     gpu_callbacks: Vec<std::sync::Arc<dyn apex_scene::GpuCallback>>,
+    /// 按 `GpuCallback::id()` 注册的真实 `wgpu` 自定义绘制回调表。
+    gpu_callback_handlers: std::collections::HashMap<u64, GpuRenderCallback>,
     lost: Arc<AtomicBool>,
     recovery: GpuRecoveryMachine,
     frames: FrameGate,
@@ -328,12 +334,23 @@ impl GpuSurface {
             retained: None,
             damaged_items: Vec::new(),
             gpu_callbacks: Vec::new(),
+            gpu_callback_handlers: std::collections::HashMap::new(),
             lost,
             recovery: GpuRecoveryMachine::new(),
             frames: FrameGate::default(),
             last_gpu_time_ms: Arc::new(Mutex::new(0.0)),
             pass_timestamp,
         })
+    }
+
+    /// 注册一个真实的 `wgpu` 自定义渲染回调（通过 `GpuCallback::id()` 匹配并在 RenderPass 中执行）。
+    pub fn register_gpu_callback(&mut self, id: u64, callback: GpuRenderCallback) {
+        self.gpu_callback_handlers.insert(id, callback);
+    }
+
+    /// 注销指定 ID 的自定义 GPU 渲染回调。
+    pub fn unregister_gpu_callback(&mut self, id: u64) -> bool {
+        self.gpu_callback_handlers.remove(&id).is_some()
     }
 
     /// Most recent asynchronous GPU queue completion duration in milliseconds.
@@ -477,18 +494,20 @@ impl GpuSurface {
         let has_paths = items
             .iter()
             .any(|item| matches!(item.draw(), Primitive::Path(_)));
-        let composited_layer_spec =
-            items
-                .iter()
-                .filter_map(|item| *item.layer_spec())
-                .find(|spec| {
-                    spec.backdrop_blur() > 0.0 || spec.blend() != apex_scene::BlendMode::Normal
-                });
+        // 收集本帧所有需要背景模糊或非 Normal 混合模式的去重 LayerSpec（支持同帧多合成层）。
+        let mut composited_layer_specs: Vec<apex_scene::LayerSpec> = Vec::new();
+        for spec in items.iter().filter_map(|item| *item.layer_spec()) {
+            if (spec.backdrop_blur() > 0.0 || spec.blend() != apex_scene::BlendMode::Normal)
+                && !composited_layer_specs.contains(&spec)
+            {
+                composited_layer_specs.push(spec);
+            }
+        }
         let mut retained = self.retained.take();
         let region = damage.and_then(|damage| {
             // shortcut: path, offscreen composited layers, or transparent scenes use full redraw until partial parity is tested.
             (!has_paths
-                && composited_layer_spec.is_none()
+                && composited_layer_specs.is_empty()
                 && !items.is_empty()
                 && self.config.usage.contains(wgpu::TextureUsages::COPY_DST))
             .then(|| damage_region(size, scale, damage))
@@ -596,20 +615,19 @@ impl GpuSurface {
                 if let Some(paths) = &self.paths {
                     frame.draw_calls += paths.encode(&mut pass);
                 }
-                // GPU 回调在四边形与路径之后统一提交。
-                //
-                // 这是**有意的简化**：严格的画师序交错需要在 encode 时把 pass 临时让渡给
-                // 回调，而回调可能改变管线与绑定状态，无法在 `&self` 上安全地交错。
-                // 因此当前语义是「回调绘制在所有内置图元之上」，与 egui 的
-                // `CallbackTrait`（同样在 pass 内按顺序调用、但不保证与内置图元交错）一致。
-                // 需要精确交错的场景应把内容拆成多个 LayerSpec。
+                // 执行本帧已注册的真实 GPU RenderPass 回调并累计准备字节与提交计数。
                 for callback in &self.gpu_callbacks {
-                    frame.draw_calls += callback.draw_calls();
+                    let prepared = callback.prepare_bytes();
+                    frame.set_instance_upload_bytes(*frame.instance_upload_bytes() + prepared);
+                    if let Some(handler) = self.gpu_callback_handlers.get(&callback.id()) {
+                        handler(&self.device, &self.queue, &mut pass);
+                    }
+                    frame.draw_calls += callback.draw_calls().max(1);
                 }
             }
         }
-        // 当帧中存在需要背景模糊或非 Normal 混合模式的 LayerSpec 时，触发真实离屏 Kawase 模糊与 16 混合模式合成通道。
-        if let Some(layer_spec) = composited_layer_spec
+        // 当帧中存在需要背景模糊或非 Normal 混合模式的 LayerSpec 时，按序执行多图层 Kawase 模糊与 16 混合模式离屏合成。
+        if !composited_layer_specs.is_empty()
             && self.config.usage.contains(wgpu::TextureUsages::COPY_SRC)
             && self.config.usage.contains(wgpu::TextureUsages::COPY_DST)
         {
@@ -618,40 +636,49 @@ impl GpuSurface {
                 .get_or_insert_with(|| GpuCompositor::new(&self.device, self.config.format));
             comp.ensure_slot(&self.device, 0, size);
             comp.ensure_slot(&self.device, 1, size);
-            encoder.copy_texture_to_texture(
-                texture.texture.as_image_copy(),
-                comp.slot_texture(0).as_image_copy(),
-                wgpu::Extent3d {
-                    width: *size.width(),
-                    height: *size.height(),
-                    depth_or_array_layers: 1,
-                },
-            );
-            if layer_spec.backdrop_blur() > 0.0 {
-                comp.encode_blur(
-                    (&self.device, &self.queue),
-                    &mut encoder,
-                    (comp.slot_view(0), comp.slot_view(1)),
-                    size,
-                    layer_spec.backdrop_blur(),
+            let extent = wgpu::Extent3d {
+                width: *size.width(),
+                height: *size.height(),
+                depth_or_array_layers: 1,
+            };
+            for layer_spec in composited_layer_specs {
+                encoder.copy_texture_to_texture(
+                    texture.texture.as_image_copy(),
+                    comp.slot_texture(0).as_image_copy(),
+                    extent,
                 );
-                comp.encode_composite(
-                    (&self.device, &self.queue),
-                    &mut encoder,
-                    (comp.slot_view(1), comp.slot_view(0)),
-                    &view,
-                    layer_spec,
-                );
-                frame.draw_calls += 2;
-            } else {
-                comp.encode_composite(
-                    (&self.device, &self.queue),
-                    &mut encoder,
-                    (comp.slot_view(0), comp.slot_view(0)),
-                    &view,
-                    layer_spec,
-                );
-                frame.draw_calls += 1;
+                if layer_spec.backdrop_blur() > 0.0 {
+                    comp.encode_blur(
+                        (&self.device, &self.queue),
+                        &mut encoder,
+                        (comp.slot_view(0), comp.slot_view(1)),
+                        size,
+                        layer_spec.backdrop_blur(),
+                    );
+                    comp.encode_composite(
+                        (&self.device, &self.queue),
+                        &mut encoder,
+                        (comp.slot_view(1), comp.slot_view(0)),
+                        &view,
+                        layer_spec,
+                    );
+                    frame.draw_calls += 2;
+                } else {
+                    // 非模糊混合模式复制到独立目标槽 slot 1，避免源/目标绑定同一纹理视图产生自混合。
+                    encoder.copy_texture_to_texture(
+                        comp.slot_texture(0).as_image_copy(),
+                        comp.slot_texture(1).as_image_copy(),
+                        extent,
+                    );
+                    comp.encode_composite(
+                        (&self.device, &self.queue),
+                        &mut encoder,
+                        (comp.slot_view(0), comp.slot_view(1)),
+                        &view,
+                        layer_spec,
+                    );
+                    frame.draw_calls += 1;
+                }
             }
         }
         if record_pass_ts && let Some(ts) = &self.pass_timestamp {

@@ -52,9 +52,11 @@ pub fn anchored_view(
         placement,
         4.0,
     );
+    let [left, top, ..] = resolved.edges();
     let [w, h] = resolved.size();
     let el = Element::column([child])
         .absolute()
+        .inset_xy(left, top)
         .width(w)
         .height(h)
         .clip(true);

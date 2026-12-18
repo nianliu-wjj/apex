@@ -197,6 +197,40 @@ impl Framebuffer {
     /// The tracker must describe all scene changes since the prior draw of this framebuffer.
     ///
     /// # Errors
+    /// 用自绘 Mica/Acrylic/Glass/Smoke 材质填充背景，并叠加场景图元（Fluent-Qt 软件材质回退接线）。
+    ///
+    /// # Errors
+    /// 尺寸或缩放非法时返回 [`FramebufferError`]。
+    pub fn draw_with_material_backdrop(
+        &mut self,
+        size: PhysicalSize,
+        material: crate::MaterialSurfaceParams,
+        scale: f32,
+        items: &[PaintItem],
+    ) -> Result<(), FramebufferError> {
+        let bg_pixels = crate::render_material_backdrop(size, material);
+        if bg_pixels.is_empty() {
+            return Ok(());
+        }
+        self.size = size;
+        self.pixels = bg_pixels;
+        self.raster_state = None;
+        if !items.is_empty() {
+            let mut full = DamageTracker::default();
+            full.mark_full();
+            draw_opaque(
+                &mut self.pixels,
+                size,
+                Color::rgb(0, 0, 0),
+                scale,
+                items,
+                None,
+                1,
+            );
+        }
+        Ok(())
+    }
+
     /// Returns an error if a full redraw is needed but the scale or framebuffer size is invalid.
     pub fn draw_damage(
         &mut self,
@@ -208,7 +242,7 @@ impl Framebuffer {
     ) -> Result<(), FramebufferError> {
         if self.size != size
             || self.raster_state != Some((background, scale))
-            || damage.is_full_redraw()
+            || damage.exceeds_threshold(size, scale, 0.55)
         {
             return self.draw(size, background, scale, items);
         }

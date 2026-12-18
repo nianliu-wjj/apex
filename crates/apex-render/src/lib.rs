@@ -101,6 +101,6 @@ pub use shadertoy::{
     ShaderToyGraph,
 };
 #[cfg(feature = "gpu")]
-pub use surface::{GpuDraw, GpuError, GpuFrame, GpuSurface};
+pub use surface::{GpuDraw, GpuError, GpuFrame, GpuRenderCallback, GpuSurface};
 #[cfg(feature = "gpu")]
 pub use textures::TextureDelta;
