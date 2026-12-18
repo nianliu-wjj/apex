@@ -215,6 +215,7 @@ pub struct DataGridModel<K, R> {
     expanded_details: HashSet<K>,
     frozen_columns: usize,
     column_order: Vec<usize>,
+    hidden_columns: HashSet<usize>,
     cell_selection: Option<CellSelectionRange>,
 }
 
@@ -232,8 +233,78 @@ where
             expanded_details: HashSet::new(),
             frozen_columns: 0,
             column_order: Vec::new(),
+            hidden_columns: HashSet::new(),
             cell_selection: None,
         }
+    }
+
+    /// 设置第 `col` 列的显示或隐藏状态（`CREMA-PARITY.md` 列可见性对标）。
+    pub fn set_column_visible(&mut self, col: usize, visible: bool) {
+        if visible {
+            self.hidden_columns.remove(&col);
+        } else {
+            self.hidden_columns.insert(col);
+        }
+    }
+
+    /// 查询第 `col` 列当前是否可见。
+    #[must_use]
+    pub fn is_column_visible(&self, col: usize) -> bool {
+        !self.hidden_columns.contains(&col)
+    }
+
+    /// 返回按 `page`（1-based）与 `page_size` 切片后的分页数据行。
+    #[must_use]
+    pub fn page_rows(&self, page: usize, page_size: usize) -> &[R] {
+        let size = page_size.max(1);
+        let start = page.saturating_sub(1).saturating_mul(size);
+        if start >= self.rows.len() {
+            return &[];
+        }
+        let end = (start + size).min(self.rows.len());
+        &self.rows[start..end]
+    }
+
+    /// 按每页 `page_size` 计算总页数（至少返回 1）。
+    #[must_use]
+    pub fn total_pages(&self, page_size: usize) -> usize {
+        self.rows.len().div_ceil(page_size.max(1)).max(1)
+    }
+
+    /// 导出可见列为 RFC 4180 CSV 文本（自动双引号转义逗号、换行与引号）。
+    #[must_use]
+    pub fn export_csv(
+        &self,
+        headers: &[&str],
+        mut row_cells: impl FnMut(&R) -> Vec<String>,
+    ) -> String {
+        fn escape_csv(cell: &str) -> String {
+            if cell.contains([',', '"', '\n', '\r']) {
+                format!("\"{}\"", cell.replace('"', "\"\""))
+            } else {
+                cell.to_owned()
+            }
+        }
+        let visible_cols: Vec<usize> = (0..headers.len())
+            .filter(|&c| self.is_column_visible(c))
+            .collect();
+        let mut out = String::new();
+        let head_line: Vec<String> = visible_cols
+            .iter()
+            .map(|&c| escape_csv(headers[c]))
+            .collect();
+        out.push_str(&head_line.join(","));
+        out.push('\n');
+        for row in &self.rows {
+            let cells = row_cells(row);
+            let line: Vec<String> = visible_cols
+                .iter()
+                .map(|&c| escape_csv(cells.get(c).map_or("", String::as_str)))
+                .collect();
+            out.push_str(&line.join(","));
+            out.push('\n');
+        }
+        out
     }
 
     /// Sets the number of leading frozen columns kept pinned during horizontal scrolling.
@@ -650,6 +721,12 @@ impl MenuBarModel {
             active_menu: None,
             focused_child: 0,
         }
+    }
+
+    /// 全部顶层菜单项切片（供 `menu_bar_model_view` 完整渲染）。
+    #[must_use]
+    pub fn top_items(&self) -> &[MenuBarItem] {
+        &self.top_items
     }
 
     /// Opens top-level menu `index` and focuses its first child.

@@ -101,45 +101,88 @@ impl GridColSpec {
     }
 }
 
-/// Renders a responsive 24-column grid row scaled to `viewport_width`.
-pub fn grid_row_24_view(cols: &[GridColSpec], viewport_width: f32, _config: &UiConfig) -> Element {
-    let width = viewport_width.max(240.0);
-    let cells: Vec<Element> = cols
+/// Renders a responsive 24-column grid row scaled to `viewport_width` (honoring `offset`).
+pub fn grid_row_24_view(cols: &[GridColSpec], viewport_width: f32, config: &UiConfig) -> Element {
+    let children: Vec<Element> = cols
         .iter()
         .enumerate()
         .map(|(i, col)| {
-            let span = col.resolved_span(width);
-            let w = width * (f32::from(span) / 24.0);
-            let _off = col.offset;
+            let span = col.resolved_span(viewport_width.max(240.0));
             Element::text(format!("Col {i} ({span}/24)"))
-                .width(w)
-                .padding(4.0)
-                .background_token(ColorToken::Layer)
         })
         .collect();
-    Element::row(cells).gap(4.0)
+    grid_row_24_with_children(cols, children, viewport_width, config)
+}
+
+/// 接收真实子元素并按 24 栅格 `span` + `offset` 计算宽度与偏移的响应式栅格行。
+pub fn grid_row_24_with_children(
+    cols: &[GridColSpec],
+    children: impl IntoIterator<Item = Element>,
+    viewport_width: f32,
+    config: &UiConfig,
+) -> Element {
+    let width = viewport_width.max(240.0);
+    let mut cells: Vec<Element> = Vec::new();
+    for (col, child) in cols.iter().zip(children) {
+        if col.offset > 0 {
+            let off_w = width * (f32::from(col.offset.min(23)) / 24.0);
+            cells.push(Element::column([]).width(off_w));
+        }
+        let span = col.resolved_span(width);
+        let w = width * (f32::from(span) / 24.0);
+        cells.push(
+            Element::column([child])
+                .width(w)
+                .padding(4.0)
+                .background_token(ColorToken::Layer),
+        );
+    }
+    Element::row(cells).gap(4.0).theme(config.theme())
 }
 
 /// Renders a compact Segmented control bar.
-pub fn segmented_view(options: &[&str], selected: usize, _config: &UiConfig) -> Element {
+pub fn segmented_view(options: &[&str], selected: usize, config: &UiConfig) -> Element {
+    segmented_view_interactive(options, selected, config, |_| {})
+}
+
+/// 交互式分段选择器：绑定真实点击切换 `on_select(index)`。
+pub fn segmented_view_interactive(
+    options: &[&str],
+    selected: usize,
+    config: &UiConfig,
+    on_select: impl Fn(usize) + 'static,
+) -> Element {
+    use std::rc::Rc;
+
+    let cb = Rc::new(on_select);
     let items: Vec<Element> = options
         .iter()
         .enumerate()
         .map(|(i, &label)| {
-            let token = if i == selected {
-                ColorToken::Action
-            } else {
-                ColorToken::Subtle
-            };
-            Element::button(label, || {})
-                .with_role(Role::Tab)
-                .background_token(token)
+            let active = i == selected;
+            let handler = Rc::clone(&cb);
+            crate::widgets::button_view(
+                label,
+                if active {
+                    crate::widgets::Variant::Primary
+                } else {
+                    crate::widgets::Variant::Ghost
+                },
+                crate::widgets::WidgetSize::Sm,
+                crate::widgets::BaseState::new().with_selected(active),
+                config,
+                move || handler(i),
+            )
+            .with_role(Role::Tab)
+            .key(format!("seg-{i}"))
         })
         .collect();
     Element::row(items)
         .gap(2.0)
         .padding(2.0)
+        .radius(6.0)
         .background_token(ColorToken::Surface)
+        .theme(config.theme())
 }
 
 /// Editable tag list model for [`input_tag_view`].
@@ -162,20 +205,68 @@ impl InputTagModel {
             self.tags.push(t);
         }
     }
+
+    /// 移除指定标签，若存在并删除则返回 `true`。
+    pub fn remove_tag(&mut self, tag: &str) -> bool {
+        let before = self.tags.len();
+        self.tags.retain(|t| t != tag);
+        self.tags.len() < before
+    }
+
+    /// 当前标签列表。
+    #[must_use]
+    pub fn tags(&self) -> &[String] {
+        &self.tags
+    }
 }
 
 /// Renders an InputTag / DynamicTags chip group.
-pub fn input_tag_view(model: &InputTagModel, _config: &UiConfig) -> Element {
-    let chips: Vec<Element> = model
+pub fn input_tag_view(model: &InputTagModel, config: &UiConfig) -> Element {
+    input_tag_view_interactive(model, "", config, |_| {}, |_| {})
+}
+
+/// 交互式标签输入组件：可删除标签芯片 + 新增标签 `Element::text_input`。
+pub fn input_tag_view_interactive(
+    model: &InputTagModel,
+    draft: &str,
+    config: &UiConfig,
+    on_draft: impl Fn(String) + 'static,
+    on_remove: impl Fn(String) + 'static,
+) -> Element {
+    use std::rc::Rc;
+
+    let on_remove = Rc::new(on_remove);
+    let mut chips: Vec<Element> = model
         .tags
         .iter()
         .map(|t| {
-            Element::text(format!("#{t}"))
-                .padding(4.0)
-                .background_token(ColorToken::Selected)
+            let tag_owned = t.clone();
+            let cb = Rc::clone(&on_remove);
+            crate::widgets::button_view(
+                format!("#{t} ×"),
+                crate::widgets::Variant::Secondary,
+                crate::widgets::WidgetSize::Sm,
+                crate::widgets::BaseState::new(),
+                config,
+                move || cb(tag_owned.clone()),
+            )
+            .key(format!("itag-{t}"))
         })
         .collect();
-    Element::row(chips).gap(4.0).padding(4.0)
+    chips.push(
+        Element::text_input(
+            config.text_resolved("add"),
+            Rc::<str>::from(draft),
+            on_draft,
+        )
+        .width(100.0)
+        .height(30.0)
+        .theme(config.theme()),
+    );
+    Element::row(chips)
+        .gap(4.0)
+        .padding(4.0)
+        .theme(config.theme())
 }
 
 /// Add/remove dynamic input rows model for [`dynamic_input_view`].
@@ -195,20 +286,87 @@ impl DynamicInputModel {
     pub fn push_row(&mut self, value: impl Into<String>) {
         self.rows.push(value.into());
     }
+
+    /// 更新第 `index` 行文本。
+    pub fn set_row(&mut self, index: usize, value: impl Into<String>) -> bool {
+        if let Some(slot) = self.rows.get_mut(index) {
+            *slot = value.into();
+            return true;
+        }
+        false
+    }
+
+    /// 删除第 `index` 行。
+    pub fn remove_row(&mut self, index: usize) -> bool {
+        if index < self.rows.len() {
+            self.rows.remove(index);
+            return true;
+        }
+        false
+    }
+
+    /// 当前全部动态输入行。
+    #[must_use]
+    pub fn rows(&self) -> &[String] {
+        &self.rows
+    }
 }
 
 /// Renders a DynamicInput multi-row list.
-pub fn dynamic_input_view(model: &DynamicInputModel, _config: &UiConfig) -> Element {
-    let items: Vec<Element> = model
+pub fn dynamic_input_view(model: &DynamicInputModel, config: &UiConfig) -> Element {
+    dynamic_input_view_interactive(model, config, |_, _| {}, |_| {}, || {})
+}
+
+/// 交互式动态行输入列表：每行真实 `text_input` + 删除按钮 + 底部新增行按钮。
+pub fn dynamic_input_view_interactive(
+    model: &DynamicInputModel,
+    config: &UiConfig,
+    on_change: impl Fn(usize, String) + 'static,
+    on_remove: impl Fn(usize) + 'static,
+    on_add: impl Fn() + 'static,
+) -> Element {
+    use std::rc::Rc;
+
+    let on_change = Rc::new(on_change);
+    let on_remove = Rc::new(on_remove);
+    let mut items: Vec<Element> = model
         .rows
         .iter()
-        .map(|r| {
-            Element::text(r.as_str())
-                .padding(4.0)
-                .background_token(ColorToken::Surface)
+        .enumerate()
+        .map(|(idx, r)| {
+            let change_cb = Rc::clone(&on_change);
+            let remove_cb = Rc::clone(&on_remove);
+            Element::row([
+                Element::text_input(
+                    format!("#{}", idx + 1),
+                    Rc::<str>::from(r.as_str()),
+                    move |val| change_cb(idx, val),
+                )
+                .width(200.0)
+                .height(32.0)
+                .theme(config.theme()),
+                crate::widgets::button_view(
+                    config.text_resolved("remove"),
+                    crate::widgets::Variant::Ghost,
+                    crate::widgets::WidgetSize::Sm,
+                    crate::widgets::BaseState::new(),
+                    config,
+                    move || remove_cb(idx),
+                ),
+            ])
+            .gap(6.0)
+            .key(format!("dyn-row-{idx}"))
         })
         .collect();
-    Element::column(items).gap(4.0)
+    items.push(crate::widgets::button_view(
+        format!("+ {}", config.text_resolved("add")),
+        crate::widgets::Variant::Secondary,
+        crate::widgets::WidgetSize::Sm,
+        crate::widgets::BaseState::new(),
+        config,
+        on_add,
+    ));
+    Element::column(items).gap(4.0).theme(config.theme())
 }
 
 /// Top-edge indeterminate/determinate LoadingBar model.
@@ -230,18 +388,25 @@ impl LoadingBarModel {
     }
 }
 
-/// Renders a slim top LoadingBar indicator.
-pub fn loading_bar_view(model: &LoadingBarModel, _config: &UiConfig) -> Element {
-    let pct = (model.progress * 100.0).round() as u32;
-    Element::text(format!("Loading {pct}%"))
-        .with_role(Role::ProgressBar)
-        .accessibility_state(AccessibilityState::Range {
-            min: 0.0,
-            max: 100.0,
-            value: f64::from(model.progress) * 100.0,
-        })
-        .background_token(ColorToken::Action)
-        .foreground_token(ColorToken::OnAction)
+/// Renders a slim top LoadingBar track and progress indicator.
+pub fn loading_bar_view(model: &LoadingBarModel, config: &UiConfig) -> Element {
+    let pct = model.progress.clamp(0.0, 1.0);
+    let track_w = 240.0;
+    let fill_w = (track_w * pct).max(2.0);
+    Element::row([Element::column([])
+        .width(fill_w)
+        .height(4.0)
+        .background_token(ColorToken::Action)])
+    .width(track_w)
+    .height(4.0)
+    .background_token(ColorToken::Subtle)
+    .with_role(Role::ProgressBar)
+    .accessibility_state(AccessibilityState::Range {
+        min: 0.0,
+        max: 100.0,
+        value: f64::from(pct) * 100.0,
+    })
+    .theme(config.theme())
 }
 
 /// Corner NotificationStack model (distinct from transient single-line Toasts).
@@ -294,19 +459,46 @@ impl PopconfirmModel {
     }
 }
 
-/// Renders a Popconfirm dialog card.
-pub fn popconfirm_view(model: &PopconfirmModel, _config: &UiConfig) -> Element {
+/// Renders a Popconfirm dialog card with localized buttons.
+pub fn popconfirm_view(model: &PopconfirmModel, config: &UiConfig) -> Element {
+    popconfirm_view_interactive(model, config, || {}, || {})
+}
+
+/// 交互式 Popconfirm 确认浮层：绑定真实取消/确认回调与多语言文案。
+pub fn popconfirm_view_interactive(
+    model: &PopconfirmModel,
+    config: &UiConfig,
+    on_cancel: impl Fn() + 'static,
+    on_confirm: impl Fn() + 'static,
+) -> Element {
     Element::column([
-        Element::text(model.prompt.as_str()),
+        Element::text(model.prompt.as_str()).foreground_token(ColorToken::Text),
         Element::row([
-            Element::button("Cancel", || {}),
-            Element::button("Confirm", || {}),
+            crate::widgets::button_view(
+                config.text_resolved("cancel"),
+                crate::widgets::Variant::Secondary,
+                crate::widgets::WidgetSize::Sm,
+                crate::widgets::BaseState::new(),
+                config,
+                on_cancel,
+            ),
+            crate::widgets::button_view(
+                config.text_resolved("confirm"),
+                crate::widgets::Variant::Danger,
+                crate::widgets::WidgetSize::Sm,
+                crate::widgets::BaseState::new(),
+                config,
+                on_confirm,
+            ),
         ])
         .gap(6.0),
     ])
     .with_role(Role::Dialog)
     .padding(10.0)
+    .gap(8.0)
+    .radius(6.0)
     .background_token(ColorToken::Overlay)
+    .theme(config.theme())
 }
 
 /// Bottom-sentinel InfiniteScroll loader state.
@@ -341,8 +533,8 @@ pub fn infinite_scroll_view(model: &InfiniteScrollModel, _config: &UiConfig) -> 
     Element::text(format!("Loaded {} items", model.loaded)).with_role(Role::Status)
 }
 
-/// Renders a semantic heading `H1`..=`H6` sized via Token V3 9-tier typography.
-pub fn typography_heading(level: u8, text: &str, _config: &UiConfig) -> Element {
+/// Renders a semantic heading `H1`..=`H6` sized via Token V3 9-tier typography and active `config` theme.
+pub fn typography_heading(level: u8, text: &str, config: &UiConfig) -> Element {
     let tokens = TokenSet::default_light();
     let role = match level {
         1 => TypeRole::Display,
@@ -352,7 +544,10 @@ pub fn typography_heading(level: u8, text: &str, _config: &UiConfig) -> Element 
         5 => TypeRole::BodyLg,
         _ => TypeRole::Body,
     };
-    Element::text(text).font_size(tokens.type_spec(role).size())
+    Element::text(text)
+        .font_size(tokens.type_spec(role).size())
+        .foreground_token(ColorToken::Text)
+        .theme(config.theme())
 }
 
 /// Renders a semantic paragraph (`<p>`).
@@ -406,11 +601,71 @@ pub fn code_block_view(language: &str, code: &str, _config: &UiConfig) -> Elemen
     .background_token(ColorToken::Layer)
 }
 
-/// Renders an inline/block math Equation surface wired to `apex-markdown::MathEngine`.
-pub fn equation_view(tex: &str, _config: &UiConfig) -> Element {
-    Element::text(tex)
+/// 递归将 `apex_markdown::MathBox` 投影为原生组件树（含真实分式上下堆叠与上下标缩字号）。
+fn render_math_box(math_box: &apex_markdown::MathBox, base_size: f32) -> Element {
+    let mut parts: Vec<Element> = Vec::new();
+    for atom in math_box.atoms() {
+        match atom {
+            apex_markdown::MathAtom::Symbol(sym) => {
+                parts.push(
+                    Element::text(sym.as_str())
+                        .font_size(base_size)
+                        .foreground_token(ColorToken::Text),
+                );
+            }
+            apex_markdown::MathAtom::Fraction {
+                numerator,
+                denominator,
+            } => {
+                let small = (base_size * 0.8).max(10.0);
+                parts.push(
+                    Element::column([
+                        render_math_box(numerator, small),
+                        Element::row([])
+                            .height(1.0)
+                            .background_token(ColorToken::Text),
+                        render_math_box(denominator, small),
+                    ])
+                    .gap(2.0),
+                );
+            }
+            apex_markdown::MathAtom::Script { base, sup, sub } => {
+                let small = (base_size * 0.72).max(9.0);
+                let mut scripts = Vec::new();
+                if let Some(s) = sup {
+                    scripts.push(render_math_box(s, small));
+                }
+                if let Some(s) = sub {
+                    scripts.push(render_math_box(s, small));
+                }
+                parts.push(
+                    Element::row([render_math_box(base, base_size), Element::column(scripts)])
+                        .gap(1.0),
+                );
+            }
+        }
+    }
+    if parts.is_empty() {
+        Element::text("").font_size(base_size)
+    } else {
+        Element::row(parts).gap(2.0)
+    }
+}
+
+/// Renders an inline/block math Equation surface genuinely wired to `apex_markdown::layout_math`.
+pub fn equation_view(tex: &str, config: &UiConfig) -> Element {
+    let layout = apex_markdown::layout_math(tex, apex_markdown::MathMetrics::for_font_size(16.0));
+    let content = if layout.atoms().is_empty() {
+        Element::text(tex).foreground_token(ColorToken::Text)
+    } else {
+        render_math_box(&layout, 16.0)
+    };
+    Element::row([content])
         .padding(6.0)
+        .radius(4.0)
         .background_token(ColorToken::Subtle)
+        .accessibility_label(format!("Equation: {tex}"))
+        .theme(config.theme())
 }
 
 /// Renders emphasized GradientText using accent token contrast.
@@ -441,9 +696,30 @@ pub fn marquee_view(text: &str, _config: &UiConfig) -> Element {
         .background_token(ColorToken::Subtle)
 }
 
-/// Renders a two-pane Split container.
-pub fn split_pane_view(_ratio: f32, left: Element, right: Element, _config: &UiConfig) -> Element {
-    Element::row([left, right]).gap(4.0)
+/// Renders a two-pane Split container honoring `ratio` (`0.1..=0.9`) via proportional flex weights.
+pub fn split_pane_view(ratio: f32, left: Element, right: Element, config: &UiConfig) -> Element {
+    let r = if ratio.is_finite() {
+        ratio.clamp(0.1, 0.9)
+    } else {
+        0.5
+    };
+    let left_style = apex_layout::Style {
+        flex_grow: r * 100.0,
+        ..apex_layout::Style::default()
+    };
+    let right_style = apex_layout::Style {
+        flex_grow: (1.0 - r) * 100.0,
+        ..apex_layout::Style::default()
+    };
+    Element::row([
+        Element::column([left]).layout(left_style),
+        Element::column([])
+            .width(4.0)
+            .background_token(ColorToken::Divider),
+        Element::column([right]).layout(right_style),
+    ])
+    .gap(0.0)
+    .theme(config.theme())
 }
 
 /// Renders a Popselect dropdown selector trigger + active choice.
@@ -451,16 +727,49 @@ pub fn popselect_view(
     label: &str,
     options: &[&str],
     selected: usize,
-    _config: &UiConfig,
+    config: &UiConfig,
 ) -> Element {
     let val = options.get(selected).copied().unwrap_or("");
-    Element::button(format!("{label}: {val}"), || {})
+    crate::widgets::button_view(
+        format!("{label}: {val}"),
+        crate::widgets::Variant::Secondary,
+        crate::widgets::WidgetSize::Sm,
+        crate::widgets::BaseState::new(),
+        config,
+        || {},
+    )
 }
 
-/// Renders a Discrete stepped option slider.
-pub fn discrete_slider_view(stops: &[&str], selected: usize, _config: &UiConfig) -> Element {
-    let val = stops.get(selected).copied().unwrap_or("");
-    Element::text(format!("Stop: {val}"))
+/// Renders a Discrete stepped option slider with visual tick stops and active highlight.
+pub fn discrete_slider_view(stops: &[&str], selected: usize, config: &UiConfig) -> Element {
+    let ticks: Vec<Element> = stops
+        .iter()
+        .enumerate()
+        .map(|(i, &stop)| {
+            let active = i == selected;
+            let reached = i <= selected;
+            Element::column([
+                Element::column([])
+                    .width(if active { 12.0 } else { 8.0 })
+                    .height(if active { 12.0 } else { 8.0 })
+                    .radius(6.0)
+                    .background_token(if reached {
+                        ColorToken::Action
+                    } else {
+                        ColorToken::Subtle
+                    }),
+                Element::text(stop).foreground_token(if active {
+                    ColorToken::Action
+                } else {
+                    ColorToken::TextSecondary
+                }),
+            ])
+            .gap(4.0)
+        })
+        .collect();
+    Element::row(ticks)
+        .gap(12.0)
+        .padding(6.0)
         .with_role(Role::Slider)
-        .padding(4.0)
+        .theme(config.theme())
 }

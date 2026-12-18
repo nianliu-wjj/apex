@@ -84,7 +84,10 @@ pub use directives::{
     ClickOutsideDirective, MousewheelDirective, NormalizedWheel, RepeatClickDirective,
     TrapFocusDirective,
 };
-pub use dock::{DockFit, DockLayoutError, DockPlacement, dock_drop_at, dock_preview, layout_dock};
+pub use dock::{
+    DockFit, DockLayoutError, DockPlacement, dock_drop_at, dock_drop_at_all_edges, dock_preview,
+    layout_dock,
+};
 pub use drag::FileDrag;
 pub use edit::TextCommand;
 pub use element::{AccessibilityState, Element, Role};

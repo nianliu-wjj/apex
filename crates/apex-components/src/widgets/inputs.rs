@@ -634,19 +634,34 @@ impl RangeSliderModel {
     }
 }
 
-/// Renders a `RangeSlider` summary bar.
+/// Renders a `RangeSlider` bar accurately highlighting `[start, end]` inside the track.
 pub fn range_slider_view(label: &str, model: RangeSliderModel, config: &UiConfig) -> Element {
     let (s, e) = model.range();
-    let ratio = if model.max > model.min {
-        ((e - s) / (model.max - model.min)).clamp(0.0, 1.0) as f32
-    } else {
-        0.0
-    };
+    let span = (model.max - model.min).max(f64::EPSILON);
+    let track_w = 180.0_f32;
+    let start_frac = ((s - model.min) / span).clamp(0.0, 1.0) as f32;
+    let end_frac = ((e - model.min) / span).clamp(start_frac as f64, 1.0) as f32;
+    let lead_w = track_w * start_frac;
+    let active_w = (track_w * (end_frac - start_frac)).max(4.0);
+    let track = Element::row([
+        Element::column([]).width(lead_w).height(8.0),
+        Element::column([])
+            .width(active_w)
+            .height(8.0)
+            .radius(4.0)
+            .background_token(ColorToken::Action),
+    ])
+    .width(track_w)
+    .height(8.0)
+    .radius(4.0)
+    .background_token(ColorToken::Subtle)
+    .with_role(crate::Role::Slider);
     Element::column([
         Element::text(format!("{label}: [{s:.1}, {e:.1}]")).foreground_token(ColorToken::Text),
-        crate::widgets::display::progress(ratio, 180.0, 8.0, config),
+        track,
     ])
     .gap(4.0)
+    .theme(config.theme())
 }
 
 /// Base state for a bounded numeric input (`NumberInput`) with increment/decrement.
@@ -1248,7 +1263,15 @@ impl CalendarModel {
     }
 }
 
-/// Renders a `Calendar` month view.
+/// 计算公历 `year-month-1` 对应的星期索引（`0 = Sunday ..= 6 = Saturday`，Sakamoto 算法）。
+fn first_weekday_sun0(year: i32, month: u8) -> usize {
+    const TABLE: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+    let m = usize::from(month.clamp(1, 12));
+    let y = if m < 3 { year - 1 } else { year };
+    ((y + y / 4 - y / 100 + y / 400 + TABLE[m - 1] + 1).rem_euclid(7)) as usize
+}
+
+/// Renders a `Calendar` month view with weekday header and true first-day column alignment.
 pub fn calendar_view(
     model: &CalendarModel,
     config: &UiConfig,
@@ -1257,35 +1280,54 @@ pub fn calendar_view(
     let cb = std::rc::Rc::new(on_select);
     let (year, month) = model.view_ym();
     let heading = Element::text(format!("{year:04}-{month:02}")).foreground_token(ColorToken::Text);
-    let weeks: Vec<Element> = model
-        .days()
+    let weekday_header = Element::row(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].into_iter().map(
+        |wd| {
+            Element::text(wd)
+                .width(32.0)
+                .foreground_token(ColorToken::TextSecondary)
+        },
+    ))
+    .gap(2.0);
+    let leading_blanks = first_weekday_sun0(year, month);
+    let mut grid_cells: Vec<Option<u8>> = vec![None; leading_blanks];
+    grid_cells.extend(model.days().into_iter().map(Some));
+    let weeks: Vec<Element> = grid_cells
         .chunks(7)
         .enumerate()
         .map(|(row_idx, chunk)| {
-            Element::row(chunk.iter().map(|&day| {
-                let cb = std::rc::Rc::clone(&cb);
-                let active = model
-                    .selected()
-                    .is_some_and(|d| d.ymd() == (year, month, day));
-                button_view(
-                    format!("{day:02}"),
-                    if active {
-                        Variant::Primary
-                    } else {
-                        Variant::Ghost
-                    },
-                    WidgetSize::Sm,
-                    BaseState::new().with_selected(active),
-                    config,
-                    move || cb(day),
-                )
-                .key(format!("day-{day}"))
+            Element::row(chunk.iter().enumerate().map(|(col_idx, cell)| {
+                match cell {
+                    Some(day) => {
+                        let day = *day;
+                        let cb = std::rc::Rc::clone(&cb);
+                        let active = model
+                            .selected()
+                            .is_some_and(|d| d.ymd() == (year, month, day));
+                        button_view(
+                            format!("{day:02}"),
+                            if active {
+                                Variant::Primary
+                            } else {
+                                Variant::Ghost
+                            },
+                            WidgetSize::Sm,
+                            BaseState::new().with_selected(active),
+                            config,
+                            move || cb(day),
+                        )
+                        .width(32.0)
+                        .key(format!("day-{day}"))
+                    }
+                    None => Element::column([])
+                        .width(32.0)
+                        .key(format!("blank-{row_idx}-{col_idx}")),
+                }
             }))
             .key(format!("week-{row_idx}"))
             .gap(2.0)
         })
         .collect();
-    let mut children = vec![heading];
+    let mut children = vec![heading, weekday_header];
     children.extend(weeks);
     Element::column(children)
         .padding(8.0)
@@ -1345,7 +1387,7 @@ pub fn date_picker_view(
 ) -> Element {
     let label = model
         .formatted()
-        .unwrap_or_else(|| String::from("Select date"));
+        .unwrap_or_else(|| config.text_resolved("select_date").into_owned());
     let mut children = vec![button_view(
         label,
         Variant::Secondary,

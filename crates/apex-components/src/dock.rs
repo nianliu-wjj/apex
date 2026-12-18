@@ -311,6 +311,31 @@ pub fn dock_drop_at(bounds: Rect, pointer: Point, zone: f32) -> Option<DockArea>
     (nearest <= f64::from(zone)).then_some(edge)
 }
 
+/// 扩展版停靠投放区命中测试：支持全部四边（`Left`/`Right`/`Top`/`Bottom`）及中心浮动区（`Floating`）。
+#[must_use]
+pub fn dock_drop_at_all_edges(bounds: Rect, pointer: Point, zone: f32) -> Option<DockArea> {
+    if !bounds.contains(pointer) || !zone.is_finite() || zone < 0.0 {
+        return None;
+    }
+    let [left, top, right, bottom] = bounds.edges();
+    let (mut edge, mut nearest) = (DockArea::Left, *pointer.x() - f64::from(left));
+    for (candidate, distance) in [
+        (DockArea::Right, f64::from(right) - *pointer.x()),
+        (DockArea::Top, *pointer.y() - f64::from(top)),
+        (DockArea::Bottom, f64::from(bottom) - *pointer.y()),
+    ] {
+        if distance < nearest {
+            edge = candidate;
+            nearest = distance;
+        }
+    }
+    if nearest <= f64::from(zone) {
+        Some(edge)
+    } else {
+        Some(DockArea::Floating)
+    }
+}
+
 /// Preview of one panel docked alone, clamped to bounds. Nonpositive/invalid extents return none.
 /// Top previews preserve the existing Apex edge; floating has no edge preview.
 #[must_use]
