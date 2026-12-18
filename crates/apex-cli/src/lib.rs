@@ -42,6 +42,7 @@ pub use release_ext::{
 pub use scaffold::{discover_apex_workspace, init_project, init_project_with_apex_path};
 pub use signer::{KeyPair, SignedManifest, sha256, sha256_hex, sign_manifest, verify_manifest};
 pub use trust::{
-    KeyId, ReleaseCertificate, RootCertificate, SignedPackage, TrustError, TrustStore,
+    KeyId, ReleaseCertificate, RootCertificate, SignedPackage, SignedRevocationList, TrustError,
+    TrustStore,
 };
 pub use updater::{DeltaPatch, UpdateResult, apply_verified_update, compute_delta};

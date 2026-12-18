@@ -118,8 +118,12 @@ fn main() -> anyhow::Result<()> {
         .collect();
 
     let graph = Reactive::default();
+    let selected_region = graph.signal(String::new());
+    let clear_count = graph.signal(0u32);
     let host = ViewHost::new(graph, move || {
         let cfg = UiConfig::default();
+        let sel_sig = selected_region.clone();
+        let clr_sig = clear_count.clone();
         let row_els: Vec<Element> = rows_preview
             .iter()
             .map(|line| {
@@ -134,7 +138,16 @@ fn main() -> anyhow::Result<()> {
             ))
             .font_size(20.0)
             .foreground_token(ColorToken::Action),
-            multi_select_combobox_view(&regions, &cfg, |_| {}, || {}),
+            multi_select_combobox_view(
+                &regions,
+                &cfg,
+                move |region| {
+                    sel_sig.set(region.to_owned());
+                },
+                move || {
+                    clr_sig.update(|c| *c = c.saturating_add(1));
+                },
+            ),
             chart_view(&chart, &cfg),
             Element::column(row_els).gap(4.0),
         ])

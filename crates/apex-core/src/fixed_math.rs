@@ -375,4 +375,51 @@ impl Fixed64 {
             Self::from_bits(result as i64)
         }
     }
+
+    /// 计算弧度角 `self` 的正切值 `sin(self) / cos(self)`（当余弦趋近 0 时返回 `None`）。
+    #[must_use]
+    pub const fn tan(self) -> Option<Self> {
+        let s = self.sin().to_bits() as i128;
+        let c = self.cos().to_bits() as i128;
+        if c == 0 {
+            return None;
+        }
+        let q = (s << 16) / c;
+        if q > i64::MAX as i128 || q < i64::MIN as i128 {
+            None
+        } else {
+            Some(Self::from_bits(q as i64))
+        }
+    }
+
+    /// 计算自然指数 `e^self`（饱和至 `[0, Fixed64::MAX]`，确定性浮点/定点混合归约）。
+    #[must_use]
+    pub fn exp(self) -> Self {
+        let v = (self.to_bits() as f64) / 65_536.0;
+        let res = v.exp();
+        let scaled = (res * 65_536.0).round();
+        if !scaled.is_finite() || scaled >= i64::MAX as f64 {
+            Self::MAX
+        } else if scaled <= 0.0 {
+            Self::from_bits(0)
+        } else {
+            Self::from_bits(scaled as i64)
+        }
+    }
+
+    /// 计算正数的自然对数 `ln(self)`（非正数返回 `None`）。
+    #[must_use]
+    pub fn ln(self) -> Option<Self> {
+        if self.to_bits() <= 0 {
+            return None;
+        }
+        let v = (self.to_bits() as f64) / 65_536.0;
+        let scaled = (v.ln() * 65_536.0).round();
+        if !scaled.is_finite() {
+            return None;
+        }
+        Some(Self::from_bits(
+            scaled.clamp(i64::MIN as f64, i64::MAX as f64) as i64,
+        ))
+    }
 }

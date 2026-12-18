@@ -87,25 +87,62 @@ impl TreemapItem {
     }
 }
 
-/// Generates a proportional slice-and-dice treemap [`CanvasScene`].
+/// Generates a true 2D Squarified/binary-split proportional treemap [`CanvasScene`].
 #[must_use]
 pub fn treemap_chart(items: &[TreemapItem], width: f32, height: f32) -> CanvasScene {
     let mut scene = CanvasScene::new();
-    let total: f32 = items.iter().map(|i| i.weight).sum();
-    if total <= 0.0 || width <= 0.0 || height <= 0.0 {
+    let mut sorted: Vec<&TreemapItem> = items.iter().filter(|i| i.weight > 0.0).collect();
+    if sorted.is_empty() || width <= 0.0 || height <= 0.0 {
         return scene;
     }
-    let mut x = 0.0_f32;
-    for item in items {
-        let w = (width * (item.weight / total)).max(1.0);
-        scene.add_node(
-            format!("tm-{}", item.label),
-            Path::rect(x, 0.0, (w - 1.0).max(1.0), height),
-            PaintStyle::fill(item.color),
-            Transform2D::IDENTITY,
-        );
-        x += w;
+    sorted.sort_by(|a, b| b.weight.total_cmp(&a.weight));
+
+    fn split_recursive(
+        slice: &[&TreemapItem],
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        scene: &mut CanvasScene,
+    ) {
+        if slice.is_empty() || w <= 0.5 || h <= 0.5 {
+            return;
+        }
+        if slice.len() == 1 {
+            let item = slice[0];
+            scene.add_node(
+                format!("tm-{}", item.label),
+                Path::rect(x, y, (w - 1.0).max(1.0), (h - 1.0).max(1.0)),
+                PaintStyle::fill(item.color),
+                Transform2D::IDENTITY,
+            );
+            return;
+        }
+        let total: f32 = slice.iter().map(|i| i.weight).sum();
+        let half = total * 0.5;
+        let mut acc = 0.0_f32;
+        let mut split_at = 1usize;
+        for (idx, item) in slice.iter().enumerate() {
+            acc += item.weight;
+            if acc >= half {
+                split_at = (idx + 1).min(slice.len() - 1);
+                break;
+            }
+        }
+        let left_sum: f32 = slice[..split_at].iter().map(|i| i.weight).sum();
+        let ratio = (left_sum / total).clamp(0.05, 0.95);
+        if w >= h {
+            let lw = w * ratio;
+            split_recursive(&slice[..split_at], x, y, lw, h, scene);
+            split_recursive(&slice[split_at..], x + lw, y, w - lw, h, scene);
+        } else {
+            let lh = h * ratio;
+            split_recursive(&slice[..split_at], x, y, w, lh, scene);
+            split_recursive(&slice[split_at..], x, y + lh, w, h - lh, scene);
+        }
     }
+
+    split_recursive(&sorted, 0.0, 0.0, width, height, &mut scene);
     scene
 }
 
@@ -236,6 +273,70 @@ impl NetworkEdge {
     pub const fn new(from: usize, to: usize) -> Self {
         Self { from, to }
     }
+}
+
+/// 对网络图节点执行确定性 Fruchterman-Reingold 力导向迭代布局求解（返回更新坐标后的新节点列表）。
+#[must_use]
+pub fn force_directed_layout(
+    nodes: &[NetworkNode],
+    edges: &[NetworkEdge],
+    width: f32,
+    height: f32,
+    iterations: usize,
+) -> Vec<NetworkNode> {
+    let n = nodes.len();
+    if n == 0 || width <= 0.0 || height <= 0.0 {
+        return nodes.to_vec();
+    }
+    let mut out = nodes.to_vec();
+    let area = width * height;
+    let k = (area / (n as f32)).sqrt().max(16.0);
+    let mut disp = vec![[0.0_f32; 2]; n];
+    let steps = iterations.clamp(1, 200);
+    for iter in 0..steps {
+        disp.fill([0.0, 0.0]);
+        // 节点间斥力
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let dx = out[i].x - out[j].x;
+                let dy = out[i].y - out[j].y;
+                let dist = (dx * dx + dy * dy).sqrt().max(1.0);
+                let force = (k * k) / dist;
+                let fx = (dx / dist) * force;
+                let fy = (dy / dist) * force;
+                disp[i][0] += fx;
+                disp[i][1] += fy;
+                disp[j][0] -= fx;
+                disp[j][1] -= fy;
+            }
+        }
+        // 边引力
+        for edge in edges {
+            if edge.from < n && edge.to < n && edge.from != edge.to {
+                let dx = out[edge.from].x - out[edge.to].x;
+                let dy = out[edge.from].y - out[edge.to].y;
+                let dist = (dx * dx + dy * dy).sqrt().max(1.0);
+                let force = (dist * dist) / k;
+                let fx = (dx / dist) * force;
+                let fy = (dy / dist) * force;
+                disp[edge.from][0] -= fx;
+                disp[edge.from][1] -= fy;
+                disp[edge.to][0] += fx;
+                disp[edge.to][1] += fy;
+            }
+        }
+        // 模拟退火步长钳制并保持在画布安全边界内
+        let temp = (width.min(height) * 0.12) * (1.0 - (iter as f32 / steps as f32));
+        for i in 0..n {
+            let dlen = (disp[i][0] * disp[i][0] + disp[i][1] * disp[i][1])
+                .sqrt()
+                .max(1e-4);
+            let step = dlen.min(temp.max(1.0));
+            out[i].x = (out[i].x + (disp[i][0] / dlen) * step).clamp(16.0, width - 16.0);
+            out[i].y = (out[i].y + (disp[i][1] / dlen) * step).clamp(16.0, height - 16.0);
+        }
+    }
+    out
 }
 
 /// Generates a force/coordinate network graph [`CanvasScene`].

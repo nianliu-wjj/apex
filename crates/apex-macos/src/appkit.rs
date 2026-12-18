@@ -152,8 +152,8 @@ pub fn apply_vibrancy_to_view_ptr(
 ) -> Result<(), BridgeError> {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{
-        NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState,
-        NSVisualEffectView,
+        NSAutoresizingMaskOptions, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
+        NSVisualEffectState, NSVisualEffectView, NSWindowOrderingMode,
     };
 
     let mtm = MainThreadMarker::new().ok_or(BridgeError::UnsupportedPlatform)?;
@@ -176,9 +176,13 @@ pub fn apply_vibrancy_to_view_ptr(
     effect_view.setMaterial(material);
     effect_view.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
     effect_view.setState(NSVisualEffectState::Active);
-    // SAFETY: 已在主线程验证，将子视图插入宿主视图底层。
+    effect_view.setAutoresizingMask(
+        NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
+    );
+    // 将毛玻璃视图插入到最底层（Below 所有现有子视图），避免遮挡 Apex 自绘渲染层。
+    // SAFETY: 已在主线程验证，指针合法。
     unsafe {
-        host_view.addSubview(&effect_view);
+        host_view.addSubview_positioned_relativeTo(&effect_view, NSWindowOrderingMode::Below, None);
     }
     Ok(())
 }

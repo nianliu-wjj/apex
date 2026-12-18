@@ -352,6 +352,99 @@ impl TrustStore {
     }
 }
 
+/// 根证书私钥签名的吊销列表（Signed CRL，NSH `nsh.security.revocations` 对标）。
+#[derive(Debug, Clone)]
+pub struct SignedRevocationList {
+    entries: Vec<(KeyId, u64)>,
+    signature: Signature,
+}
+
+impl SignedRevocationList {
+    /// 吊销条目列表 `(key_id, revoked_at_unix)`。
+    #[must_use]
+    pub fn entries(&self) -> &[(KeyId, u64)] {
+        &self.entries
+    }
+}
+
+fn crl_signing_payload(entries: &[(KeyId, u64)]) -> Vec<u8> {
+    let mut buf = Vec::from(&b"apex-crl-v1\n"[..]);
+    for (key, at) in entries {
+        buf.extend_from_slice(key.as_str().as_bytes());
+        buf.push(b':');
+        buf.extend_from_slice(&at.to_le_bytes());
+        buf.push(b'\n');
+    }
+    buf
+}
+
+impl RootCertificate {
+    /// 使用根私钥对一批吊销条目签发不可伪造的 [`SignedRevocationList`]。
+    #[must_use]
+    pub fn sign_revocation_list(
+        &self,
+        root_key: &SigningKey,
+        mut entries: Vec<(KeyId, u64)>,
+    ) -> SignedRevocationList {
+        entries.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+        let payload = crl_signing_payload(&entries);
+        let signature = root_key.sign(&payload);
+        SignedRevocationList { entries, signature }
+    }
+}
+
+impl TrustStore {
+    /// 验证根证书对 [`SignedRevocationList`] 的 Ed25519 签名，并将其中所有吊销条目合并进信任库。
+    ///
+    /// # Errors
+    /// 签名无效时返回 [`TrustError::BadSignature`] 且不修改当前信任库。
+    pub fn update_revocations(
+        &mut self,
+        root: &RootCertificate,
+        crl: &SignedRevocationList,
+    ) -> Result<usize, TrustError> {
+        let payload = crl_signing_payload(&crl.entries);
+        root.key
+            .verify(&payload, &crl.signature)
+            .map_err(|_| TrustError::BadSignature(root.id().to_string()))?;
+        let mut added = 0usize;
+        for (key, at) in &crl.entries {
+            if self.revoke(key.clone(), *at) {
+                added += 1;
+            }
+        }
+        Ok(added)
+    }
+
+    /// 原子落盘保存信任库（先写 `.tmp` 再 `rename`，崩溃不损坏现有撤销表）。
+    ///
+    /// # Errors
+    /// 文件创建或重命名失败时返回 [`std::io::Error`]。
+    pub fn save_file_atomic(&self, path: &std::path::Path) -> std::io::Result<()> {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)?;
+        }
+        let tmp = path.with_extension("tmp");
+        std::fs::write(&tmp, self.encode().as_bytes())?;
+        std::fs::rename(&tmp, path)?;
+        Ok(())
+    }
+
+    /// 从磁盘文件载入信任库；文件不存在时返回空 [`TrustStore`]。
+    ///
+    /// # Errors
+    /// 文件存在但读取失败时返回 [`std::io::Error`]。
+    pub fn load_file(path: &std::path::Path) -> std::io::Result<Self> {
+        if !path.exists() {
+            return Ok(Self::new());
+        }
+        let raw = std::fs::read_to_string(path)?;
+        Ok(Self::decode(&raw))
+    }
+}
+
 /// 最小 SHA-256 实现，避免为摘要再引入依赖。
 fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [

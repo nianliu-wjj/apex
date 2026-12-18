@@ -222,6 +222,35 @@ mod imp {
         }
         match capability {
             BackdropCapability::SystemBackdrop => {
+                // 扩展 DWM 玻璃帧到整个客户区（MARGINS = -1），让 Mica/Acrylic 透出窗口背景。
+                #[repr(C)]
+                struct DwmMargins {
+                    cx_left: i32,
+                    cx_right: i32,
+                    cy_top: i32,
+                    cy_bottom: i32,
+                }
+                #[link(name = "dwmapi")]
+                #[allow(unsafe_code)]
+                unsafe extern "system" {
+                    fn DwmExtendFrameIntoClientArea(
+                        hwnd: *mut c_void,
+                        margins: *const DwmMargins,
+                    ) -> i32;
+                }
+                if material != BackdropMaterial::None {
+                    let margins = DwmMargins {
+                        cx_left: -1,
+                        cx_right: -1,
+                        cy_top: -1,
+                        cy_bottom: -1,
+                    };
+                    // SAFETY: `handle` 为有效 HWND，`margins` 为栈上有效 C 布局结构。
+                    #[allow(unsafe_code)]
+                    unsafe {
+                        let _ = DwmExtendFrameIntoClientArea(handle, &margins);
+                    }
+                }
                 let value = material.dwm_type();
                 // SAFETY: 句柄有效，属性与数据大小匹配 `DWMWA_SYSTEMBACKDROP_TYPE`。
                 #[allow(unsafe_code)]

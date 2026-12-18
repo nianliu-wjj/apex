@@ -102,8 +102,16 @@ fn main() -> anyhow::Result<()> {
     let cmd_hits = cmds.search("markdown").len();
 
     let graph = Reactive::default();
+    let save_clicks = graph.signal(0u32);
+    let active_match = graph.signal(0usize);
+    let last_link = graph.signal(String::new());
     let host = ViewHost::new(graph, move || {
         let cfg = UiConfig::default();
+        let save_sig = save_clicks.clone();
+        let prev_sig = active_match.clone();
+        let next_sig = active_match.clone();
+        let rep_sig = save_clicks.clone();
+        let link_sig = last_link.clone();
         Element::column([
             Element::row([
                 Element::text(format!("{title} ({tab_count} tabs)"))
@@ -115,11 +123,25 @@ fn main() -> anyhow::Result<()> {
                     WidgetSize::Sm,
                     BaseState::new(),
                     &cfg,
-                    || {},
+                    move || {
+                        save_sig.update(|c| *c = c.saturating_add(1));
+                    },
                 ),
             ])
             .gap(12.0),
-            find_bar_view(&find_model, &cfg, || {}, || {}, || {}),
+            find_bar_view(
+                &find_model,
+                &cfg,
+                move || {
+                    prev_sig.update(|idx| *idx = idx.saturating_sub(1));
+                },
+                move || {
+                    next_sig.update(|idx| *idx = idx.saturating_add(1));
+                },
+                move || {
+                    rep_sig.update(|c| *c = c.saturating_add(1));
+                },
+            ),
             Element::row([
                 Element::column([
                     Element::text("Editor Buffer").foreground_token(ColorToken::Text),
@@ -132,7 +154,9 @@ fn main() -> anyhow::Result<()> {
                 Element::column([
                     Element::text(format!("{preview_label} ({heading_preview})"))
                         .foreground_token(ColorToken::Text),
-                    markdown_view(&md_model, &cfg, |_| {}),
+                    markdown_view(&md_model, &cfg, move |url| {
+                        link_sig.set(url.to_owned());
+                    }),
                 ])
                 .width(420.0)
                 .gap(6.0),

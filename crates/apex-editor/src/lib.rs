@@ -11,6 +11,7 @@ mod error;
 mod features;
 mod large_and_views;
 mod large_text_edit;
+mod lsp_stdio;
 mod pro_v3;
 mod rich_doc;
 mod rope;
@@ -38,6 +39,7 @@ pub use large_and_views::{
     encode_with_format, multi_selection_paste,
 };
 pub use large_text_edit::LargeTextEdit;
+pub use lsp_stdio::StdioLspClient;
 pub use pro_v3::{
     CompletionItem, CompletionKind, CompletionList, EditorKeymapPreset, IndentEngine,
     RichHtmlCodec, SearchReplaceState, SymbolEntry, SymbolIndex,

@@ -20,8 +20,8 @@ pub use charts::{
 };
 pub use charts_v2::{
     GanttTask, HeatmapCell, MapRegion, NetworkEdge, NetworkNode, SankeyFlow, TreemapItem,
-    choropleth_map_chart, decimate_lttb, gantt_chart, heatmap_chart, network_graph_chart,
-    sankey_chart, treemap_chart,
+    choropleth_map_chart, decimate_lttb, force_directed_layout, gantt_chart, heatmap_chart,
+    network_graph_chart, sankey_chart, treemap_chart,
 };
 pub use diagram_doc::{
     DiagramCell, DiagramDocument, DiagramEdge, DiagramPage, EdgeRouting, GraphViewer, PortAnchor,

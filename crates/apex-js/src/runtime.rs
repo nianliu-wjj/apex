@@ -157,8 +157,13 @@ const HARDEN_SCRIPT: &str = r#"
     Object.prototype, Array.prototype, Function.prototype, String.prototype,
     Number.prototype, Boolean.prototype, Symbol.prototype, RegExp.prototype,
     Promise.prototype, Map.prototype, Set.prototype, WeakMap.prototype,
-    WeakSet.prototype, Date.prototype
+    WeakSet.prototype, Date.prototype, ArrayBuffer.prototype,
+    Uint8Array.prototype, Int32Array.prototype, Float64Array.prototype
   ];
+  const typedProto = Object.getPrototypeOf(Uint8Array.prototype);
+  if (typedProto) {
+    prototypes.push(typedProto);
+  }
   for (const proto of prototypes) {
     try { Object.freeze(proto); } catch (e) {}
   }
@@ -341,6 +346,37 @@ impl JsRuntime {
     #[must_use]
     pub const fn heap_used(&self) -> Option<usize> {
         None
+    }
+
+    /// 校验并拦截 JS 桥接层操作数、画布指令与挂载节点预算（NSH `nsh.packaging.dynamic-modules`）。
+    ///
+    /// # Errors
+    /// 任一计数超过 [`JsLimits`] 设定的上限时返回 [`JsError::Exception`]。
+    pub fn check_bridge_budgets(
+        &self,
+        op_values: usize,
+        canvas_ops: usize,
+        nodes: usize,
+    ) -> Result<(), JsError> {
+        if op_values > self.limits.max_op_values() {
+            return Err(JsError::Evaluation(format!(
+                "JS op_values budget exceeded: {op_values} > {}",
+                self.limits.max_op_values()
+            )));
+        }
+        if canvas_ops > self.limits.max_canvas_ops() {
+            return Err(JsError::Evaluation(format!(
+                "JS canvas_ops budget exceeded: {canvas_ops} > {}",
+                self.limits.max_canvas_ops()
+            )));
+        }
+        if nodes > self.limits.max_nodes() {
+            return Err(JsError::Evaluation(format!(
+                "JS nodes budget exceeded: {nodes} > {}",
+                self.limits.max_nodes()
+            )));
+        }
+        Ok(())
     }
 
     /// 底层运行时引用，供需要直接安装原生模块的适配层使用。

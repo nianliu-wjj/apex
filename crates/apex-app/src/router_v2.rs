@@ -137,6 +137,35 @@ impl ParamConstraint {
     }
 }
 
+/// 声明式路由链接视图组件（Vue Router `RouterLink` 对标）：自动从 [`RouterV2::link_state`]
+/// 计算 `active`/`exact_active` 激活样式，并在点击时触发 `on_navigate(target_path)`。
+pub fn router_link_view(
+    router: &RouterV2,
+    to: &str,
+    label: &str,
+    config: &apex_components::UiConfig,
+    on_navigate: impl Fn(String) + 'static,
+) -> apex_components::Element {
+    let link = router.link_state(to, false, false);
+    let target = to.to_owned();
+    let variant = if link.is_exact_active() {
+        apex_components::widgets::Variant::Primary
+    } else if link.is_active() {
+        apex_components::widgets::Variant::Secondary
+    } else {
+        apex_components::widgets::Variant::Ghost
+    };
+    apex_components::widgets::button_view(
+        label,
+        variant,
+        apex_components::widgets::WidgetSize::Sm,
+        apex_components::widgets::BaseState::new().with_selected(link.is_active()),
+        config,
+        move || on_navigate(target.clone()),
+    )
+    .with_role(apex_components::Role::Link)
+}
+
 /// Tokenized segment inside a [`PathPattern`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Segment {
@@ -1669,13 +1698,7 @@ impl RouterV2 {
         RouteLinkState::from_activity(active, exact_active, intercept_click)
     }
 
-    /// 把记录上的重定向声明解析为具体目标 URL。
-    ///
-    /// - [`RouteRedirect::Path`]：按当前匹配参数插值 `:name` 占位符；
-    /// - [`RouteRedirect::Named`]：按路由名找到目标记录路径并替换参数，再附加查询串；
-    /// - [`RouteRedirect::Dynamic`]：以 `(path, params, query)` 调用用户回调。
-    ///
-    /// 返回 `None` 表示该记录没有重定向，或命名目标无法解析（此时按无重定向继续导航）。
+    /// 内部方法占位分隔。
     fn resolve_redirect(
         &self,
         record: &RouteRecord,

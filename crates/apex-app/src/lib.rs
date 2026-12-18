@@ -80,7 +80,7 @@ pub use router_v2::{
     LazyComponentLoader, NavigationFailureKind, OutletContext, ParamConstraint, PathPattern, Query,
     RouteLoader, RouteMatch, RouteMatchOptions, RoutePropsMode, RouteRecord, RouteRecordInfo,
     RouteRegistration, RouteRegistrationError, RouterState, RouterV2, RouterV2GuardOutcome,
-    Segment, TypedRoute,
+    Segment, TypedRoute, router_link_view,
 };
 pub use shell_ext::{
     AppPluginShell, BoundedWatcherPolicy, HydrationPolicy, LockedSettingsFile,

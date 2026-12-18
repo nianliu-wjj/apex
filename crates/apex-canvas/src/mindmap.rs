@@ -412,11 +412,34 @@ impl MindMapDocument {
         }
     }
 
-    /// Exports the mind-map tree as a standalone pure-Rust SVG document preserving all 9 [`MindNodeShape`] silhouettes.
+    /// Exports the mind-map tree as a standalone pure-Rust SVG document preserving all 9 [`MindNodeShape`] silhouettes
+    /// and parent-to-child cubic Bezier connector curves.
     #[must_use]
     pub fn export_svg(&self) -> String {
         let placed = self.compute_layout();
+        let bounds_by_id: std::collections::HashMap<u64, Rect> =
+            placed.iter().map(|n| (n.uid, n.bounds)).collect();
         let mut out = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\">\n");
+        // 先绘制所有父子三次贝塞尔连接线（位于节点图形底层）。
+        let mut stack = vec![&self.root];
+        while let Some(parent) = stack.pop() {
+            if let Some(pb) = bounds_by_id.get(&parent.uid) {
+                let [pl, pt, pr, pb_y] = pb.edges();
+                let py = (pt + pb_y) * 0.5;
+                for child in &parent.children {
+                    if let Some(cb) = bounds_by_id.get(&child.uid) {
+                        let [cl, ct, cr, cb_y] = cb.edges();
+                        let cy = (ct + cb_y) * 0.5;
+                        let (sx, ex) = if cl >= pr { (pr, cl) } else { (pl, cr) };
+                        let mx = (sx + ex) * 0.5;
+                        out.push_str(&format!(
+                            "  <path d=\"M {sx:.1} {py:.1} C {mx:.1} {py:.1}, {mx:.1} {cy:.1}, {ex:.1} {cy:.1}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" />\n"
+                        ));
+                    }
+                    stack.push(child);
+                }
+            }
+        }
         for node in placed {
             let [l, t, r, b] = node.bounds.edges();
             let w = r - l;
