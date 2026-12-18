@@ -40,6 +40,21 @@ fn scaffold_packages_signs_and_updates_end_to_end() -> Result<(), Box<dyn std::e
         ))?;
         assert!(out.files_created().len() >= 2);
         assert!(out.root_path().exists());
+        match target {
+            TargetPlatform::MacOs => {
+                let plist = fs::read_to_string(out.root_path().join("Contents/Info.plist"))?;
+                assert!(plist.contains("NSSupportsAutomaticGraphicsSwitching"));
+            }
+            TargetPlatform::Linux => {
+                let apprun = fs::read_to_string(out.root_path().join("AppRun"))?;
+                assert!(apprun.contains("usr/bin/DemoApp"));
+                let control = fs::read_to_string(out.root_path().join("DEBIAN/control"))?;
+                assert!(control.contains("Architecture:"));
+            }
+            TargetPlatform::Windows => {
+                assert!(out.root_path().join("app.manifest").is_file());
+            }
+        }
     }
 
     // 3. Sign v2 artifact, compute compact delta patch, verify anti-downgrade & tamper rejection.

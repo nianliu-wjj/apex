@@ -66,7 +66,7 @@ pub use services::{
     NotificationService, NotificationSpec, PlatformCapabilities, ServiceError,
     SharedNotificationState, ShortcutSpec, SystemServices, TaskbarProgressState, TraySpec,
     backdrop_backend_label, backdrop_capability, build_windows_toast_xml, current_user_id,
-    escape_notification_text, local_date_snapshot,
+    escape_notification_text, local_date_snapshot, sanitize_plain_notification_text,
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,

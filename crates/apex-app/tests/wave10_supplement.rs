@@ -3,14 +3,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use apex_app::{PluralForms, format_compact_number, format_currency};
+use apex_app::{PlatformRuntime, PluralForms, format_compact_number, format_currency};
 use apex_components::{EventPhase, EventSubscriptionBus, UiConfig, UiEvent, UiScalePolicy};
 use apex_core::{Color, PhysicalSize, Point, Rect};
 use apex_platform::{
     AlertSoundKind, AlertSoundService, AutoLaunchPolicy, DesktopIntegrationService, DockBadgeSpec,
     FileAssociationSpec, HeadlessDesktopIntegration, HeadlessPermissionService, NativeAlertSound,
     PermissionKind, PermissionService, PermissionStatus, SnapRegion, TaskbarProgressState,
-    UrlSchemeSpec, compute_snap_rect, system_settings_url,
+    UrlSchemeSpec, compute_snap_rect, sanitize_plain_notification_text, system_settings_url,
 };
 use apex_runtime::{HeadlessWindow, Node, Scene, encode_rgb32_png};
 
@@ -148,5 +148,21 @@ fn ui_scale_policy_headless_png_capture_and_cldr_six_state_plurals_work()
     assert_eq!(format_compact_number("zh-CN", 25_000.0), "2.5万");
     assert_eq!(format_currency("en-US", 19.9, "USD"), "$19.90");
     assert_eq!(format_currency("de-DE", 19.9, "EUR"), "19,90 €");
+    Ok(())
+}
+
+#[test]
+fn macos_and_linux_platform_runtime_and_notification_sanitization_work()
+-> Result<(), Box<dyn std::error::Error>> {
+    // Linux notify-send 纯文本净化：移除控制字符，不向正常引号注入反斜杠。
+    let cleaned = sanitize_plain_notification_text("Build \"OK\"\n\x07Done");
+    assert_eq!(cleaned, "Build \"OK\" Done");
+
+    // PlatformRuntime 三平台提示音静音模式与 Dock 徽章降级行为一致。
+    let rt = PlatformRuntime::new();
+    rt.play_alert_sound(AlertSoundKind::Default, true)?;
+    if !cfg!(target_os = "macos") {
+        assert!(rt.set_dock_badge(Some("3")).is_err());
+    }
     Ok(())
 }

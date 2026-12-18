@@ -272,18 +272,36 @@ impl AlertSoundService for NativeAlertSound {
         }
         #[cfg(target_os = "linux")]
         {
-            let event_id = match kind {
-                AlertSoundKind::Default => "message",
-                AlertSoundKind::Warning => "dialog-warning",
-                AlertSoundKind::Error => "dialog-error",
+            let (event_id, fallback_sound) = match kind {
+                AlertSoundKind::Default => (
+                    "message",
+                    "/usr/share/sounds/freedesktop/stereo/message.oga",
+                ),
+                AlertSoundKind::Warning => (
+                    "dialog-warning",
+                    "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga",
+                ),
+                AlertSoundKind::Error => (
+                    "dialog-error",
+                    "/usr/share/sounds/freedesktop/stereo/dialog-error.oga",
+                ),
             };
-            match std::process::Command::new("canberra-gtk-play")
+            if std::process::Command::new("canberra-gtk-play")
                 .args(["-i", event_id])
                 .status()
+                .is_ok_and(|s| s.success())
             {
-                Ok(s) if s.success() => Ok(()),
-                _ => Err(ServiceError::Unsupported("alert_sound.play_alert")),
+                return Ok(());
             }
+            if std::path::Path::new(fallback_sound).is_file()
+                && std::process::Command::new("paplay")
+                    .arg(fallback_sound)
+                    .status()
+                    .is_ok_and(|s| s.success())
+            {
+                return Ok(());
+            }
+            Err(ServiceError::Unsupported("alert_sound.play_alert"))
         }
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
         {

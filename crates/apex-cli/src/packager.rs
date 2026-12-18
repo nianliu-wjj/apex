@@ -142,6 +142,7 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
 
             let bin_dst = macos_dir.join(&config.app_name);
             write_bytes(&bin_dst, &binary_bytes)?;
+            mark_executable(&bin_dst)?;
             created.push(bin_dst);
 
             let lsui_entry = if config.lsui_element {
@@ -150,7 +151,7 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
                 ""
             };
             let plist = format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n  <key>CFBundleName</key><string>{name}</string>\n  <key>CFBundleDisplayName</key><string>{name}</string>\n  <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n  <key>CFBundleShortVersionString</key><string>{version}</string>\n  <key>CFBundleVersion</key><string>{version}</string>\n  <key>CFBundlePackageType</key><string>APPL</string>\n  <key>CFBundleExecutable</key><string>{name}</string>\n  <key>LSMinimumSystemVersion</key><string>13.0</string>\n  <key>NSHighResolutionCapable</key><true/>\n  <key>NSPrincipalClass</key><string>NSApplication</string>\n{lsui_entry}</dict>\n</plist>\n",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n  <key>CFBundleName</key><string>{name}</string>\n  <key>CFBundleDisplayName</key><string>{name}</string>\n  <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n  <key>CFBundleShortVersionString</key><string>{version}</string>\n  <key>CFBundleVersion</key><string>{version}</string>\n  <key>CFBundlePackageType</key><string>APPL</string>\n  <key>CFBundleExecutable</key><string>{name}</string>\n  <key>LSMinimumSystemVersion</key><string>13.0</string>\n  <key>NSHighResolutionCapable</key><true/>\n  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>\n  <key>NSPrincipalClass</key><string>NSApplication</string>\n{lsui_entry}</dict>\n</plist>\n",
                 name = config.app_name,
                 bundle_id = config.bundle_id,
                 version = config.version,
@@ -216,7 +217,17 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
 
             let bin_dst = bin_dir.join(&config.app_name);
             write_bytes(&bin_dst, &binary_bytes)?;
+            mark_executable(&bin_dst)?;
             created.push(bin_dst);
+
+            let apprun = format!(
+                "#!/bin/sh\nHERE=\"$(dirname \"$(readlink -f \"$0\")\")\"\nexec \"$HERE/usr/bin/{name}\" \"$@\"\n",
+                name = config.app_name,
+            );
+            let apprun_path = app_dir.join("AppRun");
+            write_bytes(&apprun_path, apprun.as_bytes())?;
+            mark_executable(&apprun_path)?;
+            created.push(apprun_path);
 
             let desktop = format!(
                 "[Desktop Entry]\nType=Application\nName={name}\nVersion={version}\nExec={name} %U\nIcon={lower}\nCategories=Utility;Development;\nMimeType=x-scheme-handler/{lower};\nStartupWMClass={name}\n",
@@ -228,10 +239,17 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             write_bytes(&desktop_path, desktop.as_bytes())?;
             created.push(desktop_path);
 
+            let deb_arch = match std::env::consts::ARCH {
+                "aarch64" => "arm64",
+                "arm" => "armhf",
+                "riscv64" => "riscv64",
+                _ => "amd64",
+            };
             let control = format!(
-                "Package: {}\nVersion: {}\nArchitecture: amd64\nMaintainer: Apex Packager\nDescription: {} desktop application\n",
+                "Package: {}\nVersion: {}\nArchitecture: {}\nMaintainer: Apex Packager\nDescription: {} desktop application\n",
                 config.app_name.to_ascii_lowercase(),
                 config.version,
+                deb_arch,
                 config.app_name
             );
             let control_path = deb_dir.join("control");
@@ -267,4 +285,22 @@ fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), CliError> {
         path: path.display().to_string(),
         source,
     })
+}
+
+fn mark_executable(path: &Path) -> Result<(), CliError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).map_err(|source| {
+            CliError::Io {
+                path: path.display().to_string(),
+                source,
+            }
+        })?;
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
+    Ok(())
 }

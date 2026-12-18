@@ -3,12 +3,13 @@
 set -euo pipefail
 export CARGO_INCREMENTAL=0
 
-echo "[1/7] Checking formatting & clippy (default + all-features)..."
+echo "[1/7] Checking formatting, clippy (default + all-features) & rustdoc..."
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
-echo "[2/7] Running architectural, doc-truth, matrix, i18n, ecosystem & maturity gates..."
+echo "[2/7] Running architectural, doc-truth, matrix, i18n, ecosystem, waves 1-10 & maturity gates..."
 cargo test -p apex-macros --test workspace_no_pub_fields
 cargo test -p apex-cli --test doc_truth --test scaffold_build --test p0_init_apex_path --test component_matrix_coverage
 cargo test -p apex-runtime --test css_runtime_applied --test api_surface_wired
@@ -18,10 +19,19 @@ cargo test -p apex-platform --lib scale_factor
 cargo test -p apex-macos --all-targets
 cargo run -p apex-macos --example screens_probe
 cargo test -p apex-terminal --lib pty_session
-cargo test -p apex-app --all-features --test kernels_e2e --test component_locale_parity --test ecosystem_parity
+cargo test -p apex-app --all-features \
+  --test kernels_e2e --test component_locale_parity --test ecosystem_parity \
+  --test wave1_wiring --test wave2_engines --test wave3_style_i18n \
+  --test wave4_p0_components --test wave5_catalog_v2 --test wave6_views_inputs \
+  --test wave7_views_xaml --test wave8_security_kernels --test wave10_supplement
 
-echo "[3/7] Running full workspace test suite..."
+echo "[3/7] Running full workspace test suite & doc tests..."
+if [[ "${APEX_BOOTSTRAP_GOLDENS:-0}" == "1" ]]; then
+  APEX_COMPONENT_GOLDEN=update cargo test -p apex-test --test component_goldens
+  APEX_WORKBENCH_GOLDEN=update cargo test -p apex-workbench --test workbench_visual
+fi
 cargo test --workspace --all-targets --all-features
+cargo test --workspace --doc --all-features
 
 echo "[4/7] Running macOS Metal GPU & native idle-check..."
 cargo test -p apex-render --features gpu -- --ignored --test-threads=1
@@ -35,6 +45,8 @@ cargo run -p apex-cli -- checklist-verify --file guides/MATURITY_CHECKLIST.yaml
 cargo run -p apex-cli -- golden --check
 TMP_PKG="$(mktemp -d)"
 cargo run -p apex-cli -- package --target macos --name ApexSmoke --version 0.1.0 --bin ./target/debug/apex --out "$TMP_PKG" --ad-hoc-sign
+test -x "$TMP_PKG/ApexSmoke.app/Contents/MacOS/ApexSmoke"
+grep -q "NSSupportsAutomaticGraphicsSwitching" "$TMP_PKG/ApexSmoke.app/Contents/Info.plist"
 plutil -lint "$TMP_PKG/ApexSmoke.app/Contents/Info.plist"
 codesign -dv --verbose=2 "$TMP_PKG/ApexSmoke.app"
 rm -rf "$TMP_PKG"

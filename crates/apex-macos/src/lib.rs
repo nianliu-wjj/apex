@@ -13,7 +13,7 @@ mod geometry;
 
 pub use appkit::{
     apply_vibrancy_to_view_ptr, is_frontmost_application, play_alert_beep,
-    screens as screens_native,
+    screens as screens_native, set_dock_badge,
 };
 pub use blur::{ProgressiveBlurGeometry, compute_progressive_blur};
 pub use bridge::{

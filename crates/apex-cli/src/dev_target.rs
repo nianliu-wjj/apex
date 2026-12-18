@@ -142,7 +142,7 @@ impl DevTarget {
                 if cfg!(target_os = "linux") {
                     None
                 } else {
-                    Some("需要 Linux 主机与 GTK 运行时")
+                    Some("需要 Linux 主机（X11/Wayland 显示服务）")
                 }
             }
             Self::Windows => {

@@ -16,7 +16,6 @@ use crate::bridge::{BridgeError, MacCapabilities, ResolvedBackdrop};
 /// - 非 macOS 或非主线程调用：返回 [`BridgeError::UnsupportedPlatform`]；
 /// - 系统返回空屏幕数组（无窗口服务器）：返回 [`BridgeError::NoScreens`]。
 #[cfg(target_os = "macos")]
-#[allow(unsafe_code)]
 pub fn screens() -> Result<Vec<ScreenInfo>, BridgeError> {
     use apex_core::Rect;
     use objc2::MainThreadMarker;
@@ -139,14 +138,16 @@ pub const fn is_frontmost_application() -> bool {
 
 /// 将已解析的 [`ResolvedBackdrop`] 材质应用到指定的原生 `NSView` 指针（来自 `AppKitWindowHandle`）。
 ///
-/// # Safety / 约定
-/// 调用方须保证在 macOS 主线程传入有效的 `NSView` 指针；空指针或非 macOS 均返回错误而不崩溃。
+/// # Safety
+/// 调用方须保证：
+/// 1. 在 macOS 主线程调用；
+/// 2. 若 `ns_view_ptr` 非空，则必须指向当前存活、有效且对齐的 AppKit `NSView` 实例。
 ///
 /// # Errors
 /// - 非 macOS、非主线程或传入空指针时返回 [`BridgeError::UnsupportedPlatform`]。
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
-pub fn apply_vibrancy_to_view_ptr(
+pub unsafe fn apply_vibrancy_to_view_ptr(
     ns_view_ptr: *mut c_void,
     resolved: ResolvedBackdrop,
 ) -> Result<(), BridgeError> {
@@ -164,7 +165,7 @@ pub fn apply_vibrancy_to_view_ptr(
         // SolidFallback 无需注入毛玻璃视图；LiquidGlass 由更高版本系统视图或回退层承载。
         return Ok(());
     };
-    // SAFETY: 调用方契约要求 `ns_view_ptr` 指向当前主线程存活的 `NSView`。
+    // SAFETY: 调用方已按函数 `# Safety` 契约保证 `ns_view_ptr` 指向主线程存活且对齐的 `NSView`。
     let host_view = unsafe { &*(ns_view_ptr.cast::<NSView>()) };
     let bounds = host_view.bounds();
     let effect_view = NSVisualEffectView::initWithFrame(mtm.alloc(), bounds);
@@ -180,11 +181,43 @@ pub fn apply_vibrancy_to_view_ptr(
         NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
     );
     // 将毛玻璃视图插入到最底层（Below 所有现有子视图），避免遮挡 Apex 自绘渲染层。
-    // SAFETY: 已在主线程验证，指针合法。
-    unsafe {
-        host_view.addSubview_positioned_relativeTo(&effect_view, NSWindowOrderingMode::Below, None);
-    }
+    host_view.addSubview_positioned_relativeTo(&effect_view, NSWindowOrderingMode::Below, None);
     Ok(())
+}
+
+/// 更新 macOS Dock 图标徽章文本（传 `None` 或空串清除徽章；非 macOS 或非主线程返回错误）。
+///
+/// # Errors
+/// 非 macOS 或非主线程调用时返回 [`BridgeError::UnsupportedPlatform`]。
+#[cfg(target_os = "macos")]
+pub fn set_dock_badge(label: Option<&str>) -> Result<(), BridgeError> {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+    use objc2_foundation::NSString;
+
+    let mtm = MainThreadMarker::new().ok_or(BridgeError::UnsupportedPlatform)?;
+    let app = NSApplication::sharedApplication(mtm);
+    let tile = app.dockTile();
+    match label.filter(|text| !text.is_empty()) {
+        Some(text) => {
+            let ns = NSString::from_str(text);
+            tile.setBadgeLabel(Some(&ns));
+        }
+        None => {
+            tile.setBadgeLabel(None);
+        }
+    }
+    tile.display();
+    Ok(())
+}
+
+/// 非 macOS 平台的 Dock 图标徽章占位实现。
+///
+/// # Errors
+/// 始终返回 [`BridgeError::UnsupportedPlatform`]。
+#[cfg(not(target_os = "macos"))]
+pub const fn set_dock_badge(_label: Option<&str>) -> Result<(), BridgeError> {
+    Err(BridgeError::UnsupportedPlatform)
 }
 
 /// 播放 macOS 系统提示音（调用 AppKit `NSBeep()`；非 macOS 平台返回 `false`）。
@@ -212,10 +245,14 @@ pub fn play_alert_beep() -> bool {
 
 /// 非 macOS 平台的材质注入占位实现。
 ///
+/// # Safety
+/// 与 macOS 版本保持一致的 `unsafe` 签名契约；非 macOS 平台不会解引用指针。
+///
 /// # Errors
 /// 始终返回 [`BridgeError::UnsupportedPlatform`]。
 #[cfg(not(target_os = "macos"))]
-pub const fn apply_vibrancy_to_view_ptr(
+#[allow(unsafe_code)]
+pub const unsafe fn apply_vibrancy_to_view_ptr(
     _ns_view_ptr: *mut c_void,
     _resolved: ResolvedBackdrop,
 ) -> Result<(), BridgeError> {

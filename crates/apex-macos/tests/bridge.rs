@@ -64,10 +64,24 @@ fn portable_detection_and_screen_fallback_produce_usable_descriptors() {
     let caps = detect_capabilities();
     assert_eq!(caps.is_macos(), cfg!(target_os = "macos"));
     let screens = screens_or_fallback();
-    assert_eq!(screens.len(), 1);
-    assert_eq!(screens[0].frame().size(), [1512.0, 982.0]);
-    assert_eq!(screens[0].scale(), 2.0);
-    assert!(screens[0].detect_notch_gap().is_none());
+    assert!(!screens.is_empty());
+    if cfg!(target_os = "macos") {
+        // macOS 主线程可能返回真实外接/内置显示器几何，校验尺寸与缩放为正值即可。
+        for screen in &screens {
+            let [w, h] = screen.frame().size();
+            assert!(w > 0.0 && h > 0.0);
+            assert!(screen.scale() >= 1.0);
+        }
+    } else {
+        assert_eq!(screens.len(), 1);
+        assert_eq!(screens[0].frame().size(), [1512.0, 982.0]);
+        assert_eq!(screens[0].scale(), 2.0);
+        assert!(screens[0].detect_notch_gap().is_none());
+        assert_eq!(
+            apex_macos::set_dock_badge(Some("1")),
+            Err(BridgeError::UnsupportedPlatform)
+        );
+    }
     assert!(BridgeError::NoScreens.to_string().contains("no screens"));
     assert!(
         BridgeError::UnsupportedPlatform

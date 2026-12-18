@@ -86,6 +86,9 @@ indexmap = "2"
 lru = { version = "0.19.2", default-features = false }
 memchr = "2.8"
 muda = "0.22"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
 portable-pty = "0.9"

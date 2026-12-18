@@ -964,6 +964,22 @@ pub fn build_windows_toast_xml(spec: &NotificationSpec) -> String {
     )
 }
 
+/// Sanitizes plain notification strings for direct argv delivery (e.g. Linux `notify-send --`)
+/// by stripping control characters without adding shell/AppleScript backslash escapes.
+#[must_use]
+pub fn sanitize_plain_notification_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '\n' | '\r' | '\t' => out.push(' '),
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Escapes backslashes, quotes, and strips control characters from OS notification strings so
 /// shell/AppleScript/PowerShell launchers cannot be injected (`docs/IMPLEMENTATION.md` §5.9).
 #[must_use]
 pub fn escape_notification_text(raw: &str) -> String {
@@ -1152,19 +1168,26 @@ impl SystemServices for NativeServices {
     }
 
     fn notify(&mut self, spec: &NotificationSpec) -> Result<(), ServiceError> {
-        #[cfg(not(target_os = "windows"))]
-        let title = escape_notification_text(spec.title());
-        #[cfg(not(target_os = "windows"))]
-        let body = escape_notification_text(spec.body());
         #[cfg(target_os = "macos")]
-        let status = Command::new("osascript")
-            .args([
-                "-e",
-                &format!("display notification \"{body}\" with title \"{title}\""),
-            ])
-            .status();
+        let status = {
+            let title = escape_notification_text(spec.title());
+            let body = escape_notification_text(spec.body());
+            Command::new("osascript")
+                .args([
+                    "-e",
+                    &format!("display notification \"{body}\" with title \"{title}\""),
+                ])
+                .status()
+        };
         #[cfg(target_os = "linux")]
-        let status = Command::new("notify-send").args([&title, &body]).status();
+        let status = {
+            // `notify-send` 通过 argv 直接传参且用 `--` 终止选项解析，无需反斜杠转义双引号。
+            let title = sanitize_plain_notification_text(spec.title());
+            let body = sanitize_plain_notification_text(spec.body());
+            Command::new("notify-send")
+                .args(["--", &title, &body])
+                .status()
+        };
         #[cfg(target_os = "windows")]
         let status = {
             let xml = build_windows_toast_xml(spec);
@@ -1181,6 +1204,12 @@ impl SystemServices for NativeServices {
                 .args(["-NoProfile", "-NonInteractive", "-Command", &script])
                 .status()
         };
+        #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+        {
+            let _ = spec;
+            return Err(ServiceError::Unsupported("notification"));
+        }
+        #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
         match status {
             Ok(code) if code.success() => Ok(()),
             Ok(code) => Err(ServiceError::Failed {

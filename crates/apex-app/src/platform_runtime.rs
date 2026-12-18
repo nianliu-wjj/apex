@@ -7,8 +7,9 @@
 //! - 原生壳层服务（[`NativeShell`]：仅在对应能力为 `Supported` 时安装菜单、托盘与全局热键）。
 
 use apex_platform::{
-    Backdrop, CapabilitySupport, MenuSpec, NativeShell, PlatformCapabilities, ScreenInfo,
-    ServiceError, ShortcutSpec, TraySpec, WindowOptions, backdrop_capability,
+    AlertSoundKind, AlertSoundService, Backdrop, CapabilitySupport, MenuSpec, NativeAlertSound,
+    NativeShell, PlatformCapabilities, ScreenInfo, ServiceError, ShortcutSpec, TraySpec,
+    WindowOptions, backdrop_capability,
 };
 
 use crate::window_state::{WindowStateStore, clamp_window_options_to_screens};
@@ -230,6 +231,48 @@ impl PlatformRuntime {
     #[must_use]
     pub fn poll_shell_actions(&self) -> Vec<String> {
         self.shell.poll_actions()
+    }
+
+    /// 播放当前平台的原生系统提示音：macOS 零子进程调用 `NSBeep()`、Windows 走 `MessageBeep`、
+    /// Linux 走 `canberra-gtk-play` / `paplay`；`muted = true` 时安全跳过。
+    ///
+    /// # Errors
+    /// 平台音频后端不可用或调用失败时返回 [`ServiceError`]。
+    pub fn play_alert_sound(&self, kind: AlertSoundKind, muted: bool) -> Result<(), ServiceError> {
+        if muted {
+            return Ok(());
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = kind;
+            if apex_macos::play_alert_beep() {
+                Ok(())
+            } else {
+                Err(ServiceError::Unsupported("alert_sound.macos_nsbeep"))
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let mut sound = NativeAlertSound::new();
+            sound.play_alert(kind)
+        }
+    }
+
+    /// 设置原生应用图标徽章：macOS 主线程直连 AppKit `NSDockTile`，其余平台诚实返回 `Unsupported`。
+    ///
+    /// # Errors
+    /// 非 macOS 或非主线程环境返回 [`ServiceError::Unsupported`]。
+    pub fn set_dock_badge(&self, label: Option<&str>) -> Result<(), ServiceError> {
+        #[cfg(target_os = "macos")]
+        {
+            apex_macos::set_dock_badge(label)
+                .map_err(|_| ServiceError::Unsupported("desktop_integration.macos_dock_badge"))
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = label;
+            Err(ServiceError::Unsupported("desktop_integration.dock_badge"))
+        }
     }
 
     /// 生成当前平台运行期状态摘要快照。
