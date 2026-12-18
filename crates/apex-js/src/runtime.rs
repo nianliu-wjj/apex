@@ -351,7 +351,7 @@ impl JsRuntime {
     /// 校验并拦截 JS 桥接层操作数、画布指令与挂载节点预算（NSH `nsh.packaging.dynamic-modules`）。
     ///
     /// # Errors
-    /// 任一计数超过 [`JsLimits`] 设定的上限时返回 [`JsError::Exception`]。
+    /// 任一计数超过 [`JsLimits`] 设定的上限时返回 [`JsError::Evaluation`]。
     pub fn check_bridge_budgets(
         &self,
         op_values: usize,

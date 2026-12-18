@@ -113,7 +113,7 @@ pub use node::{
 };
 pub use overlay::{
     OverlayEntry, OverlayId, OverlayKind, OverlayRequest, OverlayRoot, Placement,
-    compute_overlay_rect, overlay_surface,
+    compute_overlay_rect, overlay_surface, overlay_surface_positioned,
 };
 pub use panel::{
     A11yBuilder, EmbeddedSlotStore, FocusMove, FocusOutcome, FocusScope, ImmediatePanel,

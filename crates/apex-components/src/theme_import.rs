@@ -720,7 +720,7 @@ mod tests {
         let json = r##"{
             "cssVars": {
                 "theme": { "radius": "0.75rem", "background": "#ffffff" },
-                "light": { "primary": "oklch(0.5 0.2 250)" },
+                "light": { "primary": "unknown-color-fn(1 2 3)", "accent": "oklch(0.5 0.2 250)" },
                 "dark": { "background": "#000000", "primary": "#3b82f6" }
             }
         }"##;
@@ -731,13 +731,18 @@ mod tests {
         let background = theme.color("background").unwrap_or_else(|| unreachable!());
         assert_eq!(background.light(), [255, 255, 255, 255]);
         assert_eq!(background.dark(), [0, 0, 0, 255]);
+        // `accent` 的 `oklch()` 现已真实解析为 sRGB。
+        assert!(theme.color("accent").is_some());
         // `primary` 在 light 段不可解析但 dark 段是十六进制：取可解析的一侧给两侧共用。
         let primary = theme.color("primary").unwrap_or_else(|| unreachable!());
         assert_eq!(primary.light(), [0x3b, 0x82, 0xf6, 255]);
         assert_eq!(primary.dark(), [0x3b, 0x82, 0xf6, 255]);
-        // 不可解析的 `oklch()` 被记录而不是让整份主题失败。
+        // 不可解析的自定义函数被记录而不是让整份主题失败。
         assert!(
-            theme.ignored().iter().any(|line| line.contains("oklch")),
+            theme
+                .ignored()
+                .iter()
+                .any(|line| line.contains("unknown-color-fn")),
             "ignored: {:?}",
             theme.ignored()
         );
@@ -816,7 +821,9 @@ mod tests {
         assert_eq!(parse_color("rgb(1, 2, 3)"), Some([1, 2, 3, 255]));
         assert_eq!(parse_color("rgba(1, 2, 3, 0.5)"), Some([1, 2, 3, 128]));
         assert_eq!(parse_color("rgb(100%, 0%, 0%)"), Some([255, 0, 0, 255]));
-        assert_eq!(parse_color("oklch(0.5 0.2 250)"), None);
+        assert!(parse_color("oklch(0.5 0.2 250)").is_some());
+        assert!(parse_color("hsl(210 100% 50%)").is_some());
+        assert_eq!(parse_color("unknown-fn(1 2 3)"), None);
         assert_eq!(parse_color("#gggggg"), None);
     }
 

@@ -525,8 +525,6 @@ pub fn overlay_surface(
     };
     Element::column(children)
         .key(format!("overlay-{}", entry.id.raw()))
-        .absolute()
-        .inset_xy(l, t)
         .width(width)
         .height(height)
         .padding(10.0)
@@ -534,4 +532,16 @@ pub fn overlay_surface(
         .radius(8.0)
         .background_token(surface)
         .clip(true)
+}
+
+/// 渲染按 `entry.rect` 绝对定位（`.absolute().inset_xy(left, top)`）的门户浮层容器，适用于 [`Element::stack`] 根浮层。
+pub fn overlay_surface_positioned(
+    entry: &OverlayEntry,
+    body: Element,
+    on_close: Option<impl Fn() + 'static>,
+) -> Element {
+    let [l, t, ..] = entry.rect.edges();
+    overlay_surface(entry, body, on_close)
+        .absolute()
+        .inset_xy(l, t)
 }
