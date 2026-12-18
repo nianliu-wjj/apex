@@ -52,6 +52,11 @@ pub enum TransformOp {
         /// Multiplier (`1.0` neutral).
         factor: f32,
     },
+    /// `rotate-*` / `-rotate-*`（顺时针角度，单位度）。
+    Rotate {
+        /// 顺时针旋转角度（度）。
+        degrees: f32,
+    },
 }
 
 /// Accumulated transform for one element.
@@ -59,6 +64,7 @@ pub enum TransformOp {
 pub struct TransformSpec {
     translate: [AxisShift; 2],
     scale: [f32; 2],
+    rotate_deg: f32,
 }
 
 impl Default for TransformSpec {
@@ -66,6 +72,7 @@ impl Default for TransformSpec {
         Self {
             translate: [AxisShift::default(); 2],
             scale: [1.0; 2],
+            rotate_deg: 0.0,
         }
     }
 }
@@ -79,7 +86,18 @@ impl TransformSpec {
                 Some(axis) => self.scale[axis] = factor,
                 None => self.scale = [factor; 2],
             },
+            TransformOp::Rotate { degrees } => {
+                if degrees.is_finite() {
+                    self.rotate_deg = degrees;
+                }
+            }
         }
+    }
+
+    /// 返回当前旋转角度（度）。
+    #[must_use]
+    pub const fn rotate_deg(&self) -> f32 {
+        self.rotate_deg
     }
 
     /// Whether the transform is a no-op.
@@ -89,6 +107,7 @@ impl TransformSpec {
             .iter()
             .all(|shift| shift.px == 0.0 && shift.fraction == 0.0)
             && self.scale == [1.0; 2]
+            && self.rotate_deg == 0.0
     }
 
     /// Maps `rect` with the transform anchored at the center of `bounds`.
@@ -114,8 +133,17 @@ impl TransformSpec {
         ];
         let nx = cx + (rx - cx) * scale[0] + translate[0];
         let ny = cy + (ry - cy) * scale[1] + translate[1];
-        let width = (right - left) * scale[0].abs();
-        let height = (bottom - top) * scale[1].abs();
+        let sw = (right - left) * scale[0].abs();
+        let sh = (bottom - top) * scale[1].abs();
+        // 旋转时按 AABB 外接包围盒扩展，避免损伤区和裁剪截断旋转角。
+        let (width, height) = if self.rotate_deg != 0.0 {
+            let rad = self.rotate_deg.to_radians();
+            let c = rad.cos().abs();
+            let s = rad.sin().abs();
+            (sw * c + sh * s, sw * s + sh * c)
+        } else {
+            (sw, sh)
+        };
         Rect::from_xywh(nx - width * 0.5, ny - height * 0.5, width, height)
     }
 
@@ -149,6 +177,7 @@ impl TransformSpec {
                 AxisShift::new(translate[1], 0.0),
             ],
             scale,
+            rotate_deg: 0.0,
         }
     }
 

@@ -1453,8 +1453,8 @@ impl Default for StylePreset {
 }
 
 impl StylePreset {
-    /// Builds a preset for `system` pre-populated with semantic component shortcuts (`btn`,
-    /// `btn-primary`, `btn-secondary`, `input`, `card`, `badge`).
+    /// Builds a preset for `system` pre-populated with design-system-aware semantic shortcuts
+    /// (`btn`, `btn-primary`, `btn-secondary`, `input`, `card`, `badge`).
     #[must_use]
     pub fn for_system(system: DesignSystem) -> Self {
         let breakpoints = match system {
@@ -1462,29 +1462,61 @@ impl StylePreset {
             _ => BreakpointTable::TAILWIND,
         };
         let mut shortcuts = HashMap::new();
+        let (btn_radius, primary_bg, card_radius, badge_style) = match system {
+            DesignSystem::Shadcn => (
+                "rounded-md",
+                "bg-primary text-primary-foreground hover:opacity-90",
+                "rounded-lg",
+                "bg-secondary text-secondary-foreground",
+            ),
+            DesignSystem::ElementPlus => (
+                "rounded",
+                "bg-[#409eff] text-white hover:bg-[#337ecc]",
+                "rounded",
+                "bg-[#ecf5ff] text-[#409eff]",
+            ),
+            DesignSystem::NaiveUi => (
+                "rounded-sm",
+                "bg-[#18a058] text-white hover:bg-[#36ad6a]",
+                "rounded-sm",
+                "bg-[#edf7f2] text-[#18a058]",
+            ),
+            DesignSystem::Fluent => (
+                "rounded",
+                "bg-[#0078d4] text-white hover:bg-[#106ebe]",
+                "rounded-lg",
+                "bg-blue-100 text-blue-800",
+            ),
+            _ => (
+                "rounded-md",
+                "bg-blue-600 text-white hover:bg-blue-700",
+                "rounded-lg",
+                "bg-blue-100 text-blue-800",
+            ),
+        };
         shortcuts.insert(
             String::from("btn"),
-            String::from("px-4 py-2 rounded-md text-sm font-medium"),
+            format!("px-4 py-2 {btn_radius} text-sm font-medium"),
         );
         shortcuts.insert(
             String::from("btn-primary"),
-            String::from("btn bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"),
+            format!("btn {primary_bg} disabled:opacity-50"),
         );
         shortcuts.insert(
             String::from("btn-secondary"),
-            String::from("btn bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100"),
+            String::from("btn bg-secondary text-secondary-foreground hover:opacity-90"),
         );
         shortcuts.insert(
             String::from("input"),
-            String::from("px-3 py-2 rounded-md bg-white text-slate-900 ring-1 ring-slate-300 focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50"),
+            format!("px-3 py-2 {btn_radius} bg-background text-foreground ring-1 ring-input focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"),
         );
         shortcuts.insert(
             String::from("card"),
-            String::from("p-4 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"),
+            format!("p-4 {card_radius} bg-card text-card-foreground shadow-sm ring-1 ring-border"),
         );
         shortcuts.insert(
             String::from("badge"),
-            String::from("px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"),
+            format!("px-2 py-0.5 rounded-full text-xs font-medium {badge_style}"),
         );
         Self {
             design_system: system,
@@ -2382,6 +2414,15 @@ impl UtilityCompiler {
             return parse_scale_factor(rest)
                 .map(|factor| CompiledDecl::Transform(TransformOp::Scale { axis: None, factor }));
         }
+        // rotate-* / -rotate-* / rotate-[30deg]
+        if let Some(rest) = u.strip_prefix("-rotate-") {
+            return parse_rotate_degrees(rest)
+                .map(|deg| CompiledDecl::Transform(TransformOp::Rotate { degrees: -deg }));
+        }
+        if let Some(rest) = u.strip_prefix("rotate-") {
+            return parse_rotate_degrees(rest)
+                .map(|degrees| CompiledDecl::Transform(TransformOp::Rotate { degrees }));
+        }
         let _ = AxisShift::new(0.0, 0.0);
         None
     }
@@ -2558,6 +2599,28 @@ impl UtilityCompiler {
     }
 }
 
+/// 解析 `rotate-45` / `rotate-[30deg]` 旋转角度值（单位度）。
+fn parse_rotate_degrees(raw: &str) -> Option<f32> {
+    let trimmed = raw
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(raw)
+        .trim();
+    let val = if let Some(rad) = trimmed.strip_suffix("rad") {
+        rad.trim().parse::<f32>().ok()?.to_degrees()
+    } else if let Some(turn) = trimmed.strip_suffix("turn") {
+        turn.trim().parse::<f32>().ok()? * 360.0
+    } else {
+        trimmed
+            .strip_suffix("deg")
+            .unwrap_or(trimmed)
+            .trim()
+            .parse::<f32>()
+            .ok()?
+    };
+    val.is_finite().then_some(val)
+}
+
 /// 解析 `w-full` / `w-1/2` / `w-2/3` / `w-screen` 等比例宽度/高度值。
 fn parse_size_fraction(raw: &str) -> Option<f32> {
     if raw == "full" || raw == "screen" {
@@ -2611,31 +2674,51 @@ fn parse_css_px_value(raw: &str) -> Option<f32> {
     trimmed.parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
-/// 解析 shadcn/ui 语义工具类色彩（如 `bg-primary` / `text-muted-foreground` / `border-border`）。
-fn resolve_shadcn_semantic_color(name: &str) -> Option<Rgba> {
-    let hex = match name {
-        "background" => "#ffffff",
-        "foreground" => "#09090b",
-        "card" => "#ffffff",
-        "card-foreground" => "#09090b",
-        "popover" => "#ffffff",
-        "popover-foreground" => "#09090b",
-        "primary" => "#18181b",
-        "primary-foreground" => "#fafafa",
-        "secondary" => "#f4f4f5",
-        "secondary-foreground" => "#18181b",
-        "muted" => "#f4f4f5",
-        "muted-foreground" => "#71717a",
-        "accent" => "#f4f4f5",
-        "accent-foreground" => "#18181b",
-        "destructive" => "#ef4444",
-        "destructive-foreground" => "#fafafa",
-        "border" => "#e4e4e7",
-        "input" => "#e4e4e7",
-        "ring" => "#18181b",
+/// 将全部 32 个 shadcn/ui 语义类名映射到动态 [`crate::ColorToken`]（含 `chart-1..5` 与 `sidebar*`）。
+#[must_use]
+pub fn resolve_shadcn_semantic_token(name: &str) -> Option<crate::ColorToken> {
+    use crate::ColorToken;
+    Some(match name {
+        "background" => ColorToken::Canvas,
+        "foreground" => ColorToken::Text,
+        "card" | "sidebar" => ColorToken::Layer,
+        "popover" => ColorToken::Overlay,
+        "card-foreground" | "popover-foreground" | "sidebar-foreground" => ColorToken::Text,
+        "primary" | "sidebar-primary" => ColorToken::Action,
+        "primary-foreground" | "sidebar-primary-foreground" | "destructive-foreground" => {
+            ColorToken::OnAction
+        }
+        "secondary" | "muted" | "accent" | "sidebar-accent" => ColorToken::Subtle,
+        "secondary-foreground" | "accent-foreground" | "sidebar-accent-foreground" => {
+            ColorToken::Text
+        }
+        "muted-foreground" => ColorToken::TextSecondary,
+        "destructive" => ColorToken::Danger,
+        "border" | "input" | "sidebar-border" => ColorToken::Stroke,
+        "ring" | "sidebar-ring" => ColorToken::Focus,
+        "chart-1" => ColorToken::Chart1,
+        "chart-2" => ColorToken::Chart2,
+        "chart-3" => ColorToken::Chart3,
+        "chart-4" => ColorToken::Chart4,
+        "chart-5" => ColorToken::Chart5,
         _ => return None,
+    })
+}
+
+/// 按当前亮/暗主题动态解析 shadcn/ui 语义工具类色彩（如 `bg-primary` / `text-muted-foreground` / `bg-chart-1` / `bg-sidebar`）。
+fn resolve_shadcn_semantic_color_themed(name: &str, dark: bool) -> Option<Rgba> {
+    let token = resolve_shadcn_semantic_token(name)?;
+    let theme = if dark {
+        crate::Theme::DARK
+    } else {
+        crate::Theme::LIGHT
     };
-    parse_color(hex)
+    Some(theme.color(token).into())
+}
+
+/// 解析 shadcn/ui 语义工具类色彩（默认按亮色基线；支持全部 32 个语义类）。
+fn resolve_shadcn_semantic_color(name: &str) -> Option<Rgba> {
+    resolve_shadcn_semantic_color_themed(name, false)
 }
 
 /// 将 `@custom-variant` 选择器条件映射到当前 [`StyleState`] 求值。

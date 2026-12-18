@@ -165,9 +165,9 @@ pub fn password_box_view(
     let revealed = model.revealed;
     let toggle = button_view(
         if revealed {
-            "Hide password"
+            config.text_resolved("hide_password")
         } else {
-            "Show password"
+            config.text_resolved("show_password")
         },
         Variant::Secondary,
         WidgetSize::Md,

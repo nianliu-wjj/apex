@@ -876,6 +876,12 @@ impl Theme {
     pub const fn color(self, token: ColorToken) -> Color {
         self.colors[token as usize]
     }
+
+    /// 返回覆写单个语义色彩 token 后的新主题副本。
+    pub const fn with_color(mut self, token: ColorToken, color: Color) -> Self {
+        self.colors[token as usize] = color;
+        self
+    }
 }
 
 /// Four-tier theme token override resolver enforcing strict precedence:

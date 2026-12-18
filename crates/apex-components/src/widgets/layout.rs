@@ -236,7 +236,7 @@ pub fn alert_dialog_view(
         Element::text(message.to_owned()).foreground_token(ColorToken::Text),
         Element::row([
             button_view(
-                "Cancel",
+                config.text_resolved("cancel"),
                 Variant::Secondary,
                 WidgetSize::Sm,
                 BaseState::new(),
@@ -244,7 +244,7 @@ pub fn alert_dialog_view(
                 on_cancel,
             ),
             button_view(
-                "Confirm",
+                config.text_resolved("confirm"),
                 Variant::Danger,
                 WidgetSize::Sm,
                 BaseState::new(),
@@ -412,7 +412,7 @@ pub fn pagination(
     let prev_cb = std::rc::Rc::clone(&cb);
     children.push(
         button_view(
-            "Prev",
+            config.text_resolved("previous_page"),
             Variant::Ghost,
             WidgetSize::Sm,
             BaseState::new().with_disabled(current <= 1),
@@ -447,7 +447,7 @@ pub fn pagination(
     let next_cb = std::rc::Rc::clone(&cb);
     children.push(
         button_view(
-            "Next",
+            config.text_resolved("next_page"),
             Variant::Ghost,
             WidgetSize::Sm,
             BaseState::new().with_disabled(current >= total),

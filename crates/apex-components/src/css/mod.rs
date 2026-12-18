@@ -50,7 +50,8 @@ pub use utility_engine::{
     EffectsTokens, ProseSize, RadiiScale, ResolvedUtilityStyle, ShadowLayer, SpacingScale,
     StyleLayer, StylePreset, StyleState, TAILWIND_COLOR_FAMILIES, TAILWIND_COLOR_SHADES,
     TextAlignKind, TextTransformKind, TypeScale, TypeScaleEntry, TypographyPreset, UtilityCompiler,
-    property_order_rank, resolve_shadow_preset, resolve_tailwind_color,
+    property_order_rank, resolve_shadcn_semantic_token, resolve_shadow_preset,
+    resolve_tailwind_color,
 };
 pub use value::{CalcExpr, CssValueExpr, ResolveContext, parse_css_calc};
 pub use variables::{COMPONENT_THEME_VARS, component_css_text, component_css_variables};

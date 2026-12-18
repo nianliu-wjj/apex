@@ -60,6 +60,7 @@ fn token_linter_enforces_zero_hardcoded_color_rgb_in_component_modules() {
         // 而非组件硬编码调色板，因此按与 CSS/主题解析器相同理由列入允许清单。
         "jalium_xaml.rs",
         "theme_dtcg.rs",
+        "theme_import.rs",
     ];
 
     let mut violations = Vec::new();

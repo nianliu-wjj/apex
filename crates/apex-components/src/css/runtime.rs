@@ -211,10 +211,11 @@ impl StyleEngine {
                     continue;
                 };
                 let p = prop.trim();
-                let v = val.trim();
+                let raw_v = val.trim();
+                let v = raw_v.strip_suffix("!important").map_or(raw_v, str::trim);
                 match p {
-                    "color" => color = parse_hex(v),
-                    "background" | "background-color" => background = parse_hex(v),
+                    "color" => color = parse_runtime_color(v),
+                    "background" | "background-color" => background = parse_runtime_color(v),
                     "padding" => padding = parse_px(v),
                     "border-radius" => radius = parse_px(v),
                     "width" => width = parse_px(v),
@@ -229,7 +230,7 @@ impl StyleEngine {
                             .map(|n| n.clamp(0.0, 1.0));
                     }
                     "border-width" => border_width = parse_px(v),
-                    "border-color" => border_color = parse_hex(v),
+                    "border-color" => border_color = parse_runtime_color(v),
                     _ => {}
                 }
             }
@@ -507,6 +508,22 @@ fn apply_rule_if_matches(
     if rule.border_color.is_some() {
         out.border_color = rule.border_color;
     }
+}
+
+/// 解析运行时 CSS 颜色：支持 `#hex`、`rgb()/rgba()`、`hsl()/hsla()`、`oklch()` 与 `var(--x, fallback)`。
+fn parse_runtime_color(raw: &str) -> Option<Color> {
+    let trimmed = raw.trim();
+    if let Some(inner) = trimmed
+        .strip_prefix("var(")
+        .and_then(|s| s.strip_suffix(')'))
+        && let Some((_, fb)) = inner.split_once(',')
+    {
+        return parse_runtime_color(fb.trim());
+    }
+    if let Some(c) = parse_hex(trimmed) {
+        return Some(c);
+    }
+    super::stylesheet::parse_color(trimmed).map(|rgba| *rgba.color())
 }
 
 /// Pure-Rust SCSS compiler supporting `$variable` overrides, `@mixin`/`@include` expansion, and

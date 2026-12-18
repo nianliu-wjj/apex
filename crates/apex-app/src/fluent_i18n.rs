@@ -631,6 +631,122 @@ impl fmt::Display for Message<'_> {
     }
 }
 
+impl Translations {
+    /// 批量扫描目录中的 `*.ftl` 文件并按文件名（去掉 `.ftl` 后缀）作为 BCP-47 语言标签导入。
+    ///
+    /// # Errors
+    /// 目录读取失败或任意 `.ftl` 语法非法时返回诊断列表。
+    pub fn load_dir(
+        &mut self,
+        namespace: &str,
+        dir: &std::path::Path,
+    ) -> Result<usize, Vec<FluentDiagnostic>> {
+        let entries = std::fs::read_dir(dir).map_err(|err| {
+            vec![FluentDiagnostic {
+                kind: FluentDiagnosticKind::InvalidResource,
+                locale: String::new(),
+                namespace: namespace.to_owned(),
+                resource: dir.display().to_string(),
+                key: None,
+                byte_offset: None,
+                line: None,
+                column: None,
+                detail: err.to_string(),
+            }]
+        })?;
+        let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("ftl")
+                && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+            {
+                files.push((stem.to_owned(), path));
+            }
+        }
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut loaded = 0usize;
+        for (locale, path) in files {
+            let raw = std::fs::read_to_string(&path).map_err(|err| {
+                vec![FluentDiagnostic {
+                    kind: FluentDiagnosticKind::InvalidResource,
+                    locale: locale.clone(),
+                    namespace: namespace.to_owned(),
+                    resource: path.display().to_string(),
+                    key: None,
+                    byte_offset: None,
+                    line: None,
+                    column: None,
+                    detail: err.to_string(),
+                }]
+            })?;
+            self.add_namespaced(namespace, &locale, &raw)
+                .map_err(|diag| vec![*diag])?;
+            loaded += 1;
+        }
+        Ok(loaded)
+    }
+}
+
+impl FluentI18n {
+    /// 根据当前活动语言标签推导默认排布方向（`ar` / `he` / `fa` / `ur` 为 RTL）。
+    #[must_use]
+    pub fn direction(&self) -> apex_components::Direction {
+        apex_components::locale::locale_direction(&self.language())
+    }
+
+    /// 格式化并针对 RTL 语种自动前置 `U+200F` 双向隔离保护符，防止前导 ASCII 翻转段落方向。
+    #[must_use]
+    pub fn format_display(
+        &self,
+        namespace: &str,
+        id: &str,
+        args: Option<&FluentArgs<'_>>,
+    ) -> String {
+        let value = self.format(namespace, id, args).into_value();
+        if self.direction() == apex_components::Direction::Rtl
+            && !value.is_empty()
+            && !value.starts_with('\u{200F}')
+        {
+            format!("\u{200F}{value}")
+        } else {
+            value
+        }
+    }
+}
+
+/// 将 [`FluentI18n`] 适配为 `apex_components::ComponentTextProvider`，供 `UiConfig::with_texts` 直接消费。
+#[derive(Clone)]
+pub struct FluentComponentTextProvider {
+    i18n: FluentI18n,
+    namespace: String,
+}
+
+impl FluentComponentTextProvider {
+    /// 绑定指定命名空间（如 `"components"`）的 Fluent 组件文案提供者。
+    #[must_use]
+    pub fn new(i18n: FluentI18n, namespace: impl Into<String>) -> Self {
+        Self {
+            i18n,
+            namespace: namespace.into(),
+        }
+    }
+}
+
+impl apex_components::ComponentTextProvider for FluentComponentTextProvider {
+    fn lookup(&self, _locale: &str, key: &str) -> Option<String> {
+        let formatted = self.i18n.format(&self.namespace, key, None);
+        if formatted
+            .diagnostics()
+            .iter()
+            .any(|d| d.kind() == FluentDiagnosticKind::MissingMessage)
+        {
+            None
+        } else {
+            Some(formatted.into_value())
+        }
+    }
+}
+
 fn missing_diagnostic(
     kind: FluentDiagnosticKind,
     locale: &str,

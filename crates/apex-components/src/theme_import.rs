@@ -109,6 +109,25 @@ impl ImportedTheme {
     pub fn number(&self, name: &str) -> Option<f32> {
         self.numbers.get(name).copied()
     }
+
+    /// 将导入的 shadcn `cssVars` 颜色覆盖映射并合入给定的明暗基础 [`crate::Theme`] 对（`nsh.style.theme` 主链路接线）。
+    pub fn into_theme_pair(
+        &self,
+        base_light: crate::Theme,
+        base_dark: crate::Theme,
+    ) -> (crate::Theme, crate::Theme) {
+        let mut light = base_light;
+        let mut dark = base_dark;
+        for (name, adaptive) in &self.colors {
+            if let Some(token) = crate::css::resolve_shadcn_semantic_token(name) {
+                let [lr, lg, lb, _] = adaptive.light();
+                let [dr, dg, db, _] = adaptive.dark();
+                light = light.with_color(token, apex_core::Color::rgb(lr, lg, lb));
+                dark = dark.with_color(token, apex_core::Color::rgb(dr, dg, db));
+            }
+        }
+        (light, dark)
+    }
 }
 
 /// 从 shadcn 主题 JSON 导入。
@@ -253,8 +272,9 @@ fn resolve_inner(
         seen.remove(name);
         return None;
     }
-    let resolved = if let Some(reference) = var_reference(trimmed) {
+    let resolved = if let Some((reference, fallback)) = var_reference_with_fallback(trimmed) {
         resolve_inner(&reference, vars, dark, seen, depth + 1, ignored)
+            .or_else(|| fallback.as_deref().and_then(|fb| parse_color(fb.trim())))
     } else {
         match parse_color(trimmed) {
             Some(color) => Some(color),
@@ -273,15 +293,18 @@ fn starts_with_ignore_case(text: &str, prefix: &str) -> bool {
     text.len() >= prefix.len() && text[..prefix.len()].eq_ignore_ascii_case(prefix)
 }
 
-/// 解析 `var(--name)` 或 `var(--name, fallback)`，只取名字部分。
-fn var_reference(value: &str) -> Option<String> {
+/// 解析 `var(--name)` 或 `var(--name, fallback)`，同时返回变量名与可选回退值。
+fn var_reference_with_fallback(value: &str) -> Option<(String, Option<String>)> {
     let inner = value.strip_prefix("var(")?.strip_suffix(')')?;
-    let name = inner.split(',').next()?.trim();
-    let name = name.strip_prefix("--").unwrap_or(name);
-    (!name.is_empty()).then(|| name.to_owned())
+    let (raw_name, fallback) = match inner.split_once(',') {
+        Some((n, fb)) => (n.trim(), Some(fb.trim().to_owned())),
+        None => (inner.trim(), None),
+    };
+    let name = raw_name.strip_prefix("--").unwrap_or(raw_name);
+    (!name.is_empty()).then(|| (name.to_owned(), fallback))
 }
 
-/// 解析 `#rgb`、`#rrggbb`、`#rrggbbaa` 与 `rgb()/rgba()`。
+/// 解析 `#rgb`、`#rrggbb`、`#rrggbbaa`、`rgb()/rgba()`、`hsl()/hsla()`、`oklch()` 及 shadcn 裸 HSL 三元组。
 fn parse_color(value: &str) -> Option<[u8; 4]> {
     let text = value.trim();
     if let Some(hex) = text.strip_prefix('#') {
@@ -307,37 +330,152 @@ fn parse_color(value: &str) -> Option<[u8; 4]> {
         };
     }
     let lower = text.to_ascii_lowercase();
-    let body = lower
+    if let Some(body) = lower
+        .strip_prefix("oklch(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return parse_oklch_body(body);
+    }
+    if let Some(body) = lower
+        .strip_prefix("hsla(")
+        .or_else(|| lower.strip_prefix("hsl("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return parse_hsl_body(body);
+    }
+    if let Some(body) = lower
         .strip_prefix("rgba(")
-        .or_else(|| lower.strip_prefix("rgb("))?
-        .strip_suffix(')')?;
-    let parts: Vec<&str> = body.split(',').map(str::trim).collect();
-    if parts.len() != 3 && parts.len() != 4 {
+        .or_else(|| lower.strip_prefix("rgb("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let parts: Vec<&str> = body.split(',').map(str::trim).collect();
+        if parts.len() != 3 && parts.len() != 4 {
+            return None;
+        }
+        let channel = |part: &str| -> Option<u8> {
+            if let Some(percent) = part.strip_suffix('%') {
+                let value: f32 = percent.trim().parse().ok()?;
+                Some((value * 2.55).round().clamp(0.0, 255.0) as u8)
+            } else {
+                part.parse::<f32>()
+                    .ok()
+                    .map(|v| v.round().clamp(0.0, 255.0) as u8)
+            }
+        };
+        return Some([
+            channel(parts[0])?,
+            channel(parts[1])?,
+            channel(parts[2])?,
+            match parts.get(3) {
+                Some(alpha) => parse_alpha_channel(alpha)?,
+                None => 255,
+            },
+        ]);
+    }
+    // 兼容 shadcn v3 常见的裸 HSL 空格三元组（如 `222.2 84% 4.9%`）。
+    if lower.contains('%') && lower.split_whitespace().count() == 3 {
+        return parse_hsl_body(&lower);
+    }
+    None
+}
+
+fn parse_alpha_channel(raw: &str) -> Option<u8> {
+    let trimmed = raw.trim();
+    let ratio = if let Some(pct) = trimmed.strip_suffix('%') {
+        pct.trim().parse::<f32>().ok()? / 100.0
+    } else {
+        trimmed.parse::<f32>().ok()?
+    };
+    Some((ratio.clamp(0.0, 1.0) * 255.0).round() as u8)
+}
+
+fn parse_hsl_body(body: &str) -> Option<[u8; 4]> {
+    let (main, alpha_str) = match body.split_once('/') {
+        Some((m, a)) => (m.trim(), Some(a.trim())),
+        None => (body.trim(), None),
+    };
+    let tokens: Vec<&str> = if main.contains(',') {
+        main.split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
+    } else {
+        main.split_whitespace().collect()
+    };
+    if tokens.len() < 3 {
         return None;
     }
-    let channel = |part: &str| -> Option<u8> {
-        if let Some(percent) = part.strip_suffix('%') {
-            let value: f32 = percent.trim().parse().ok()?;
-            Some((value * 2.55).round().clamp(0.0, 255.0) as u8)
-        } else {
-            part.parse::<f32>()
-                .ok()
-                .map(|v| v.round().clamp(0.0, 255.0) as u8)
-        }
+    let h_deg: f32 = tokens[0].trim_end_matches("deg").trim().parse().ok()?;
+    let s: f32 = tokens[1].strip_suffix('%')?.trim().parse::<f32>().ok()? / 100.0;
+    let l: f32 = tokens[2].strip_suffix('%')?.trim().parse::<f32>().ok()? / 100.0;
+    let a = match alpha_str.or_else(|| tokens.get(3).copied()) {
+        Some(raw) => parse_alpha_channel(raw)?,
+        None => 255,
     };
-    let rgba = [
-        channel(parts[0])?,
-        channel(parts[1])?,
-        channel(parts[2])?,
-        match parts.get(3) {
-            Some(alpha) => {
-                let value: f32 = alpha.parse().ok()?;
-                (value.clamp(0.0, 1.0) * 255.0).round() as u8
-            }
-            None => 255,
-        },
-    ];
-    Some(rgba)
+    let h = h_deg.rem_euclid(360.0);
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s.clamp(0.0, 1.0);
+    let x = c * (1.0 - ((h / 60.0) % 2.0 - 1.0).abs());
+    let m = l.clamp(0.0, 1.0) - c * 0.5;
+    let (r1, g1, b1) = match h as u32 {
+        0..=59 => (c, x, 0.0),
+        60..=119 => (x, c, 0.0),
+        120..=179 => (0.0, c, x),
+        180..=239 => (0.0, x, c),
+        240..=299 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    Some([
+        ((r1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((g1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((b1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+        a,
+    ])
+}
+
+/// 精确将 CSS Color 4 `oklch(L C H / alpha)` 换算为 sRGB RGBA8。
+fn parse_oklch_body(body: &str) -> Option<[u8; 4]> {
+    let (main, alpha_str) = match body.split_once('/') {
+        Some((m, a)) => (m.trim(), Some(a.trim())),
+        None => (body.trim(), None),
+    };
+    let tokens: Vec<&str> = main.split_whitespace().collect();
+    if tokens.len() < 3 {
+        return None;
+    }
+    let l = if let Some(pct) = tokens[0].strip_suffix('%') {
+        pct.trim().parse::<f32>().ok()? / 100.0
+    } else {
+        tokens[0].parse::<f32>().ok()?
+    };
+    let c: f32 = tokens[1].parse().ok()?;
+    let h_deg: f32 = tokens[2].trim_end_matches("deg").trim().parse().ok()?;
+    let alpha = match alpha_str {
+        Some(raw) => parse_alpha_channel(raw)?,
+        None => 255,
+    };
+    let h_rad = h_deg.to_radians();
+    let a = c * h_rad.cos();
+    let b = c * h_rad.sin();
+    // OKLab -> LMS -> Linear sRGB（Björn Ottosson 官方矩阵）。
+    let l_ = l + 0.396_337_78 * a + 0.215_803_76 * b;
+    let m_ = l - 0.105_561_35 * a - 0.063_854_17 * b;
+    let s_ = l - 0.089_484_18 * a - 1.291_485_5 * b;
+    let l3 = l_ * l_ * l_;
+    let m3 = m_ * m_ * m_;
+    let s3 = s_ * s_ * s_;
+    let lr = 4.076_741_7 * l3 - 3.307_711_6 * m3 + 0.230_969_94 * s3;
+    let lg = -1.268_438 * l3 + 2.609_757_4 * m3 - 0.341_319_38 * s3;
+    let lb = -0.004_196_086_3 * l3 - 0.703_418_6 * m3 + 1.707_614_7 * s3;
+    let encode = |v: f32| -> u8 {
+        let clamped = v.clamp(0.0, 1.0);
+        let srgb = if clamped <= 0.003_130_8 {
+            12.92 * clamped
+        } else {
+            1.055 * clamped.powf(1.0 / 2.4) - 0.055
+        };
+        (srgb.clamp(0.0, 1.0) * 255.0).round() as u8
+    };
+    Some([encode(lr), encode(lg), encode(lb), alpha])
 }
 
 /// 解析一个数值 token，接受可选单位后缀（`rem`/`px`）。
