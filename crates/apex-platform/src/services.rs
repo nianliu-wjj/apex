@@ -766,6 +766,204 @@ impl NotificationService for HeadlessNotificationService {
 }
 
 /// Escapes backslashes, quotes, and strips control characters from OS notification strings so
+/// 桌面通知权限四态模型（CPUI `cpui.notify.permission` 对标）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotificationPermission {
+    /// 用户已明确授权通知展示。
+    Granted,
+    /// 用户已明确拒绝通知展示。
+    Denied,
+    /// 尚未请求或由系统按策略决定。
+    NotDetermined,
+    /// 当前运行环境不支持原生通知。
+    Unsupported,
+}
+
+/// 跨线程共享通知状态与响应队列（CPUI `cpui.notify.shared-state` 对标）。
+#[derive(Debug, Clone)]
+pub struct SharedNotificationState {
+    inner: std::sync::Arc<std::sync::Mutex<SharedNotificationInner>>,
+}
+
+#[derive(Debug)]
+struct SharedNotificationInner {
+    permission: NotificationPermission,
+    delivered: Vec<NotificationSpec>,
+    responses: VecDeque<NotificationResponse>,
+}
+
+impl Default for SharedNotificationState {
+    fn default() -> Self {
+        Self::new(NotificationPermission::NotDetermined)
+    }
+}
+
+impl SharedNotificationState {
+    /// 以指定初始权限构造跨线程共享通知状态。
+    #[must_use]
+    pub fn new(permission: NotificationPermission) -> Self {
+        Self {
+            inner: std::sync::Arc::new(std::sync::Mutex::new(SharedNotificationInner {
+                permission,
+                delivered: Vec::new(),
+                responses: VecDeque::new(),
+            })),
+        }
+    }
+
+    /// 读取当前通知权限状态。
+    #[must_use]
+    pub fn permission(&self) -> NotificationPermission {
+        self.inner
+            .lock()
+            .map_or(NotificationPermission::Unsupported, |g| g.permission)
+    }
+
+    /// 更新通知权限状态。
+    pub fn set_permission(&self, permission: NotificationPermission) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.permission = permission;
+        }
+    }
+
+    /// 记录一条已投递通知（权限为 `Denied` / `Unsupported` 时显式拒绝）。
+    ///
+    /// # Errors
+    /// 权限为 `Denied` 或 `Unsupported` 时返回 [`ServiceError::Unsupported`]。
+    pub fn record_delivery(&self, spec: NotificationSpec) -> Result<(), ServiceError> {
+        let mut guard = self.inner.lock().map_err(|_| ServiceError::Failed {
+            service: "notification",
+            detail: String::from("shared notification lock poisoned"),
+        })?;
+        if matches!(
+            guard.permission,
+            NotificationPermission::Denied | NotificationPermission::Unsupported
+        ) {
+            return Err(ServiceError::Unsupported("notifications-denied"));
+        }
+        guard.delivered.push(spec);
+        Ok(())
+    }
+
+    /// 推入一条用户交互回调响应。
+    pub fn push_response(&self, response: NotificationResponse) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.responses.push_back(response);
+        }
+    }
+
+    /// 拉取全部待处理的用户交互响应。
+    #[must_use]
+    pub fn drain_responses(&self) -> Vec<NotificationResponse> {
+        self.inner
+            .lock()
+            .map_or_else(|_| Vec::new(), |mut g| g.responses.drain(..).collect())
+    }
+
+    /// 返回累计投递通知数量。
+    #[must_use]
+    pub fn delivered_count(&self) -> usize {
+        self.inner.lock().map_or(0, |g| g.delivered.len())
+    }
+}
+
+/// 零重依赖的本地日历日期快照（CPUI `cpui.platform.local-date` 对标）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LocalDateSnapshot {
+    year: i32,
+    month: u8,
+    day: u8,
+    weekday_sun0: u8,
+}
+
+impl LocalDateSnapshot {
+    /// 公历年份（如 `2026`）。
+    #[must_use]
+    pub const fn year(self) -> i32 {
+        self.year
+    }
+
+    /// 月份（`1..=12`）。
+    #[must_use]
+    pub const fn month(self) -> u8 {
+        self.month
+    }
+
+    /// 日（`1..=31`）。
+    #[must_use]
+    pub const fn day(self) -> u8 {
+        self.day
+    }
+
+    /// 星期（`0 = Sunday ..= 6 = Saturday`）。
+    #[must_use]
+    pub const fn weekday_sun0(self) -> u8 {
+        self.weekday_sun0
+    }
+}
+
+/// 从 `SystemTime` 计算当前 UTC 日历日期（Howard Hinnant 确定性历法算法，无外部时区库依赖）。
+#[must_use]
+pub fn local_date_snapshot() -> LocalDateSnapshot {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let days = (secs / 86_400) as i64;
+    let weekday_sun0 = ((days + 4).rem_euclid(7)) as u8;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u8;
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u8;
+    let year = (y + i64::from(m <= 2)) as i32;
+    LocalDateSnapshot {
+        year,
+        month: m,
+        day: d,
+        weekday_sun0,
+    }
+}
+
+/// 读取当前进程所属用户名/标识（优先 `USER` / `USERNAME`，空时回退 `"unknown"`）。
+#[must_use]
+pub fn current_user_id() -> String {
+    std::env::var("USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| String::from("unknown"))
+}
+
+/// 为 Windows WinRT `ToastGeneric` 构造带完整 XML 实体转义的通知载荷（防注入，替代 `cmd /C echo`）。
+#[must_use]
+pub fn build_windows_toast_xml(spec: &NotificationSpec) -> String {
+    fn escape_xml(raw: &str) -> String {
+        let mut out = String::with_capacity(raw.len());
+        for ch in raw.chars() {
+            match ch {
+                '&' => out.push_str("&amp;"),
+                '<' => out.push_str("&lt;"),
+                '>' => out.push_str("&gt;"),
+                '"' => out.push_str("&quot;"),
+                '\'' => out.push_str("&apos;"),
+                c if c.is_control() && c != '\n' && c != '\t' => {}
+                c => out.push(c),
+            }
+        }
+        out
+    }
+    let title = escape_xml(spec.title());
+    let body = escape_xml(spec.body());
+    format!(
+        "<toast><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{body}</text></binding></visual></toast>"
+    )
+}
+
 /// shell/AppleScript/PowerShell launchers cannot be injected (`docs/IMPLEMENTATION.md` §5.9).
 #[must_use]
 pub fn escape_notification_text(raw: &str) -> String {
@@ -954,7 +1152,9 @@ impl SystemServices for NativeServices {
     }
 
     fn notify(&mut self, spec: &NotificationSpec) -> Result<(), ServiceError> {
+        #[cfg(not(target_os = "windows"))]
         let title = escape_notification_text(spec.title());
+        #[cfg(not(target_os = "windows"))]
         let body = escape_notification_text(spec.body());
         #[cfg(target_os = "macos")]
         let status = Command::new("osascript")
@@ -966,9 +1166,21 @@ impl SystemServices for NativeServices {
         #[cfg(target_os = "linux")]
         let status = Command::new("notify-send").args([&title, &body]).status();
         #[cfg(target_os = "windows")]
-        let status = Command::new("cmd")
-            .args(["/C", "echo", &format!("{title}: {body}")])
-            .status();
+        let status = {
+            let xml = build_windows_toast_xml(spec);
+            let script = format!(
+                "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; \
+                 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null; \
+                 $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+                 $xml.LoadXml('{}'); \
+                 $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Apex.Desktop.App').Show($toast)",
+                xml.replace('\'', "''")
+            );
+            Command::new("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                .status()
+        };
         match status {
             Ok(code) if code.success() => Ok(()),
             Ok(code) => Err(ServiceError::Failed {

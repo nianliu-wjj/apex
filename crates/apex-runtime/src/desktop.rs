@@ -30,6 +30,12 @@ pub enum AppEvent {
     Frame(Instant),
     /// A frame has been presented with the indicated backend and cumulative counters.
     Presented(Backend, FrameStats),
+    /// 应用事件循环即将退出（来自 `DesktopApp::will_terminate`）。
+    WillTerminate,
+    /// 窗口即将关闭或几何状态更新时的持久化快照通知（来自 `DesktopApp::window_state_changed`）。
+    WindowStateChanged(apex_platform::WindowStateSnapshot),
+    /// 应用从任务栏/Dock 重新激活通知（来自 `DesktopApp::reopened`）。
+    Reopened(bool),
 }
 
 struct FrameRequestState {
@@ -219,6 +225,7 @@ pub(crate) struct App<F> {
     sampled_wait_started: Option<Instant>,
     sampled_wake: Option<Instant>,
     sampled_request: Option<ScheduledRedrawSample>,
+    close_guard: Option<Box<dyn FnMut() -> bool>>,
 }
 
 impl<F> App<F> {
@@ -247,7 +254,15 @@ impl<F> App<F> {
             sampled_wait_started: None,
             sampled_wake: None,
             sampled_request: None,
+            close_guard: None,
         }
+    }
+
+    /// 注入可否决关闭请求的守卫回调（透传至 `DesktopApp::should_close`）。
+    #[allow(dead_code)]
+    pub(crate) fn with_close_guard(mut self, guard: impl FnMut() -> bool + 'static) -> Self {
+        self.close_guard = Some(Box::new(guard));
+        self
     }
 
     pub(crate) fn with_window_scope(
@@ -325,6 +340,79 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
 
     fn take_accessibility_update(&mut self) -> Option<TreeUpdate> {
         self.accessibility.take()
+    }
+
+    fn should_close(&mut self) -> bool {
+        self.close_guard.as_mut().is_none_or(|guard| guard())
+    }
+
+    fn will_terminate(&mut self) {
+        if let (Some((dispatcher, _)), Some(requests)) = (&self.graphics, &self.frame_requests) {
+            let window = requests.window.clone();
+            let mut context = WindowContext {
+                window: &window,
+                dispatcher,
+                background: &mut self.background,
+                scene: &mut self.scene,
+                scene_dirty: &mut self.scene_dirty,
+                animation_at: &mut self.animation_at,
+                accessibility: &mut self.accessibility,
+                pending_atlas_dirty: &mut self.pending_atlas_dirty,
+                frame_requests: requests,
+                inside_frame: false,
+                window_scope: self
+                    .window_scope
+                    .as_ref()
+                    .map(|(id, control)| (*id, control)),
+            };
+            let _ = (self.callback)(&mut context, AppEvent::WillTerminate);
+        }
+    }
+
+    fn window_state_changed(&mut self, state: &apex_platform::WindowStateSnapshot) {
+        if let (Some((dispatcher, _)), Some(requests)) = (&self.graphics, &self.frame_requests) {
+            let window = requests.window.clone();
+            let mut context = WindowContext {
+                window: &window,
+                dispatcher,
+                background: &mut self.background,
+                scene: &mut self.scene,
+                scene_dirty: &mut self.scene_dirty,
+                animation_at: &mut self.animation_at,
+                accessibility: &mut self.accessibility,
+                pending_atlas_dirty: &mut self.pending_atlas_dirty,
+                frame_requests: requests,
+                inside_frame: false,
+                window_scope: self
+                    .window_scope
+                    .as_ref()
+                    .map(|(id, control)| (*id, control)),
+            };
+            let _ = (self.callback)(&mut context, AppEvent::WindowStateChanged(*state));
+        }
+    }
+
+    fn reopened(&mut self, has_visible_windows: bool) {
+        if let (Some((dispatcher, _)), Some(requests)) = (&self.graphics, &self.frame_requests) {
+            let window = requests.window.clone();
+            let mut context = WindowContext {
+                window: &window,
+                dispatcher,
+                background: &mut self.background,
+                scene: &mut self.scene,
+                scene_dirty: &mut self.scene_dirty,
+                animation_at: &mut self.animation_at,
+                accessibility: &mut self.accessibility,
+                pending_atlas_dirty: &mut self.pending_atlas_dirty,
+                frame_requests: requests,
+                inside_frame: false,
+                window_scope: self
+                    .window_scope
+                    .as_ref()
+                    .map(|(id, control)| (*id, control)),
+            };
+            let _ = (self.callback)(&mut context, AppEvent::Reopened(has_visible_windows));
+        }
     }
 
     fn retry_redraw_at(&self) -> Option<Instant> {

@@ -188,6 +188,15 @@ const fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {
 #[path = "window_tests.rs"]
 mod tests;
 
+/// 窗口请求用户注意力的严重等级（CPUI `focus-attention` 对标）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttentionKind {
+    /// 温和提示（例如任务栏闪烁一次或 Dock 弹跳一次）。
+    Informational,
+    /// 紧急提示（持续请求注意力直到窗口获焦）。
+    Critical,
+}
+
 /// 窗口几何与显示状态快照（用于关闭前持久化与重启恢复，§12.2）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WindowStateSnapshot {
@@ -335,6 +344,21 @@ impl Window {
     /// Requests a native drag. Call during the initiating left-pointer press.
     pub fn drag_window(&self) -> bool {
         self.0.drag_window().is_ok()
+    }
+
+    /// 将当前窗口置前并请求输入焦点（CPUI `focus-attention` 对标）。
+    pub fn focus_window(&self) {
+        self.0.focus_window();
+    }
+
+    /// 向系统任务栏 / Dock 发出用户注意力请求（传 `None` 取消提醒）。
+    pub fn request_attention(&self, kind: Option<AttentionKind>) {
+        use winit::window::UserAttentionType;
+        let mapped = kind.map(|k| match k {
+            AttentionKind::Informational => UserAttentionType::Informational,
+            AttentionKind::Critical => UserAttentionType::Critical,
+        });
+        self.0.request_user_attention(mapped);
     }
 
     /// Shows or hides the window.

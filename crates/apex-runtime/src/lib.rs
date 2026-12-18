@@ -74,14 +74,16 @@ pub use apex_components::{
 };
 pub use apex_core::{Color, CursorStyle, PhysicalSize, Point, Rect, Rgba};
 pub use apex_platform::{
-    AccessibilityEvent, Backdrop, BackdropMask, CapabilitySupport, Clipboard, ClipboardError,
-    ClipboardImage, DispatchError, Dispatcher, DragDataTransfer, DragEffect, ElementState, Event,
-    FileDialogSpec, FileFilter, HeadlessServices, Key, MenuItemSpec, MenuSpec, ModifiersState,
-    MouseButton, MultiWindowControl, NamedKey, NativeServices, NativeShell, NotificationSpec,
+    AccessibilityEvent, AttentionKind, Backdrop, BackdropMask, CapabilitySupport, Clipboard,
+    ClipboardError, ClipboardImage, DispatchError, Dispatcher, DragDataTransfer, DragEffect,
+    ElementState, Event, FileDialogSpec, FileFilter, HeadlessServices, Key, KeyCode,
+    LocalDateSnapshot, MenuItemSpec, MenuSpec, ModifiersState, MouseButton, MultiWindowControl,
+    NamedKey, NativeServices, NativeShell, NotificationPermission, NotificationSpec, PhysicalKey,
     PlatformCapabilities, PlatformTouchPhase, PollCadence, ScreenInfo, ScrollDelta, ServiceError,
-    ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec, Window, WindowCommand,
-    WindowLevel, WindowOptions, WindowSlotTracker, WindowStyle, accesskit,
-    escape_notification_text, run_multi_dynamic, run_multi_dynamic_with_options,
+    SharedNotificationState, ShortcutSpec, SystemClipboard, SystemServices, TouchInput, TraySpec,
+    Window, WindowCommand, WindowLevel, WindowOptions, WindowSlotTracker, WindowStateSnapshot,
+    WindowStyle, accesskit, build_windows_toast_xml, current_user_id, escape_notification_text,
+    local_date_snapshot, run_multi_dynamic, run_multi_dynamic_with_options,
 };
 pub use apex_reactive::{
     Computed, Effect, EffectPriority, Flush, Owner, Reactive, ReactiveError, Signal,
@@ -100,6 +102,7 @@ pub use apex_scene::{
     SceneError,
 };
 pub use benchmark_sample::{BenchmarkFrameSample, benchmark_frame_sample};
+pub use clipboard::{ClipboardContent, read_rich_clipboard};
 pub use desktop::{AppEvent, FrameRequester, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
 pub use embedded_view::{EmbeddedViewPlan, InputOwner, occlusion_regions, resolve_input_owner};

@@ -806,7 +806,38 @@ impl SystemServicesExt for NativeServices {
 
     fn clipboard_write(&mut self, payload: ClipboardPayload) -> Result<(), ServiceError> {
         validate_clipboard_payload(&payload)?;
-        Err(ServiceError::Unsupported("clipboard_write"))
+        use crate::Clipboard as _;
+        let result = match payload {
+            ClipboardPayload::Html { html, alt_text } => {
+                let mut cb = crate::SystemClipboard::new().map_err(|err| ServiceError::Failed {
+                    service: "clipboard_write",
+                    detail: err.to_string(),
+                })?;
+                cb.write_html(&html, Some(&alt_text))
+            }
+            ClipboardPayload::Image {
+                width,
+                height,
+                rgba,
+            } => {
+                let mut cb = crate::SystemClipboard::new().map_err(|err| ServiceError::Failed {
+                    service: "clipboard_write",
+                    detail: err.to_string(),
+                })?;
+                cb.write_image(crate::ClipboardImage {
+                    width: width as usize,
+                    height: height as usize,
+                    bytes: std::borrow::Cow::Owned(rgba),
+                })
+            }
+            ClipboardPayload::Files(_) => {
+                return Err(ServiceError::Unsupported("clipboard_write_files"));
+            }
+        };
+        result.map_err(|err| ServiceError::Failed {
+            service: "clipboard_write",
+            detail: err.to_string(),
+        })
     }
 
     fn prevent_sleep(&mut self, reason: &str) -> Result<SleepGuard, ServiceError> {

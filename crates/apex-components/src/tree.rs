@@ -168,6 +168,16 @@ pub struct Ui {
     pub(crate) number_deadline: Option<Instant>,
     pub(crate) shared_tracks: BTreeMap<NodeId, SharedTrack>,
     pub(crate) shared_deadline: Option<Instant>,
+    /// 最近一次主按钮按下时的连续点击计数（由 `ClickTracker` 透传，供双击/三击与 `Ui::response` 消费）。
+    pub(crate) last_click_count: u8,
+    /// 本帧内各节点触发的点击次数快照（供 `Ui::response` 读取）。
+    pub(crate) frame_clicks: HashMap<NodeId, u8>,
+    /// 本帧内各节点接收的滚动增量快照（供 `Ui::response` 读取）。
+    pub(crate) frame_scrolls: HashMap<NodeId, f32>,
+    /// 当前活跃的明暗主题渐变状态机（自动在 `sync_at` 采样并并入 `animation_deadline`）。
+    pub(crate) active_theme_transition: Option<crate::ThemeTransition>,
+    /// 主题渐变下一次采样截止时刻。
+    pub(crate) theme_transition_deadline: Option<Instant>,
     pub(crate) viewport: Option<(PhysicalSize, f64)>,
     pub(crate) watermark_portal_count: usize,
     pub(crate) fixed_portal_count: usize,
@@ -338,20 +348,56 @@ impl Ui {
         None
     }
 
+    /// 记录由平台 `ClickTracker` 计算的最新连续点击次数（1=单击，2=双击，3=三击）。
+    pub fn record_pointer_click_count(&mut self, count: u8) {
+        self.last_click_count = count.max(1);
+    }
+
+    /// 返回最近一次主按钮按下记录的连续点击次数。
+    #[must_use]
+    pub const fn last_click_count(&self) -> u8 {
+        self.last_click_count
+    }
+
+    /// 清除本帧聚合的点击与滚动响应快照（在每帧末或新交互批次开始前调用）。
+    pub fn clear_frame_responses(&mut self) {
+        self.frame_clicks.clear();
+        self.frame_scrolls.clear();
+    }
+
+    /// 返回当前 UI 根生效的主题。
+    pub const fn active_theme(&self) -> Theme {
+        self.theme
+    }
+
+    /// 启动明暗主题平滑渐变过渡；后续 `sync_at` 将自动按 OKLab 插值采样并更新主题。
+    pub fn start_theme_transition(&mut self, mut transition: crate::ThemeTransition, now: Instant) {
+        if !transition.is_running() {
+            transition.start(now);
+        }
+        self.theme_transition_deadline = Some(now);
+        self.active_theme_transition = Some(transition);
+        self.paint_dirty.insert(self.root);
+    }
+
     /// 读取某个节点的交互结果快照。
     ///
-    /// 聚合 `Ui` 内部已经维护的悬停/按下/焦点/禁用状态，供自定义控件与测试以一致
+    /// 聚合 `Ui` 内部已经维护的悬停/按下/焦点/禁用/点击次数/滚动增量状态，供自定义控件与测试以一致
     /// 方式读取，不引入新的状态来源。节点不存在时返回 `None`。
     #[must_use]
     pub fn response(&self, id: NodeId) -> Option<crate::Response> {
         let node = self.nodes.get(&id)?;
         let focused = self.focused == Some(id);
+        let clicked = self.frame_clicks.get(&id).copied().unwrap_or(0);
+        let scroll_delta = self.frame_scrolls.get(&id).copied().unwrap_or(0.0);
         Some(
             crate::Response::new(self.pointer.position)
                 .with_hovered(self.pointer.hovered == Some(id))
                 .with_pressed(self.is_pressed(id))
                 .with_focus(focused, self.focus_visible)
-                .with_disabled(node.disabled),
+                .with_disabled(node.disabled)
+                .with_clicked(clicked)
+                .with_scroll_delta(scroll_delta),
         )
     }
 
@@ -443,6 +489,11 @@ impl Ui {
             number_deadline: None,
             shared_tracks: BTreeMap::new(),
             shared_deadline: None,
+            last_click_count: 1,
+            frame_clicks: HashMap::new(),
+            frame_scrolls: HashMap::new(),
+            active_theme_transition: None,
+            theme_transition_deadline: None,
             viewport: None,
             watermark_portal_count: 0,
             fixed_portal_count: 0,

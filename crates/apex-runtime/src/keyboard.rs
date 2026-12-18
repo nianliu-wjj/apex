@@ -19,12 +19,57 @@ pub(crate) struct Stroke {
 
 impl Stroke {
     pub(crate) fn new(event: KeyEvent, modifiers: ModifiersState) -> Self {
+        let key = layout_independent_key(&event, modifiers);
         Self {
-            chord: KeyChord::new(event.logical_key, modifiers),
+            chord: KeyChord::new(key, modifiers),
             text: event.text.map(|text| text.to_string()),
             repeat: event.repeat,
         }
     }
+}
+
+/// 在非拉丁键盘布局（如西里尔/希腊/CJK）下按下快捷键修饰键时，基于 `physical_key`
+/// 将字母物理键位回退为对应拉丁字符，确保 `Ctrl+C` / `Cmd+S` 等全局快捷键不失效（`cpui.platform.shortcut-layout`）。
+pub(crate) fn layout_independent_key(event: &KeyEvent, modifiers: ModifiersState) -> Key {
+    let has_shortcut_mod = modifiers.control_key() || modifiers.super_key() || modifiers.alt_key();
+    let is_ascii_letter = matches!(
+        &event.logical_key,
+        Key::Character(ch) if ch.len() == 1 && ch.as_bytes()[0].is_ascii_alphabetic()
+    );
+    if !has_shortcut_mod || is_ascii_letter {
+        return event.logical_key.clone();
+    }
+    use apex_platform::{KeyCode, PhysicalKey};
+    let latin = match event.physical_key {
+        PhysicalKey::Code(KeyCode::KeyA) => Some("a"),
+        PhysicalKey::Code(KeyCode::KeyB) => Some("b"),
+        PhysicalKey::Code(KeyCode::KeyC) => Some("c"),
+        PhysicalKey::Code(KeyCode::KeyD) => Some("d"),
+        PhysicalKey::Code(KeyCode::KeyE) => Some("e"),
+        PhysicalKey::Code(KeyCode::KeyF) => Some("f"),
+        PhysicalKey::Code(KeyCode::KeyG) => Some("g"),
+        PhysicalKey::Code(KeyCode::KeyH) => Some("h"),
+        PhysicalKey::Code(KeyCode::KeyI) => Some("i"),
+        PhysicalKey::Code(KeyCode::KeyJ) => Some("j"),
+        PhysicalKey::Code(KeyCode::KeyK) => Some("k"),
+        PhysicalKey::Code(KeyCode::KeyL) => Some("l"),
+        PhysicalKey::Code(KeyCode::KeyM) => Some("m"),
+        PhysicalKey::Code(KeyCode::KeyN) => Some("n"),
+        PhysicalKey::Code(KeyCode::KeyO) => Some("o"),
+        PhysicalKey::Code(KeyCode::KeyP) => Some("p"),
+        PhysicalKey::Code(KeyCode::KeyQ) => Some("q"),
+        PhysicalKey::Code(KeyCode::KeyR) => Some("r"),
+        PhysicalKey::Code(KeyCode::KeyS) => Some("s"),
+        PhysicalKey::Code(KeyCode::KeyT) => Some("t"),
+        PhysicalKey::Code(KeyCode::KeyU) => Some("u"),
+        PhysicalKey::Code(KeyCode::KeyV) => Some("v"),
+        PhysicalKey::Code(KeyCode::KeyW) => Some("w"),
+        PhysicalKey::Code(KeyCode::KeyX) => Some("x"),
+        PhysicalKey::Code(KeyCode::KeyY) => Some("y"),
+        PhysicalKey::Code(KeyCode::KeyZ) => Some("z"),
+        _ => None,
+    };
+    latin.map_or_else(|| event.logical_key.clone(), |ch| Key::Character(ch.into()))
 }
 
 #[derive(PartialEq, Eq)]

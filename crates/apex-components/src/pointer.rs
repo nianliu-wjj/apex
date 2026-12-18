@@ -269,8 +269,17 @@ impl Ui {
                 let press = self.press.take();
                 !prevented
                     && press.is_some_and(|press| {
-                        press.allow_activation
-                            && hit == Some(press.target)
+                        let clicked_hit = press.allow_activation && hit == Some(press.target);
+                        if clicked_hit
+                            && self
+                                .nodes
+                                .get(&press.target)
+                                .is_some_and(|node| !node.disabled)
+                        {
+                            let clicks = self.last_click_count.max(1);
+                            self.frame_clicks.insert(press.target, clicks);
+                        }
+                        clicked_hit
                             && self.toggle_tree_item_selection(press.target).map_or_else(
                                 || self.activate(press.target),
                                 |selected| selected | self.toggle_tree_branch(press.target),
@@ -282,9 +291,15 @@ impl Ui {
                 false
             }
             PointerInput::Scroll(delta) => {
+                if !prevented && let Some(t) = target {
+                    *self.frame_scrolls.entry(t).or_insert(0.0) += delta;
+                }
                 !prevented && position.is_some_and(|point| self.scroll_by(point, delta))
             }
             PointerInput::ScrollXY(delta) => {
+                if !prevented && let Some(t) = target {
+                    *self.frame_scrolls.entry(t).or_insert(0.0) += *delta.y() as f32;
+                }
                 !prevented && position.is_some_and(|point| self.scroll_by_axes(point, delta))
             }
             PointerInput::Move

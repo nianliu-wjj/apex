@@ -109,6 +109,18 @@ impl Ui {
         if !scale.is_finite() || scale <= 0.0 || !(scale as f32).is_normal() {
             return Err(UiError::Scale(scale));
         }
+        // 自动推进托管的主题渐变过渡（`cpui.core-widgets.theme-fade` 主链路接线）。
+        if let Some(mut transition) = self.active_theme_transition.take() {
+            if let Some(sampled) = transition.sample(now) {
+                self.set_theme(sampled);
+            }
+            if transition.is_running() {
+                self.theme_transition_deadline = now.checked_add(Duration::from_millis(16));
+                self.active_theme_transition = Some(transition);
+            } else {
+                self.theme_transition_deadline = None;
+            }
+        }
         self.stats.set_last_layout_time(Duration::ZERO);
         self.stats.set_last_paint_time(Duration::ZERO);
         self.stats.set_last_geometry_nodes(0);
@@ -332,6 +344,7 @@ impl Ui {
             .chain(self.transition_deadline)
             .chain(self.layout_deadline)
             .chain(self.particle_deadline)
+            .chain(self.theme_transition_deadline)
             .min()
     }
 

@@ -55,10 +55,12 @@ pub use platform_trait::{
 pub use proxy::{ProxyConfig, parse_proxy_from_env, read_system_proxy, redact_proxy_url};
 pub use services::{
     CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter,
-    HeadlessNotificationService, HeadlessServices, MenuItemSpec, MenuSpec, NativeServices,
-    NativeShell, NotificationAction, NotificationResponse, NotificationService, NotificationSpec,
-    PlatformCapabilities, ServiceError, ShortcutSpec, SystemServices, TraySpec,
-    backdrop_backend_label, backdrop_capability, escape_notification_text,
+    HeadlessNotificationService, HeadlessServices, LocalDateSnapshot, MenuItemSpec, MenuSpec,
+    NativeServices, NativeShell, NotificationAction, NotificationPermission, NotificationResponse,
+    NotificationService, NotificationSpec, PlatformCapabilities, ServiceError,
+    SharedNotificationState, ShortcutSpec, SystemServices, TraySpec, backdrop_backend_label,
+    backdrop_capability, build_windows_toast_xml, current_user_id, escape_notification_text,
+    local_date_snapshot,
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,
@@ -73,6 +75,6 @@ pub use text_services::{
 pub use webview::{
     HeadlessWebViewService, NativeWebViewService, WebViewHandle, WebViewOptions, WebViewService,
 };
-pub use window::{Window, WindowOptions, WindowStateSnapshot};
+pub use window::{AttentionKind, Window, WindowOptions, WindowStateSnapshot};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
-pub use winit::keyboard::{Key, ModifiersState, NamedKey};
+pub use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};

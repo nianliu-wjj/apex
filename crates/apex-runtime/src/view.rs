@@ -52,6 +52,12 @@ pub struct ViewHost {
     scroll_observer: crate::scroll_observer::ScrollObserver,
     /// 可选 WebView 生命周期状态机（#89 `web_lifecycle` 主链路接线）。
     web_lifecycle: Option<crate::web_lifecycle::WebViewLifecycle>,
+    /// 视图宿主托管的定时器集合（自动驱动到期并并入帧调度截止时间，`gpui.core.timer`）。
+    timers: crate::timer::TimerSet,
+    /// 最近一帧触发的定时器 ID 列表。
+    last_fired_timers: Vec<crate::timer::TimerId>,
+    /// 最近一次识别到的单修饰键轻点（`gpui.events.modifier_tap`）。
+    last_modifier_tap: Option<crate::modifier_tap::ModifierTap>,
 }
 
 impl ViewHost {
@@ -85,6 +91,9 @@ impl ViewHost {
             view_transition: None,
             scroll_observer: crate::scroll_observer::ScrollObserver::default(),
             web_lifecycle: None,
+            timers: crate::timer::TimerSet::default(),
+            last_fired_timers: Vec::new(),
+            last_modifier_tap: None,
         }
     }
 
@@ -158,6 +167,62 @@ impl ViewHost {
     #[must_use]
     pub const fn web_lifecycle(&self) -> Option<&crate::web_lifecycle::WebViewLifecycle> {
         self.web_lifecycle.as_ref()
+    }
+
+    /// 访问宿主托管的定时器集合 [`crate::timer::TimerSet`]。
+    #[must_use]
+    pub const fn timers(&self) -> &crate::timer::TimerSet {
+        &self.timers
+    }
+
+    /// 可变访问宿主托管的定时器集合（到期时间自动并入主帧循环调度）。
+    pub fn timers_mut(&mut self) -> &mut crate::timer::TimerSet {
+        &mut self.timers
+    }
+
+    /// 读取最近一帧内已触发的定时器 ID 切片。
+    #[must_use]
+    pub fn last_fired_timers(&self) -> &[crate::timer::TimerId] {
+        &self.last_fired_timers
+    }
+
+    /// 读取最近一次识别到的单修饰键轻点事件。
+    #[must_use]
+    pub const fn last_modifier_tap(&self) -> Option<crate::modifier_tap::ModifierTap> {
+        self.last_modifier_tap
+    }
+
+    /// 返回所有宿主托管子系统的最早下一帧截止时间（定时器 + 存在性退场动画）。
+    #[must_use]
+    pub fn subsystems_deadline(&self, now: Instant) -> Option<Instant> {
+        let timer_dl = self.timers.next_deadline();
+        let presence_dl = if self.presence.is_running() {
+            now.checked_add(Duration::from_millis(16))
+        } else {
+            None
+        };
+        combine_deadlines(timer_dl, presence_dl)
+    }
+
+    /// 推进宿主托管的定时器和退场动画子系统，返回是否有任何子系统产生了状态变化。
+    pub fn tick_subsystems(&mut self, now: Instant) -> bool {
+        let fired = self.timers.poll(now);
+        let timer_fired = !fired.is_empty();
+        self.last_fired_timers = fired;
+
+        let presence_was_running = self.presence.is_running();
+        if presence_was_running {
+            self.presence.tick(now);
+        }
+        timer_fired || presence_was_running
+    }
+
+    /// 判断给定逻辑坐标的指针事件是否归属 Apex（若存在 `embedded_plan` 且点落在原生子视图可见区内则返回 `false`）。
+    #[must_use]
+    pub fn owns_pointer_at(&self, position: crate::Point) -> bool {
+        self.embedded_plan
+            .as_ref()
+            .is_none_or(|plan| !plan.owns_input(position))
     }
 
     /// Creates a one-shot worker sender bound to this view and a child of `owner`.
@@ -549,6 +614,21 @@ pub trait ViewObserver {
     fn next_frame_deadline(&mut self, _now: Instant) -> Option<Instant> {
         None
     }
+
+    /// 当托管的 [`crate::timer::TimerSet`] 在本帧有定时器到期时回调。
+    fn on_timers_fired(&mut self, _fired: &[crate::timer::TimerId], _now: Instant) {}
+
+    /// 当单修饰键轻点追踪器识别到一次轻点时回调。
+    fn on_modifier_tap(&mut self, _tap: crate::modifier_tap::ModifierTap) {}
+
+    /// 应用即将退出时的生命周期回调（透传自 `DesktopApp::will_terminate`）。
+    fn on_will_terminate(&mut self) {}
+
+    /// 窗口几何或状态变化持久化通知（透传自 `DesktopApp::window_state_changed`）。
+    fn on_window_state_changed(&mut self, _snapshot: &apex_platform::WindowStateSnapshot) {}
+
+    /// 应用从 Dock / 任务栏重新激活通知（透传自 `DesktopApp::reopened`）。
+    fn on_reopened(&mut self, _has_visible_windows: bool) {}
 }
 
 struct NoopObserver;
@@ -679,6 +759,11 @@ fn view_callback<O: ViewObserver + 'static>(
                 if observer_deadline.is_some_and(|at| at <= frame_now) {
                     observer_deadline = None;
                 }
+                let subsystems_dirty = host.tick_subsystems(frame_now);
+                if !host.last_fired_timers().is_empty() {
+                    let fired = host.last_fired_timers().to_vec();
+                    observer.on_timers_fired(&fired, frame_now);
+                }
                 let pointer_flushed = if let Some(ui) = host.ui_mut() {
                     input.flush_coalesced(ui)?
                 } else {
@@ -695,7 +780,8 @@ fn view_callback<O: ViewObserver + 'static>(
                     .ui()
                     .and_then(Ui::animation_deadline)
                     .is_some_and(|at| at <= frame_now);
-                pointer_flushed
+                subsystems_dirty
+                    || pointer_flushed
                     || timed_out
                     || observer_dirty
                     || animation_due
@@ -704,10 +790,13 @@ fn view_callback<O: ViewObserver + 'static>(
             AppEvent::Presented(presented_backend, mut stats) => {
                 stats.set_view_sync(std::mem::take(&mut host.pending_sync));
                 reported.set(stats);
-                // 呈现完成后先记录采样，再基于观测器与待续跑任务重算下一次帧截止时间。
+                // 呈现完成后先记录采样，再清理本帧点击/滚动响应快照并重算下一次帧截止时间。
                 observer.on_presented(presented_backend, stats, now);
                 if let Some(ui) = host.ui() {
                     observer.inspect_presented_view(ui, window.scene(), stats, now);
+                }
+                if let Some(ui) = host.ui_mut() {
+                    ui.clear_frame_responses();
                 }
                 if observer.should_close() {
                     window.request_close()?;
@@ -716,12 +805,25 @@ fn view_callback<O: ViewObserver + 'static>(
                 let reactive_deadline = if host.has_pending_work() || input.has_pending_pointer() {
                     Some(now)
                 } else {
-                    host.ui().and_then(|ui| {
+                    let ui_dl = host.ui().and_then(|ui| {
                         combine_deadlines(input.deadline(ui), ui.animation_deadline())
-                    })
+                    });
+                    combine_deadlines(ui_dl, host.subsystems_deadline(now))
                 };
                 observer_deadline = observer.next_frame_deadline(now);
                 window.schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
+                return Ok(());
+            }
+            AppEvent::WillTerminate => {
+                observer.on_will_terminate();
+                return Ok(());
+            }
+            AppEvent::WindowStateChanged(snapshot) => {
+                observer.on_window_state_changed(&snapshot);
+                return Ok(());
+            }
+            AppEvent::Reopened(has_visible_windows) => {
+                observer.on_reopened(has_visible_windows);
                 return Ok(());
             }
             AppEvent::Window(Event::Accessibility(event)) => match event {
@@ -744,11 +846,40 @@ fn view_callback<O: ViewObserver + 'static>(
             },
             AppEvent::Window(_) if !observer.accepts_input() => false,
             AppEvent::Window(Event::PointerMoved(position)) => {
+                if !host.owns_pointer_at(position) {
+                    return Ok(());
+                }
                 // 高刷指针移动按帧合并：1000Hz 事件只保留最新坐标并在下一帧同步一次。
                 input.queue_pointer_moved(position);
                 false
             }
+            AppEvent::Window(Event::Scroll(delta)) => {
+                // 高频滚轮按帧合并，降低单帧内多次布局/滚动重排开销。
+                input.queue_scroll(delta);
+                false
+            }
+            AppEvent::Window(Event::Modifiers(state)) => {
+                if let Some(tap) = host.modifier_taps.on_modifiers(state, now) {
+                    host.last_modifier_tap = Some(tap);
+                    observer.on_modifier_tap(tap);
+                }
+                if let Some(ui) = host.ui_mut() {
+                    input.handle(ui, Event::Modifiers(state))?
+                } else {
+                    false
+                }
+            }
+            AppEvent::Window(Event::Keyboard(key_event)) => {
+                host.modifier_taps.cancel();
+                let Some(ui) = host.ui_mut() else {
+                    return Ok(());
+                };
+                input.handle(ui, Event::Keyboard(key_event))?
+            }
             AppEvent::Window(event) => {
+                if matches!(event, Event::Focused(false)) {
+                    host.modifier_taps.cancel();
+                }
                 let Some(ui) = host.ui_mut() else {
                     return Ok(());
                 };
@@ -781,7 +912,8 @@ fn view_callback<O: ViewObserver + 'static>(
             let host_deadline = if host.has_pending_work() {
                 Some(Instant::now())
             } else {
-                combine_deadlines(input_deadline, ui.animation_deadline())
+                let base = combine_deadlines(input_deadline, ui.animation_deadline());
+                combine_deadlines(base, host.subsystems_deadline(now))
             };
             window.schedule_frame_at(combine_deadlines(host_deadline, observer_deadline));
             input.refresh_cursor(ui, window.window());

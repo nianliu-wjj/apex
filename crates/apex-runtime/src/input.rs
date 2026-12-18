@@ -149,18 +149,36 @@ impl NativeInput {
         self.coalescer.push_move(position);
     }
 
-    /// Returns whether a coalesced pointer move is pending flush.
+    /// 缓冲高频滚轮增量，在下一帧 `flush_coalesced` 时按单位合并派发（`GAP-ANALYSIS-V2 §14.3`）。
+    pub(crate) fn queue_scroll(&mut self, delta: ScrollDelta) {
+        self.coalescer.push_scroll(delta);
+    }
+
+    /// Returns whether a coalesced pointer move or scroll is pending flush.
     pub(crate) const fn has_pending_pointer(&self) -> bool {
         self.coalescer.has_pending()
     }
 
-    /// Flushes the latest coalesced pointer position into `ui` once per frame.
+    /// Flushes the latest coalesced pointer position and accumulated scroll deltas once per frame.
     pub(crate) fn flush_coalesced(&mut self, ui: &mut Ui) -> Result<bool, UiError> {
-        let Some(pos) = self.coalescer.take_move() else {
-            return Ok(false);
-        };
-        self.pointer = Some(pos);
-        ui.pointer_input(PointerInput::Move, Some(pos))
+        let mut changed = false;
+        if let Some(pos) = self.coalescer.take_move() {
+            self.pointer = Some(pos);
+            changed |= ui.pointer_input(PointerInput::Move, Some(pos))?;
+        }
+        for delta in self.coalescer.take_scrolls() {
+            let (pt, factor) = match delta {
+                ScrollDelta::Lines(d) => (d, -36.0),
+                ScrollDelta::Pixels(d) => (d, -1.0),
+            };
+            let input = if *pt.x() == 0.0 {
+                PointerInput::Scroll((*pt.y() * factor) as f32)
+            } else {
+                PointerInput::ScrollXY(Point::new(*pt.x() * factor, *pt.y() * factor))
+            };
+            changed |= ui.pointer_input(input, self.pointer)?;
+        }
+        Ok(changed)
     }
 
     pub(crate) fn deadline(&mut self, ui: &Ui) -> Option<Instant> {
@@ -219,7 +237,8 @@ impl NativeInput {
                 let flushed = self.flush_coalesced(ui)?;
                 let input = if state == ElementState::Pressed {
                     if let Some(pos) = self.pointer {
-                        let _click_count = self.clicks.register_down(pos, Instant::now());
+                        let click_count = self.clicks.register_down(pos, Instant::now());
+                        ui.record_pointer_click_count(click_count);
                     }
                     PointerInput::Down {
                         extend: self.modifiers.shift_key(),
