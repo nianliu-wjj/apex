@@ -2,6 +2,7 @@
 # Linux 全量成熟度与三平台同步验收脚本（支持 X11/Wayland/Xvfb + Vulkan/Mesa 直接运行）
 set -euo pipefail
 export CARGO_INCREMENTAL=0
+TARGET_DIR="${CARGO_TARGET_DIR:-target}"
 
 echo "[1/7] Checking formatting, clippy (default + all-features) & rustdoc..."
 cargo fmt --all --check
@@ -16,6 +17,7 @@ cargo test -p apex-runtime --test css_runtime_applied --test api_surface_wired
 cargo test -p apex-test --test maturity_gates
 cargo test -p apex-platform --test cross_platform_parity
 cargo test -p apex-platform --lib scale_factor
+cargo test -p apex-workbench --test cli_entry
 cargo test -p apex-terminal --lib pty_session
 cargo test -p apex-app --all-features \
   --test kernels_e2e --test component_locale_parity --test ecosystem_parity \
@@ -27,6 +29,8 @@ echo "[3/7] Running full workspace test suite & doc tests..."
 if [[ "${APEX_BOOTSTRAP_GOLDENS:-0}" == "1" ]]; then
   APEX_COMPONENT_GOLDEN=update cargo test -p apex-test --test component_goldens
   APEX_WORKBENCH_GOLDEN=update cargo test -p apex-workbench --test workbench_visual
+elif [[ ! -d "tests/goldens/workbench-linux" ]]; then
+  echo "Hint: missing tests/goldens/workbench-linux; run APEX_BOOTSTRAP_GOLDENS=1 ./scripts/verify-linux.sh on first Linux host setup." >&2
 fi
 cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc --all-features
@@ -41,10 +45,11 @@ cargo run -p apex-cli -- behavior-check --min 1.0 --verify-tests
 cargo run -p apex-cli -- checklist-verify --file guides/MATURITY_CHECKLIST.yaml
 cargo run -p apex-cli -- golden --check
 TMP_PKG="$(mktemp -d)"
-cargo run -p apex-cli -- package --target linux --name ApexSmoke --version 0.1.0 --bin ./target/debug/apex --out "$TMP_PKG"
+cargo run -p apex-cli -- package --target linux --name ApexSmoke --version 0.1.0 --bin "$TARGET_DIR/debug/apex" --out "$TMP_PKG"
 test -x "$TMP_PKG/ApexSmoke.AppDir/AppRun"
 test -x "$TMP_PKG/ApexSmoke.AppDir/usr/bin/ApexSmoke"
 test -f "$TMP_PKG/ApexSmoke.AppDir/ApexSmoke.desktop"
+grep -q "^Version=1.0$" "$TMP_PKG/ApexSmoke.AppDir/ApexSmoke.desktop"
 test -f "$TMP_PKG/ApexSmoke.AppDir/DEBIAN/control"
 rm -rf "$TMP_PKG"
 
@@ -61,6 +66,6 @@ cargo run -p apex-app --example markdown_viewer -- --headless
 
 echo "[7/7] Running release binary size & stress benchmark gate..."
 cargo build --release -p apex-runtime --example hello
-cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello
+cargo run -p apex-cli -- bench --stress 256 --json --hello-bin "$TARGET_DIR/release/examples/hello"
 
 echo "ALL LINUX VERIFICATION GATES PASSED!"

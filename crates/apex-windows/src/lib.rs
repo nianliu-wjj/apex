@@ -5,8 +5,8 @@
 
 #![deny(unsafe_code)]
 
-pub mod backdrop;
-pub mod secret;
+mod backdrop;
+mod secret;
 
 pub use backdrop::{
     BackdropCapability, BackdropMaterial, BackdropOutcome, NativeWindowHandle, apply_backdrop,

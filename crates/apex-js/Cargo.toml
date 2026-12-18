@@ -6,12 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# 独立 JS 引擎桥白名单，与 `apex-windows` / `apex-macos` 对等：QuickJS 是 C 库，
-# 绑定必然包含 FFI，因此本 crate 允许在逐处 `#[allow(unsafe_code)]` 下使用，
-# 其余 crate 继续 `forbid(unsafe_code)`。
-[lints.rust]
-unsafe_code = "allow"
-missing_docs = "deny"
+[lints]
+workspace = true
 
 [dependencies]
 apex-core.workspace = true

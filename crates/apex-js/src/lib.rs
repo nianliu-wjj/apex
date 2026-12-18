@@ -13,7 +13,7 @@
 //!
 //! 上层（`apex-app`）只依赖本 crate 的公开类型，因此 `forbid(unsafe_code)` 的约束仍然成立。
 
-pub mod module_graph;
+mod module_graph;
 mod runtime;
 
 pub use module_graph::{HotUpdate, ModuleGraph, ModuleId, ModuleState, normalize_module};

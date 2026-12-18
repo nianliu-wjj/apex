@@ -4,8 +4,6 @@
 //! 只在 Windows 上运行；其它平台编译为空。
 
 #![cfg(target_os = "windows")]
-// 平台桥测试需要构造裸句柄并调用 `unsafe fn apply_backdrop`；逐处 allow 并在调用点写明安全前提。
-#![allow(unsafe_code)]
 
 use apex_windows::{
     BackdropCapability, BackdropMaterial, NativeWindowHandle, apply_backdrop, detect_capability,
@@ -21,6 +19,7 @@ fn create_probe_window() -> Option<usize> {
     };
 
     // SAFETY: 使用系统预注册的 `STATIC` 窗口类，参数均为常量或空指针。
+    #[allow(unsafe_code)]
     unsafe {
         let hwnd = CreateWindowExW(
             0,
@@ -39,7 +38,6 @@ fn create_probe_window() -> Option<usize> {
         if hwnd.is_null() {
             return None;
         }
-        // SAFETY: `hwnd` 刚由 `CreateWindowExW` 创建且非空。
         Some(hwnd as usize)
     }
 }
@@ -47,6 +45,7 @@ fn create_probe_window() -> Option<usize> {
 fn destroy_probe_window(raw: usize) {
     use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
     // SAFETY: `raw` 是本测试创建的窗口，且只销毁一次。
+    #[allow(unsafe_code)]
     unsafe {
         DestroyWindow(raw as *mut std::ffi::c_void);
     }
@@ -65,7 +64,7 @@ fn capability_detection_matches_this_windows_build() {
 #[test]
 fn real_window_accepts_mica_and_acrylic_backdrops() {
     let Some(raw) = create_probe_window() else {
-        eprintln!("skipping: no desktop session available for a real window probe");
+        // 无交互式桌面会话时安全跳过真机窗口探针，不伪造通过。
         return;
     };
     let handle = NativeWindowHandle::from_raw(raw);
@@ -77,6 +76,7 @@ fn real_window_accepts_mica_and_acrylic_backdrops() {
         (BackdropMaterial::Tabbed, true),
     ] {
         // SAFETY: `handle` 是本测试刚创建且仍然存活的窗口。
+        #[allow(unsafe_code)]
         let outcome = unsafe { apply_backdrop(handle, material, dark) };
         assert_eq!(
             outcome.capability(),
@@ -93,6 +93,7 @@ fn real_window_accepts_mica_and_acrylic_backdrops() {
 
     // 关闭材质后应回到 None。
     // SAFETY: 同上，窗口仍存活。
+    #[allow(unsafe_code)]
     let cleared = unsafe { apply_backdrop(handle, BackdropMaterial::None, false) };
     assert_eq!(cleared.applied(), BackdropMaterial::None);
 

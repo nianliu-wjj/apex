@@ -20,7 +20,6 @@ apex-canvas.workspace = true
 apex-components.workspace = true
 apex-core.workspace = true
 apex-log.workspace = true
-apex-macos.workspace = true
 apex-platform.workspace = true
 apex-reactive.workspace = true
 apex-runtime.workspace = true

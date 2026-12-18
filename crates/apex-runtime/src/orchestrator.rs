@@ -427,7 +427,7 @@ impl BlockingPool {
         F: FnOnce() -> T + Send + 'static,
     {
         let tx = self.io_tx.as_ref().ok_or("io pool closed")?;
-        let (res_tx, res_rx) = mpsc::channel();
+        let (res_tx, res_rx) = mpsc::sync_channel(1);
         let boxed: BoxedJob = Box::new(move || {
             let out = job();
             let _ = res_tx.send(out);
@@ -449,7 +449,7 @@ impl BlockingPool {
         T: Send + 'static,
         F: FnOnce() -> T + Send + 'static,
     {
-        let (res_tx, res_rx) = mpsc::channel();
+        let (res_tx, res_rx) = mpsc::sync_channel(1);
         thread::Builder::new()
             .name(String::from("apex-blocking"))
             .spawn(move || {

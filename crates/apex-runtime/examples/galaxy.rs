@@ -507,9 +507,9 @@ fn main() -> anyhow::Result<()> {
                 let probe = command.as_deref() == Some(std::ffi::OsStr::new("--probe"));
                 move || {
                     sample.view(move || {
-                        #[expect(clippy::print_stdout, reason = "native probe protocol")]
                         if probe {
-                            println!("activate");
+                            use std::io::Write as _;
+                            let _ = writeln!(std::io::stdout().lock(), "activate");
                         }
                     })
                 }

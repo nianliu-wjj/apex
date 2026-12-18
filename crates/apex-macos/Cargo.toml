@@ -16,6 +16,8 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
 
@@ -34,20 +36,27 @@ thiserror.workspace = true
 objc2.workspace = true
 objc2-foundation = { workspace = true, features = [
     "NSArray",
+    "NSEnumerator",
     "NSGeometry",
     "NSNotification",
+    "NSObject",
     "NSProcessInfo",
     "NSString",
+    "std",
 ] }
 objc2-app-kit = { workspace = true, features = [
+    "NSAccessibility",
     "NSAppearance",
     "NSApplication",
     "NSDockTile",
     "NSGraphics",
+    "NSResponder",
     "NSRunningApplication",
     "NSScreen",
     "NSView",
     "NSVisualEffectView",
     "NSWindow",
     "NSWorkspace",
+    "objc2-core-foundation",
+    "std",
 ] }

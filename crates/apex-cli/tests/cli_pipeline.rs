@@ -44,12 +44,17 @@ fn scaffold_packages_signs_and_updates_end_to_end() -> Result<(), Box<dyn std::e
             TargetPlatform::MacOs => {
                 let plist = fs::read_to_string(out.root_path().join("Contents/Info.plist"))?;
                 assert!(plist.contains("NSSupportsAutomaticGraphicsSwitching"));
+                assert!(plist.contains("NSAppleEventsUsageDescription"));
             }
             TargetPlatform::Linux => {
                 let apprun = fs::read_to_string(out.root_path().join("AppRun"))?;
                 assert!(apprun.contains("usr/bin/DemoApp"));
+                let desktop = fs::read_to_string(out.root_path().join("DemoApp.desktop"))?;
+                assert!(desktop.contains("Version=1.0"));
+                assert!(desktop.contains("X-AppVersion=0.1.0"));
                 let control = fs::read_to_string(out.root_path().join("DEBIAN/control"))?;
                 assert!(control.contains("Architecture:"));
+                assert!(control.contains("Section: utils"));
             }
             TargetPlatform::Windows => {
                 assert!(out.root_path().join("app.manifest").is_file());
@@ -60,6 +65,7 @@ fn scaffold_packages_signs_and_updates_end_to_end() -> Result<(), Box<dyn std::e
     // 3. Sign v2 artifact, compute compact delta patch, verify anti-downgrade & tamper rejection.
     let v2_bytes = b"APEX_BINARY_HEADER_V2_SHARED_PAYLOAD_000000000000_TAIL_MARKER";
     let key = KeyPair::from_seed("prod-2026", b"super-secret-release-seed");
+    assert!(format!("{key:?}").contains("[REDACTED]"));
     let manifest = sign_manifest("0.2.0", v2_bytes, &key);
     let decoded = SignedManifest::decode(&manifest.encode())?;
     verify_manifest(&decoded, v2_bytes, &key)?;

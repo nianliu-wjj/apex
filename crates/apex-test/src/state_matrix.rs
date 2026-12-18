@@ -34,24 +34,24 @@ macro_rules! state_matrix {
     ($fn_name:ident, widgets: [$($widget:expr),+ $(,)?]) => {
         #[test]
         fn $fn_name() {
-            let audit = $crate::apex_components_state_matrix_audit();
+            let __audit = $crate::apex_components_state_matrix_audit();
             assert!(
-                audit.is_complete(),
+                __audit.is_complete(),
                 "state matrix had {} missing states",
-                audit.missing_states()
+                __audit.missing_states()
             );
-            let requested = [$($widget),+];
-            for widget in requested {
-                let count = audit
+            let __requested = [$($widget),+];
+            for __widget in __requested {
+                let __count = __audit
                     .cells()
                     .iter()
-                    .filter(|cell| cell.widget() == widget)
+                    .filter(|__cell| __cell.widget() == __widget)
                     .count();
                 assert_eq!(
-                    count,
+                    __count,
                     $crate::STATE_MATRIX_CELLS_PER_WIDGET,
                     "widget {:?} must cover every state × theme combination",
-                    widget
+                    __widget
                 );
             }
         }

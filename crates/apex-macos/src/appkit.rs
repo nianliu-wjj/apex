@@ -23,28 +23,36 @@ pub fn screens() -> Result<Vec<ScreenInfo>, BridgeError> {
 
     let mtm = MainThreadMarker::new().ok_or(BridgeError::UnsupportedPlatform)?;
     let native_screens = NSScreen::screens(mtm);
+    let primary_height = native_screens
+        .iter()
+        .next()
+        .map_or(0.0, |first| first.frame().size.height);
     let mut out = Vec::with_capacity(native_screens.count());
     for (index, screen) in native_screens.iter().enumerate() {
         let frame_raw = screen.frame();
         let visible_raw = screen.visibleFrame();
         let scale = screen.backingScaleFactor();
+        // AppKit 坐标原点在主屏左下角（Y 向上），`ScreenInfo` 统一约定 top-down 逻辑坐标（Y 向下）：
+        // `top_down_y = primary_height - (raw.origin.y + raw.size.height)`。
+        let frame_top_down_y = primary_height - (frame_raw.origin.y + frame_raw.size.height);
+        let visible_top_down_y = primary_height - (visible_raw.origin.y + visible_raw.size.height);
         let (Some(frame), Some(work_area)) = (
             Rect::from_xywh(
                 frame_raw.origin.x as f32,
-                frame_raw.origin.y as f32,
+                frame_top_down_y as f32,
                 frame_raw.size.width as f32,
                 frame_raw.size.height as f32,
             ),
             Rect::from_xywh(
                 visible_raw.origin.x as f32,
-                visible_raw.origin.y as f32,
+                visible_top_down_y as f32,
                 visible_raw.size.width as f32,
                 visible_raw.size.height as f32,
             ),
         ) else {
             continue;
         };
-        // AppKit 坐标系原点位于左下角：屏幕顶边与可见工作区顶边之差即菜单栏/刘海占用的顶部安全区高度。
+        // 屏幕顶边与可见工作区顶边之差即菜单栏/刘海占用的顶部安全区高度。
         let frame_top = frame_raw.origin.y + frame_raw.size.height;
         let visible_top = visible_raw.origin.y + visible_raw.size.height;
         let safe_top = (frame_top - visible_top).max(0.0);
@@ -220,21 +228,12 @@ pub const fn set_dock_badge(_label: Option<&str>) -> Result<(), BridgeError> {
     Err(BridgeError::UnsupportedPlatform)
 }
 
-/// 播放 macOS 系统提示音（调用 AppKit `NSBeep()`；非 macOS 平台返回 `false`）。
+/// 播放 macOS 系统提示音（直接调用安全绑定 `objc2_app_kit::NSBeep()`；非 macOS 平台返回 `false`）。
 #[must_use]
 pub fn play_alert_beep() -> bool {
     #[cfg(target_os = "macos")]
     {
-        #[link(name = "AppKit", kind = "framework")]
-        #[allow(unsafe_code)]
-        unsafe extern "C" {
-            fn NSBeep();
-        }
-        // SAFETY: `NSBeep()` 无参数且在 macOS AppKit 框架中为公开标准函数。
-        #[allow(unsafe_code)]
-        unsafe {
-            NSBeep();
-        }
+        objc2_app_kit::NSBeep();
         true
     }
     #[cfg(not(target_os = "macos"))]

@@ -150,10 +150,15 @@ mod tests {
     #[test]
     fn real_pty_executes_shell_and_feeds_terminal_model() -> std::io::Result<()> {
         let (tx, rx) = std::sync::mpsc::sync_channel(64);
-        let (program, args): (&str, &[&str]) = if cfg!(target_os = "windows") {
+        let is_windows = cfg!(target_os = "windows");
+        let (program, args): (&str, &[&str]) = if is_windows {
             ("cmd.exe", &["/C", "echo apex-pty-ok"])
         } else {
-            ("sh", &["-c", "printf '\\033[31mapex-pty-ok\\033[0m\\n'"])
+            // 等待一行输入后再退出，确保 `resize()` 执行期间 slave PTY 仍然存活，消除短命子进程竞态。
+            (
+                "sh",
+                &["-c", "printf '\\033[31mapex-pty-ok\\033[0m\\n'; read _"],
+            )
         };
         let mut pty = PtySession::spawn(program, args, 80, 24, tx)?;
         pty.resize(100, 30)?;
@@ -170,11 +175,21 @@ mod tests {
                         cpr_replied = true;
                     }
                     if String::from_utf8_lossy(&out).contains("apex-pty-ok") {
+                        if !is_windows {
+                            let _ = pty.write_input(b"\n");
+                        }
                         break;
                     }
                 }
-                Err(_) if !pty.is_running() => break,
-                Err(_) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    if !pty.is_running() {
+                        while let Ok(chunk) = rx.try_recv() {
+                            out.extend_from_slice(&chunk);
+                        }
+                        break;
+                    }
+                }
             }
         }
         let mut model = TerminalModel::new(100, 30, 128);

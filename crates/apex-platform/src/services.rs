@@ -1591,6 +1591,14 @@ impl NativeShell {
     any(target_os = "macos", target_os = "windows")
 ))]
 fn build_muda_menu(spec: &MenuSpec) -> Result<muda::Menu, ServiceError> {
+    // macOS AppKit `muda::Menu::new()` 内部会断言主线程，提前安全守卫避免非主线程 panic。
+    #[cfg(target_os = "macos")]
+    if objc2::MainThreadMarker::new().is_none() {
+        return Err(ServiceError::Failed {
+            service: "native-menu",
+            detail: String::from("macOS AppKit menu requires the main thread"),
+        });
+    }
     let menu = muda::Menu::new();
     let submenu = muda::Submenu::new(spec.title(), true);
     for item in spec.items() {

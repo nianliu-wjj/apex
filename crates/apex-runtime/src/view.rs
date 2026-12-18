@@ -476,7 +476,7 @@ impl ViewHost {
         use std::sync::mpsc;
         let resource = apex_reactive::Resource::new(&self.graph, owner);
         let generation = resource.generation();
-        let (sender, receiver) = mpsc::channel::<Result<T, String>>();
+        let (sender, receiver) = mpsc::sync_channel::<Result<T, String>>(1);
         // 后台线程：把结果送回；接收端由本宿主的通道泵驱动。
         std::thread::spawn(move || {
             let outcome = load();

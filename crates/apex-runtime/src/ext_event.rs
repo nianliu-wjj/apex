@@ -134,7 +134,7 @@ impl ExternalEvents {
     {
         let child = owner.child();
         let alive = Arc::new(AtomicBool::new(true));
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = mpsc::sync_channel(1);
         let state = Rc::new(RefCell::new(ActionState {
             receiver: Some(receiver),
             action: Some(Box::new(action)),
@@ -247,7 +247,7 @@ impl ExternalEvents {
         receiver: Receiver<T>,
     ) -> io::Result<()> {
         let alive = Arc::new(AtomicBool::new(true));
-        let (sender, mailbox) = mpsc::channel();
+        let (sender, mailbox) = mpsc::sync_channel(256);
         let state = Rc::new(RefCell::new(ChannelState {
             receiver: Some(mailbox),
             writer: Some(writer),

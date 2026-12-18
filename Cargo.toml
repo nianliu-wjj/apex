@@ -87,28 +87,30 @@ lru = { version = "0.19.2", default-features = false }
 memchr = "2.8"
 muda = "0.22"
 objc2 = "0.6"
-objc2-app-kit = "0.3"
-objc2-foundation = "0.3"
+objc2-app-kit = { version = "0.3", default-features = false }
+objc2-foundation = { version = "0.3", default-features = false }
 parley = { version = "0.14.0", features = ["complex-scripts"] }
 pollster = "0.4"
 portable-pty = "0.9"
 proc-macro-crate = "3"
-proc-macro2 = "1"
-quote = "1"
+proc-macro2 = "=1.0.107"
+quote = "=1.0.47"
 qrcodegen = "=1.8.0"
 raw-window-handle = "0.6.2"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 slotmap = "1.1.1"
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 swash = "0.2.10"
-syn = { version = "2", features = ["full"] }
+syn = { version = "=2.0.119", features = ["full"] }
 taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout"] }
 thiserror = "2.0"
 tray-icon = "0.28"
 unic-langid = "=0.9.6"
 unicode-segmentation = "1.13.3"
 wgpu = { version = "27.0.1", default-features = false, features = ["std", "parking_lot", "wgsl"] }
+windows-sys = "0.61"
 winit = "0.30.13"
+wry = { version = "0.58.2", default-features = false }
 
 [profile.release]
 opt-level = "z"
@@ -144,6 +146,8 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
 

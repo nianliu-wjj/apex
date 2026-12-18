@@ -234,12 +234,13 @@ impl PermissionService for NativePermissionService {
             .args(["/C", "start", "", url])
             .status();
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        let res: Result<std::process::ExitStatus, std::io::Error> = {
+        {
             let _ = url;
             return Err(ServiceError::Unsupported(
                 "permissions.open_system_settings",
             ));
-        };
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         match res {
             Ok(code) if code.success() => Ok(()),
             Ok(code) => Err(ServiceError::Failed {

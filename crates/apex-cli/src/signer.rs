@@ -182,6 +182,15 @@ pub struct KeyPair {
     secret: [u8; 32],
 }
 
+impl std::fmt::Debug for KeyPair {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeyPair")
+            .field("key_id", &self.key_id)
+            .field("secret", &"[REDACTED]")
+            .finish()
+    }
+}
+
 impl KeyPair {
     /// Derives a deterministic signing keypair from `key_id` and seed bytes.
     #[must_use]

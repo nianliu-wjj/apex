@@ -7,7 +7,7 @@ mod fuzz;
 mod golden;
 mod harness;
 mod query;
-pub mod state_matrix;
+mod state_matrix;
 mod style_lint;
 
 pub use alloc_guard::{AllocSample, SteadyFrameAllocBudget};

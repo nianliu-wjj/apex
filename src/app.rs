@@ -832,6 +832,60 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
     Ok(final_snapshot)
 }
 
+/// Parses process command-line arguments and runs either the headless smoke suite or desktop window.
+///
+/// # Errors
+/// Returns an error if CLI argument parsing, headless verification, or desktop execution fails.
+pub fn run_cli() -> anyhow::Result<()> {
+    let config = match parse_args(std::env::args().skip(1)) {
+        Ok(cfg) => cfg,
+        Err(err) => {
+            apex_log::error!(
+                target: "apex.workbench.cli",
+                error = %err,
+                "Failed to parse CLI arguments"
+            );
+            return Err(err);
+        }
+    };
+
+    if config.show_help() {
+        apex_log::info!(target: "apex.workbench.cli", usage = usage_text(), "CLI usage");
+        return Ok(());
+    }
+
+    apex_log::info!(
+        target: "apex.workbench.cli",
+        headless = config.headless(),
+        backend = ?config.backend(),
+        vsync = config.vsync(),
+        mode = config.initial_mode().label(),
+        target_hz = config.target_rate().hz(),
+        "Launching Apex Workbench"
+    );
+
+    if config.headless() {
+        let snapshot = run_headless_smoke(&config)?;
+        apex_log::info!(
+            target: "apex.workbench.cli",
+            frames = snapshot.total_frames(),
+            avg_ms = snapshot.avg_ms(),
+            p95_ms = snapshot.p95_ms(),
+            "Apex Workbench headless run exited cleanly"
+        );
+    } else {
+        let stats = run_desktop(&config)?;
+        apex_log::info!(
+            target: "apex.workbench.cli",
+            frames = stats.frames(),
+            gpu_submissions = stats.gpu_submissions(),
+            "Apex Workbench exited cleanly"
+        );
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "app_tests.rs"]
 mod coverage_tests;

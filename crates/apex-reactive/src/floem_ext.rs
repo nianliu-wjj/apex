@@ -102,7 +102,7 @@ impl<T: Clone + PartialEq + 'static> FutureSignal<T> {
     where
         F: Future<Output = T> + 'static,
     {
-        let (_tx, rx) = mpsc::channel();
+        let (_tx, rx) = mpsc::sync_channel(1);
         Self {
             state: graph.signal(FutureState::Pending),
             rx,
@@ -165,6 +165,19 @@ pub struct StreamSignal<T: Clone + PartialEq + 'static> {
 }
 
 impl<T: Clone + PartialEq + 'static> StreamSignal<T> {
+    /// 创建有界 `(StreamSignal, SyncSender)` 背压流通道（推荐用于持续事件流，避免生产快于消费时无界膨胀）。
+    #[must_use]
+    pub fn bounded(graph: &Reactive, capacity: usize) -> (Self, std::sync::mpsc::SyncSender<T>) {
+        let (tx, rx) = mpsc::sync_channel(capacity.max(1));
+        let stream = Self {
+            latest: graph.signal(None),
+            closed: graph.signal(false),
+            rx,
+            received_count: 0,
+        };
+        (stream, tx)
+    }
+
     /// 创建 `(StreamSignal, Sender)` 流通道。
     #[must_use]
     pub fn new(graph: &Reactive) -> (Self, Sender<T>) {

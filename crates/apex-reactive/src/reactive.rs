@@ -295,7 +295,10 @@ impl<T> Signal<T> {
     /// The stored borrow is released before invoking `read`.
     /// # Panics
     /// Panics if the signal has been explicitly disposed or its owner has closed.
-    #[allow(clippy::expect_used)]
+    #[expect(
+        clippy::expect_used,
+        reason = "documented panicking convenience API; non-panicking callers use try_with"
+    )]
     pub fn with<R>(&self, read: impl FnOnce(&T) -> R) -> R {
         self.try_with(|value| read(value.expect("The signal has been disposed.")))
     }
@@ -338,7 +341,10 @@ impl<T: Clone> Signal<T> {
     /// Reads the current value and tracks the active computation.
     /// # Panics
     /// Panics if the signal has been explicitly disposed or its owner has closed.
-    #[allow(clippy::expect_used)]
+    #[expect(
+        clippy::expect_used,
+        reason = "documented panicking convenience API; non-panicking callers use try_get"
+    )]
     pub fn get(&self) -> T {
         self.try_get().expect("The signal has been disposed.")
     }

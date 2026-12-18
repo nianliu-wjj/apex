@@ -7,9 +7,8 @@
 //! - 原生壳层服务（[`NativeShell`]：仅在对应能力为 `Supported` 时安装菜单、托盘与全局热键）。
 
 use apex_platform::{
-    AlertSoundKind, AlertSoundService, Backdrop, CapabilitySupport, MenuSpec, NativeAlertSound,
-    NativeShell, PlatformCapabilities, ScreenInfo, ServiceError, ShortcutSpec, TraySpec,
-    WindowOptions, backdrop_capability,
+    AlertSoundKind, Backdrop, CapabilitySupport, MenuSpec, NativeShell, PlatformCapabilities,
+    ScreenInfo, ServiceError, ShortcutSpec, TraySpec, WindowOptions, backdrop_capability,
 };
 
 use crate::window_state::{WindowStateStore, clamp_window_options_to_screens};
@@ -253,6 +252,7 @@ impl PlatformRuntime {
         }
         #[cfg(not(target_os = "macos"))]
         {
+            use apex_platform::{AlertSoundService as _, NativeAlertSound};
             let mut sound = NativeAlertSound::new();
             sound.play_alert(kind)
         }
@@ -326,7 +326,12 @@ mod tests {
 
         let menu = MenuSpec::new("File", [MenuItemSpec::new("quit", "Quit")]);
         let installed = runtime.install_menu_if_supported(menu);
-        assert!(installed.is_ok());
+        // macOS 在开启 native-shell 时 `muda::Menu` 强制要求主线程；测试框架运行于工作线程时会诚实返回错误而不 panic。
+        if cfg!(all(target_os = "macos", feature = "native-shell")) {
+            assert!(installed.is_ok() || matches!(installed, Err(ServiceError::Failed { .. })));
+        } else {
+            assert!(installed.is_ok());
+        }
         assert!(runtime.poll_shell_actions().is_empty());
 
         let report = runtime.report(Backdrop::Vibrancy { dark: true });

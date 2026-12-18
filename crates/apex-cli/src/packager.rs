@@ -150,11 +150,14 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             } else {
                 ""
             };
+            let xml_name = escape_xml(&config.app_name);
+            let xml_bundle = escape_xml(&config.bundle_id);
+            let xml_version = escape_xml(&config.version);
             let plist = format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n  <key>CFBundleName</key><string>{name}</string>\n  <key>CFBundleDisplayName</key><string>{name}</string>\n  <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n  <key>CFBundleShortVersionString</key><string>{version}</string>\n  <key>CFBundleVersion</key><string>{version}</string>\n  <key>CFBundlePackageType</key><string>APPL</string>\n  <key>CFBundleExecutable</key><string>{name}</string>\n  <key>LSMinimumSystemVersion</key><string>13.0</string>\n  <key>NSHighResolutionCapable</key><true/>\n  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>\n  <key>NSPrincipalClass</key><string>NSApplication</string>\n{lsui_entry}</dict>\n</plist>\n",
-                name = config.app_name,
-                bundle_id = config.bundle_id,
-                version = config.version,
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n  <key>CFBundleName</key><string>{name}</string>\n  <key>CFBundleDisplayName</key><string>{name}</string>\n  <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n  <key>CFBundleShortVersionString</key><string>{version}</string>\n  <key>CFBundleVersion</key><string>{version}</string>\n  <key>CFBundlePackageType</key><string>APPL</string>\n  <key>CFBundleExecutable</key><string>{name}</string>\n  <key>LSMinimumSystemVersion</key><string>13.0</string>\n  <key>NSHighResolutionCapable</key><true/>\n  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>\n  <key>NSAppleEventsUsageDescription</key><string>Allow {name} to deliver system notifications and alerts.</string>\n  <key>NSPrincipalClass</key><string>NSApplication</string>\n{lsui_entry}</dict>\n</plist>\n",
+                name = xml_name,
+                bundle_id = xml_bundle,
+                version = xml_version,
                 lsui_entry = lsui_entry,
             );
             let plist_path = contents.join("Info.plist");
@@ -230,7 +233,7 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
             created.push(apprun_path);
 
             let desktop = format!(
-                "[Desktop Entry]\nType=Application\nName={name}\nVersion={version}\nExec={name} %U\nIcon={lower}\nCategories=Utility;Development;\nMimeType=x-scheme-handler/{lower};\nStartupWMClass={name}\n",
+                "[Desktop Entry]\nType=Application\nVersion=1.0\nX-AppVersion={version}\nName={name}\nExec={name} %U\nIcon={lower}\nCategories=Utility;Development;\nMimeType=x-scheme-handler/{lower};\nStartupWMClass={name}\n",
                 name = config.app_name,
                 version = config.version,
                 lower = config.app_name.to_ascii_lowercase(),
@@ -246,7 +249,7 @@ pub fn package_app(config: &PackageConfig) -> Result<PackageOutput, CliError> {
                 _ => "amd64",
             };
             let control = format!(
-                "Package: {}\nVersion: {}\nArchitecture: {}\nMaintainer: Apex Packager\nDescription: {} desktop application\n",
+                "Package: {}\nVersion: {}\nSection: utils\nPriority: optional\nArchitecture: {}\nMaintainer: Apex Packager\nDescription: {} desktop application\n",
                 config.app_name.to_ascii_lowercase(),
                 config.version,
                 deb_arch,
@@ -285,6 +288,21 @@ fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), CliError> {
         path: path.display().to_string(),
         source,
     })
+}
+
+fn escape_xml(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 fn mark_executable(path: &Path) -> Result<(), CliError> {

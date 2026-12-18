@@ -125,13 +125,13 @@ mod imp {
             cbData: 0,
             pbData: ptr::null_mut(),
         };
-        // SAFETY: `input` 指向调用方的 `plaintext`，在本调用期间保持有效；`output` 是栈上
-        // 零初始化的出参，DPAPI 成功后由它分配内存，随后必须用 `LocalFree` 释放。
-        // 传入 `CRYPTPROTECT_UI_FORBIDDEN` 保证任何情况下都不弹 UI。
         let mut flags = CRYPTPROTECT_UI_FORBIDDEN;
         if scope == SecretScope::CurrentMachine {
             flags |= CRYPTPROTECT_LOCAL_MACHINE;
         }
+        // SAFETY: `input` 指向调用方的 `plaintext`，在本调用期间保持有效；`output` 是栈上
+        // 零初始化的出参，DPAPI 成功后由它分配内存，随后必须用 `LocalFree` 释放。
+        // 传入 `CRYPTPROTECT_UI_FORBIDDEN` 保证任何情况下都不弹 UI。
         #[allow(unsafe_code)]
         let ok = unsafe {
             CryptProtectData(
@@ -145,10 +145,12 @@ mod imp {
             )
         };
         if ok == 0 {
+            // SAFETY: `GetLastError` 无参只读读取当前线程错误码，无指针解引用。
             #[allow(unsafe_code)]
             let code = unsafe { GetLastError() };
             return Err(classify(code));
         }
+        // SAFETY: `CryptProtectData` 返回非零，保证 `output.pbData` 由 DPAPI 分配且长度为 `output.cbData`。
         #[allow(unsafe_code)]
         let result = unsafe { copy_and_free(output) };
         result
@@ -177,6 +179,7 @@ mod imp {
             )
         };
         if ok == 0 {
+            // SAFETY: `GetLastError` 无参只读读取当前线程错误码，无指针解引用。
             #[allow(unsafe_code)]
             let code = unsafe { GetLastError() };
             // 解密失败最常见的原因是作用域不匹配或密文损坏，统一归为后端错误，
@@ -184,6 +187,7 @@ mod imp {
             let _ = scope;
             return Err(classify(code));
         }
+        // SAFETY: `CryptUnprotectData` 返回非零，保证 `output.pbData` 由 DPAPI 分配且长度为 `output.cbData`。
         #[allow(unsafe_code)]
         let result = unsafe { copy_and_free(output) };
         result

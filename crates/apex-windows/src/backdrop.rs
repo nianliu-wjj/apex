@@ -235,13 +235,14 @@ mod imp {
         let handle = hwnd(window);
         let capability = detect_capability();
         // 深色模式与材质类型是相互独立的属性，先设置着色。
+        let dark_flag: i32 = i32::from(dark);
+        // SAFETY: 调用方契约保证 `handle` 为本进程存活的有效 `HWND`，`dark_flag` 位于当前栈帧且长度匹配 `i32`。
         #[allow(unsafe_code)]
         unsafe {
-            let value: i32 = i32::from(dark);
             let _ = DwmSetWindowAttribute(
                 handle,
                 DWMWA_USE_IMMERSIVE_DARK_MODE,
-                ptr_i32(&value),
+                ptr_i32(&dark_flag),
                 size_of::<i32>() as u32,
             );
         }

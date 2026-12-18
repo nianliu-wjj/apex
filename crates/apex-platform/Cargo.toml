@@ -32,5 +32,8 @@ global-hotkey = { workspace = true, optional = true }
 muda = { workspace = true, optional = true }
 tray-icon = { workspace = true, optional = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+
 [target.'cfg(target_os = "windows")'.dependencies]
 apex-windows.workspace = true

@@ -25,20 +25,31 @@ cargo test -j 1 -p apex-app --all-features `
   --test wave4_p0_components --test wave5_catalog_v2 --test wave6_views_inputs `
   --test wave7_views_xaml --test wave8_security_kernels --test wave10_supplement
 
-Write-Host '[3/7] Running full workspace test suite & doc tests...'
+Write-Host '[3/7] Running full workspace test suite (default + all-features) & doc tests...'
 cargo test --workspace --all-targets -j 1
+cargo test --workspace --all-targets --all-features -j 1
 cargo test --workspace --doc --all-features -j 1
 
 Write-Host '[4/7] Running Windows native hidden window & DX12 GPU parity tests...'
 cargo test -j 1 -p apex-platform --lib hidden_native_window -- --ignored
 cargo test -j 1 -p apex-render --features gpu -- --ignored --test-threads=1
 
-Write-Host '[5/7] Running manifest, checklist & golden CLI gates...'
+Write-Host '[5/7] Running manifest, checklist, golden & Windows packaging smoke...'
 cargo run -j 1 -p apex-cli -- component-check --min 1.0 --aliases --verify-tests
 cargo run -j 1 -p apex-cli -- feature-check --min 1.0 --verify-tests
 cargo run -j 1 -p apex-cli -- behavior-check --min 1.0 --verify-tests
 cargo run -j 1 -p apex-cli -- checklist-verify --file guides/MATURITY_CHECKLIST.yaml
 cargo run -j 1 -p apex-cli -- golden --check
+$TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+$TmpPkg = Join-Path ([System.IO.Path]::GetTempPath()) ("apex-win-pkg-" + [System.Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $TmpPkg | Out-Null
+try {
+    cargo run -j 1 -p apex-cli -- package --target windows --name ApexSmoke --version 0.1.0 --bin "$TargetDir\debug\apex.exe" --out $TmpPkg
+    if (-not (Test-Path "$TmpPkg\ApexSmoke-windows\installer.nsi")) { throw 'missing installer.nsi' }
+    if (-not (Test-Path "$TmpPkg\ApexSmoke-windows\app.manifest")) { throw 'missing app.manifest' }
+} finally {
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $TmpPkg
+}
 
 Write-Host '[6/7] Running 3 standalone apps & headless examples...'
 cargo run -j 1 -p apex-app-markdown-studio --bin markdown-studio -- --headless
