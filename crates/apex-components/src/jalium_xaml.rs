@@ -850,17 +850,70 @@ fn node_mut_at<'a>(root: &'a mut XamlNode, path: &[usize]) -> Result<&'a mut Xam
     Ok(current)
 }
 
+/// JALXAML 编译期事件处理器绑定表（替代 `Button`/`TextBox` 硬编码空闭包，Jalium.UI 事件闭环）。
+#[derive(Default)]
+pub struct XamlEventBindings {
+    clicks: BTreeMap<String, std::rc::Rc<dyn Fn()>>,
+    text_changes: BTreeMap<String, std::rc::Rc<dyn Fn(String)>>,
+}
+
+impl XamlEventBindings {
+    /// 创建空事件绑定表。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 按 XAML `Click="HandlerName"` 属性名注册点击回调。
+    #[must_use]
+    pub fn on_click(mut self, name: impl Into<String>, handler: impl Fn() + 'static) -> Self {
+        self.clicks.insert(name.into(), std::rc::Rc::new(handler));
+        self
+    }
+
+    /// 按 XAML `TextChanged="HandlerName"` 属性名注册文本变更回调。
+    #[must_use]
+    pub fn on_text_changed(
+        mut self,
+        name: impl Into<String>,
+        handler: impl Fn(String) + 'static,
+    ) -> Self {
+        self.text_changes
+            .insert(name.into(), std::rc::Rc::new(handler));
+        self
+    }
+}
+
+/// 将 JALXAML 节点树编译为 Apex [`Element`] 视图树，并按 [`XamlEventBindings`] 接线真实点击与文本变更回调。
+pub fn compile_xaml_to_element_with_events(
+    node: &XamlNode,
+    resources: &ResourceDictionary,
+    data_context: &BTreeMap<String, String>,
+    events: &XamlEventBindings,
+) -> Element {
+    compile_xaml_inner(node, resources, data_context, Some(events))
+}
+
 /// 将 JALXAML 节点树编译为 Apex [`Element`] 视图树，支持资源字典查找与数据上下文绑定求值。
 pub fn compile_xaml_to_element(
     node: &XamlNode,
     resources: &ResourceDictionary,
     data_context: &BTreeMap<String, String>,
 ) -> Element {
+    compile_xaml_inner(node, resources, data_context, None)
+}
+
+fn compile_xaml_inner(
+    node: &XamlNode,
+    resources: &ResourceDictionary,
+    data_context: &BTreeMap<String, String>,
+    events: Option<&XamlEventBindings>,
+) -> Element {
     let resolve = |raw: &str| -> String { resolve_xaml_value(raw, resources, data_context) };
     let children: Vec<Element> = node
         .children
         .iter()
-        .map(|child| compile_xaml_to_element(child, resources, data_context))
+        .map(|child| compile_xaml_inner(child, resources, data_context, events))
         .collect();
 
     let mut element = match node.tag.as_str() {
@@ -886,14 +939,28 @@ pub fn compile_xaml_to_element(
             let content = node
                 .attribute("Content")
                 .map_or_else(|| resolve(&node.text), resolve);
-            Element::button(content, || {})
+            if let Some(handler_name) = node.attribute("Click")
+                && let Some(cb) = events.and_then(|e| e.clicks.get(handler_name)).cloned()
+            {
+                Element::button(content, move || cb())
+            } else {
+                Element::button(content, || {})
+            }
         }
         "TextBox" => {
             let placeholder = node
                 .attribute("PlaceholderText")
                 .map_or_else(String::new, resolve);
             let value = node.attribute("Text").map_or_else(String::new, resolve);
-            Element::text_input(placeholder, value, |_| {})
+            if let Some(handler_name) = node.attribute("TextChanged")
+                && let Some(cb) = events
+                    .and_then(|e| e.text_changes.get(handler_name))
+                    .cloned()
+            {
+                Element::text_input(placeholder, value, move |v| cb(v))
+            } else {
+                Element::text_input(placeholder, value, |_| {})
+            }
         }
         // Border、UserControl 或自定义容器统一编译为纵向容器并承接所有样式属性。
         _ => Element::column(children),

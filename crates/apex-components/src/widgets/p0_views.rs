@@ -151,30 +151,56 @@ impl ChartViewModel {
         parts.join("; ")
     }
 
-    /// 将当前可见系列合成为 `CanvasScene`（大序列自动 LTTB 降采样）。
+    /// 将当前全部可见系列合成为 `CanvasScene`（支持多系列叠加、Pie/Donut 五色调色板与大序列 LTTB 降采样）。
     #[must_use]
     pub fn build_canvas_scene(&self, fallback_color: Rgba) -> CanvasScene {
-        let first_visible = self
+        self.build_canvas_scene_with_palette([fallback_color; 5])
+    }
+
+    /// 使用主题 5 色调色板将全部可见系列合成为 `CanvasScene`。
+    #[must_use]
+    pub fn build_canvas_scene_with_palette(&self, palette: [Rgba; 5]) -> CanvasScene {
+        let visible_series: Vec<(usize, &ChartSeries)> = self
             .series
             .iter()
             .enumerate()
-            .find(|(idx, _)| self.interactive.is_series_visible(*idx))
-            .map(|(_, s)| s);
-        let Some(primary) = first_visible else {
+            .filter(|(idx, _)| self.interactive.is_series_visible(*idx))
+            .collect();
+        let Some((_, primary)) = visible_series.first().copied() else {
             return CanvasScene::new();
         };
-        let values: Vec<f32> = if primary.values().len() > self.max_points {
-            decimate_lttb(primary.values(), self.max_points)
-        } else {
-            primary.values().to_vec()
+        let decimate = |vals: &[f32]| -> Vec<f32> {
+            if vals.len() > self.max_points {
+                decimate_lttb(vals, self.max_points)
+            } else {
+                vals.to_vec()
+            }
         };
-        let downsampled = ChartSeries::new(primary.label(), values.clone(), fallback_color);
+        let values = decimate(primary.values());
+        let primary_color = palette[0];
         match self.kind {
-            ChartKind::Line => line_chart(&downsampled, self.width, self.height),
-            ChartKind::Area => area_chart(&downsampled, self.width, self.height),
-            ChartKind::Bar => bar_chart(&downsampled, self.width, self.height),
+            ChartKind::Line | ChartKind::Area | ChartKind::Bar => {
+                let mut combined = CanvasScene::new();
+                for (vis_pos, (_, series)) in visible_series.iter().enumerate() {
+                    let color = palette[vis_pos % palette.len()];
+                    let ds = ChartSeries::new(series.label(), decimate(series.values()), color);
+                    let sub = match self.kind {
+                        ChartKind::Line => line_chart(&ds, self.width, self.height),
+                        ChartKind::Area => area_chart(&ds, self.width, self.height),
+                        _ => bar_chart(&ds, self.width, self.height),
+                    };
+                    for (node_idx, node) in sub.nodes().iter().enumerate() {
+                        combined.add_node(
+                            format!("s{vis_pos}-n{node_idx}"),
+                            node.path().clone(),
+                            node.style(),
+                            node.transform(),
+                        );
+                    }
+                }
+                combined
+            }
             ChartKind::HorizontalBar => {
-                // 水平柱状图：在画布上按行排列水平条形。
                 let mut scene = CanvasScene::new();
                 let max_v = values.iter().copied().fold(0.0_f32, f32::max).max(1.0);
                 let row_h = (self.height / values.len().max(1) as f32).max(6.0);
@@ -184,13 +210,16 @@ impl ChartViewModel {
                     scene.add_node(
                         format!("hbar-{i}"),
                         apex_canvas::Path::rect(4.0, y, bar_w, (row_h - 4.0).max(2.0)),
-                        apex_canvas::PaintStyle::fill(fallback_color),
+                        apex_canvas::PaintStyle::fill(palette[i % palette.len()]),
                         apex_canvas::Transform2D::IDENTITY,
                     );
                 }
                 scene
             }
-            ChartKind::Sparkline => sparkline(&downsampled, self.width, self.height),
+            ChartKind::Sparkline => {
+                let downsampled = ChartSeries::new(primary.label(), values, primary_color);
+                sparkline(&downsampled, self.width, self.height)
+            }
             ChartKind::HeatMap => {
                 let cols = ((values.len() as f32).sqrt().ceil() as usize).max(1);
                 let rows = values.len().div_ceil(cols).max(1);
@@ -204,14 +233,16 @@ impl ChartViewModel {
             ChartKind::Pie => {
                 let slices: Vec<(&str, f32, Rgba)> = values
                     .iter()
-                    .map(|&v| (primary.label(), v.max(0.0), fallback_color))
+                    .enumerate()
+                    .map(|(i, &v)| (primary.label(), v.max(0.0), palette[i % palette.len()]))
                     .collect();
                 pie_chart(&slices, self.width.min(self.height))
             }
             ChartKind::Donut => {
                 let slices: Vec<(&str, f32, Rgba)> = values
                     .iter()
-                    .map(|&v| (primary.label(), v.max(0.0), fallback_color))
+                    .enumerate()
+                    .map(|(i, &v)| (primary.label(), v.max(0.0), palette[i % palette.len()]))
                     .collect();
                 donut_chart(&slices, self.width.min(self.height))
             }
@@ -221,16 +252,23 @@ impl ChartViewModel {
                     .enumerate()
                     .map(|(i, &v)| [i as f32, v])
                     .collect();
-                scatter_chart(&pts, self.width, self.height, fallback_color)
+                scatter_chart(&pts, self.width, self.height, primary_color)
             }
         }
     }
 }
 
-/// 渲染真正的矢量图表视图（图元经 `VectorFrame` 直入保留场景）+ 图例 + 读屏数据表摘要。
+/// 渲染真正的矢量图表视图（多系列 5 色调色板 + 图例 + 读屏数据表摘要）。
 pub fn chart_view(model: &ChartViewModel, config: &UiConfig) -> Element {
-    let accent: Rgba = config.theme().color(ColorToken::Action).into();
-    let canvas_scene = model.build_canvas_scene(accent);
+    let theme = config.theme();
+    let palette = [
+        theme.color(ColorToken::Chart1).into(),
+        theme.color(ColorToken::Chart2).into(),
+        theme.color(ColorToken::Chart3).into(),
+        theme.color(ColorToken::Chart4).into(),
+        theme.color(ColorToken::Chart5).into(),
+    ];
+    let canvas_scene = model.build_canvas_scene_with_palette(palette);
     let frame = VectorFrame::from_canvas_scene(&canvas_scene, [model.width, model.height]);
     let graphic = vector_frame_view(frame, model.width, model.height, ColorToken::Action)
         .accessibility_label(model.accessible_summary());
@@ -243,6 +281,45 @@ pub fn chart_view(model: &ChartViewModel, config: &UiConfig) -> Element {
             .text_color(ColorToken::Text),
         graphic,
     ];
+    // 渲染多系列图例条
+    if !model.series.is_empty() {
+        let tokens = [
+            ColorToken::Chart1,
+            ColorToken::Chart2,
+            ColorToken::Chart3,
+            ColorToken::Chart4,
+            ColorToken::Chart5,
+        ];
+        let legend_items: Vec<Element> = model
+            .series
+            .iter()
+            .enumerate()
+            .map(|(idx, s)| {
+                let visible = model.interactive.is_series_visible(idx);
+                Element::row([
+                    Element::column([])
+                        .width(10.0)
+                        .height(10.0)
+                        .radius(2.0)
+                        .background_token(if visible {
+                            tokens[idx % tokens.len()]
+                        } else {
+                            ColorToken::Disabled
+                        }),
+                    Element::text(s.label().to_owned())
+                        .text_xs()
+                        .text_color(if visible {
+                            ColorToken::Text
+                        } else {
+                            ColorToken::TextSecondary
+                        }),
+                ])
+                .gap(4.0)
+                .items_center()
+            })
+            .collect();
+        children.push(Element::row(legend_items).gap(10.0));
+    }
     if let Some(tip) = model.active_tooltip() {
         children.push(
             Element::text(format!("{}: {:.1}", tip.series_label(), tip.value()))
@@ -757,7 +834,7 @@ impl FindModel {
     }
 }
 
-/// 渲染共享查找/替换条。
+/// 渲染共享查找/替换条（支持多语言文案与完整替换/大小写交互扩展）。
 pub fn find_bar_view(
     model: &FindModel,
     config: &UiConfig,
@@ -765,23 +842,74 @@ pub fn find_bar_view(
     on_next: impl Fn() + 'static,
     on_replace: impl Fn() + 'static,
 ) -> Element {
+    find_bar_view_interactive(
+        model,
+        config,
+        |_| {},
+        |_| {},
+        || {},
+        on_prev,
+        on_next,
+        on_replace,
+        || {},
+    )
+}
+
+/// 完整交互式查找/替换条：真实查询与替换 `Element::text_input`、区分大小写切换、上/下匹配与全部替换。
+#[allow(clippy::too_many_arguments)]
+pub fn find_bar_view_interactive(
+    model: &FindModel,
+    config: &UiConfig,
+    on_query: impl Fn(String) + 'static,
+    on_replacement: impl Fn(String) + 'static,
+    on_toggle_case: impl Fn() + 'static,
+    on_prev: impl Fn() + 'static,
+    on_next: impl Fn() + 'static,
+    on_replace: impl Fn() + 'static,
+    on_replace_all: impl Fn() + 'static,
+) -> Element {
     let summary = if model.matches.is_empty() {
         String::from("0/0")
     } else {
         format!("{}/{}", model.current + 1, model.matches.len())
     };
     Element::row([
-        Element::text(format!("Find: {}", model.query))
-            .with_role(Role::SearchInput)
-            .text_sm()
-            .text_color(ColorToken::Text),
+        Element::text_input(
+            config.text_resolved("find"),
+            std::rc::Rc::<str>::from(model.query.as_str()),
+            on_query,
+        )
+        .width(120.0)
+        .height(30.0)
+        .with_role(Role::SearchInput)
+        .theme(config.theme()),
+        Element::text_input(
+            config.text_resolved("replace"),
+            std::rc::Rc::<str>::from(model.replace.as_str()),
+            on_replacement,
+        )
+        .width(100.0)
+        .height(30.0)
+        .theme(config.theme()),
         Element::text(summary)
             .with_role(Role::Status)
             .text_xs()
             .tabular_nums()
             .text_color(ColorToken::TextSecondary),
         button_view(
-            "Prev",
+            "Aa",
+            if model.case_sensitive {
+                Variant::Primary
+            } else {
+                Variant::Ghost
+            },
+            WidgetSize::Sm,
+            BaseState::new().with_selected(model.case_sensitive),
+            config,
+            on_toggle_case,
+        ),
+        button_view(
+            config.text_resolved("previous_match"),
             Variant::Secondary,
             WidgetSize::Sm,
             BaseState::new(),
@@ -789,7 +917,7 @@ pub fn find_bar_view(
             on_prev,
         ),
         button_view(
-            "Next",
+            config.text_resolved("next_match"),
             Variant::Secondary,
             WidgetSize::Sm,
             BaseState::new(),
@@ -797,12 +925,20 @@ pub fn find_bar_view(
             on_next,
         ),
         button_view(
-            "Replace",
+            config.text_resolved("replace"),
             Variant::Primary,
             WidgetSize::Sm,
             BaseState::new(),
             config,
             on_replace,
+        ),
+        button_view(
+            config.text_resolved("replace_all"),
+            Variant::Secondary,
+            WidgetSize::Sm,
+            BaseState::new(),
+            config,
+            on_replace_all,
         ),
     ])
     .p_2()

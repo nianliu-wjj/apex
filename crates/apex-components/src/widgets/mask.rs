@@ -4,7 +4,7 @@
 //! 非法字符拒绝、IME 组合态保护（组合中不截断/破坏掩码）与无障碍格式化值播报。
 
 use crate::tw::TailwindStyle;
-use crate::{ColorToken, Element, Role, UiConfig};
+use crate::{ColorToken, Element, UiConfig};
 
 /// 掩码槽位允许的字符类别。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -254,21 +254,27 @@ impl MaskedInputState {
 
 /// 渲染掩码文本输入视图（含格式化值与无障碍播报标签）。
 pub fn masked_input_view(label: &str, state: &MaskedInputState, config: &UiConfig) -> Element {
+    masked_input_view_interactive(label, state, config, |_| {})
+}
+
+/// 完整交互式掩码文本输入框：使用真实 `Element::text_input` 接收键盘/粘贴/IME 驱动 `MaskedInputState`。
+pub fn masked_input_view_interactive(
+    label: &str,
+    state: &MaskedInputState,
+    config: &UiConfig,
+    on_input: impl Fn(String) + 'static,
+) -> Element {
     let display = state.formatted();
-    Element::row([Element::text(display.clone())
-        .text_sm()
-        .text_color(ColorToken::Text)])
-    .p_2()
-    .bg(ColorToken::Surface)
-    .border_1(if state.is_complete() {
-        ColorToken::Action
-    } else {
-        ColorToken::Stroke
-    })
-    .rounded_md()
-    .with_role(Role::TextInput)
-    .accessibility_label(format!("{label}: {display}"))
-    .theme(config.theme())
+    Element::text_input(label, std::rc::Rc::<str>::from(display.as_str()), on_input)
+        .height(38.0)
+        .border_1(if state.is_complete() {
+            ColorToken::Action
+        } else {
+            ColorToken::Stroke
+        })
+        .rounded_md()
+        .accessibility_label(format!("{label}: {display}"))
+        .theme(config.theme())
 }
 
 #[cfg(test)]

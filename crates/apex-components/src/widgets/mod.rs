@@ -26,7 +26,10 @@ mod large_code_editor;
 pub use large_code_editor::LargeCodeEditor;
 pub mod layout;
 pub mod mask;
-pub use mask::{CharClass, MaskSpec, MaskToken, MaskedInputState, masked_input_view};
+pub use mask::{
+    CharClass, MaskSpec, MaskToken, MaskedInputState, masked_input_view,
+    masked_input_view_interactive,
+};
 pub mod media;
 pub use media::{
     AsyncImageState, animated_image_from_bytes, animated_image_view, async_image_view, image_view,
@@ -48,8 +51,9 @@ pub use p0_views::{
     ChartKind, ChartViewModel, FieldsetProps, FindMatch, FindModel, InputGroupProps,
     MarkdownViewModel, MultiSelectModel, MultiSelectOption, TerminalLineSnapshot,
     TerminalViewModel, chart_view, decorator, dyn_container, dyn_stack, dyn_view, fieldset,
-    find_bar_view, form_view, input_group, markdown_view, multi_select_combobox_view, stem,
-    terminal_view, validate_and_first_invalid_field, value_container,
+    find_bar_view, find_bar_view_interactive, form_view, input_group, markdown_view,
+    multi_select_combobox_view, stem, terminal_view, validate_and_first_invalid_field,
+    value_container,
 };
 pub use p1_layout_inputs::{
     AttachSide, AttachSpec, AttachmentEntry, AttachmentStatus, AutoSuggestModel, DecimalInputModel,
@@ -59,8 +63,9 @@ pub use p1_layout_inputs::{
     SuggestStatus, TokenFieldModel, WindowBackdropCapability, WindowResizeEdge, anchored_view,
     attach_rect, attach_view, auto_suggest_box_view, container_query_view, decimal_input_view,
     deferred_view, expander_view, file_drop_zone_view, hsv_color_picker_view, menu_button_view,
-    navigation_stack_view, questionnaire_view, scroll_bar_view, shortcut_recorder_view,
-    status_bar_view, token_field_view, uniform_list_view, window_drag_area, window_resize_area,
+    navigation_stack_view, questionnaire_view, questionnaire_view_interactive, scroll_bar_view,
+    shortcut_recorder_view, status_bar_view, token_field_view, uniform_list_view, window_drag_area,
+    window_resize_area,
 };
 pub use p2_data_feedback_media::{
     AvatarCropState, ChatListModel, ChatMessage, DataGridToolbarState, DataListModel, DataSource,

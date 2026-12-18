@@ -1252,22 +1252,80 @@ pub struct ProgressRing {
     reduced_motion: bool,
 }
 
-/// 渲染环形进度指示器 `ProgressRing`（带 ARIA `ProgressBar` 与范围值）。
+/// 渲染环形进度指示器 `ProgressRing`：使用真实矢量圆弧（`VectorFrame`）按比例绘制背景环与前景进度弧。
 pub fn progress_ring_view(spec: ProgressRing, config: &UiConfig) -> Element {
+    let size = spec.size.max(16.0);
+    let stroke = spec.stroke.clamp(1.0, size * 0.35);
+    let cx = size * 0.5;
+    let cy = size * 0.5;
+    let r = (size * 0.5 - stroke).max(2.0);
+    let ratio = spec.ratio.map_or(0.35, |v| v.clamp(0.0, 1.0));
+
+    let mut canvas = apex_canvas::CanvasScene::new();
+    let track_color: apex_core::Rgba = config.theme().color(ColorToken::Subtle).into();
+    let accent_color: apex_core::Rgba = config.theme().color(ColorToken::Action).into();
+
+    // 完整背景圆环
+    let mut track_path = apex_canvas::Path::new();
+    const FULL_STEPS: usize = 32;
+    for step in 0..=FULL_STEPS {
+        let a = -std::f32::consts::FRAC_PI_2
+            + (step as f32 / FULL_STEPS as f32) * std::f32::consts::TAU;
+        let (px, py) = (cx + r * a.cos(), cy + r * a.sin());
+        if step == 0 {
+            track_path.move_to(px, py);
+        } else {
+            track_path.line_to(px, py);
+        }
+    }
+    canvas.add_node(
+        "ring-track",
+        track_path,
+        apex_canvas::PaintStyle::no_fill().with_stroke(track_color, stroke),
+        apex_canvas::Transform2D::IDENTITY,
+    );
+
+    // 真实进度圆弧
+    if ratio > 0.0 {
+        let arc_steps = ((FULL_STEPS as f32) * ratio).ceil().max(2.0) as usize;
+        let mut arc_path = apex_canvas::Path::new();
+        for step in 0..=arc_steps {
+            let a = -std::f32::consts::FRAC_PI_2
+                + (step as f32 / arc_steps as f32) * ratio * std::f32::consts::TAU;
+            let (px, py) = (cx + r * a.cos(), cy + r * a.sin());
+            if step == 0 {
+                arc_path.move_to(px, py);
+            } else {
+                arc_path.line_to(px, py);
+            }
+        }
+        canvas.add_node(
+            "ring-arc",
+            arc_path,
+            apex_canvas::PaintStyle::no_fill().with_stroke(accent_color, stroke),
+            apex_canvas::Transform2D::IDENTITY,
+        );
+    }
+
+    let frame = crate::VectorFrame::from_canvas_scene(&canvas, [size, size]);
+    let arc_el = crate::vector_frame_view(frame, size, size, ColorToken::Action);
+
     let pct = spec.ratio.map(|r| (r.clamp(0.0, 1.0) * 100.0).round());
     let label = match pct {
         Some(p) => format!("{p:.0}%"),
         None if spec.reduced_motion => String::from("..."),
         None => String::from("◌"),
     };
-    let mut el = Element::column([Element::text(label).text_xs().tabular_nums()])
-        .with_role(Role::ProgressBar)
-        .size_px(spec.size.max(16.0), spec.size.max(16.0))
-        .items_center()
-        .justify_center()
-        .border_width(spec.stroke.max(1.0), ColorToken::Action)
-        .rounded_full()
-        .theme(config.theme());
+    let mut el = Element::stack([
+        arc_el,
+        Element::column([Element::text(label).text_xs().tabular_nums()])
+            .size_px(size, size)
+            .items_center()
+            .justify_center(),
+    ])
+    .with_role(Role::ProgressBar)
+    .size_px(size, size)
+    .theme(config.theme());
     if let Some(r) = spec.ratio {
         el = el.accessibility_state(AccessibilityState::Range {
             min: 0.0,

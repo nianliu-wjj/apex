@@ -1543,44 +1543,132 @@ impl QuestionnaireModel {
     }
 }
 
-/// 渲染 `Questionnaire` 问卷视图。
+/// 渲染 `Questionnaire` 问卷视图：按题型（单选/多选/文本/评分）渲染对应答题控件与下一步按钮。
 pub fn questionnaire_view(
     model: &QuestionnaireModel,
     config: &UiConfig,
     on_next: impl Fn() + 'static,
 ) -> Element {
-    let title = if model.submitted {
-        String::from("Questionnaire Submitted")
+    questionnaire_view_interactive(model, config, |_, _| {}, on_next)
+}
+
+/// 完整交互式问卷视图：按 `QuestionKind` 渲染真实单选/多选/文本输入/星级评分并回传作答 `(step_id, answer)`。
+pub fn questionnaire_view_interactive(
+    model: &QuestionnaireModel,
+    config: &UiConfig,
+    on_answer: impl Fn(String, String) + 'static,
+    on_next: impl Fn() + 'static,
+) -> Element {
+    use std::rc::Rc;
+
+    let on_answer = Rc::new(on_answer);
+    let mut children: Vec<Element> = Vec::new();
+    if model.submitted {
+        children.push(
+            Element::text("Questionnaire Submitted")
+                .with_role(Role::Heading)
+                .text_base()
+                .font_semibold(),
+        );
     } else if let Some(step) = model.steps.get(model.current_step) {
-        format!(
-            "Step {}/{}: {}",
-            model.current_step + 1,
-            model.steps.len(),
-            step.prompt
-        )
-    } else {
-        String::from("Empty Questionnaire")
-    };
-    Element::column([
-        Element::text(title)
+        let current_answer = model.answers.get(&step.id).map_or("", String::as_str);
+        children.push(
+            Element::text(format!(
+                "Step {}/{}: {}",
+                model.current_step + 1,
+                model.steps.len(),
+                step.prompt
+            ))
             .with_role(Role::Heading)
             .text_base()
             .font_semibold(),
-        button_view(
-            "Next",
-            Variant::Primary,
-            WidgetSize::Sm,
-            BaseState::new(),
-            config,
-            on_next,
-        ),
-    ])
-    .p_3()
-    .gap_2()
-    .bg(ColorToken::Layer)
-    .border_1(ColorToken::Stroke)
-    .rounded_md()
-    .theme(config.theme())
+        );
+        match &step.kind {
+            QuestionKind::SingleChoice(options) | QuestionKind::MultiChoice(options) => {
+                let opts: Vec<Element> = options
+                    .iter()
+                    .map(|opt| {
+                        let selected = current_answer == opt;
+                        let sid = step.id.clone();
+                        let val = opt.clone();
+                        let cb = Rc::clone(&on_answer);
+                        button_view(
+                            opt.clone(),
+                            if selected {
+                                Variant::Primary
+                            } else {
+                                Variant::Secondary
+                            },
+                            WidgetSize::Sm,
+                            BaseState::new().with_selected(selected),
+                            config,
+                            move || cb(sid.clone(), val.clone()),
+                        )
+                    })
+                    .collect();
+                children.push(Element::row(opts).gap(6.0));
+            }
+            QuestionKind::Text => {
+                let sid = step.id.clone();
+                let cb = Rc::clone(&on_answer);
+                children.push(
+                    Element::text_input(
+                        step.prompt.as_str(),
+                        Rc::<str>::from(current_answer),
+                        move |txt| cb(sid.clone(), txt),
+                    )
+                    .height(34.0)
+                    .theme(config.theme()),
+                );
+            }
+            QuestionKind::Rating { max_stars } => {
+                let stars: Vec<Element> = (1..=(*max_stars).max(1))
+                    .map(|s| {
+                        let sid = step.id.clone();
+                        let cb = Rc::clone(&on_answer);
+                        let label = format!("{s}★");
+                        let selected = current_answer == s.to_string();
+                        button_view(
+                            label,
+                            if selected {
+                                Variant::Primary
+                            } else {
+                                Variant::Ghost
+                            },
+                            WidgetSize::Sm,
+                            BaseState::new().with_selected(selected),
+                            config,
+                            move || cb(sid.clone(), s.to_string()),
+                        )
+                    })
+                    .collect();
+                children.push(Element::row(stars).gap(4.0));
+            }
+        }
+    } else {
+        children.push(
+            Element::text("Empty Questionnaire")
+                .with_role(Role::Heading)
+                .text_base()
+                .font_semibold(),
+        );
+    }
+
+    children.push(button_view(
+        config.text_resolved("forward"),
+        Variant::Primary,
+        WidgetSize::Sm,
+        BaseState::new(),
+        config,
+        on_next,
+    ));
+    Element::column(children)
+        .p_3()
+        .gap_2()
+        .bg(ColorToken::Layer)
+        .border_1(ColorToken::Stroke)
+        .rounded_md()
+        .theme(config.theme())
 }
 
 /// 用于辅助验证 `OverlayEntry` 在外部组合中可用的占位引用。

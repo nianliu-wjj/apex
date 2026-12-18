@@ -98,8 +98,9 @@ pub use form::{
 };
 pub use jalium_xaml::{
     CoerceCallback, DependencyPropertyError, DependencyPropertyMetadata, ManagedPropertySlot,
-    PropertyChangedCallback, PropertyInvalidation, XamlError, XamlMarkupExtension, XamlNode,
-    XamlPatchOp, apply_xaml_patch, compile_xaml_to_element, diff_xaml_trees, parse_jalxaml,
+    PropertyChangedCallback, PropertyInvalidation, XamlError, XamlEventBindings,
+    XamlMarkupExtension, XamlNode, XamlPatchOp, apply_xaml_patch, compile_xaml_to_element,
+    compile_xaml_to_element_with_events, diff_xaml_trees, parse_jalxaml,
 };
 pub use log::{Log, LogEntry, LogEvent, LogLevel};
 pub use measure::{
