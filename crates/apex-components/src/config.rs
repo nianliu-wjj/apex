@@ -174,6 +174,52 @@ impl PartialEq for TextProviderSlot {
     }
 }
 
+/// 用户级 UI 缩放策略（`SUPPLEMENT_AND_OPTIMIZATION.md` §3.5 / #82）。
+///
+/// 与 OS 显示器 DPI 缩放正交叠加：允许用户选择跟随系统或固定倍率（安全夹取 `[0.8, 2.0]`）。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub enum UiScalePolicy {
+    /// 跟随操作系统显示器缩放因子（倍率 `1.0`）。
+    #[default]
+    FollowSystem,
+    /// 用户显式缩放倍率（自动夹取到 `0.8..=2.0`，覆盖 80%/100%/110%/125%/150%/200% 档位）。
+    Factor(f32),
+}
+
+impl UiScalePolicy {
+    /// 构造并安全夹取至 `[0.8, 2.0]` 的用户显式缩放策略（非有限数回退 `1.0`）。
+    #[must_use]
+    pub fn factor(scale: f32) -> Self {
+        let clamped = if scale.is_finite() {
+            scale.clamp(0.8, 2.0)
+        } else {
+            1.0
+        };
+        Self::Factor(clamped)
+    }
+
+    /// 返回用户缩放倍率因子（`FollowSystem` 返回 `1.0`）。
+    #[must_use]
+    pub fn multiplier(self) -> f32 {
+        match self {
+            Self::FollowSystem => 1.0,
+            Self::Factor(f) if f.is_finite() => f.clamp(0.8, 2.0),
+            Self::Factor(_) => 1.0,
+        }
+    }
+
+    /// 计算与操作系统显示器 DPI `os_scale` 叠加后的有效逻辑缩放比。
+    #[must_use]
+    pub fn effective_scale(self, os_scale: f64) -> f64 {
+        let base = if os_scale.is_finite() && os_scale > 0.0 {
+            os_scale
+        } else {
+            1.0
+        };
+        base * f64::from(self.multiplier())
+    }
+}
+
 /// Complete resolved UI configuration propagated through `ConfigProvider`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UiConfig {
@@ -185,6 +231,7 @@ pub struct UiConfig {
     size: WidgetSize,
     direction: Direction,
     density: Density,
+    scale_policy: UiScalePolicy,
     z_index_base: u32,
     reduced_motion: bool,
     reduced_transparency: bool,
@@ -216,6 +263,7 @@ impl UiConfig {
             size: WidgetSize::Medium,
             direction: Direction::Ltr,
             density: Density::Comfortable,
+            scale_policy: UiScalePolicy::FollowSystem,
             z_index_base: 1000,
             reduced_motion: false,
             reduced_transparency: false,
@@ -272,6 +320,29 @@ impl UiConfig {
         }
         self.version = self.version.saturating_add(1);
         self
+    }
+
+    /// 绑定用户级 UI 缩放策略（`FollowSystem` 或 `[0.8, 2.0]` 显式倍率，#82）。
+    #[must_use]
+    pub fn with_scale_policy(mut self, policy: UiScalePolicy) -> Self {
+        self.scale_policy = match policy {
+            UiScalePolicy::FollowSystem => UiScalePolicy::FollowSystem,
+            UiScalePolicy::Factor(f) => UiScalePolicy::factor(f),
+        };
+        self.version = self.version.saturating_add(1);
+        self
+    }
+
+    /// 返回当前用户级 UI 缩放策略。
+    #[must_use]
+    pub const fn scale_policy(&self) -> UiScalePolicy {
+        self.scale_policy
+    }
+
+    /// 计算与操作系统显示器 DPI `os_scale` 叠加后的有效渲染缩放比。
+    #[must_use]
+    pub fn effective_scale(&self, os_scale: f64) -> f64 {
+        self.scale_policy.effective_scale(os_scale)
     }
 
     /// 绑定跨层 [`ComponentTextProvider`]（优先级高于单键覆写与内置目录）。

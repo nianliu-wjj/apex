@@ -71,6 +71,36 @@ pub trait DesktopApp {
     /// 现有实现的开发支持，不能据此宣称与上游原生行为等价。
     fn reopened(&mut self, _has_visible_windows: bool) {}
 
+    /// 应用挂起 / 退至后台通知（`SUPPLEMENT_AND_OPTIMIZATION.md` §3.1 / #61）。
+    fn suspended(&mut self) {}
+
+    /// 应用恢复前台运行通知（#61）。
+    fn resumed(&mut self) {}
+
+    /// 系统内存压力告警回调（用于释放缓存、收缩图集或卸载非活动标签页，#61）。
+    fn low_memory(&mut self) {}
+
+    /// OS 文件关联或命令行单实例交接传入的待打开文件路径列表（#61）。
+    fn opened_files(&mut self, _paths: &[std::path::PathBuf]) {}
+
+    /// 自定义 URL Scheme（如 `apex://...`）传入的待处理深链列表（#61）。
+    fn opened_urls(&mut self, _urls: &[String]) {}
+
+    /// 应用整体前台激活态变更通知（#61）。
+    fn activation_changed(&mut self, _active: bool) {}
+
+    /// 系统外观/减少动效/对比度等系统偏好变更通知（#61）。
+    fn system_preferences_changed(&mut self) {}
+
+    /// 显示器拓扑或 DPI 缩放变更通知（热插拔/混合 DPI，#61）。
+    fn displays_changed(&mut self) {}
+
+    /// 会话即将结束（用户注销/关机/系统退出循环前）通知（#61）。
+    fn session_end(&mut self) {}
+
+    /// 跨平台统一生命周期状态迁移驱动回调（对接 [`crate::PlatformLifecycle`]，#61）。
+    fn lifecycle_changed(&mut self, _state: crate::PlatformLifecycle) {}
+
     /// Enables the narrow opt-in native benchmark observations below.
     #[must_use]
     fn benchmark_frame_sampling(&self) -> bool {
@@ -218,6 +248,9 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
     }
 
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        self.app.resumed();
+        self.app
+            .lifecycle_changed(crate::PlatformLifecycle::Foreground);
         if self.window.is_some() || event_loop.exiting() {
             return;
         }
@@ -275,6 +308,18 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
         }
     }
 
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        self.app.suspended();
+        self.app
+            .lifecycle_changed(crate::PlatformLifecycle::Background);
+    }
+
+    fn memory_warning(&mut self, _event_loop: &ActiveEventLoop) {
+        self.app.low_memory();
+        self.app
+            .lifecycle_changed(crate::PlatformLifecycle::LowMemory);
+    }
+
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(window) = self.window.as_ref().filter(|window| window.0.id() == id) else {
             return;
@@ -283,8 +328,12 @@ impl<A: DesktopApp> ApplicationHandler<Message> for Handler<'_, A> {
             adapter.process_event(&window.0, &event);
         }
         if let Some(event) = normalize(event, window.scale_factor()) {
-            if matches!(event, Event::Redraw) {
-                self.retry_requested = false;
+            match &event {
+                Event::Redraw => self.retry_requested = false,
+                Event::Focused(active) => self.app.activation_changed(*active),
+                Event::ThemeChanged(_) => self.app.system_preferences_changed(),
+                Event::ScaleFactorChanged(_) => self.app.displays_changed(),
+                _ => {}
             }
             self.dispatch(event_loop, event);
         }

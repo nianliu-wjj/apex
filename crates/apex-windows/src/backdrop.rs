@@ -77,6 +77,31 @@ impl BackdropOutcome {
     }
 }
 
+/// 播放 Windows 系统提示音（调用 `user32!MessageBeep`，安全封装，非 Windows 返回 `false`）。
+///
+/// `mb_type` 常用值：`0x0000_0000` (Default)、`0x0000_0010` (Error)、`0x0000_0030` (Warning)、`0x0000_0040` (Info)。
+#[must_use]
+pub fn play_system_beep(mb_type: u32) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "user32")]
+        #[allow(unsafe_code)]
+        unsafe extern "system" {
+            fn MessageBeep(utype: u32) -> i32;
+        }
+        // SAFETY: `MessageBeep` 接受任意 `u32` 枚举值，无指针解引用且线程安全。
+        #[allow(unsafe_code)]
+        unsafe {
+            MessageBeep(mb_type) != 0
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = mb_type;
+        false
+    }
+}
+
 /// 探测当前系统的材质能力。
 ///
 /// 以 `DwmSetWindowAttribute` 是否接受 `DWMWA_SYSTEMBACKDROP_TYPE`（属性 38）为准：

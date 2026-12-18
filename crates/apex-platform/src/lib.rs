@@ -10,6 +10,7 @@ mod event;
 mod media_service;
 mod multi_window;
 mod now_playing;
+mod permissions;
 mod platform_trait;
 mod proxy;
 mod services;
@@ -47,6 +48,10 @@ pub use multi_window::{
     run_multi_dynamic_with_options,
 };
 pub use now_playing::{MediaControl, NowPlayingSession, PlaybackState, TrackMetadata};
+pub use permissions::{
+    HeadlessPermissionService, NativePermissionService, PermissionKind, PermissionService,
+    PermissionStatus, system_settings_url,
+};
 pub use platform_trait::{
     AccessibilityBackend, DesktopPlatformProfile, FrameClock, GpuProvider, InputBackend, Platform,
     PlatformLifecycle, PlatformSafeArea, PlatformTarget, SoftKeyboardMetrics, TextProvider,
@@ -54,13 +59,14 @@ pub use platform_trait::{
 };
 pub use proxy::{ProxyConfig, parse_proxy_from_env, read_system_proxy, redact_proxy_url};
 pub use services::{
-    CapabilitySupport, DragDataTransfer, DragEffect, FileDialogSpec, FileFilter,
-    HeadlessNotificationService, HeadlessServices, LocalDateSnapshot, MenuItemSpec, MenuSpec,
-    NativeServices, NativeShell, NotificationAction, NotificationPermission, NotificationResponse,
+    CapabilitySupport, DesktopIntegrationService, DragDataTransfer, DragEffect, FileDialogSpec,
+    FileFilter, HeadlessDesktopIntegration, HeadlessNotificationService, HeadlessServices,
+    LocalDateSnapshot, MenuItemSpec, MenuSpec, NativeDesktopIntegration, NativeServices,
+    NativeShell, NotificationAction, NotificationPermission, NotificationResponse,
     NotificationService, NotificationSpec, PlatformCapabilities, ServiceError,
-    SharedNotificationState, ShortcutSpec, SystemServices, TraySpec, backdrop_backend_label,
-    backdrop_capability, build_windows_toast_xml, current_user_id, escape_notification_text,
-    local_date_snapshot,
+    SharedNotificationState, ShortcutSpec, SystemServices, TaskbarProgressState, TraySpec,
+    backdrop_backend_label, backdrop_capability, build_windows_toast_xml, current_user_id,
+    escape_notification_text, local_date_snapshot,
 };
 pub use services_ext::{
     ClipboardPayload, DragOutItem, HeadlessServicesExt, JumpTask, MediaTransportHandle,
@@ -75,6 +81,8 @@ pub use text_services::{
 pub use webview::{
     HeadlessWebViewService, NativeWebViewService, WebViewHandle, WebViewOptions, WebViewService,
 };
-pub use window::{AttentionKind, Window, WindowOptions, WindowStateSnapshot};
+pub use window::{
+    AttentionKind, SnapRegion, Window, WindowOptions, WindowStateSnapshot, compute_snap_rect,
+};
 pub use winit::event::{ElementState, Ime, KeyEvent, MouseButton};
 pub use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};

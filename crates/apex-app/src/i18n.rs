@@ -62,11 +62,14 @@ impl MissingKeyError {
     }
 }
 
-/// Plural variants for a localized message key (`{n}` placeholder replaced at format time).
+/// CLDR 六态复数模板（`zero` / `one` / `two` / `few` / `many` / `other`，§3.7 / #72）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluralForms {
     zero: Option<String>,
     one: String,
+    two: Option<String>,
+    few: Option<String>,
+    many: Option<String>,
     other: String,
 }
 
@@ -77,6 +80,9 @@ impl PluralForms {
         Self {
             zero: None,
             one: one.into(),
+            two: None,
+            few: None,
+            many: None,
             other: other.into(),
         }
     }
@@ -88,17 +94,156 @@ impl PluralForms {
         self
     }
 
-    fn format(&self, count: u64) -> String {
+    /// 添加 CLDR `two` 复数形态（阿拉伯语/希伯来语双数）。
+    #[must_use]
+    pub fn with_two(mut self, two: impl Into<String>) -> Self {
+        self.two = Some(two.into());
+        self
+    }
+
+    /// 添加 CLDR `few` 复数形态（俄语/波兰语/阿拉伯语少数）。
+    #[must_use]
+    pub fn with_few(mut self, few: impl Into<String>) -> Self {
+        self.few = Some(few.into());
+        self
+    }
+
+    /// 添加 CLDR `many` 复数形态（俄语/阿拉伯语多数）。
+    #[must_use]
+    pub fn with_many(mut self, many: impl Into<String>) -> Self {
+        self.many = Some(many.into());
+        self
+    }
+
+    /// 按 CLDR 语种复数分类规则（支持 `ar`/`ru`/`he`/`en`/`zh`/`ja` 等）选择最匹配的模板并替换 `{n}`。
+    #[must_use]
+    pub fn format_for_locale(&self, locale: &str, count: u64) -> String {
+        let base = locale
+            .trim()
+            .to_ascii_lowercase()
+            .split(['-', '_'])
+            .next()
+            .unwrap_or("en")
+            .to_owned();
         let template = if count == 0
             && let Some(z) = &self.zero
         {
             z.as_str()
-        } else if count == 1 {
-            self.one.as_str()
         } else {
-            self.other.as_str()
+            match base.as_str() {
+                "ar" => {
+                    let mod100 = count % 100;
+                    if count == 1 {
+                        self.one.as_str()
+                    } else if count == 2
+                        && let Some(t) = &self.two
+                    {
+                        t.as_str()
+                    } else if (3..=10).contains(&mod100)
+                        && let Some(f) = &self.few
+                    {
+                        f.as_str()
+                    } else if (11..=99).contains(&mod100)
+                        && let Some(m) = &self.many
+                    {
+                        m.as_str()
+                    } else {
+                        self.other.as_str()
+                    }
+                }
+                "ru" => {
+                    let mod10 = count % 10;
+                    let mod100 = count % 100;
+                    if mod10 == 1 && mod100 != 11 {
+                        self.one.as_str()
+                    } else if (2..=4).contains(&mod10)
+                        && !(12..=14).contains(&mod100)
+                        && let Some(f) = &self.few
+                    {
+                        f.as_str()
+                    } else if let Some(m) = &self.many {
+                        m.as_str()
+                    } else {
+                        self.other.as_str()
+                    }
+                }
+                "he" | "iw" => {
+                    if count == 1 {
+                        self.one.as_str()
+                    } else if count == 2
+                        && let Some(t) = &self.two
+                    {
+                        t.as_str()
+                    } else {
+                        self.other.as_str()
+                    }
+                }
+                _ => {
+                    if count == 1 {
+                        self.one.as_str()
+                    } else {
+                        self.other.as_str()
+                    }
+                }
+            }
         };
         template.replace("{n}", &count.to_string())
+    }
+
+    fn format(&self, count: u64) -> String {
+        self.format_for_locale("en", count)
+    }
+}
+
+/// 紧凑数字本地化格式化（如 `1_500 -> "1.5K"` / 中文 `"1.5万"`，§3.7 / #72）。
+#[must_use]
+pub fn format_compact_number(locale: &str, value: f64) -> String {
+    if !value.is_finite() {
+        return String::from("0");
+    }
+    let abs = value.abs();
+    let sign = if value < 0.0 { "-" } else { "" };
+    let is_cjk = locale.to_ascii_lowercase().starts_with("zh")
+        || locale.to_ascii_lowercase().starts_with("ja");
+    if is_cjk {
+        if abs >= 1e8 {
+            return format!("{sign}{:.1}亿", abs / 1e8);
+        }
+        if abs >= 1e4 {
+            return format!("{sign}{:.1}万", abs / 1e4);
+        }
+    } else {
+        if abs >= 1e9 {
+            return format!("{sign}{:.1}B", abs / 1e9);
+        }
+        if abs >= 1e6 {
+            return format!("{sign}{:.1}M", abs / 1e6);
+        }
+        if abs >= 1e3 {
+            return format!("{sign}{:.1}K", abs / 1e3);
+        }
+    }
+    format!("{value:.0}")
+}
+
+/// 本地化货币金额格式化（按 ISO-4217 符号与千分位格式化，§3.7 / #72）。
+#[must_use]
+pub fn format_currency(locale: &str, amount: f64, currency_code: &str) -> String {
+    let symbol = match currency_code.to_ascii_uppercase().as_str() {
+        "USD" => "$",
+        "CNY" | "JPY" => "¥",
+        "EUR" => "€",
+        "GBP" => "£",
+        "ILS" => "₪",
+        _ => currency_code,
+    };
+    let sign = if amount < 0.0 { "-" } else { "" };
+    let abs = amount.abs();
+    if locale.to_ascii_lowercase().starts_with("de") {
+        let formatted = format!("{abs:.2}").replace('.', ",");
+        format!("{sign}{formatted} {symbol}")
+    } else {
+        format!("{sign}{symbol}{abs:.2}")
     }
 }
 

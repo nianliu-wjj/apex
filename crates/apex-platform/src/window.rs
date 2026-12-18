@@ -188,6 +188,53 @@ const fn to_winit_level(level: WindowLevel) -> WinitWindowLevel {
 #[path = "window_tests.rs"]
 mod tests;
 
+/// 窗口分屏吸附目标区域（`SUPPLEMENT_AND_OPTIMIZATION.md` §3.3 / #80）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnapRegion {
+    /// 左半屏。
+    LeftHalf,
+    /// 右半屏。
+    RightHalf,
+    /// 上半屏。
+    TopHalf,
+    /// 下半屏。
+    BottomHalf,
+    /// 左上四分之一屏。
+    TopLeftQuarter,
+    /// 右上四分之一屏。
+    TopRightQuarter,
+    /// 左下四分之一屏。
+    BottomLeftQuarter,
+    /// 右下四分之一屏。
+    BottomRightQuarter,
+    /// 填满整个工作区（最大化）。
+    Maximize,
+}
+
+/// 在给定显示器逻辑工作区内确定性计算 [`SnapRegion`] 对应的窗口逻辑矩形（跨三平台一致）。
+#[must_use]
+pub fn compute_snap_rect(work_area: Rect, region: SnapRegion) -> Option<Rect> {
+    let [l, t, r, b] = work_area.edges();
+    let w = r - l;
+    let h = b - t;
+    if w <= 1.0 || h <= 1.0 {
+        return None;
+    }
+    let hw = (w * 0.5).floor().max(1.0);
+    let hh = (h * 0.5).floor().max(1.0);
+    match region {
+        SnapRegion::LeftHalf => Rect::from_xywh(l, t, hw, h),
+        SnapRegion::RightHalf => Rect::from_xywh(l + hw, t, w - hw, h),
+        SnapRegion::TopHalf => Rect::from_xywh(l, t, w, hh),
+        SnapRegion::BottomHalf => Rect::from_xywh(l, t + hh, w, h - hh),
+        SnapRegion::TopLeftQuarter => Rect::from_xywh(l, t, hw, hh),
+        SnapRegion::TopRightQuarter => Rect::from_xywh(l + hw, t, w - hw, hh),
+        SnapRegion::BottomLeftQuarter => Rect::from_xywh(l, t + hh, hw, h - hh),
+        SnapRegion::BottomRightQuarter => Rect::from_xywh(l + hw, t + hh, w - hw, h - hh),
+        SnapRegion::Maximize => Some(work_area),
+    }
+}
+
 /// 窗口请求用户注意力的严重等级（CPUI `focus-attention` 对标）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttentionKind {
@@ -344,6 +391,41 @@ impl Window {
     /// Requests a native drag. Call during the initiating left-pointer press.
     pub fn drag_window(&self) -> bool {
         self.0.drag_window().is_ok()
+    }
+
+    /// 将当前窗口吸附到所在显示器工作区的半屏、四分之一屏或全工作区（§3.3 / #80）。
+    pub fn snap_to(&self, region: SnapRegion) -> bool {
+        if region == SnapRegion::Maximize {
+            self.0.set_maximized(true);
+            return true;
+        }
+        let Some(monitor) = self
+            .0
+            .current_monitor()
+            .or_else(|| self.0.primary_monitor())
+        else {
+            return false;
+        };
+        let scale = monitor.scale_factor().max(0.1);
+        let pos = monitor.position();
+        let size = monitor.size();
+        let Some(work) = Rect::from_xywh(
+            (f64::from(pos.x) / scale) as f32,
+            (f64::from(pos.y) / scale) as f32,
+            (f64::from(size.width) / scale) as f32,
+            (f64::from(size.height) / scale) as f32,
+        ) else {
+            return false;
+        };
+        let Some(target) = compute_snap_rect(work, region) else {
+            return false;
+        };
+        let [l, t, ..] = target.edges();
+        let [w, h] = target.size();
+        self.0.set_maximized(false);
+        self.set_outer_position(f64::from(l), f64::from(t));
+        self.set_inner_size(f64::from(w), f64::from(h));
+        true
     }
 
     /// 将当前窗口置前并请求输入焦点（CPUI `focus-attention` 对标）。

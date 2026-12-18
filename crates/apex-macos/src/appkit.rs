@@ -187,6 +187,29 @@ pub fn apply_vibrancy_to_view_ptr(
     Ok(())
 }
 
+/// 播放 macOS 系统提示音（调用 AppKit `NSBeep()`；非 macOS 平台返回 `false`）。
+#[must_use]
+pub fn play_alert_beep() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        #[link(name = "AppKit", kind = "framework")]
+        #[allow(unsafe_code)]
+        unsafe extern "C" {
+            fn NSBeep();
+        }
+        // SAFETY: `NSBeep()` 无参数且在 macOS AppKit 框架中为公开标准函数。
+        #[allow(unsafe_code)]
+        unsafe {
+            NSBeep();
+        }
+        true
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
 /// 非 macOS 平台的材质注入占位实现。
 ///
 /// # Errors

@@ -202,13 +202,94 @@ impl AlertSoundService for HeadlessAlertSound {
     }
 }
 
-/// 默认原生提示音服务壳：在无头/未启用系统提示音 FFI 时诚实返回 `Unsupported`。
+/// 三平台原生提示音服务：Windows 走 `apex_windows::play_system_beep` (`MessageBeep`)，
+/// macOS 走 `osascript -e 'beep'`，Linux 走 `canberra-gtk-play`（不可用时诚实返回 `Unsupported`）；
+/// 支持静音/勿扰开关。
 #[derive(Debug, Default, Clone, Copy)]
-pub struct NativeAlertSound;
+pub struct NativeAlertSound {
+    muted: bool,
+}
+
+impl NativeAlertSound {
+    /// 构造默认未静音的原生提示音服务。
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { muted: false }
+    }
+
+    /// 配置静音/勿扰模式（开启后 `play_alert` 静默跳过真实发声）。
+    #[must_use]
+    pub const fn with_muted(mut self, muted: bool) -> Self {
+        self.muted = muted;
+        self
+    }
+
+    /// 是否处于静音/勿扰状态。
+    #[must_use]
+    pub const fn is_muted(self) -> bool {
+        self.muted
+    }
+}
 
 impl AlertSoundService for NativeAlertSound {
-    fn play_alert(&mut self, _kind: AlertSoundKind) -> Result<(), ServiceError> {
-        Err(ServiceError::Unsupported("alert_sound.play_alert"))
+    fn play_alert(&mut self, kind: AlertSoundKind) -> Result<(), ServiceError> {
+        if self.muted {
+            return Ok(());
+        }
+        #[cfg(target_os = "windows")]
+        {
+            let code = match kind {
+                AlertSoundKind::Default => 0x0000_0000,
+                AlertSoundKind::Error => 0x0000_0010,
+                AlertSoundKind::Warning => 0x0000_0030,
+            };
+            if apex_windows::play_system_beep(code) {
+                Ok(())
+            } else {
+                Err(ServiceError::Failed {
+                    service: "alert_sound.play_alert",
+                    detail: String::from("Win32 MessageBeep returned FALSE"),
+                })
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = kind;
+            match std::process::Command::new("osascript")
+                .args(["-e", "beep"])
+                .status()
+            {
+                Ok(s) if s.success() => Ok(()),
+                Ok(s) => Err(ServiceError::Failed {
+                    service: "alert_sound.play_alert",
+                    detail: format!("osascript beep exit {s}"),
+                }),
+                Err(err) => Err(ServiceError::Failed {
+                    service: "alert_sound.play_alert",
+                    detail: err.to_string(),
+                }),
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let event_id = match kind {
+                AlertSoundKind::Default => "message",
+                AlertSoundKind::Warning => "dialog-warning",
+                AlertSoundKind::Error => "dialog-error",
+            };
+            match std::process::Command::new("canberra-gtk-play")
+                .args(["-i", event_id])
+                .status()
+            {
+                Ok(s) if s.success() => Ok(()),
+                _ => Err(ServiceError::Unsupported("alert_sound.play_alert")),
+            }
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            let _ = kind;
+            Err(ServiceError::Unsupported("alert_sound.play_alert"))
+        }
     }
 }
 

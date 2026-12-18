@@ -106,7 +106,7 @@ pub use clipboard::{ClipboardContent, read_rich_clipboard};
 pub use desktop::{AppEvent, FrameRequester, WindowContext, run, run_with};
 pub use dnd::{DndManager, FrameCommitBarrier};
 pub use embedded_view::{EmbeddedViewPlan, InputOwner, occlusion_regions, resolve_input_owner};
-pub use headless::HeadlessWindow;
+pub use headless::{HeadlessWindow, encode_rgb32_png};
 pub use hotswap::{HotSwapAbi, HotSwapCoordinator, HotSwapError, HotSwapModule, HotSwapRecord};
 pub use input::PointerCoalescer;
 pub use input_router::{FocusStop, FocusStopKind, ImeSession, InputRouter, PointerRouteTarget};

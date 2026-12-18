@@ -52,6 +52,7 @@ mod traits;
 mod tree;
 mod tree_view;
 pub mod tw;
+mod ui_event;
 mod virtual_list;
 mod virtual_tree;
 pub mod widgets;
@@ -72,7 +73,7 @@ pub use authoring::{
 pub use component::{ComponentFailure, Cx, IntoView};
 pub use config::{
     ComponentTextProvider, ConfigOverrides, ConfigProvider, Density, DesignTokens, Direction,
-    UiConfig,
+    UiConfig, UiScalePolicy,
 };
 pub use datagrid::{
     AggregateOp, CellDelegate, CellRoleStyle, CellSelectionRange, DataGridModel, DataGridOptions,
@@ -172,4 +173,5 @@ pub use traits::{
 pub use tree::{ScrollStep, ScrollbarGeometry, Ui, UiStats};
 pub use tree_view::{TreeView, TreeViewEvent};
 pub use tw::{TailwindStyle, TwColor, scale as tw_scale};
+pub use ui_event::{DispatchReport, EventCtx, EventPhase, EventSubscriptionBus, UiEvent};
 pub use virtual_tree::{TreeEntry, TreeStep, VirtualTree};

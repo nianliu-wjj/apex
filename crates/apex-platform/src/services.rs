@@ -1208,6 +1208,158 @@ fn build_rfd_dialog(spec: &FileDialogSpec) -> rfd::FileDialog {
     dialog
 }
 
+/// 任务栏/Dock 进度状态（`SUPPLEMENT_AND_OPTIMIZATION.md` §3.3 / #80）。
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub enum TaskbarProgressState {
+    /// 清除进度指示。
+    #[default]
+    None,
+    /// 不确定进度（脉冲动画）。
+    Indeterminate,
+    /// 正常进度（`0.0..=1.0`）。
+    Normal(f32),
+    /// 暂停进度（`0.0..=1.0`）。
+    Paused(f32),
+    /// 错误状态进度（`0.0..=1.0`）。
+    Error(f32),
+}
+
+/// 三平台桌面壳层集成契约：Dock 徽章、任务栏进度、登录自启与文件/协议关联（§3.3 / #80）。
+pub trait DesktopIntegrationService {
+    /// 设置或清除应用图标徽章（传 `None` 清除）。
+    ///
+    /// # Errors
+    /// 平台不支持时返回 [`ServiceError::Unsupported`]。
+    fn set_dock_badge(&mut self, badge: Option<&crate::DockBadgeSpec>) -> Result<(), ServiceError>;
+
+    /// 更新任务栏进度条状态（Windows `ITaskbarList3`，macOS/Linux 显式降级）。
+    ///
+    /// # Errors
+    /// 平台不支持时返回 [`ServiceError::Unsupported`]。
+    fn set_taskbar_progress(&mut self, state: TaskbarProgressState) -> Result<(), ServiceError>;
+
+    /// 启用或撤销系统登录自启（可撤销开关）。
+    ///
+    /// # Errors
+    /// 平台不支持或写入失败时返回 [`ServiceError`]。
+    fn set_auto_launch(&mut self, policy: &crate::AutoLaunchPolicy) -> Result<(), ServiceError>;
+
+    /// 注册文件扩展名关联与自定义 URL Scheme（如 `apex://`）。
+    ///
+    /// # Errors
+    /// 参数非法或平台不支持时返回 [`ServiceError`]。
+    fn register_shell_integrations(
+        &mut self,
+        associations: &[crate::FileAssociationSpec],
+        schemes: &[crate::UrlSchemeSpec],
+    ) -> Result<(), ServiceError>;
+}
+
+/// 无头确定性桌面集成服务（供自动化测试验证徽章、任务栏进度、登录自启与深链注册）。
+#[derive(Debug, Default, Clone)]
+pub struct HeadlessDesktopIntegration {
+    badge: Option<String>,
+    progress: TaskbarProgressState,
+    auto_launch_enabled: bool,
+    associations: Vec<String>,
+    schemes: Vec<String>,
+}
+
+impl HeadlessDesktopIntegration {
+    /// 当前徽章文本。
+    #[must_use]
+    pub fn badge(&self) -> Option<&str> {
+        self.badge.as_deref()
+    }
+
+    /// 当前任务栏进度状态。
+    #[must_use]
+    pub const fn progress(&self) -> TaskbarProgressState {
+        self.progress
+    }
+
+    /// 当前是否开启登录自启。
+    #[must_use]
+    pub const fn auto_launch_enabled(&self) -> bool {
+        self.auto_launch_enabled
+    }
+
+    /// 已注册的文件扩展名关联列表。
+    #[must_use]
+    pub fn associations(&self) -> &[String] {
+        &self.associations
+    }
+
+    /// 已注册的自定义 URL Scheme 列表。
+    #[must_use]
+    pub fn schemes(&self) -> &[String] {
+        &self.schemes
+    }
+}
+
+impl DesktopIntegrationService for HeadlessDesktopIntegration {
+    fn set_dock_badge(&mut self, badge: Option<&crate::DockBadgeSpec>) -> Result<(), ServiceError> {
+        self.badge = badge.map(|b| b.label().to_owned());
+        Ok(())
+    }
+
+    fn set_taskbar_progress(&mut self, state: TaskbarProgressState) -> Result<(), ServiceError> {
+        self.progress = state;
+        Ok(())
+    }
+
+    fn set_auto_launch(&mut self, policy: &crate::AutoLaunchPolicy) -> Result<(), ServiceError> {
+        self.auto_launch_enabled = policy.is_enabled();
+        Ok(())
+    }
+
+    fn register_shell_integrations(
+        &mut self,
+        associations: &[crate::FileAssociationSpec],
+        schemes: &[crate::UrlSchemeSpec],
+    ) -> Result<(), ServiceError> {
+        self.associations = associations
+            .iter()
+            .map(|a| a.extension().to_owned())
+            .collect();
+        self.schemes = schemes.iter().map(|s| s.scheme().to_owned()).collect();
+        Ok(())
+    }
+}
+
+/// 原生桌面壳层集成实现：严格按平台能力边界返回明确结果（Linux 诚实返回 `Unsupported`）。
+#[derive(Debug, Default, Clone, Copy)]
+pub struct NativeDesktopIntegration;
+
+impl DesktopIntegrationService for NativeDesktopIntegration {
+    fn set_dock_badge(
+        &mut self,
+        _badge: Option<&crate::DockBadgeSpec>,
+    ) -> Result<(), ServiceError> {
+        Err(ServiceError::Unsupported("desktop_integration.dock_badge"))
+    }
+
+    fn set_taskbar_progress(&mut self, _state: TaskbarProgressState) -> Result<(), ServiceError> {
+        Err(ServiceError::Unsupported(
+            "desktop_integration.taskbar_progress",
+        ))
+    }
+
+    fn set_auto_launch(&mut self, _policy: &crate::AutoLaunchPolicy) -> Result<(), ServiceError> {
+        Err(ServiceError::Unsupported("desktop_integration.auto_launch"))
+    }
+
+    fn register_shell_integrations(
+        &mut self,
+        _associations: &[crate::FileAssociationSpec],
+        _schemes: &[crate::UrlSchemeSpec],
+    ) -> Result<(), ServiceError> {
+        Err(ServiceError::Unsupported(
+            "desktop_integration.shell_integrations",
+        ))
+    }
+}
+
 /// Native shell integration handle holding OS menu bar, tray icon, and global hotkeys
 /// (activated under `native-shell` on macOS/Windows; degrades cleanly on Linux).
 #[derive(Default)]

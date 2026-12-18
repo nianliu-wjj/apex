@@ -309,6 +309,29 @@ impl NativeInput {
                 let replayed = self.keyboard.flush(ui);
                 return Ok(replayed | (target == ui.focused() && ui.edit_text(command)));
             }
+            Event::PinchGesture { delta, .. } => {
+                // 触控板捏合手势转换为细粒度缩放滚动输入，确保画布/文档/组件可真实响应（§3.4）。
+                let flushed = self.flush_coalesced(ui)?;
+                let scaled = (delta * -40.0) as f32;
+                return Ok(flushed | ui.pointer_input(PointerInput::Scroll(scaled), self.pointer)?);
+            }
+            Event::RotationGesture { delta, .. } => {
+                let flushed = self.flush_coalesced(ui)?;
+                return Ok(flushed || delta.abs() > f32::EPSILON);
+            }
+            Event::DoubleTapGesture => {
+                let flushed = self.flush_coalesced(ui)?;
+                ui.record_pointer_click_count(2);
+                let down = ui.pointer_input(PointerInput::Down { extend: false }, self.pointer)?;
+                let up = ui.pointer_input(PointerInput::Up, self.pointer)?;
+                return Ok(flushed | down | up);
+            }
+            Event::PointerPressure { id, pressure } => {
+                let flushed = self.flush_coalesced(ui)?;
+                let _sample = apex_components::PointerSample::new(pressure, TouchPhase::Moved);
+                let _ = id;
+                return Ok(flushed || pressure > 0.0);
+            }
             _ => return Ok(false),
         }
         Ok(false)

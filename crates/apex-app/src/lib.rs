@@ -51,6 +51,7 @@ pub use fluent_i18n::{
 pub use host_driver::{HostDriver, HostEvent, HostSurfaceKind, HostTickResult};
 pub use i18n::{
     I18n, I18nParityError, I18nTextProvider, LocaleCatalog, MissingKeyError, PluralForms,
+    format_compact_number, format_currency,
 };
 pub use instance::{
     InstanceError, InstanceRole, PrimaryInstance, SingleInstanceGate, StartupFlags,

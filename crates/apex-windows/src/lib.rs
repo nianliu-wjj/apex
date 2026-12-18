@@ -10,6 +10,6 @@ pub mod secret;
 
 pub use backdrop::{
     BackdropCapability, BackdropMaterial, BackdropOutcome, NativeWindowHandle, apply_backdrop,
-    detect_capability,
+    detect_capability, play_system_beep,
 };
 pub use secret::{SecretError, SecretScope, SecretStore};

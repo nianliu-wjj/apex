@@ -11,7 +11,10 @@ mod bridge;
 mod controller;
 mod geometry;
 
-pub use appkit::{apply_vibrancy_to_view_ptr, is_frontmost_application, screens as screens_native};
+pub use appkit::{
+    apply_vibrancy_to_view_ptr, is_frontmost_application, play_alert_beep,
+    screens as screens_native,
+};
 pub use blur::{ProgressiveBlurGeometry, compute_progressive_blur};
 pub use bridge::{
     BridgeError, MacCapabilities, ResolvedBackdrop, detect_capabilities, resolve_backdrop,
