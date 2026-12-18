@@ -409,10 +409,19 @@ pub fn form_item(label: &str, field: &Rc<FieldState>, control: Element) -> Eleme
         control,
     ];
     for err in field.errors() {
-        children.push(Element::text(format!("Error: {err}")).foreground_token(ColorToken::Focus));
+        children.push(
+            Element::text(format!("Error: {err}"))
+                .foreground_token(ColorToken::Danger)
+                .with_role(crate::Role::Alert)
+                .accessibility_label(format!("{label}: {err}")),
+        );
     }
     for warn in field.warnings() {
-        children.push(Element::text(format!("Warning: {warn}")).foreground_token(ColorToken::Text));
+        children.push(
+            Element::text(format!("Warning: {warn}"))
+                .foreground_token(ColorToken::Warning)
+                .accessibility_label(format!("{label}: {warn}")),
+        );
     }
     Element::column(children)
         .key(format!("form-item-{}", field.name()))

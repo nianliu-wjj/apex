@@ -2,6 +2,7 @@
 
 use apex_core::{Point, Rect};
 
+use crate::tw::TailwindStyle as _;
 use crate::{ColorToken, Element};
 
 /// Stable handle referencing a mounted overlay entry inside an [`OverlayRoot`].
@@ -524,6 +525,8 @@ pub fn overlay_surface(
     };
     Element::column(children)
         .key(format!("overlay-{}", entry.id.raw()))
+        .absolute()
+        .inset_xy(l, t)
         .width(width)
         .height(height)
         .padding(10.0)

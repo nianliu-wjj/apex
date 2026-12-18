@@ -128,6 +128,7 @@ pub use reconcile::{
 pub use response::Response;
 pub use rich_text::{
     ClampedTextLayout, IconDef, IconId, IconRegistry, RichTextModel, TextOverflow, TextSpan,
+    ellipsis_view,
 };
 pub use scroll_anchor::{NodeTransform, ScrollAnchor, ScrollPhysics};
 pub use section_list::{ListSection, SectionList, SectionListEvent};

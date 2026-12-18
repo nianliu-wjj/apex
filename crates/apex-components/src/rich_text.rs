@@ -225,31 +225,118 @@ impl RichTextModel {
         ClampedTextLayout { lines, truncated }
     }
 
-    /// Projects this rich text model into a retained row of styled [`Element`] runs.
+    /// Projects this rich text model into a retained view, honoring `overflow` (`Ellipsis` / `LineClamp`).
     pub fn to_element(&self, theme: &Theme) -> Element {
+        match self.overflow {
+            TextOverflow::Ellipsis | TextOverflow::LineClamp(_) => {
+                let clamped = self.layout_clamped(48);
+                let rows: Vec<Element> = clamped
+                    .lines
+                    .into_iter()
+                    .map(|line| {
+                        Element::text(line).foreground(theme.color(ColorToken::Text).into())
+                    })
+                    .collect();
+                return Element::column(rows).gap(2.0).clip(true);
+            }
+            TextOverflow::Clip => {}
+        }
         let children: Vec<Element> = self
             .spans
             .iter()
-            .map(|span| {
-                let mut el = Element::text(span.text.as_str());
-                if let Some(color) = span.color {
-                    el = el.foreground(color.into());
-                } else if span.link.is_some() {
-                    el = el.foreground(theme.color(ColorToken::Action).into());
-                }
-                if span.underline || span.link.is_some() {
-                    el = el.text_decoration(TextDecoration::Underline);
-                } else if span.line_through {
-                    el = el.text_decoration(TextDecoration::LineThrough);
-                }
-                if span.tabular_numbers {
-                    el = el.tabular_numbers(true);
-                }
-                el
-            })
+            .map(|span| Self::build_span_element(span, theme, None))
             .collect();
         Element::row(children)
     }
+
+    /// 交互式富文本投影：带 `link` 的 span 渲染为可点击激活元素并触发 `on_link(url)`。
+    pub fn to_element_interactive(
+        &self,
+        theme: &Theme,
+        on_link: impl Fn(String) + 'static,
+    ) -> Element {
+        let on_link: std::rc::Rc<dyn Fn(String)> = std::rc::Rc::new(on_link);
+        let children: Vec<Element> = self
+            .spans
+            .iter()
+            .map(|span| Self::build_span_element(span, theme, Some(std::rc::Rc::clone(&on_link))))
+            .collect();
+        Element::row(children)
+    }
+
+    fn build_span_element(
+        span: &TextSpan,
+        theme: &Theme,
+        on_link: Option<std::rc::Rc<dyn Fn(String)>>,
+    ) -> Element {
+        let mut el = if let (Some(url), Some(handler)) = (&span.link, on_link) {
+            let url_owned = url.clone();
+            Element::button(span.text.as_str(), move || handler(url_owned.clone()))
+                .background_token(ColorToken::Canvas)
+                .padding(0.0)
+        } else {
+            Element::text(span.text.as_str())
+        };
+        if let Some(color) = span.color {
+            el = el.foreground(color.into());
+        } else if span.link.is_some() {
+            el = el.foreground(theme.color(ColorToken::Action).into());
+        }
+        if span.underline || span.link.is_some() {
+            el = el.text_decoration(TextDecoration::Underline);
+        } else if span.line_through {
+            el = el.text_decoration(TextDecoration::LineThrough);
+        }
+        if span.tabular_numbers {
+            el = el.tabular_numbers(true);
+        }
+        el
+    }
+}
+
+/// 独立 Ellipsis 文本截断与展开/收起组件（`MISSING-FEATURES-REQUIREMENTS.md` & `CREMA-PARITY.md`）。
+pub fn ellipsis_view(
+    text: &str,
+    max_chars: usize,
+    expanded: bool,
+    config: &crate::UiConfig,
+    on_toggle: impl Fn(bool) + 'static,
+) -> Element {
+    let limit = max_chars.max(1);
+    let chars: Vec<char> = text.chars().collect();
+    let needs_clamp = chars.len() > limit;
+    let display = if !needs_clamp || expanded {
+        text.to_owned()
+    } else {
+        let mut s: String = chars.iter().take(limit.saturating_sub(1)).collect();
+        s.push('…');
+        s
+    };
+    let mut children = vec![
+        Element::text(display)
+            .foreground_token(ColorToken::Text)
+            .accessibility_label(text.to_owned()),
+    ];
+    if needs_clamp {
+        let next = !expanded;
+        let toggle_label = if expanded {
+            config.text_resolved("collapse")
+        } else {
+            config.text_resolved("expand")
+        };
+        children.push(crate::widgets::button_view(
+            toggle_label,
+            crate::widgets::Variant::Ghost,
+            crate::widgets::WidgetSize::Sm,
+            crate::widgets::BaseState::new(),
+            config,
+            move || on_toggle(next),
+        ));
+    }
+    Element::row(children)
+        .gap(6.0)
+        .theme(config.theme())
+        .direction(config.direction())
 }
 
 /// Stable logical identifier for a vector icon inside [`IconRegistry`].

@@ -312,36 +312,63 @@ impl QrCodeModel {
         {
             return Ok(frame.clone());
         }
-        let extent = options
-            .quiet_zone
-            .checked_mul(2)
-            .and_then(|padding| padding.checked_add(self.size as u32))
-            .and_then(|modules| modules.checked_mul(options.module_size))
-            .filter(|pixels| (1..=4096).contains(pixels))
+        let padding = options
+            .padding_px
+            .unwrap_or_else(|| options.quiet_zone.saturating_mul(options.module_size));
+        let natural_matrix = (self.size as u32)
+            .checked_mul(options.module_size)
+            .filter(|m| *m > 0)
             .ok_or(QrCodeError::ImageExtent)?;
+        let natural_extent = padding
+            .checked_mul(2)
+            .and_then(|p| p.checked_add(natural_matrix))
+            .ok_or(QrCodeError::ImageExtent)?;
+        let extent = options
+            .target_size_px
+            .unwrap_or(natural_extent)
+            .max(padding.saturating_mul(2).saturating_add(1));
+        if !(1..=4096).contains(&extent) {
+            return Err(QrCodeError::ImageExtent);
+        }
+        let inner_px = extent.saturating_sub(padding.saturating_mul(2));
         let dark = [
             *options.dark.red(),
             *options.dark.green(),
             *options.dark.blue(),
-            255,
+            options.dark_alpha,
         ];
         let light = [
             *options.light.red(),
             *options.light.green(),
             *options.light.blue(),
-            255,
+            options.light_alpha,
         ];
+        let icon_span = if options.icon_size_pct > 0 {
+            ((self.size as f64) * (f64::from(options.icon_size_pct) / 100.0)).round() as usize
+        } else {
+            0
+        };
+        let icon_start = self.size.saturating_sub(icon_span) / 2;
+        let icon_end = icon_start.saturating_add(icon_span);
+
         let mut pixels = Vec::with_capacity((extent * extent * 4) as usize);
         // All encoding and pixel generation run outside the cache lock.
         for py in 0..extent {
-            let my = py / options.module_size;
+            let in_y = py.checked_sub(padding).filter(|&v| v < inner_px);
+            let y =
+                in_y.map(|v| ((u64::from(v) * (self.size as u64)) / u64::from(inner_px)) as usize);
             for px in 0..extent {
-                let mx = px / options.module_size;
-                let x = mx.checked_sub(options.quiet_zone);
-                let y = my.checked_sub(options.quiet_zone);
+                let in_x = px.checked_sub(padding).filter(|&v| v < inner_px);
+                let x = in_x
+                    .map(|v| ((u64::from(v) * (self.size as u64)) / u64::from(inner_px)) as usize);
                 let is_dark = match (x, y) {
-                    (Some(x), Some(y)) if x < self.size as u32 && y < self.size as u32 => {
-                        self.modules[y as usize * self.size + x as usize]
+                    (Some(col), Some(row)) if col < self.size && row < self.size => {
+                        let in_icon = icon_span > 0
+                            && row >= icon_start
+                            && row < icon_end
+                            && col >= icon_start
+                            && col < icon_end;
+                        !in_icon && self.modules[row * self.size + col]
                     }
                     _ => false,
                 };

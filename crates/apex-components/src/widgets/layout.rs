@@ -473,6 +473,9 @@ pub fn backdrop(scrim: apex_core::Rgba, width: f32, height: f32) -> Element {
 pub struct ToastItem {
     id: u64,
     message: String,
+    description: Option<String>,
+    action_label: Option<String>,
+    loading: bool,
     variant: Variant,
     remaining_ms: u64,
 }
@@ -490,6 +493,24 @@ impl ToastItem {
         &self.message
     }
 
+    /// Optional secondary description for rich toasts.
+    #[must_use]
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+
+    /// Optional action button label for rich toasts.
+    #[must_use]
+    pub fn action_label(&self) -> Option<&str> {
+        self.action_label.as_deref()
+    }
+
+    /// Whether this toast is an in-flight promise loading notification.
+    #[must_use]
+    pub const fn is_loading(&self) -> bool {
+        self.loading
+    }
+
     /// Semantic emphasis variant.
     #[must_use]
     pub const fn variant(&self) -> Variant {
@@ -503,7 +524,7 @@ impl ToastItem {
     }
 }
 
-/// Bounded queue controller managing transient toast notifications (`docs/IMPLEMENTATION.md` §6.8).
+/// Bounded queue controller managing transient toast notifications (`docs/IMPLEMENTATION.md` §6.8 & Sonner parity).
 #[derive(Debug, Clone)]
 pub struct ToastState {
     max_visible: usize,
@@ -524,6 +545,18 @@ impl ToastState {
 
     /// Enqueues a toast with `ttl_ms` lifetime, evicting the oldest if capacity is reached.
     pub fn push(&mut self, message: impl Into<String>, variant: Variant, ttl_ms: u64) -> u64 {
+        self.push_rich(message, None, variant, None, ttl_ms)
+    }
+
+    /// 推送带描述与可选动作标签的富内容 Toast（Sonner `push_rich` 对标）。
+    pub fn push_rich(
+        &mut self,
+        title: impl Into<String>,
+        description: Option<String>,
+        variant: Variant,
+        action_label: Option<String>,
+        ttl_ms: u64,
+    ) -> u64 {
         let id = self.next_id;
         self.next_id = self.next_id.saturating_add(1);
         if self.items.len() >= self.max_visible {
@@ -531,11 +564,57 @@ impl ToastState {
         }
         self.items.push(ToastItem {
             id,
-            message: message.into(),
+            message: title.into(),
+            description,
+            action_label,
+            loading: false,
             variant,
             remaining_ms: ttl_ms.max(1),
         });
         id
+    }
+
+    /// 启动一条异步加载态 Toast（Sonner `promise` 对标），返回可用于 [`Self::resolve`] / [`Self::reject`] 的 ID。
+    pub fn promise(&mut self, loading_message: impl Into<String>) -> u64 {
+        let id = self.next_id;
+        self.next_id = self.next_id.saturating_add(1);
+        if self.items.len() >= self.max_visible {
+            self.items.remove(0);
+        }
+        self.items.push(ToastItem {
+            id,
+            message: loading_message.into(),
+            description: None,
+            action_label: None,
+            loading: true,
+            variant: Variant::Secondary,
+            remaining_ms: u64::MAX,
+        });
+        id
+    }
+
+    /// 将指定 `promise` Toast 原地转为成功态并重新计入自动消失倒计时。
+    pub fn resolve(&mut self, id: u64, success_message: impl Into<String>, ttl_ms: u64) -> bool {
+        let Some(item) = self.items.iter_mut().find(|item| item.id == id) else {
+            return false;
+        };
+        item.message = success_message.into();
+        item.loading = false;
+        item.variant = Variant::Primary;
+        item.remaining_ms = ttl_ms.max(1);
+        true
+    }
+
+    /// 将指定 `promise` Toast 原地转为失败态（`Variant::Danger`，Sonner `reject` 对标）。
+    pub fn reject(&mut self, id: u64, error_message: impl Into<String>, ttl_ms: u64) -> bool {
+        let Some(item) = self.items.iter_mut().find(|item| item.id == id) else {
+            return false;
+        };
+        item.message = error_message.into();
+        item.loading = false;
+        item.variant = Variant::Danger;
+        item.remaining_ms = ttl_ms.max(1);
+        true
     }
 
     /// Dismisses a toast by `id`, returning `true` if removed.
@@ -545,12 +624,15 @@ impl ToastState {
         self.items.len() < before
     }
 
-    /// Advances toast lifetimes by `elapsed_ms` and removes expired notifications.
+    /// Advances toast lifetimes by `elapsed_ms` and removes expired notifications (in-flight promises do not expire).
     pub fn tick(&mut self, elapsed_ms: u64) {
         for item in &mut self.items {
-            item.remaining_ms = item.remaining_ms.saturating_sub(elapsed_ms);
+            if !item.loading {
+                item.remaining_ms = item.remaining_ms.saturating_sub(elapsed_ms);
+            }
         }
-        self.items.retain(|item| item.remaining_ms > 0);
+        self.items
+            .retain(|item| item.loading || item.remaining_ms > 0);
     }
 
     /// Currently active toast items from oldest to newest.

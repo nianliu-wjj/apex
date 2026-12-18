@@ -1,8 +1,13 @@
 //! Production widget catalog organized strictly into Base (state/behavior) + Recipe (visuals).
 
 mod agenda;
+pub mod shadcn_combo;
 pub mod shadcn_structural;
 pub use agenda::{AgendaEntry, AgendaEvent, AgendaView};
+pub use shadcn_combo::{
+    CommandPaletteEntry, CommandPaletteNestedState, CommandPalettePage, DropdownMenuNode,
+    NavigationMenuItem, command_palette_nested, dropdown_menu_tree_view, navigation_menu_view,
+};
 pub(crate) mod animated_container;
 pub use animated_container::AnimatedContainer;
 pub(crate) mod animated_layout;
@@ -23,7 +28,10 @@ pub mod layout;
 pub mod mask;
 pub use mask::{CharClass, MaskSpec, MaskToken, MaskedInputState, masked_input_view};
 pub mod media;
-pub use media::{animated_image_from_bytes, animated_image_view, image_view, image_view_cached};
+pub use media::{
+    AsyncImageState, animated_image_from_bytes, animated_image_view, async_image_view, image_view,
+    image_view_cached,
+};
 pub mod mindmap;
 pub use mindmap::{MindMapViewState, mindmap_view};
 pub mod navigation;

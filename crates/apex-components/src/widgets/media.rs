@@ -87,6 +87,66 @@ pub fn animated_image_from_bytes(
     ))
 }
 
+/// 异步图像加载三态（`AsyncImage` 组件，`MISSING-FEATURES-REQUIREMENTS.md` & `CREMA-PARITY.md`）。
+#[derive(Debug, Clone)]
+pub enum AsyncImageState {
+    /// 加载中（显示骨架/加载占位）。
+    Loading,
+    /// 已解码就绪，可直接渲染位图。
+    Ready(apex_scene::Bitmap),
+    /// 加载或解码失败，附可读错误原因。
+    Failed(String),
+}
+
+/// 异步图像组件：自动渲染 Loading 占位、Ready 位图或 Failed 错误提示 + 重试按钮。
+pub fn async_image_view(
+    accessibility_label: impl Into<String>,
+    state: &AsyncImageState,
+    width: f32,
+    height: f32,
+    config: &UiConfig,
+    on_retry: impl Fn() + 'static,
+) -> Element {
+    let label = accessibility_label.into();
+    match state {
+        AsyncImageState::Loading => {
+            Element::column([Element::text(config.text_resolved("loading"))
+                .foreground_token(ColorToken::TextSecondary)])
+            .width(width.max(16.0))
+            .height(height.max(16.0))
+            .padding(8.0)
+            .radius(6.0)
+            .background_token(ColorToken::Subtle)
+            .accessibility_label(format!("{label}: loading"))
+            .theme(config.theme())
+        }
+        AsyncImageState::Ready(bitmap) => Element::bitmap(bitmap.clone())
+            .width(width.max(1.0))
+            .height(height.max(1.0))
+            .accessibility_label(label)
+            .theme(config.theme()),
+        AsyncImageState::Failed(reason) => Element::column([
+            Element::text(format!("{}: {reason}", config.text_resolved("error")))
+                .foreground_token(ColorToken::Danger),
+            crate::widgets::button_view(
+                config.text_resolved("retry"),
+                crate::widgets::Variant::Secondary,
+                crate::widgets::WidgetSize::Sm,
+                crate::widgets::BaseState::new(),
+                config,
+                on_retry,
+            ),
+        ])
+        .width(width.max(80.0))
+        .padding(8.0)
+        .gap(6.0)
+        .radius(6.0)
+        .background_token(ColorToken::Surface)
+        .accessibility_label(format!("{label}: failed"))
+        .theme(config.theme()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
