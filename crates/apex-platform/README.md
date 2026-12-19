@@ -145,7 +145,7 @@ fn open_second(control: &MultiWindowControl) {
 - `parse_hotkey_code` 只识别少量键名（`a`–`h`、`k`、`n`、`o`、`p`–`t`、`w`、`space`），数字、F 键与其余字母返回 `unsupported global hotkey`。
 - `MenuReservedRole`、`NotificationCategory`、`DockBadgeSpec`、`AutoLaunchPolicy`、`FileAssociationSpec`、`UrlSchemeSpec` 只是声明式规范类型，没有对应的 OS 注册实现。
 - `WindowStyle` 的 `has_shadow` / `movable` / `join_all_spaces` / `full_screen_auxiliary` / `hidden_in_mission_control` / `activates_on_click` 只是描述字段，`attributes()` 只映射 decorations / transparent / resizable / level / visible / position（以及 macOS 的 overlay titlebar）。
-- `DesktopApp::reopened` 只在 `#[cfg(target_os = "macos")]` 的 `reopen` 中派发；源码注释明确它属于超出上游实现的开发支持。`clipboard.rs` 未实现字符串元数据、多条目与文件写入；原生图像测试默认跳过（需 `scripts/test-clipboard-windows.ps1` 在 STA PowerShell 中执行）。
+- `DesktopApp::reopened` 只在 `#[cfg(target_os = "macos")]` 的 `reopen` 中派发；源码注释明确它属于超出上游实现的开发支持。`clipboard.rs` 未实现字符串元数据、多条目与文件写入；原生图像测试默认跳过（需设置 `APEX_CLIPBOARD_NATIVE_TEST=1` 后执行 `cargo test -p apex-platform --lib windows_native_image_roundtrip -- --ignored`）。
 
 ## 测试与校验
 

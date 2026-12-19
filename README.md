@@ -142,8 +142,8 @@ cargo run -p apex-cli -- bench --json
 | 平台 | 实测环境与范围 | `fmt` & `clippy -D warnings` | 全量测试与专项门禁 | 性能 / 体积 / 无头验收 |
 | --- | --- | --- | --- | --- |
 | **Windows（2026-12-17 实测）** | Windows 11 x86_64 · `rustc 1.96.1` · DX12 | 28 crates + 3 apps + 根工作台 默认 & `--all-features` 0 告警通过 | 全工作区测试通过、零 `pub` 字段硬零、DX12 GPU 5/5、ConPTY 1/1、隐藏窗口 1/1、6 语种 `.ftl`、78 组件矩阵覆盖、3 独立应用无头通过 | `apex bench` `passed=true`（p50 `0.299ms` / p99 `2.010ms` / 100k scroll `0.878ms`）；`hello.exe` `0.792 MiB`、`apex-workbench.exe` `7.114 MiB`（≤7.83 MB）；45s 稳态 `20.28 MiB`（+0.019%）；端到端冷启动 `134–212ms`（待优化至 ≤95ms） |
-| **macOS（待本轮在 macOS 复跑）** | `scripts/verify-macos.sh` 已三端同步 | 待在 macOS 真机执行 `verify-macos.sh` | 已完成 `apex-macos` AppKit FFI 与 `T1/T2/T3` 修复，待 macOS 真机生成基线并复跑 | 待 macOS 真机回填 `evidence/perf/` |
-| **Linux（待本轮在 Linux 复跑）** | `scripts/verify-linux.sh` 已三端同步 | 待在 Linux 图形会话执行 `verify-linux.sh` | 历史仅 VMware 43 项运行时；待 Linux 生成黄金基线并跑 Vulkan GPU 与 `cargo-fuzz` | 待 Linux 真机回填 `evidence/perf/` |
+| **macOS（2026-12-19 实测）** | macOS 26.7.3 x86_64 · `rustc 1.96.1` · VMware（无物理 Metal 适配器） | 28 crates + 3 apps + 根工作台 默认 & `--all-features` + `rustdoc -D warnings` 0 告警通过 | 全工作区 32 包 1,644 项测试 + 28 项 doctest 全通过、AppKit `screens_probe` 实测、Unix `openpty` 1/1、`.app` 打包 + `plutil -lint` + `codesign --verify --deep --strict` 通过、17 张 macOS 黄金图已入库 | `apex bench` `passed=true`（p50 `0.351ms` / p99 `0.657ms` / `hello` `0.752 MiB`）；9 个无头应用/示例全部通过；物理 Metal GPU 离屏测试待真机 Mac 验收 |
+| **Linux（待在 Linux 复跑）** | X11/Wayland · `rustc 1.96.1` · Vulkan | 待在 Linux 图形会话执行 `cargo clippy --workspace --all-targets --all-features -- -D warnings` | 历史仅 VMware 43 项运行时；待 Linux 生成黄金基线并跑 Vulkan GPU 与 `cargo-fuzz` | 待 Linux 真机回填 `evidence/perf/` |
 
 ---
 

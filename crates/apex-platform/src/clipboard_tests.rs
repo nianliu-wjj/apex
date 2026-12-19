@@ -71,7 +71,7 @@ fn existing_text_hosts_report_images_as_unsupported() {
 
 #[cfg(target_os = "windows")]
 #[test]
-#[ignore = "Run through scripts/test-clipboard-windows.ps1 to preserve the user's clipboard"]
+#[ignore = "Set APEX_CLIPBOARD_NATIVE_TEST=1 and run with --ignored to test native clipboard image roundtrip"]
 fn windows_native_image_roundtrip_preserves_rgba_and_rejects_bad_pixels()
 -> Result<(), ClipboardError> {
     assert_eq!(

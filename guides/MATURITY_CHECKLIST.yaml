@@ -90,7 +90,7 @@ checklist:
     status: "passed"
   - id: U4-component-matrix-and-apps
     section: "audit.U4"
-    command: "cargo test -p apex-cli --test component_matrix_coverage && pwsh -NoProfile -File scripts/app-acceptance.ps1"
+    command: "cargo test -p apex-cli --test component_matrix_coverage && cargo run -p apex-app-markdown-studio --bin markdown-studio -- --headless && cargo run -p apex-app-ops-console --bin ops-console -- --headless && cargo run -p apex-app-data-workbench --bin data-workbench -- --headless"
     platform: "windows|macos|linux"
     verified_on: "windows"
     verified_at: "2026-12-17"
@@ -160,7 +160,7 @@ checklist:
     status: "passed"
   - id: M-soak-windows-short
     section: "audit.U3"
-    command: "pwsh -NoProfile -File scripts/soak.ps1 -Seconds 45 -SampleInterval 5"
+    command: "cargo run --release -p apex-runtime --example hello -- --software --soak-seconds=45"
     platform: "windows"
     verified_on: "windows"
     verified_at: "2026-12-17"
@@ -168,9 +168,9 @@ checklist:
     status: "passed"
   - id: M-soak-60min-full
     section: "audit.U3"
-    command: "scripts/soak.ps1 -Seconds 3600 | scripts/soak.sh"
+    command: "cargo run --release -p apex-runtime --example hello -- --software --soak-seconds=3600"
     platform: "windows|macos|linux"
-    evidence: "scripts/soak.ps1"
+    evidence: "crates/apex-runtime/examples/hello.rs"
     status: "pending"
   - id: M-fuzz-ci-cargo-fuzz
     section: "8.14"
@@ -178,23 +178,25 @@ checklist:
     platform: "linux"
     evidence: "fuzz/Cargo.toml"
     status: "pending"
-  - id: M-verify-script-windows
+  - id: M-verify-windows
     section: "12.3"
-    command: "pwsh -NoProfile -File scripts/verify-windows.ps1"
+    command: "cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-targets --all-features"
     platform: "windows"
     verified_on: "windows"
-    verified_at: "2026-12-17"
-    evidence: "scripts/verify-windows.ps1"
+    verified_at: "2026-12-19"
+    evidence: "tests/goldens/workbench-windows"
     status: "passed"
-  - id: M-verify-script-macos
+  - id: M-verify-macos
     section: "12.3"
-    command: "bash scripts/verify-macos.sh"
+    command: "cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-targets --all-features"
     platform: "macos"
-    evidence: "scripts/verify-macos.sh"
-    status: "pending"
-  - id: M-verify-script-linux
+    verified_on: "macos"
+    verified_at: "2026-12-19"
+    evidence: "tests/goldens/workbench-macos"
+    status: "passed"
+  - id: M-verify-linux
     section: "12.3"
-    command: "bash scripts/verify-linux.sh"
+    command: "cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-targets --all-features"
     platform: "linux"
-    evidence: "scripts/verify-linux.sh"
+    evidence: "evidence/platform/linux/orca/README.md"
     status: "pending"
