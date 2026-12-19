@@ -1,5 +1,0 @@
-event_loop_build_ms=56 create_window_ms=51 total_ms=107 
-event_loop_build_ms=47 create_window_ms=35 total_ms=82 
-event_loop_build_ms=46 create_window_ms=40 total_ms=86 
-event_loop_build_ms=47 create_window_ms=50 total_ms=98 
-event_loop_build_ms=43 create_window_ms=35 total_ms=79 

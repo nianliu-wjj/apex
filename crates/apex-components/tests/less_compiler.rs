@@ -121,8 +121,8 @@ fn standalone_at_rule_does_not_turn_into_a_descendant_selector() -> anyhow::Resu
 
 #[test]
 fn parent_selectors_match_frozen_lessjs_output() -> anyhow::Result<()> {
-    let source = include_str!("../../../evidence/parity/less/parent-selectors.less");
-    let reference = include_str!("../../../evidence/parity/less/parent-selectors.lessjs.css");
+    let source = include_str!("fixtures/less/parent-selectors.less");
+    let reference = include_str!("fixtures/less/parent-selectors.lessjs.css");
     let output = LessCompiler::new().compile("parent-selectors.less", source)?;
     assert_eq!(
         output.css(),
@@ -136,8 +136,8 @@ fn parent_selectors_match_frozen_lessjs_output() -> anyhow::Result<()> {
 
 #[test]
 fn variable_interpolation_matches_frozen_lessjs_output() -> anyhow::Result<()> {
-    let source = include_str!("../../../evidence/parity/less/interpolation.less");
-    let reference = include_str!("../../../evidence/parity/less/interpolation.lessjs.css");
+    let source = include_str!("fixtures/less/interpolation.less");
+    let reference = include_str!("fixtures/less/interpolation.lessjs.css");
     let output = LessCompiler::new().compile("interpolation.less", source)?;
     assert_eq!(
         output.css(),
@@ -246,8 +246,8 @@ fn invalid_non_ascii_hex_in_a_color_function_does_not_panic() -> anyhow::Result<
 
 #[test]
 fn color_functions_match_frozen_lessjs_output() -> anyhow::Result<()> {
-    let source = include_str!("../../../evidence/parity/less/color-functions.less");
-    let reference = include_str!("../../../evidence/parity/less/color-functions.lessjs.css");
+    let source = include_str!("fixtures/less/color-functions.less");
+    let reference = include_str!("fixtures/less/color-functions.lessjs.css");
     let output = LessCompiler::new().compile("color-functions.less", source)?;
     assert_eq!(output.css(), reference.replace("\r\n", "\n"));
     assert_eq!(

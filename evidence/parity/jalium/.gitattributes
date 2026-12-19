@@ -1,7 +1,0 @@
-* -text
-.gitattributes text eol=lf
-README.md text eol=lf
-artifact-lock.sha256 text eol=lf
-original-candidate/** -text
-post-freeze-review/** -text
-current-review/** -text

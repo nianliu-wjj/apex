@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\mygo-inventory-proposed\audit-mygo.py", line 377, in <module>
-    text = content.decode("utf-8-sig")
-  File "C:\Python314\Lib\encodings\utf_8_sig.py", line 23, in decode
-    (output, consumed) = codecs.utf_8_decode(input, errors, True)
-                         ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
-UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 6: invalid continuation byte
-decoding with 'utf-8-sig' codec failed

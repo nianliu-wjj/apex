@@ -1,1 +1,0 @@
-Error: [FluentDiagnostic { kind: MissingTranslation, locale: "fr", namespace: "app", resource: "", key: Some("race"), byte_offset: None, line: None, column: None, detail: "translation lacks source value or attribute" }]

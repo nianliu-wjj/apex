@@ -4,9 +4,8 @@ use anyhow::{Result, bail};
 use apex_app::{NavigationFailureKind, Query, RouteRecord, RouterV2, RouterV2GuardOutcome};
 use std::fmt::Write;
 
-const STEPS: &str = include_str!("../../../evidence/parity/vue-router/fragment-steps.tsv");
-const REFERENCE: &str =
-    include_str!("../../../evidence/parity/vue-router/vue-router-fragments.tsv");
+const STEPS: &str = include_str!("fixtures/vue-router/fragment-steps.tsv");
+const REFERENCE: &str = include_str!("fixtures/vue-router/vue-router-fragments.tsv");
 
 #[test]
 fn url_paths_and_fragments_match_vue_router_memory_history() -> Result<()> {

@@ -1,8 +1,0 @@
-{
-  "reviewer": "/root/floem_inventory",
-  "method": "read-only static source and raw metadata review",
-  "executed_scripts": false,
-  "identity_or_scope_false_pass_found": false,
-  "finding": "Original audit helper was a first-generation writer despite its read-only docstring; default replay would fail. Independent ZIP verifier does not reselect latest/tag raw HTTP metadata.",
-  "resolution": "Corrected helper docstring and original README; formal default audit is read-only and recomputes latest/tag/commit raw chain plus pinned artifact locks. Full ZIP/source byte recheck remains explicit original-target command."
-}

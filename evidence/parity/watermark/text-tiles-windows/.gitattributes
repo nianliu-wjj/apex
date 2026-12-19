@@ -1,9 +1,0 @@
-*.md text eol=lf
-*.py text eol=lf
-*.mjs text eol=lf
-*.json -text
-*.patch -text
-checks/** -text
-reference/** -text
-initial/** -text
-source-final/** -text

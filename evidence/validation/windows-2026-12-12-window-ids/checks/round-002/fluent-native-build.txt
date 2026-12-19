@@ -1,7 +1,0 @@
-   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
-   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
-   Compiling apex-macos v0.1.0 (D:\apex\crates\apex-macos)
-   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
-   Compiling apex-app v0.1.0 (D:\apex\crates\apex-app)
-   Compiling apex-test v0.1.0 (D:\apex\crates\apex-test)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 58.08s

@@ -1,5 +1,0 @@
-[build]
-target-dir = "target"
-
-[registries.crates-io]
-protocol = "sparse"

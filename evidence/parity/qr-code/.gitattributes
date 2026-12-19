@@ -1,6 +1,0 @@
-*.tsv -text
-*.json -text
-*.txt -text
-*.mjs text eol=lf
-*.py text eol=lf
-*.md text eol=lf

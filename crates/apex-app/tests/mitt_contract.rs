@@ -125,7 +125,7 @@ fn ordered_registry_and_dispatch_match_frozen_mitt_trace() -> Result<()> {
     reentrant_dispatch(&bus, &trace)?;
     aborts_on_error(&bus, &trace);
     same_payload_identity(&trace);
-    let expected = include_str!("../../../evidence/parity/mitt/dispatch.txt");
+    let expected = include_str!("fixtures/mitt/dispatch.txt");
     assert_eq!(&*trace.borrow(), &expected.lines().collect::<Vec<_>>());
     Ok(())
 }

@@ -1,3 +1,0 @@
-   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
-   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 04s

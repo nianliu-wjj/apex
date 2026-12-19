@@ -1,6 +1,0 @@
-tree 31da47c544453676b2a4392481ef39c105f2ab81
-parent 67d4c44c8764479db046ae7f7f00dc304198b880
-author Supper Jal <supperjal@icloud.com> 1796727482 +0800
-committer Supper Jal <supperjal@icloud.com> 1796727482 +0800
-
-ci: use the SDK Manager package-file syntax on hosted Windows

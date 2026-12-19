@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\jalium-inventory-proposed\audit-jalium-review.py", line 49, in <module>
-    assert sha256(canonical(current)).hexdigest() == row["canonical_lf_sha256"], "semantic review stale: " + row["path"]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: semantic review stale: crates/apex-reactive/src/cascade.rs

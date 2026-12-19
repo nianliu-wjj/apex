@@ -1,3 +1,0 @@
-1797523766052 INFO apex.example.hello - - Apex window ready scale=1.5 size=PhysicalSize { width: 960, height: 600 }
-1797523766055 INFO apex.example.hello - - Apex first frame presented backend=Software startup_ms=134 since_ready_ms=2
-1797523777065 INFO apex.example.hello - - Apex hello closed frames=1 gpu_submissions=0 idle_check=true soak_seconds=0

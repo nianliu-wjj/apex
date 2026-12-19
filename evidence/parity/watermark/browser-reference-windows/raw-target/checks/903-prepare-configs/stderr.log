@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\watermark-browser-reference-proposed\prepare-configs.py", line 16, in <module>
-    assert path.read_bytes() == data, path
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: D:\apex\output\playwright\watermark-reference\config-dpi-1.json

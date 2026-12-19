@@ -9,15 +9,15 @@ use crate::{Role, Ui};
 
 const INPUT: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/parity/qr-code/input.tsv"
+    "/tests/fixtures/qr-code/input.tsv"
 ));
 const MATRICES: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/parity/qr-code/matrices.tsv"
+    "/tests/fixtures/qr-code/matrices.tsv"
 ));
 const PIXELS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/parity/qr-code/pixels.tsv"
+    "/tests/fixtures/qr-code/pixels.tsv"
 ));
 
 fn hex_bytes(hex: &str) -> anyhow::Result<Vec<u8>> {

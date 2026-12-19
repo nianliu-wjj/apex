@@ -1,4 +1,0 @@
-*.sha256 -text
-*.tsv -text
-inventory.json -text
-verification.json -text

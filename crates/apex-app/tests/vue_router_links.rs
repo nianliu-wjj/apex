@@ -6,8 +6,8 @@ use std::rc::Rc;
 use anyhow::{Context, Result};
 use apex_app::{RouteMatchOptions, RouteRecord, RouterV2, RouterV2GuardOutcome};
 
-const STEPS: &str = include_str!("../../../evidence/parity/vue-router/link-steps.tsv");
-const REFERENCE: &str = include_str!("../../../evidence/parity/vue-router/vue-router-links.tsv");
+const STEPS: &str = include_str!("fixtures/vue-router/link-steps.tsv");
+const REFERENCE: &str = include_str!("fixtures/vue-router/vue-router-links.tsv");
 
 #[test]
 fn link_activity_matches_vue_router() -> Result<()> {

@@ -1,1 +1,0 @@
-D:\apex\docs\ui-docs\projects-all.md:24116:8. **布局是 320 行/次的数学**：qGeomCalc（`qlayoutengine.cpp:43-320`）证明 layout 算法本体是小的（Fixed64 定点 + 盈余/缺损两套规则）；**Qt stretch = 盈余分配**、**Flexbox grow = 权重放大**是语义差异，SDK 文档必须写明；**Apex 不改「Flexbox 语义」**（用 Taffy）但 sizeHint 四维 + h4w 需保留。

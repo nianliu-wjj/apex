@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\mirui-inventory-proposed\prepare-review.py", line 115, in <module>
-    assert matches, path
-           ^^^^^^^
-AssertionError: mircc/src/frontend

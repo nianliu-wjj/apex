@@ -1,9 +1,0 @@
-present window=1 label="window 1 stage 0" backend=Gpu frames=1 gpu=1 sync_ns=3884700
-present window=2 label="window 2 stage 0" backend=Gpu frames=1 gpu=1 sync_ns=1527700
-present window=2 label="window 2 stage 1" backend=Gpu frames=2 gpu=2 sync_ns=202000
-present window=1 label="window 1 stage 1" backend=Gpu frames=2 gpu=2 sync_ns=166400
-present window=1 label="window 1 stage 1" backend=Gpu frames=3 gpu=3 sync_ns=0
-present window=2 label="window 2 stage 2" backend=Gpu frames=3 gpu=3 sync_ns=123500
-final window=1 frames=3 gpu=3 total_ns=4250200 prepare_ns=27500 present_ns=3989500 sync_ns=0
-final window=2 frames=3 gpu=3 total_ns=1385600 prepare_ns=85800 present_ns=898500 sync_ns=123500
-PASS actual-two-windows dynamic-open worker-wake idle-local-close second-continues closed-weak backend=Gpu

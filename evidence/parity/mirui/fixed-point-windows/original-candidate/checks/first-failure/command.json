@@ -1,8 +1,0 @@
-{
-  "command": "rg -n -i 'mirui|fixed.point|fixed32' docs/ui-docs",
-  "cwd": "D:/apex",
-  "exit_code": 1,
-  "stdout": "",
-  "stderr": "",
-  "meaning": "No matches; later -uuu -a search and document TOCs also contain no MirUI section."
-}

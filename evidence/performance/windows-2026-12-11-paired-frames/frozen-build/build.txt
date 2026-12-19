@@ -1,6 +1,0 @@
-   Compiling apex-components v0.1.0 (D:\apex\crates\apex-components)
-   Compiling apex-platform v0.1.0 (D:\apex\crates\apex-platform)
-   Compiling apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
-   Compiling apex-inspector v0.1.0 (D:\apex\crates\apex-inspector)
-   Compiling apex-workbench v0.1.0 (D:\apex)
-    Finished `release` profile [optimized] target(s) in 2m 44s

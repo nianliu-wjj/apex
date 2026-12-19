@@ -312,7 +312,7 @@ fn state_factory_matches_twenty_one_mappable_official_scenarios() -> TestResult 
         store.reset();
         lines.push(record("empty-seeded-reset", calls.get(), &store, &events));
     }
-    let full = include_str!("../../../evidence/parity/pinia/state-factory.tsv");
+    let full = include_str!("fixtures/pinia/state-factory.tsv");
     assert_eq!(full.lines().count(), 23);
     assert!(full.lines().any(|line| line.starts_with("first-error\t")));
     // JS-only detail cells (this, state object identity and partial registry) are not asserted
@@ -509,7 +509,7 @@ fn factory_reads_writes_panics_and_reset_reentry_match_official_effects() -> Tes
             &reads,
         ));
     }
-    let expected = include_str!("../../../evidence/parity/pinia/state-factory-effects.tsv");
+    let expected = include_str!("fixtures/pinia/state-factory-effects.tsv");
     assert_eq!(lines, expected.lines().collect::<Vec<_>>());
     Ok(())
 }

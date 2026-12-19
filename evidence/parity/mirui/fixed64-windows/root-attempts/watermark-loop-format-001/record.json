@@ -1,8 +1,0 @@
-{
-  "path": "crates/apex-components/src/widgets/watermark.rs",
-  "before_sha256": "823bdc205ae8bddc97100ea108a3fbad311aae5055e24b64353360fc676f9ccd",
-  "after_sha256": "077f43f46dc66357289738bb73aff8ef88ffa50ceb432983dc734fc7ca81e55a",
-  "exit_code": 0,
-  "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "prior_failure_raw_sha256": "9e296df4c5af0e2315f6f209995f579b5e3a6209832bf6c279d8077528168a80"
-}

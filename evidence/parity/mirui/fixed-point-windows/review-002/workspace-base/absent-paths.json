@@ -1,7 +1,0 @@
-{
-  "new_paths_absent_when_independently_checked": [
-    "crates/apex-core/src/fixed.rs",
-    "crates/apex-core/tests/fixed_point.rs"
-  ],
-  "basis": "original candidate local frozen base; root may now be applying authorized changes"
-}

@@ -1,3 +1,0 @@
-{"kind":"presented-view","scale":1.5,"bounds":[0.0, 0.0, 320.0, 192.0],"under_bounds":[0.0, 0.0, 320.0, 192.0],"role":"Some(Presentation)","under_role":"Some(Button)","atlas":null,"commands":[],"clicks":0,"frames":1}
-{"kind":"presented-view","scale":1.5,"bounds":[0.0, 0.0, 320.0, 192.0],"under_bounds":[0.0, 0.0, 320.0, 192.0],"role":"Some(Presentation)","under_role":"Some(Button)","atlas":null,"commands":[],"clicks":1,"frames":2}
-{"kind":"closed","frames":2,"gpu_submissions":0,"backend":"--software","render_error":false}

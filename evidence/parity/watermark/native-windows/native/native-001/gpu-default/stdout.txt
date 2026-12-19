@@ -1,2 +1,0 @@
-{"kind":"presented-view","scale":1.5,"bounds":[0.0, 0.0, 320.0, 192.0],"under_bounds":[0.0, 0.0, 320.0, 192.0],"role":"Some(Presentation)","under_role":"Some(Button)","atlas":{"file":"atlas-0.rgba","pixels":[768,768],"bytes":2359296,"format":"Rgba8Srgb","same_native_allocation":true},"commands":[{"source":[0, 0, 768, 768],"destination":[0.0, 0.0, 512.0, 512.0],"clip":[0.0, 0.0, 320.0, 192.0],"tint":[255,255,255,255]}],"clicks":0,"frames":1}
-{"kind":"closed","frames":1,"gpu_submissions":1,"backend":"--gpu","render_error":false}

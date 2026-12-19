@@ -1,5 +1,0 @@
-{
-  "files": 37,
-  "failures": [],
-  "native_or_performance_acceptance": null
-}

@@ -1,7 +1,0 @@
-{
-  "path": "crates/apex-scene/src/graph.rs",
-  "before_sha256": "c6865b66df7cc65bf3d2666840f76e655c5c40544bcc4f7379fece27712c7a51",
-  "after_sha256": "2e491d5b21da5d40fbdf495393b12d229d347fdd1f9ed31551abab92077de062",
-  "change": "remove one redundant local Vec type annotation; preserve inference, ordering and draw operations",
-  "clippy_failure_raw_sha256": "32608f6704994fb275bb17b06ff3daa2f0d7f1ccc090cc06e8905546d158b462"
-}

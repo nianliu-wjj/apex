@@ -1,9 +1,0 @@
-{
-  "status": "candidate_artifact_identity_verified",
-  "locked_members": 220,
-  "manifest_sha256": "c9f6257c1653872dba75e15e3997c50e91f1251a8c1a25ff69cea9e50b50d676",
-  "self_check_records_verified": [],
-  "full_repository_cache_reaudited_by_this_command": false,
-  "functional_denominator": "not_established",
-  "full_parity": "not_verified"
-}

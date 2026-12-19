@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\fluent-qt-inventory-proposed\prepare-review.py", line 59, in <module>
-    assert len(matches) == 1, (group, project, relative, anchor, matches)
-           ^^^^^^^^^^^^^^^^^
-AssertionError: ('F06', 'fluent-qt', 'bindings/pyside6/api-manifest.json', '"classes": [', [9, 2346, 2435, 2481, 2583])

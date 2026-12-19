@@ -1,8 +1,0 @@
-{
-  "input_sha256": "49000e22ebe6be454af1565600bb2a8dc1407c3afe7195cf24e3cf3c1db01b6d",
-  "auditor_sha256": "f66da5184edc238310c931bfb569bcc13aa1120b68ee49b22b05a086afab52f5",
-  "source_navigation_sha256": "e081475521a8e58c43c97a843991ad7d5de0cf49675b4ddec03a612a3e7ce31f",
-  "counts_derived_from_actual_fluent_qt": true,
-  "upstream_executed": false,
-  "network": false
-}

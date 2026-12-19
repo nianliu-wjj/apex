@@ -1,9 +1,0 @@
-{
-  "package_id": "Jalium.UI",
-  "fixed_version": "26.11.2",
-  "fixed_version_listed_in_observed_index": true,
-  "package_bytes": 30960,
-  "package_sha256": "472162fdff9c1bc9c5a5a0f0b9e6246b767ede1cd20d9dc99053a9b0cc00e7b0",
-  "official_catalog_sha512_verified": true,
-  "package_is_dependency_only_metapackage_not_entire_repository": true
-}

@@ -1,4 +1,0 @@
-{
-  "command": "rg -n 'Fixed|fixed::|pub mod types|pub use' target/reference/mirui-inventory-proposed/acquisition/archive/repository-source/src/lib.rs target/reference/mirui-inventory-proposed/acquisition/archive/repository-source/src/types/mod.rs target/reference/mirui-inventory-proposed/acquisition/archive/repository-source/src/types/geometry.rs",
-  "note": "This nonexistent path was guessed once and is not evidence. The enclosing shell continued with successful rg --files, so enclosing exit code was 0."
-}

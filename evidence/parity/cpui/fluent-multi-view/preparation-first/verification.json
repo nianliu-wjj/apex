@@ -1,4 +1,0 @@
-{
-  "exit_code": 1,
-  "reason": "first generator excluded nested manifest.json by filename instead of root relative path"
-}

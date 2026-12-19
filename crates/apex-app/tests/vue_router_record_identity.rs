@@ -8,9 +8,8 @@ use apex_app::{
     NavigationFailureKind, RoutePropsMode, RouteRecord, RouterV2, RouterV2GuardOutcome,
 };
 
-const STEPS: &str = include_str!("../../../evidence/parity/vue-router/record-steps.tsv");
-const REFERENCE: &str =
-    include_str!("../../../evidence/parity/vue-router/vue-router-record-identity.tsv");
+const STEPS: &str = include_str!("fixtures/vue-router/record-steps.tsv");
+const REFERENCE: &str = include_str!("fixtures/vue-router/vue-router-record-identity.tsv");
 
 #[test]
 fn aliases_and_parameter_encodings_keep_canonical_record_identity() -> Result<()> {

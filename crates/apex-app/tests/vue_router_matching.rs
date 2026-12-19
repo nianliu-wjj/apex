@@ -3,8 +3,8 @@
 use anyhow::{Result, bail};
 use apex_app::{NavigationFailureKind, RouteMatchOptions, RouteRecord, RouterV2};
 
-const STEPS: &str = include_str!("../../../evidence/parity/vue-router/matching-steps.tsv");
-const REFERENCE: &str = include_str!("../../../evidence/parity/vue-router/vue-router-matching.tsv");
+const STEPS: &str = include_str!("fixtures/vue-router/matching-steps.tsv");
+const REFERENCE: &str = include_str!("fixtures/vue-router/vue-router-matching.tsv");
 
 fn routes() -> Vec<RouteRecord> {
     let record = |path: &str, name: &str| RouteRecord::new(path, name).with_name(name);

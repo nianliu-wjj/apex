@@ -4,12 +4,11 @@ use std::time::Duration;
 
 use apex_runtime::{Easing, PositionSpec, TimelineDsl};
 
-const STEPS: &str = include_str!("../../../evidence/parity/animejs/timeline-steps.tsv");
-const POSITIONS: &str = include_str!("../../../evidence/parity/animejs/positions.tsv");
-const LATEST_STEPS: &str =
-    include_str!("../../../evidence/parity/animejs/positions-5.0.1-steps.tsv");
-const LATEST_POSITIONS: &str = include_str!("../../../evidence/parity/animejs/positions-5.0.1.tsv");
-const NUMBERS: &str = include_str!("../../../evidence/parity/animejs/numbers-5.0.1.tsv");
+const STEPS: &str = include_str!("fixtures/animejs/timeline-steps.tsv");
+const POSITIONS: &str = include_str!("fixtures/animejs/positions.tsv");
+const LATEST_STEPS: &str = include_str!("fixtures/animejs/positions-5.0.1-steps.tsv");
+const LATEST_POSITIONS: &str = include_str!("fixtures/animejs/positions-5.0.1.tsv");
+const NUMBERS: &str = include_str!("fixtures/animejs/numbers-5.0.1.tsv");
 
 #[test]
 fn timeline_positions_match_animejs() -> Result<(), Box<dyn std::error::Error>> {

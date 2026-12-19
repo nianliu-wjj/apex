@@ -215,7 +215,7 @@ fn action_hooks_replay_pinia_4_1_0() {
         result(add(&store, &[Int(0)], &events)),
     );
 
-    let expected = include_str!("../../../evidence/parity/pinia/actions.tsv");
+    let expected = include_str!("fixtures/pinia/actions.tsv");
     assert_eq!(lines, expected.lines().collect::<Vec<_>>());
 }
 

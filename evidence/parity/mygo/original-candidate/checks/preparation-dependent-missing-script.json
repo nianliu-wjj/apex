@@ -1,8 +1,0 @@
-{
-  "operation": "reproduction_of_dependent_audit_invocation_after_failed_preparation",
-  "exit_code": 2,
-  "cause": "audit-mygo.py did not exist after guard correctly stopped preparation",
-  "source_modified": false,
-  "original_tool_streams_persisted": false,
-  "reproduced_raw_streams_persisted": true
-}

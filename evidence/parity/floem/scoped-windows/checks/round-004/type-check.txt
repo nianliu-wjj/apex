@@ -1,2 +1,0 @@
-    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 1.14s

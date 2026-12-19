@@ -1,6 +1,0 @@
-tree 51c2841664178dddb10abbc0dd9d57fd35ac6a84
-parent 21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67
-author Lucas Meurer <hi@lucasmerlin.me> 1796143736 +0100
-committer Lucas Meurer <hi@lucasmerlin.me> 1796143736 +0100
-
-Release 0.38.0 - `egui::EmbeddedView`

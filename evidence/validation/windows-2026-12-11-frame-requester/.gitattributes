@@ -1,5 +1,0 @@
-* -text
-.gitattributes text eol=lf
-README.md text eol=lf
-collect-native.py text eol=lf
-artifact-lock.sha256 text eol=lf

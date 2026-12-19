@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\jalium-inventory-proposed\acquire-nuget.py", line 56, in <module>
-    registration = json.loads(registration_raw) if registration_raw is not None else None
-                   ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
-  File "C:\Python314\Lib\json\__init__.py", line 347, in loads
-    s = s.decode(detect_encoding(s), 'surrogatepass')
-UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8b in position 1: invalid start byte

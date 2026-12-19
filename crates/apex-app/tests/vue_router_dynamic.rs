@@ -7,8 +7,8 @@ use apex_app::{
     NavigationFailureKind, RouteRecord, RouteRegistrationError, RouterV2, RouterV2GuardOutcome,
 };
 
-const STEPS: &str = include_str!("../../../evidence/parity/vue-router/dynamic-steps.tsv");
-const REFERENCE: &str = include_str!("../../../evidence/parity/vue-router/vue-router-dynamic.tsv");
+const STEPS: &str = include_str!("fixtures/vue-router/dynamic-steps.tsv");
+const REFERENCE: &str = include_str!("fixtures/vue-router/vue-router-dynamic.tsv");
 
 fn record(path: &str, name: &str) -> RouteRecord {
     RouteRecord::new(path, name).with_name(name)

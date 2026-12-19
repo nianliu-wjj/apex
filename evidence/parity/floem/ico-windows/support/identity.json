@@ -1,6 +1,0 @@
-{
-  "path": "crates/apex-scene/src/bitmap.rs",
-  "raw_sha256": "d0a1e4752ec16e51b8bafd1d2982533d8022d05b2b2a69977fdc5f065e16ceb5",
-  "test_snapshot_path": "raw/round-002/source-after.json",
-  "scope": "Arc identity equality static source; not an owned production change"
-}

@@ -130,7 +130,7 @@ fn options_store_replays_pinia_4_1_0_patch_and_reset() {
     store.patch_fn(|_| {});
     record("empty-function");
 
-    let expected = include_str!("../../../evidence/parity/pinia/options-patch.tsv");
+    let expected = include_str!("fixtures/pinia/options-patch.tsv");
     assert_eq!(lines, expected.lines().collect::<Vec<_>>());
     assert_eq!(
         store.timeline()[2].patch_kind(),

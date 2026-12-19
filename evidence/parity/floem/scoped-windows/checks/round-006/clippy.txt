@@ -1,3 +1,0 @@
-    Checking apex-runtime v0.1.0 (D:\apex\crates\apex-runtime)
-    Checking apex-reactive v0.1.0 (D:\apex\crates\apex-reactive)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 10.16s

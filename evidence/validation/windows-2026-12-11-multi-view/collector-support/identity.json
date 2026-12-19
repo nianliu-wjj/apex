@@ -1,9 +1,0 @@
-{
-  "path": "scripts/check-native-view-windows.py",
-  "raw_sha256": "3968b26e7f9186cf35fddd4c6668cce7cdc688cd357d28cca45ed81e382d5312",
-  "raw_bytes": 5316,
-  "freeze_head": "671ed71c2650f8223dcc9b2e5d951965c8e21ad7",
-  "equals_freeze_head_bytes": true,
-  "execution_time_script_snapshot_was_collected": false,
-  "scope": "read-only archive-time copy of the Win32 helper imported by the recorded collector"
-}

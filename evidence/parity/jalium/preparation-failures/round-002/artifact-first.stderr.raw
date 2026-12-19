@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "D:\apex\target\reference\jalium-root-review-proposed\candidate\scripts\audit-jalium-artifacts.py", line 191, in <module>
-    record = streams(load(OUT + "/checks/" + stem + ".json"), OUT + "/checks", stem, code)
-  File "D:\apex\target\reference\jalium-root-review-proposed\candidate\scripts\audit-jalium-artifacts.py", line 103, in streams
-    raw = read(prefix + "/" + relative)
-  File "D:\apex\target\reference\jalium-root-review-proposed\candidate\scripts\audit-jalium-artifacts.py", line 85, in read
-    assert relative in objects, "missing actual " + mode + " member: " + relative
-           ^^^^^^^^^^^^^^^^^^^
-AssertionError: missing actual working_tree member: evidence/parity/jalium/checks/checks/package.stdout.raw

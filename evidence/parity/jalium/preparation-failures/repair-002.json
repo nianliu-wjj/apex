@@ -1,7 +1,0 @@
-{
-  "original_artifact_exit_code": 1,
-  "original_script_sha256": "336e5c59292cba51a9212bc6507a5122ffed56f9dda73116a8e96ae8b64022a6",
-  "corrected_script_sha256": "8d5e8257a642a54ba6fda1fe1b74e5bc875df4ae7e404a113730144ac5de4116",
-  "change": "formal records already name checks-relative streams; use evidence base instead of appending checks twice",
-  "original_candidate_and_actual_failed_raw_streams_not_refreshed": true
-}

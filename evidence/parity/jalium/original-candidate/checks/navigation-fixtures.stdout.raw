@@ -1,7 +1,0 @@
-{
-  "old_new_cpp_qml_script_equivalence_fixtures": 9,
-  "newline_offset_fixture": 1,
-  "xml_rejection_fixtures": 2,
-  "module_self_checks": 3,
-  "status": "pure_fixture_equivalence_passed_not_upstream_or_functional_parity"
-}

@@ -3,11 +3,9 @@
 
 logs
 *.log
-!evidence/perf/*.log
 
 build
 target
 
 docs
 apex-src
-fuzz/artifacts/

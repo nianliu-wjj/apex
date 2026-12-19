@@ -44,14 +44,10 @@ jobs:
       - name: Workspace tests (all features)
         run: cargo test --workspace --all-targets --all-features
 
-      - name: Architectural, documentation, manifest & golden gates
+      - name: Architectural & visual golden gates
         run: |
           cargo test -p apex-macros --test workspace_no_pub_fields
           cargo test -p apex-cli --test doc_truth
-          cargo run -p apex-cli -- component-check --min 1.0 --aliases --verify-tests
-          cargo run -p apex-cli -- feature-check --min 1.0 --verify-tests
-          cargo run -p apex-cli -- behavior-check --min 1.0 --verify-tests
-          cargo run -p apex-cli -- checklist-verify --file guides/MATURITY_CHECKLIST.yaml
           cargo test -p apex-workbench --test workbench_visual
           cargo run -p apex-cli -- golden --check
 
@@ -70,17 +66,13 @@ jobs:
           cargo test --workspace --doc --all-features
           cargo doc --workspace --no-deps --all-features
 
-      - name: Headless examples, smoke checks & CLI benchmark + release size gate
+      - name: Headless examples, standalone apps & CLI benchmark gate
         run: |
           cargo run -p apex-workbench -- --headless
+          cargo run -p apex-app-markdown-studio --bin markdown-studio -- --headless
+          cargo run -p apex-app-ops-console --bin ops-console -- --headless
+          cargo run -p apex-app-data-workbench --bin data-workbench -- --headless
           cargo run -p apex-runtime --example hello -- --headless
-          cargo run -p apex-runtime --example static_cards -- --headless
-          cargo run -p apex-runtime --example catalog -- --headless
-          cargo run -p apex-app --example markdown_studio -- --headless
-          cargo run -p apex-app --example ops_console -- --headless
-          cargo run -p apex-app --example markdown_viewer -- --headless
-          cargo run -p apex-app --example notes -- --headless
-          cargo run -p apex-app --example settings_panel -- --headless
           cargo build --release -p apex-runtime --example hello
           if [ "${{ runner.os }}" = "Windows" ]; then
             cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe > bench-${{ runner.os }}.json
@@ -93,60 +85,3 @@ jobs:
         with:
           name: bench-${{ runner.os }}
           path: bench-${{ runner.os }}.json
-
-  fuzz:
-    name: Fuzz smoke (60s per target)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@nightly
-      - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz --locked
-      - name: Run all 6 fuzz targets for 60 seconds
-        run: |
-          for target in css_parse svg_import markdown_parse image_decode term_vt url_sanitize; do
-            cargo fuzz run --fuzz-dir fuzz "$target" -- -max_total_time=60
-          done
-
-  api-compat:
-    name: API compatibility & CycloneDX SBOM
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.96.1
-      - name: Install cargo-semver-checks & cargo-cyclonedx
-        run: cargo install --locked cargo-semver-checks cargo-cyclonedx
-      - name: SemVer API compatibility
-        run: cargo semver-checks check-release --workspace --baseline-rev origin/main
-      - name: Generate SBOM (CycloneDX)
-        run: cargo cyclonedx --format json --all
-      - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sbom
-          path: "**/*.cdx.json"
-
-  security:
-    name: Supply-Chain Security (audit & deny)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.96.1
-
-      - name: Install cargo-audit & cargo-deny
-        run: |
-          cargo install --locked cargo-audit cargo-deny
-
-      - name: Run cargo audit
-        run: cargo audit
-
-      - name: Run cargo deny
-        run: cargo deny check

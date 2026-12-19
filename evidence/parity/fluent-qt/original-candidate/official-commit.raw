@@ -1,8 +1,0 @@
-tree 6450a0977fcf03e44636f7e80bf2611c232ac3e9
-parent 984a139fef7e7f7d1d2f7480b9f9221b2bf8af80
-author calvinhxx <18166855846@163.com> 1796730793 +0800
-committer calvinhxx <18166855846@163.com> 1796732538 +0800
-
-fix(packaging): include the catalog MCP server in source archives
-
-Ship the server and its stdio support so a source archive can install the SDK or recreate the standalone Skill. Check both entries in the source-package integration lane.

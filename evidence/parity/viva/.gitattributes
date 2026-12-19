@@ -1,6 +1,0 @@
-* -text
-.gitattributes text eol=lf
-*.md text eol=lf
-artifact-lock.sha256 text eol=lf
-apex-source-snapshot/** -text
-original-candidate/** -text

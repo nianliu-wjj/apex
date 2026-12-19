@@ -1,9 +1,0 @@
-{
-  "operation": "reproduction_of_prepare_audit_guard_failure",
-  "exit_code": 1,
-  "cause": "copied Viva final REA note still referenced v0.6.12; guard aborted before generating audit or inventory",
-  "script_sha256": "f6b3e8bb61fb3688b2146750f07021c6df84cace37518718dea891ce35651989",
-  "source_or_candidate_modified": false,
-  "original_tool_streams_persisted": false,
-  "reproduced_raw_streams_persisted": true
-}
