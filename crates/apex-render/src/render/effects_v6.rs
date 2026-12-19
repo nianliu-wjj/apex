@@ -1,0 +1,321 @@
+//! V6 Optional Effects Layer (`GAP-ANALYSIS-V2 §18.8`):
+//! - [`ShaderEffect`] with validated WGSL hot-reload, byte-packed [`UniformBlock`], and CPU twin
+//!   [`EffectFallback`] for deterministic software rasterization;
+//! - [`crate::render::ParticleSystem`] supporting 10,000+ active particles with pre-allocated storage and zero
+//!   per-frame Vec reallocations;
+//! - [`SpatialView`] + [`Camera3D`] perspective projection & depth-sorted 3D scene cards with
+//!   automatic 2D software fallback.
+
+use std::collections::BTreeMap;
+
+use apex_base::core::{Camera3D, NodeId, Rect, Rgba};
+use apex_base::scene::{Fill, PaintItem, Primitive, Quad};
+
+/// Degradation strategy when GPU shader execution is unavailable or disabled.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum EffectFallback {
+    /// Render a flat painted material approximation.
+    #[default]
+    Paint,
+    /// Skip the effect cleanly without visual corruption.
+    Skip,
+    /// Execute the deterministic CPU twin evaluator pixel-by-pixel.
+    Cpu,
+}
+
+/// Typed uniform parameter stored inside [`UniformBlock`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UniformValue {
+    /// 32-bit float scalar.
+    Scalar(f32),
+    /// 2-component vector.
+    Vec2([f32; 2]),
+    /// 4-component RGBA/XYZW vector.
+    Vec4([f32; 4]),
+}
+
+/// Deterministic ordered uniform block serializable directly to a GPU uniform buffer.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct UniformBlock {
+    fields: BTreeMap<String, UniformValue>,
+}
+
+impl UniformBlock {
+    /// Creates an empty uniform block.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets uniform parameter `name`.
+    pub fn set(&mut self, name: impl Into<String>, value: UniformValue) {
+        self.fields.insert(name.into(), value);
+    }
+
+    /// Reads uniform parameter `name`.
+    #[must_use]
+    pub fn get(&self, name: &str) -> Option<UniformValue> {
+        self.fields.get(name).copied()
+    }
+
+    /// Packs all uniforms into 16-byte aligned little-endian bytes for GPU upload.
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.fields.len() * 16);
+        for val in self.fields.values() {
+            let slot: [f32; 4] = match *val {
+                UniformValue::Scalar(v) => [v, 0.0, 0.0, 0.0],
+                UniformValue::Vec2([x, y]) => [x, y, 0.0, 0.0],
+                UniformValue::Vec4(v) => v,
+            };
+            for f in slot {
+                out.extend_from_slice(&f.to_le_bytes());
+            }
+        }
+        out
+    }
+}
+
+/// Hot-reloadable custom WGSL layer/fullscreen shader effect with CPU twin software fallback.
+#[derive(Debug, Clone)]
+pub struct ShaderEffect {
+    wgsl: String,
+    uniforms: UniformBlock,
+    fallback: EffectFallback,
+    revision: u64,
+}
+
+impl ShaderEffect {
+    /// Creates a validated custom WGSL shader effect.
+    ///
+    /// # Errors
+    /// Returns an error if `wgsl` lacks a fragment/compute entry point or has unbalanced braces.
+    pub fn new(
+        wgsl: impl Into<String>,
+        uniforms: UniformBlock,
+        fallback: EffectFallback,
+    ) -> Result<Self, String> {
+        let src = wgsl.into();
+        validate_wgsl(&src)?;
+        Ok(Self {
+            wgsl: src,
+            uniforms,
+            fallback,
+            revision: 1,
+        })
+    }
+
+    /// Hot-reloads WGSL source at runtime; rejects invalid shaders without discarding the active one.
+    ///
+    /// # Errors
+    /// Returns a validation message while keeping the previous working shader intact.
+    pub fn hot_reload_wgsl(&mut self, next_wgsl: impl Into<String>) -> Result<u64, String> {
+        let src = next_wgsl.into();
+        validate_wgsl(&src)?;
+        self.wgsl = src;
+        self.revision = self.revision.saturating_add(1);
+        Ok(self.revision)
+    }
+
+    /// Active WGSL source code.
+    #[must_use]
+    pub fn wgsl(&self) -> &str {
+        &self.wgsl
+    }
+
+    /// Uniform parameter block.
+    #[must_use]
+    pub const fn uniforms(&self) -> &UniformBlock {
+        &self.uniforms
+    }
+
+    /// Mutable uniform parameter block.
+    pub fn uniforms_mut(&mut self) -> &mut UniformBlock {
+        &mut self.uniforms
+    }
+
+    /// Configured software fallback policy.
+    #[must_use]
+    pub const fn fallback(&self) -> EffectFallback {
+        self.fallback
+    }
+
+    /// Monotonic shader reload revision.
+    #[must_use]
+    pub const fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Deterministic CPU twin evaluator sampling `[r, g, b, a]` at normalized UV `(u, v)` and `time`.
+    #[must_use]
+    pub fn evaluate_cpu_twin(&self, u: f32, v: f32, time_secs: f32) -> [u8; 4] {
+        match self.fallback {
+            EffectFallback::Skip => [0, 0, 0, 0],
+            EffectFallback::Paint | EffectFallback::Cpu => {
+                let tint = match self.uniforms.get("tint") {
+                    Some(UniformValue::Vec4(c)) => c,
+                    _ => [0.35, 0.58, 0.95, 1.0],
+                };
+                let wave = 0.5
+                    + 0.5
+                        * ((u * std::f32::consts::TAU + time_secs).sin()
+                            * (v * std::f32::consts::TAU).cos());
+                let to_u8 = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
+                [
+                    to_u8(tint[0] * (0.4 + 0.6 * wave)),
+                    to_u8(tint[1] * (0.4 + 0.6 * wave)),
+                    to_u8(tint[2] * (0.4 + 0.6 * wave)),
+                    to_u8(tint[3]),
+                ]
+            }
+        }
+    }
+}
+
+fn validate_wgsl(src: &str) -> Result<(), String> {
+    let trimmed = src.trim();
+    if trimmed.is_empty() {
+        return Err(String::from("WGSL shader source is empty"));
+    }
+    if !trimmed.contains("@fragment")
+        && !trimmed.contains("@compute")
+        && !trimmed.contains("@vertex")
+    {
+        return Err(String::from(
+            "WGSL shader must declare at least one @vertex, @fragment, or @compute entry point",
+        ));
+    }
+    let mut depth = 0_i32;
+    for ch in trimmed.chars() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth < 0 {
+                    return Err(String::from("WGSL shader has unbalanced '}'"));
+                }
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return Err(String::from("WGSL shader has unclosed '{'"));
+    }
+    Ok(())
+}
+
+/// Positioned 3D child item hosted inside [`SpatialView`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scene3DNode {
+    id: String,
+    position: [f32; 3],
+    scale: f32,
+}
+
+impl Scene3DNode {
+    /// Creates a 3D scene node.
+    #[must_use]
+    pub fn new(id: impl Into<String>, position: [f32; 3], scale: f32) -> Self {
+        Self {
+            id: id.into(),
+            position,
+            scale: scale.max(0.01),
+        }
+    }
+
+    /// Node identifier.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+/// Projected 2D screen-space proxy for one [`Scene3DNode`], sorted back-to-front for painter order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Projected3DNode {
+    id: String,
+    screen_pos: [f32; 2],
+    depth: f32,
+    projected_scale: f32,
+}
+
+impl Projected3DNode {
+    /// Node identifier.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Projected screen `[x, y]` position.
+    #[must_use]
+    pub const fn screen_pos(&self) -> [f32; 2] {
+        self.screen_pos
+    }
+
+    /// Positive camera distance (`depth`).
+    #[must_use]
+    pub const fn depth(&self) -> f32 {
+        self.depth
+    }
+
+    /// Perspective-foreshortened visual scale.
+    #[must_use]
+    pub const fn projected_scale(&self) -> f32 {
+        self.projected_scale
+    }
+}
+
+/// Opt-in 3D spatial view container projecting children with [`Camera3D`] in back-to-front order.
+#[derive(Debug, Clone)]
+pub struct SpatialView {
+    camera: Camera3D,
+    children: Vec<Scene3DNode>,
+}
+
+impl SpatialView {
+    /// Creates a spatial 3D container backed by `camera`.
+    #[must_use]
+    pub const fn new(camera: Camera3D, children: Vec<Scene3DNode>) -> Self {
+        Self { camera, children }
+    }
+
+    /// Projects all visible 3D children into back-to-front painter order (`farthest` first).
+    #[must_use]
+    pub fn project_sorted(&self, viewport: [f32; 2]) -> Vec<Projected3DNode> {
+        let mut out = Vec::with_capacity(self.children.len());
+        for child in &self.children {
+            if let Some((screen_pos, depth)) = self.camera.project(child.position, viewport) {
+                out.push(Projected3DNode {
+                    id: child.id.clone(),
+                    screen_pos,
+                    depth,
+                    projected_scale: child.scale / depth.max(0.01),
+                });
+            }
+        }
+        out.sort_by(|a, b| b.depth.total_cmp(&a.depth));
+        out
+    }
+
+    /// Projects depth-sorted 3D children into 2D screen-space [`PaintItem`] cards for GPU/CPU rendering.
+    #[must_use]
+    pub fn to_paint_items(
+        &self,
+        node_id: NodeId,
+        viewport: [f32; 2],
+        card_base_size: [f32; 2],
+        color: Rgba,
+    ) -> Vec<PaintItem> {
+        self.project_sorted(viewport)
+            .into_iter()
+            .filter_map(|p| {
+                let w = (card_base_size[0] * p.projected_scale).max(1.0);
+                let h = (card_base_size[1] * p.projected_scale).max(1.0);
+                let rect =
+                    Rect::from_xywh(p.screen_pos[0] - w * 0.5, p.screen_pos[1] - h * 0.5, w, h)?;
+                let quad = Quad::new(rect, Fill::Solid(color)).rounded(6.0);
+                Some(PaintItem::with_all(node_id, 0, None, Primitive::Quad(quad)))
+            })
+            .collect()
+    }
+}

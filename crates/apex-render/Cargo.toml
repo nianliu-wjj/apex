@@ -1,5 +1,6 @@
 [package]
 name = "apex-render"
+description = "Apex 渲染层：wgpu GPU 渲染后端与确定性 CPU 软件光栅后端。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
@@ -11,23 +12,20 @@ workspace = true
 
 [features]
 default = ["gpu-sdf"]
-logging = ["dep:apex-log"]
+logging = ["apex-base/logging"]
 gpu = ["dep:wgpu"]
 # 默认后端标识（不拉取额外外部依赖；可选 Vello/Skia 经独立审计后接入）
 gpu-sdf = []
 
 [dependencies]
-apex-core.workspace = true
-apex-log = { workspace = true, optional = true }
+apex-base.workspace = true
 apex-macros.workspace = true
-apex-scene.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true
 wgpu = { workspace = true, optional = true }
 
 [dev-dependencies]
-apex-text.workspace = true
-apex-software.workspace = true
+apex.workspace = true
 pollster.workspace = true
 font-test-data.workspace = true
 
@@ -47,29 +45,29 @@ winit.workspace = true
 # 没有 `gpu` feature 时它们引用的类型根本不存在。用 required-features 声明依赖，
 # 而不是在每个测试文件里散落 cfg 门控。
 [[test]]
-name = "p1_effects_projection_and_16_blends"
+name = "render_p1_effects_projection_and_16_blends"
 required-features = ["gpu"]
 
 [[test]]
-name = "recovery"
+name = "render_recovery"
 required-features = ["gpu"]
 
 [[test]]
-name = "residency"
+name = "render_residency"
 required-features = ["gpu"]
 
 [[test]]
-name = "shadertoy_and_cache"
+name = "render_shadertoy_and_cache"
 required-features = ["gpu"]
 
 [[test]]
-name = "v1_compositor"
+name = "render_v1_compositor"
 required-features = ["gpu"]
 
 [[test]]
-name = "v5_batch_staging_atlas"
+name = "render_v5_batch_staging_atlas"
 required-features = ["gpu"]
 
 [[test]]
-name = "v6_effects_particles_spatial"
+name = "render_v6_effects_particles_spatial"
 required-features = ["gpu"]
