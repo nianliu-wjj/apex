@@ -1,0 +1,13 @@
+[package]
+name = "apex-notify"
+description = "Apex 通知与 Toast 模块（占位骨架）：通知数据结构与内存通知中心。"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
