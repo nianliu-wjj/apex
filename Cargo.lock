@@ -203,36 +203,40 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
-name = "apex-app"
+name = "apex"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-audio",
- "apex-canvas",
- "apex-components",
- "apex-core",
- "apex-editor",
- "apex-inspector",
- "apex-js",
- "apex-log",
- "apex-macos",
+ "apex-base",
+ "apex-desktop",
+ "apex-icons",
  "apex-macros",
- "apex-markdown",
- "apex-platform",
- "apex-reactive",
- "apex-runtime",
- "apex-terminal",
+ "apex-notify",
+ "apex-render",
  "apex-test",
- "apex-text",
- "apex-web",
- "apex-windows",
  "chacha20poly1305",
+ "ed25519-dalek",
  "fluent-bundle",
  "fluent-langneg",
  "fluent-syntax",
+ "font-test-data",
+ "image",
  "indexmap",
+ "lru",
+ "memchr",
+ "parley",
+ "pollster 0.4.0",
+ "portable-pty",
+ "qrcodegen",
+ "rquickjs",
+ "slotmap",
+ "softbuffer",
+ "swash",
+ "taffy",
  "thiserror 2.0.21",
  "unic-langid",
+ "unicode-segmentation",
+ "wry",
 ]
 
 [[package]]
@@ -240,14 +244,7 @@ name = "apex-app-data-workbench"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-app",
- "apex-canvas",
- "apex-components",
- "apex-core",
- "apex-log",
- "apex-platform",
- "apex-reactive",
- "apex-runtime",
+ "apex",
 ]
 
 [[package]]
@@ -255,15 +252,7 @@ name = "apex-app-markdown-studio"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-app",
- "apex-components",
- "apex-core",
- "apex-editor",
- "apex-log",
- "apex-markdown",
- "apex-platform",
- "apex-reactive",
- "apex-runtime",
+ "apex",
 ]
 
 [[package]]
@@ -271,104 +260,38 @@ name = "apex-app-ops-console"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-app",
- "apex-canvas",
- "apex-components",
- "apex-core",
- "apex-log",
- "apex-platform",
- "apex-reactive",
- "apex-runtime",
- "apex-terminal",
+ "apex",
 ]
 
 [[package]]
-name = "apex-assets"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-scene",
- "apex-software",
- "image",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-audio"
-version = "0.1.0"
-dependencies = [
- "apex-log",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-canvas"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-log",
- "apex-macros",
- "apex-markdown",
- "apex-scene",
-]
-
-[[package]]
-name = "apex-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apex-components",
- "apex-log",
- "apex-macros",
- "apex-runtime",
- "apex-text",
- "ed25519-dalek",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-components"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apex-assets",
- "apex-canvas",
- "apex-core",
- "apex-editor",
- "apex-icons",
- "apex-layout",
- "apex-log",
- "apex-macros",
- "apex-markdown",
- "apex-reactive",
- "apex-scene",
- "apex-software",
- "apex-text",
- "apex-virtual",
- "font-test-data",
- "qrcodegen",
- "slotmap",
- "thiserror 2.0.21",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "apex-core"
+name = "apex-base"
 version = "0.1.0"
 dependencies = [
  "apex-macros",
  "slotmap",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "apex-editor"
+name = "apex-desktop"
 version = "0.1.0"
 dependencies = [
- "apex-log",
- "apex-virtual",
- "memchr",
+ "accesskit",
+ "accesskit_winit",
+ "apex-base",
+ "apex-macros",
+ "arboard",
+ "global-hotkey",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rfd",
  "thiserror 2.0.21",
- "unicode-segmentation",
+ "tray-icon",
+ "windows-sys 0.61.2",
+ "winit",
 ]
 
 [[package]]
@@ -376,61 +299,10 @@ name = "apex-icons"
 version = "0.1.0"
 
 [[package]]
-name = "apex-inspector"
-version = "0.1.0"
-dependencies = [
- "apex-components",
- "apex-core",
- "apex-log",
- "apex-macros",
- "apex-runtime",
- "apex-scene",
- "apex-text",
-]
-
-[[package]]
-name = "apex-js"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "rquickjs",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-layout"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-macros",
- "apex-scene",
- "taffy",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-log"
-version = "0.1.0"
-
-[[package]]
-name = "apex-macos"
-version = "0.1.0"
-dependencies = [
- "apex-canvas",
- "apex-core",
- "apex-log",
- "apex-platform",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "apex-macros"
 version = "0.1.0"
 dependencies = [
- "apex-log",
+ "apex",
  "proc-macro-crate",
  "proc-macro2",
  "quote",
@@ -438,52 +310,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-markdown"
+name = "apex-notify"
 version = "0.1.0"
-dependencies = [
- "apex-log",
-]
-
-[[package]]
-name = "apex-platform"
-version = "0.1.0"
-dependencies = [
- "accesskit",
- "accesskit_winit",
- "apex-core",
- "apex-log",
- "apex-macros",
- "apex-windows",
- "arboard",
- "global-hotkey",
- "muda",
- "objc2 0.6.5",
- "raw-window-handle",
- "rfd",
- "thiserror 2.0.21",
- "tray-icon",
- "winit",
-]
-
-[[package]]
-name = "apex-reactive"
-version = "0.1.0"
-dependencies = [
- "apex-macros",
- "slotmap",
- "thiserror 2.0.21",
-]
 
 [[package]]
 name = "apex-render"
 version = "0.1.0"
 dependencies = [
- "apex-core",
- "apex-log",
+ "apex",
+ "apex-base",
  "apex-macros",
- "apex-scene",
- "apex-software",
- "apex-text",
  "bytemuck",
  "font-test-data",
  "pollster 0.4.0",
@@ -493,119 +329,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-runtime"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apex-components",
- "apex-core",
- "apex-layout",
- "apex-log",
- "apex-macros",
- "apex-platform",
- "apex-reactive",
- "apex-render",
- "apex-scene",
- "apex-software",
- "apex-text",
- "pollster 0.4.0",
- "softbuffer",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "wry",
-]
-
-[[package]]
-name = "apex-scene"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-macros",
- "slotmap",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-software"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-scene",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-terminal"
-version = "0.1.0"
-dependencies = [
- "apex-components",
- "apex-core",
- "apex-log",
- "apex-macros",
- "apex-scene",
- "apex-text",
- "portable-pty",
-]
-
-[[package]]
 name = "apex-test"
 version = "0.1.0"
 dependencies = [
- "apex-canvas",
- "apex-components",
- "apex-core",
- "apex-log",
- "apex-reactive",
- "apex-runtime",
- "apex-scene",
- "apex-software",
- "apex-text",
+ "apex",
  "image",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-text"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "apex-macros",
- "apex-scene",
- "font-test-data",
- "lru",
- "parley",
- "swash",
- "thiserror 2.0.21",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "apex-virtual"
-version = "0.1.0"
-dependencies = [
- "apex-macros",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-web"
-version = "0.1.0"
-dependencies = [
- "apex-components",
- "apex-core",
- "apex-scene",
- "apex-software",
- "apex-text",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "apex-windows"
-version = "0.1.0"
-dependencies = [
- "apex-core",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -613,14 +342,8 @@ name = "apex-workbench"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-components",
- "apex-core",
- "apex-inspector",
- "apex-log",
- "apex-reactive",
- "apex-runtime",
+ "apex",
  "apex-test",
- "apex-text",
  "font-test-data",
  "image",
 ]

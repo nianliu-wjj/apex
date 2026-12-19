@@ -4,8 +4,8 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use apex_inspector::FrameProfiler;
-use apex_runtime::{Backend, FramePacer, FrameStats};
+use apex::inspector::FrameProfiler;
+use apex::runtime::{Backend, FramePacer, FrameStats};
 
 /// Number of recent frames retained for the bottom-bar mini bar-chart trend graph.
 pub const HISTORY_CAPACITY: usize = 40;
@@ -541,7 +541,7 @@ impl FpsTracker {
         if mode == SamplingMode::Continuous {
             self.is_idle = false;
         }
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.telemetry",
             mode = mode.label(),
             effective_hz = self.effective_target_hz,
@@ -556,7 +556,7 @@ impl FpsTracker {
         }
         self.target_rate = target_rate;
         self.recompute_budget(true);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.telemetry",
             target_hz = target_rate.hz(),
             effective_hz = self.effective_target_hz,
@@ -576,7 +576,7 @@ impl FpsTracker {
         self.last_frame_stats = None;
         self.inspected_counts = None;
         self.live_fps = 0.0;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.telemetry",
             effective_hz = self.effective_target_hz,
             "Telemetry statistics reset"
@@ -633,7 +633,7 @@ impl FpsTracker {
 
         // 严格过滤非有限或负渲染时长，防止异常时钟/平台数据污染百分位与图表。
         if !render_ms.is_finite() || render_ms < 0.0 {
-            apex_log::warn!(
+            apex::log::warn!(
                 target: "apex.workbench.telemetry",
                 render_ms = render_ms,
                 "Ignored non-finite or negative frame duration sample"
@@ -958,7 +958,7 @@ impl FrameScheduleState {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use apex_runtime::Backend;
+    use apex::runtime::Backend;
 
     use super::{
         CONTINUOUS_HUD_INTERVAL, FpsTracker, FrameBudgetHealth, FrameScheduleState,

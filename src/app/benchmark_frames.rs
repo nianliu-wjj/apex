@@ -6,7 +6,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use apex_runtime::{BenchmarkFrameSample, FrameStats, benchmark_frame_sample};
+use apex::runtime::{BenchmarkFrameSample, FrameStats, benchmark_frame_sample};
 
 const CAPACITY: usize = 24_000;
 

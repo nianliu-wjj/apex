@@ -1,6 +1,6 @@
 //! Workbench controls and form feedback through shared reactive state.
 
-use apex_reactive::Reactive;
+use apex::reactive::Reactive;
 use apex_workbench::state::{MAX_STRESS_NODES, MIN_STRESS_NODES, WorkbenchState, WorkbenchTab};
 use apex_workbench::telemetry::{SamplingMode, TargetRefreshRate};
 

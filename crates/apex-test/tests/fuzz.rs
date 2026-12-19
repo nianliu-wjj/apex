@@ -1,8 +1,8 @@
 //! Reproducibility, zero-step fuzzing, leaks and performance thresholds.
 
-use apex_components::Element;
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
+use apex::components::Element;
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
 use apex_test::{BenchGate, FuzzDriver, Harness, LeakGuard, RefreshTier};
 
 #[test]

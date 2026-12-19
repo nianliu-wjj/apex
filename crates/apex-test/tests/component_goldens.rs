@@ -6,21 +6,21 @@
 
 use std::error::Error;
 
-use apex_components::widgets::{
+use apex::components::widgets::{
     BaseState, ChartKind, ChartViewModel, FieldsetProps, FindModel, InputGroupProps,
     MarkdownViewModel, MeterSpec, MultiSelectModel, MultiSelectOption, ProgressRing,
     TerminalLineSnapshot, TerminalViewModel, Variant, WidgetSize, button_view, chart_view,
     fieldset, find_bar_view, input_group, markdown_view, meter_view, multi_select_combobox_view,
     progress_ring_view, terminal_view,
 };
-use apex_components::{
+use apex::components::{
     ColorToken, ConfigOverrides, Element, TailwindStyle, Theme, ThemePreset, Ui, UiConfig, svg_view,
 };
-use apex_core::{Color, PhysicalSize, Rgba};
-use apex_scene::Scene;
-use apex_software::Framebuffer;
+use apex::core::{Color, PhysicalSize, Rgba};
+use apex::scene::Scene;
+use apex::software::Framebuffer;
+use apex::text::TextSystem;
 use apex_test::{GoldenDiff, GoldenFingerprint, compare_golden};
-use apex_text::TextSystem;
 
 fn render_deterministic(view: Element, size: PhysicalSize) -> Result<Vec<u32>, Box<dyn Error>> {
     let mut scene = Scene::default();
@@ -38,7 +38,7 @@ fn build_component_showcase(cfg: &UiConfig) -> Element {
     let chart = ChartViewModel::new(
         "Metrics",
         ChartKind::Bar,
-        vec![apex_canvas::ChartSeries::new(
+        vec![apex::canvas::ChartSeries::new(
             "FPS",
             vec![60.0, 120.0, 180.0],
             accent,

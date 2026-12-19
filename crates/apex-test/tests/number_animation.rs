@@ -4,9 +4,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use apex_components::{Element, Event, Role, UiConfig, widgets::NumberAnimation};
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
+use apex::components::{Element, Event, Role, UiConfig, widgets::NumberAnimation};
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 const HALF: Duration = Duration::from_millis(50);

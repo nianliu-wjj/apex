@@ -77,6 +77,7 @@ pub(crate) fn expand(attribute: TokenStream, input: TokenStream) -> Result<Token
 
 pub(crate) fn ui_crate(span: Span) -> Result<TokenStream> {
     for (package, own_crate) in [
+        ("apex", "apex"),
         ("apex-runtime", "apex_runtime"),
         ("apex-components", "apex_components"),
     ] {
@@ -91,7 +92,7 @@ pub(crate) fn ui_crate(span: Span) -> Result<TokenStream> {
     }
     Err(syn::Error::new(
         span,
-        "add a direct dependency on `apex-runtime` or `apex-components`",
+        "add a direct dependency on `apex` (or legacy `apex-runtime` / `apex-components`)",
     ))
 }
 

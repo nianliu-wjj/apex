@@ -1,6 +1,6 @@
 use super::common::View;
-use apex_components::Density;
-use apex_reactive::Reactive;
+use apex::components::Density;
+use apex::reactive::Reactive;
 use apex_workbench::{
     state::WorkbenchState,
     telemetry::{SamplingMode, TargetRefreshRate},

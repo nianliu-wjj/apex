@@ -1,4 +1,4 @@
-//! Deterministic headless testing harness, [`SceneQuery`], [`apex_runtime::ManualClock`] driving,
+//! Deterministic headless testing harness, [`SceneQuery`], [`apex::runtime::ManualClock`] driving,
 //! masked tolerance golden-image pixel comparison, [`FuzzDriver`], [`LeakGuard`], and [`BenchGate`].
 
 mod alloc_guard;

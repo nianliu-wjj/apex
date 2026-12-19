@@ -1,11 +1,11 @@
 //! Wave 2 文本/布局/损伤/软硬件渲染内核补全回归测试。
 
-use apex_components::widgets::anchored_view;
-use apex_components::{Element, Placement, Ui};
-use apex_core::{Color, PhysicalSize, Rect, Rgba};
-use apex_scene::{DamageTracker, Fill, Node, Quad, Scene, inverse_rounded_rect};
-use apex_software::{Framebuffer, MaterialKind, MaterialSurfaceParams};
-use apex_text::{PunctuationSqueeze, TextStyle, TextSystem, WritingMode};
+use apex::components::widgets::anchored_view;
+use apex::components::{Element, Placement, Ui};
+use apex::core::{Color, PhysicalSize, Rect, Rgba};
+use apex::scene::{DamageTracker, Fill, Node, Quad, Scene, inverse_rounded_rect};
+use apex::software::{Framebuffer, MaterialKind, MaterialSurfaceParams};
+use apex::text::{PunctuationSqueeze, TextStyle, TextSystem, WritingMode};
 
 #[test]
 fn text_shape_impl_applies_tab_size_letter_spacing_writing_mode_and_squeeze()

@@ -3,21 +3,21 @@
 use std::io::{self, Write};
 use std::time::Instant;
 
-use apex_app::{
+use apex::app::{
     CommandEntry, CommandRegistry, GuardOutcome, I18n, LocaleCatalog, NavNode, NavTarget,
     Navigator, PlatformRuntime, WorkspaceManager,
 };
-use apex_components::widgets::{
+use apex::components::widgets::{
     BaseState, FindModel, MarkdownViewModel, Variant, WidgetSize, button_view, find_bar_view,
     markdown_view,
 };
-use apex_components::{ColorToken, Direction, Element, UiConfig};
-use apex_core::{Color, PhysicalSize};
-use apex_editor::EditorState;
-use apex_markdown::{Block, StreamParser};
-use apex_platform::{Backdrop, WindowOptions};
-use apex_reactive::Reactive;
-use apex_runtime::{Backend, HeadlessWindow, ViewHost, run_view};
+use apex::components::{ColorToken, Direction, Element, UiConfig};
+use apex::core::{Color, PhysicalSize};
+use apex::editor::EditorState;
+use apex::markdown::{Block, StreamParser};
+use apex::platform::{Backdrop, WindowOptions};
+use apex::reactive::Reactive;
+use apex::runtime::{Backend, HeadlessWindow, ViewHost, run_view};
 
 const WINDOW_WIDTH: u32 = 960;
 const WINDOW_HEIGHT: u32 = 640;
@@ -196,7 +196,7 @@ pub fn run() -> anyhow::Result<()> {
             non_bg
         );
         io::stdout().write_all(json.as_bytes())?;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.app.markdown_studio",
             tabs = tab_count,
             blocks = block_count,

@@ -1,6 +1,6 @@
 //! Every refresh tier, invalid samples and non-monotonic timestamps.
 
-use apex_runtime::Backend;
+use apex::runtime::Backend;
 use apex_workbench::telemetry::{
     FpsTracker, FrameBudgetHealth, HistorySample, SamplingMode, TargetRefreshRate,
     compute_effective_hz,

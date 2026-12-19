@@ -3,10 +3,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use apex_components::widgets::{AgendaEntry, AgendaEvent, AgendaView, CalendarDate};
-use apex_components::{Element, Role};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::widgets::{AgendaEntry, AgendaEvent, AgendaView, CalendarDate};
+use apex::components::{Element, Role};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;

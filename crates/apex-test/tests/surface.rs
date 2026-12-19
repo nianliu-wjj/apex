@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use apex_components::{ColorToken, Element, Role, Theme, widgets::Surface};
-use apex_core::{Color, PhysicalSize, Rect};
-use apex_reactive::Reactive;
-use apex_scene::{Bitmap, BitmapFormat};
+use apex::components::{ColorToken, Element, Role, Theme, widgets::Surface};
+use apex::core::{Color, PhysicalSize, Rect};
+use apex::reactive::Reactive;
+use apex::scene::{Bitmap, BitmapFormat};
 use apex_test::Harness;
 
 #[test]

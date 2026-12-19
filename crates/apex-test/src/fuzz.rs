@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use apex_core::Point;
+use apex::core::Point;
 
 use crate::harness::{Harness, HarnessError};
 

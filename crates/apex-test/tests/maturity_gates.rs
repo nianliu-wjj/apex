@@ -8,15 +8,15 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-use apex_components::widgets::{
+use apex::components::widgets::{
     BaseState, MaskSpec, MaskedInputState, Variant, WidgetSize, button_view, masked_input_view,
 };
-use apex_components::{
+use apex::components::{
     ColorToken, ConfigOverrides, Element, ThemePreset, Ui, UiConfig, contrast_ratio,
 };
-use apex_core::{Color, PhysicalSize};
-use apex_runtime::HeadlessWindow;
-use apex_text::TextSystem;
+use apex::core::{Color, PhysicalSize};
+use apex::runtime::HeadlessWindow;
+use apex::text::TextSystem;
 
 fn count_shortcut_comments(dir: &Path, count: &mut usize) {
     let Ok(entries) = fs::read_dir(dir) else {

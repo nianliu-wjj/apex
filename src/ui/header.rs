@@ -1,8 +1,8 @@
 //! Top global toolbar for sampling mode, refresh-rate tiers, theme, and density switching.
 
-use apex_components::widgets::navigation::{CommandItem, command_bar};
-use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
-use apex_components::{ColorToken, Density, Element, Material, UiConfig};
+use apex::components::widgets::navigation::{CommandItem, command_bar};
+use apex::components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
+use apex::components::{ColorToken, Density, Element, Material, UiConfig};
 
 use crate::state::WorkbenchState;
 use crate::telemetry::{SamplingMode, TargetRefreshRate};

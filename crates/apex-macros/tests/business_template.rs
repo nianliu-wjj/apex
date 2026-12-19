@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use apex_log::{Config, Level, Sink, TestSink, with_scoped_sink};
+use apex::log::{Config, Level, Sink, TestSink, with_scoped_sink};
 use apex_macros::business_template;
 
 struct OrderService {

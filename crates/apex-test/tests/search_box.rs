@@ -4,10 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use apex_components::widgets::{SearchBoxEvent, SearchBoxModel, search_box_view};
-use apex_components::{Role, TextCommand, UiConfig};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::widgets::{SearchBoxEvent, SearchBoxModel, search_box_view};
+use apex::components::{Role, TextCommand, UiConfig};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 #[test]

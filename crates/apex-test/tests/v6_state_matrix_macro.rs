@@ -1,6 +1,6 @@
 //! V6 test exercising `apex_test::state_matrix!` macro over all 20 core widgets.
 
-use apex_components::CoreWidgetKind;
+use apex::components::CoreWidgetKind;
 
 apex_test::state_matrix!(
     core_twenty_widgets_state_matrix_structural_audit,

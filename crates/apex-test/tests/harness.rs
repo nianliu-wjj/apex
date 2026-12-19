@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use apex_components::{Element, Role};
-use apex_core::{Color, PhysicalSize, Point, Rect};
-use apex_reactive::Reactive;
+use apex::components::{Element, Role};
+use apex::core::{Color, PhysicalSize, Point, Rect};
+use apex::reactive::Reactive;
 use apex_test::{GoldenDiff, Harness, compare_golden};
 
 #[test]

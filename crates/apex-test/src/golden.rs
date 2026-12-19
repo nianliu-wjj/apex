@@ -1,6 +1,6 @@
 //! Deterministic golden-image pixel comparison with per-channel tolerance and ignore masks.
 
-use apex_core::{PhysicalSize, Rect};
+use apex::core::{PhysicalSize, Rect};
 
 /// Maximum mismatch statistics produced by [`compare_golden`].
 #[derive(Debug, Clone, PartialEq, Eq)]

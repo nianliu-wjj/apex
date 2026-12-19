@@ -15,20 +15,14 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
-apex-components.workspace = true
-apex-core.workspace = true
-apex-inspector.workspace = true
-apex-log.workspace = true
-apex-reactive.workspace = true
-apex-runtime = { workspace = true, features = ["logging"] }
+apex = { workspace = true, features = ["logging"] }
 
 [features]
 default = []
-gpu = ["apex-runtime/gpu"]
+gpu = ["apex/gpu"]
 
 [dev-dependencies]
 apex-test.workspace = true
-apex-text.workspace = true
 font-test-data.workspace = true
 image.workspace = true
 
@@ -40,34 +34,15 @@ license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-apex-app = { path = "crates/apex-app" }
-apex-assets = { path = "crates/apex-assets" }
-apex-audio = { path = "crates/apex-audio" }
-apex-canvas = { path = "crates/apex-canvas" }
-apex-cli = { path = "crates/apex-cli" }
-apex-components = { path = "crates/apex-components" }
-apex-core = { path = "crates/apex-core" }
-apex-editor = { path = "crates/apex-editor" }
-apex-inspector = { path = "crates/apex-inspector" }
+apex = { path = "crates/apex" }
+apex-base = { path = "crates/apex-base" }
+apex-desktop = { path = "crates/apex-desktop" }
 apex-icons = { path = "crates/apex-icons" }
-apex-layout = { path = "crates/apex-layout" }
-apex-js = { path = "crates/apex-js" }
-apex-log = { path = "crates/apex-log" }
-apex-macos = { path = "crates/apex-macos" }
 apex-macros = { path = "crates/apex-macros", default-features = false }
-apex-markdown = { path = "crates/apex-markdown" }
-apex-platform = { path = "crates/apex-platform" }
-apex-reactive = { path = "crates/apex-reactive" }
+apex-notify = { path = "crates/apex-notify" }
 apex-render = { path = "crates/apex-render" }
-apex-runtime = { path = "crates/apex-runtime" }
-apex-scene = { path = "crates/apex-scene" }
-apex-software = { path = "crates/apex-software" }
-apex-terminal = { path = "crates/apex-terminal" }
 apex-test = { path = "crates/apex-test" }
-apex-text = { path = "crates/apex-text" }
-apex-virtual = { path = "crates/apex-virtual" }
-apex-web = { path = "crates/apex-web" }
-apex-windows = { path = "crates/apex-windows" }
+
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"
 anyhow = "1.0"
@@ -118,15 +93,15 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
-# 仅逐像素软件光栅热循环保持最高速度优化，其余 crate 以体积优先，兼顾 ≤7.83 MB 与 120–180 Hz 帧率预算。
-[profile.release.package.apex-software]
+# 渲染层（含逐像素软件光栅热循环）保持最高速度优化，其余 crate 以体积优先，兼顾 ≤7.83 MB 与 120–180 Hz 帧率预算。
+[profile.release.package.apex-render]
 opt-level = 3
 
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
 
-[profile.dev.package.apex-software]
+[profile.dev.package.apex-render]
 opt-level = 3
 
 [profile.dev.package."*"]

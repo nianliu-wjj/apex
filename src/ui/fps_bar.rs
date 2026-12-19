@@ -1,7 +1,7 @@
 //! Collapsible bottom real-time FPS & render-time monitoring bar with live 40-frame trend chart.
 
-use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow, grid};
-use apex_components::{ColorToken, Element, UiConfig};
+use apex::components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow, grid};
+use apex::components::{ColorToken, Element, UiConfig};
 
 use crate::state::WorkbenchState;
 use crate::telemetry::{

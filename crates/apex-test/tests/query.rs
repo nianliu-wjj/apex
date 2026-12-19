@@ -1,8 +1,8 @@
 //! Unmounted queries and pre-order traversal of a nested mounted view.
 
-use apex_components::{Element, Role, Ui};
-use apex_core::{NodeId, PhysicalSize, Point};
-use apex_scene::Scene;
+use apex::components::{Element, Role, Ui};
+use apex::core::{NodeId, PhysicalSize, Point};
+use apex::scene::Scene;
 use apex_test::SceneQuery;
 
 #[test]

@@ -3,20 +3,20 @@
 use std::io::{self, Write};
 use std::time::Instant;
 
-use apex_app::PlatformRuntime;
-use apex_canvas::ChartSeries;
-use apex_components::widgets::{
+use apex::app::PlatformRuntime;
+use apex::canvas::ChartSeries;
+use apex::components::widgets::{
     ChartKind, ChartViewModel, MultiSelectModel, MultiSelectOption, chart_view,
     multi_select_combobox_view,
 };
-use apex_components::{
+use apex::components::{
     AggregateOp, ColorToken, DataGridModel, DockArea, DockPanel, DockWorkspace, Element, KeyedRow,
     Theme, UiConfig, group_and_aggregate,
 };
-use apex_core::{Color, PhysicalSize, Rgba};
-use apex_platform::{Backdrop, WindowOptions};
-use apex_reactive::Reactive;
-use apex_runtime::{Backend, HeadlessWindow, ViewHost, run_view};
+use apex::core::{Color, PhysicalSize, Rgba};
+use apex::platform::{Backdrop, WindowOptions};
+use apex::reactive::Reactive;
+use apex::runtime::{Backend, HeadlessWindow, ViewHost, run_view};
 
 const WINDOW_WIDTH: u32 = 1024;
 const WINDOW_HEIGHT: u32 = 680;
@@ -184,7 +184,7 @@ pub fn run() -> anyhow::Result<()> {
             non_bg
         );
         io::stdout().write_all(json.as_bytes())?;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.app.data_workbench",
             rows = row_count,
             groups = group_count,

@@ -3,11 +3,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use apex_components::{
+use apex::components::{
     ConfigOverrides, Density, FieldRule, FieldState, FormModel, SortOrder, TableQuery, Theme,
     UiConfig, ValidationIssue, ValidationTrigger,
 };
-use apex_reactive::{Computed, Reactive, Signal};
+use apex::reactive::{Computed, Reactive, Signal};
 
 use crate::telemetry::{SamplingMode, TargetRefreshRate, TelemetrySnapshot};
 
@@ -206,7 +206,7 @@ impl WorkbenchState {
             return;
         }
         self.active_tab.set(tab);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             tab = tab.label(),
             "Switched active workbench tab"
@@ -224,7 +224,7 @@ impl WorkbenchState {
         let next = self.sampling_mode.get().toggle();
         self.sampling_mode.set(next);
         self.bump_config_revision();
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             mode = next.label(),
             "User toggled sampling mode"
@@ -244,7 +244,7 @@ impl WorkbenchState {
         }
         self.target_rate.set(rate);
         self.bump_config_revision();
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             target_hz = rate.hz(),
             budget_ms = rate.budget_ms(),
@@ -262,7 +262,7 @@ impl WorkbenchState {
     pub fn toggle_theme(&self) {
         let next = !self.dark_theme.get();
         self.dark_theme.set(next);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             theme = if next { "dark" } else { "light" },
             "User toggled theme"
@@ -283,7 +283,7 @@ impl WorkbenchState {
     pub fn toggle_density(&self) {
         let next = !self.compact_density.get();
         self.compact_density.set(next);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             density = if next { "compact" } else { "comfortable" },
             "User toggled UI density"
@@ -314,7 +314,7 @@ impl WorkbenchState {
     pub fn toggle_fps_expanded(&self) {
         let next = !self.fps_expanded.get();
         self.fps_expanded.set(next);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             expanded = next,
             "User toggled bottom FPS monitor bar"
@@ -349,7 +349,7 @@ impl WorkbenchState {
         let next = self.reset_nonce.get().wrapping_add(1);
         self.reset_nonce.set(next);
         self.bump_config_revision();
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             reset_nonce = next,
             "User requested telemetry reset"
@@ -369,7 +369,7 @@ impl WorkbenchState {
             return;
         }
         self.stress_node_count.set(clamped);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             nodes = clamped,
             "Updated stress lab active node count"
@@ -393,7 +393,7 @@ impl WorkbenchState {
     pub fn toggle_animation_running(&self) {
         let next = !self.animation_running.get();
         self.animation_running.set(next);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             running = next,
             "User toggled stress lab animation"
@@ -478,7 +478,7 @@ impl WorkbenchState {
             Ok(()) => {
                 let message = format!("校验通过：已登记通知邮箱 {value}");
                 self.email_feedback.set((true, message));
-                apex_log::info!(
+                apex::log::info!(
                     target: "apex.workbench.state",
                     valid = true,
                     "Component lab email validation succeeded"
@@ -486,7 +486,7 @@ impl WorkbenchState {
             }
             Err(err) => {
                 self.email_feedback.set((false, err.clone()));
-                apex_log::warn!(
+                apex::log::warn!(
                     target: "apex.workbench.state",
                     valid = false,
                     reason = %err,
@@ -517,7 +517,7 @@ impl WorkbenchState {
     pub fn toggle_wide_id_column(&self) {
         let next = !self.wide_id_column.get();
         self.wide_id_column.set(next);
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.state",
             wide_id_column = next,
             "Toggled virtual table ID column width"
@@ -540,7 +540,7 @@ impl WorkbenchState {
         self.table_running_only.set(!self.table_running_only());
     }
 
-    pub(crate) fn table_rows(&self) -> Result<Rc<Vec<usize>>, apex_reactive::ReactiveError> {
+    pub(crate) fn table_rows(&self) -> Result<Rc<Vec<usize>>, apex::reactive::ReactiveError> {
         self.table_rows.get()
     }
 
@@ -554,7 +554,7 @@ impl WorkbenchState {
 mod tests {
     use std::rc::Rc;
 
-    use apex_reactive::Reactive;
+    use apex::reactive::Reactive;
 
     use super::{
         MAX_STRESS_NODES, MIN_STRESS_NODES, VIRTUAL_ROW_COUNT, WorkbenchState, WorkbenchTab,

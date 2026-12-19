@@ -1,9 +1,9 @@
 //! Root UI composition assembling the top header, error-bounded active tab, and collapsible FPS bar.
 
-use apex_components::widgets::inputs::{TabItem, TabsModel};
-use apex_components::widgets::navigation::selector_bar;
-use apex_components::widgets::{Variant, alert};
-use apex_components::{ColorToken, Element};
+use apex::components::widgets::inputs::{TabItem, TabsModel};
+use apex::components::widgets::navigation::selector_bar;
+use apex::components::widgets::{Variant, alert};
+use apex::components::{ColorToken, Element};
 
 use crate::state::{WorkbenchState, WorkbenchTab};
 use crate::ui::{component_lab, fps_bar, header, stress_lab, virtual_table};
@@ -64,7 +64,7 @@ pub fn render_workbench(state: &WorkbenchState) -> Element {
             }
         },
         move |failure| {
-            apex_log::error!(
+            apex::log::error!(
                 target: "apex.workbench.ui",
                 failure = ?failure,
                 "Active workbench tab failed; rendering fallback panel"
@@ -104,9 +104,9 @@ pub fn render_workbench(state: &WorkbenchState) -> Element {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use apex_core::{Color, PhysicalSize};
-    use apex_reactive::Reactive;
-    use apex_runtime::{Backend, HeadlessWindow, ViewHost};
+    use apex::core::{Color, PhysicalSize};
+    use apex::reactive::Reactive;
+    use apex::runtime::{Backend, HeadlessWindow, ViewHost};
 
     use super::render_workbench;
     use crate::state::{WorkbenchState, WorkbenchTab};

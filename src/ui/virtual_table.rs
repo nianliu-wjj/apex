@@ -1,7 +1,7 @@
 //! Tab 3: 100,000-row virtualized data table demonstrating smooth scrolling performance.
 
-use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
-use apex_components::{ColorToken, Element, TableColumn, UiConfig, UiError};
+use apex::components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
+use apex::components::{ColorToken, Element, TableColumn, UiConfig, UiError};
 
 use crate::state::WorkbenchState;
 

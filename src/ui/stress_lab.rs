@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use apex_components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
-use apex_components::{ColorToken, Element, Ui, UiConfig, UiError};
-use apex_core::{Color, Rgba};
-use apex_runtime::stagger;
+use apex::components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow};
+use apex::components::{ColorToken, Element, Ui, UiConfig, UiError};
+use apex::core::{Color, Rgba};
+use apex::runtime::stagger;
 
 use crate::state::{MAX_STRESS_NODES, MIN_STRESS_NODES, WorkbenchState};
 

@@ -11,19 +11,11 @@ workspace = true
 
 [features]
 default = []
-logging = ["dep:apex-log"]
+logging = ["apex/logging"]
 
 [dependencies]
-apex-components.workspace = true
-apex-core.workspace = true
-apex-log = { workspace = true, optional = true }
-apex-reactive.workspace = true
-apex-runtime.workspace = true
-apex-scene.workspace = true
+apex.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-apex-canvas.workspace = true
-apex-software.workspace = true
-apex-text.workspace = true
 image.workspace = true

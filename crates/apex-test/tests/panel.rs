@@ -2,12 +2,12 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use apex_components::{
+use apex::components::{
     Element, Event, Role, TextCommand, UiConfig,
     widgets::{PanelModel, panel_view},
 };
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 #[test]

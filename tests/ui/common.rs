@@ -1,7 +1,7 @@
-use apex_components::{Element, Ui};
-use apex_core::PhysicalSize;
-use apex_reactive::Reactive;
-use apex_runtime::{Scene, ViewHost};
+use apex::components::{Element, Ui};
+use apex::core::PhysicalSize;
+use apex::reactive::Reactive;
+use apex::runtime::{Scene, ViewHost};
 use apex_test::SceneQuery;
 
 pub struct View {

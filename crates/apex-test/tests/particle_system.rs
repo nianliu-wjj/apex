@@ -3,12 +3,12 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use apex_components::{
+use apex::components::{
     Element, Role,
     widgets::{ParticleEmitter, ParticleSystem},
 };
-use apex_core::{Color, PhysicalSize, Rect};
-use apex_reactive::Reactive;
+use apex::core::{Color, PhysicalSize, Rect};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 const WHITE: Color = Color::rgb(255, 255, 255);

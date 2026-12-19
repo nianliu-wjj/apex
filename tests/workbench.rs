@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
-use apex_runtime::{Backend, FrameStats, HeadlessWindow, ViewHost, ViewObserver};
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
+use apex::runtime::{Backend, FrameStats, HeadlessWindow, ViewHost, ViewObserver};
 use apex_workbench::app::{
     AppConfig, WINDOW_HEIGHT, WINDOW_WIDTH, WorkbenchObserver, build_view_host, parse_args,
     run_headless_smoke,
@@ -291,9 +291,9 @@ fn observer_hot_switches_modes_and_settles_to_zero_idle_without_self_loop() {
 
     // 空闲衰减执行并呈现后，彻底退回零空闲等待（返回 None，无自激循环）。
     let t_idle = t_switch + IDLE_DECAY_DELAY;
-    let sink = Arc::new(apex_log::TestSink::new());
-    let config = apex_log::Config::new().with_level(apex_log::Level::Info);
-    apex_log::with_scoped_sink(config, sink.clone(), || {
+    let sink = Arc::new(apex::log::TestSink::new());
+    let config = apex::log::Config::new().with_level(apex::log::Level::Info);
+    apex::log::with_scoped_sink(config, sink.clone(), || {
         assert!(observer.on_frame(t_idle));
         assert!(state.telemetry().is_idle());
         assert!((state.telemetry().live_fps() - 0.0).abs() < f64::EPSILON);

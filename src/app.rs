@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
-use apex_core::{Color, PhysicalSize};
-use apex_inspector::{FrameProfiler, Inspector};
-use apex_reactive::Reactive;
-use apex_runtime::{
+use apex::core::{Color, PhysicalSize};
+use apex::inspector::{FrameProfiler, Inspector};
+use apex::reactive::Reactive;
+use apex::runtime::{
     Backend, FrameStats, HeadlessWindow, Scene, Ui, UiError, ViewHost, ViewObserver, Window,
     WindowOptions, run_view_with_observer,
 };
@@ -306,7 +306,7 @@ impl DesktopBenchmark {
             let rate = diagnostics.effective_target_hz();
             let passed = self.budget_met(fps, rate, backend);
             let [build, reconcile, layout, paint, prepare, present] = &self.stages;
-            apex_log::info!(
+            apex::log::info!(
                 target: "apex.workbench.benchmark",
                 scenario = ?self.scenario,
                 backend = ?backend,
@@ -357,10 +357,10 @@ impl DesktopBenchmark {
                 };
                 match export.export(metadata) {
                     Ok(()) => {
-                        apex_log::info!(target: "apex.workbench.benchmark", "Completed opt-in aligned frame export; coverage metadata is in the CSV")
+                        apex::log::info!(target: "apex.workbench.benchmark", "Completed opt-in aligned frame export; coverage metadata is in the CSV")
                     }
                     Err(error) => {
-                        apex_log::error!(target: "apex.workbench.benchmark", error = ?error, "Failed opt-in frame export; diagnostic dataset is unavailable")
+                        apex::log::error!(target: "apex.workbench.benchmark", error = ?error, "Failed opt-in frame export; diagnostic dataset is unavailable")
                     }
                 }
             }
@@ -507,7 +507,7 @@ impl ViewObserver for WorkbenchObserver {
         if !self.update_monitor_hz(monitor_hz, Instant::now()) {
             self.state.set_telemetry(self.tracker.snapshot());
         }
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.lifecycle",
             width = *size.width(),
             height = *size.height(),
@@ -523,7 +523,7 @@ impl ViewObserver for WorkbenchObserver {
         let monitor_hz = window.refresh_rate_hz();
         let changed = self.update_monitor_hz(monitor_hz, now);
         if changed {
-            apex_log::info!(
+            apex::log::info!(
                 target: "apex.workbench.lifecycle",
                 monitor_hz = ?monitor_hz,
                 effective_hz = self.tracker.effective_target_hz(),
@@ -599,7 +599,7 @@ impl ViewObserver for WorkbenchObserver {
         self.scheduler.clear_settling_hud();
 
         if was_hud_settle && self.tracker.is_idle() {
-            apex_log::info!(
+            apex::log::info!(
                 target: "apex.workbench.telemetry",
                 total_frames = stats.frames(),
                 gpu_submissions = stats.gpu_submissions(),
@@ -615,7 +615,7 @@ impl ViewObserver for WorkbenchObserver {
 
         if !self.first_presented_logged {
             self.first_presented_logged = true;
-            apex_log::info!(
+            apex::log::info!(
                 target: "apex.workbench.lifecycle",
                 backend = ?backend,
                 frames = stats.frames(),
@@ -632,7 +632,7 @@ impl ViewObserver for WorkbenchObserver {
                 .is_none_or(|prev| now.saturating_duration_since(prev) >= OVER_BUDGET_LOG_INTERVAL);
             if log_allowed {
                 self.last_over_budget_log = Some(now);
-                apex_log::warn!(
+                apex::log::warn!(
                     target: "apex.workbench.telemetry",
                     render_ms = render_ms,
                     budget_ms = budget_ms,
@@ -682,7 +682,7 @@ impl ViewObserver for WorkbenchObserver {
 /// # Errors
 /// Returns an error if native window creation, rendering, or reactive view sync fails.
 pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
-    apex_log::info!(
+    apex::log::info!(
         target: "apex.workbench.lifecycle",
         backend = ?config.backend(),
         vsync = config.vsync(),
@@ -736,7 +736,7 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
             || benchmark_completed.get() == Some(true),
         "Native release benchmark exceeded a performance budget; see the benchmark report"
     );
-    apex_log::info!(
+    apex::log::info!(
         target: "apex.workbench.lifecycle",
         frames = stats.frames(),
         gpu_submissions = stats.gpu_submissions(),
@@ -751,7 +751,7 @@ pub fn run_desktop(config: &AppConfig) -> anyhow::Result<FrameStats> {
 /// # Errors
 /// Returns an error if scene synchronization, software rasterization, or invariant checks fail.
 pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapshot> {
-    apex_log::info!(
+    apex::log::info!(
         target: "apex.workbench.lifecycle",
         mode = config.initial_mode().label(),
         target_hz = config.target_rate().hz(),
@@ -819,7 +819,7 @@ pub fn run_headless_smoke(config: &AppConfig) -> anyhow::Result<TelemetrySnapsho
     );
 
     let final_snapshot = tracker.snapshot();
-    apex_log::info!(
+    apex::log::info!(
         target: "apex.workbench.lifecycle",
         total_frames = final_snapshot.total_frames(),
         live_fps = final_snapshot.live_fps(),
@@ -840,7 +840,7 @@ pub fn run_cli() -> anyhow::Result<()> {
     let config = match parse_args(std::env::args().skip(1)) {
         Ok(cfg) => cfg,
         Err(err) => {
-            apex_log::error!(
+            apex::log::error!(
                 target: "apex.workbench.cli",
                 error = %err,
                 "Failed to parse CLI arguments"
@@ -850,11 +850,11 @@ pub fn run_cli() -> anyhow::Result<()> {
     };
 
     if config.show_help() {
-        apex_log::info!(target: "apex.workbench.cli", usage = usage_text(), "CLI usage");
+        apex::log::info!(target: "apex.workbench.cli", usage = usage_text(), "CLI usage");
         return Ok(());
     }
 
-    apex_log::info!(
+    apex::log::info!(
         target: "apex.workbench.cli",
         headless = config.headless(),
         backend = ?config.backend(),
@@ -866,7 +866,7 @@ pub fn run_cli() -> anyhow::Result<()> {
 
     if config.headless() {
         let snapshot = run_headless_smoke(&config)?;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.cli",
             frames = snapshot.total_frames(),
             avg_ms = snapshot.avg_ms(),
@@ -875,7 +875,7 @@ pub fn run_cli() -> anyhow::Result<()> {
         );
     } else {
         let stats = run_desktop(&config)?;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.workbench.cli",
             frames = stats.frames(),
             gpu_submissions = stats.gpu_submissions(),
@@ -892,7 +892,7 @@ mod coverage_tests;
 
 #[cfg(test)]
 mod tests {
-    use apex_runtime::Backend;
+    use apex::runtime::Backend;
 
     use super::{AppConfig, BenchmarkScenario, parse_args};
     use crate::telemetry::{SamplingMode, TargetRefreshRate};

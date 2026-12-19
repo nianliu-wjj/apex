@@ -4,9 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use apex_components::{Element, ListSection, Role, SectionList, SectionListEvent, UiError};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::{Element, ListSection, Role, SectionList, SectionListEvent, UiError};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 const FIRST: usize = 100_000;

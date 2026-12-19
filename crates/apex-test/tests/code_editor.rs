@@ -1,9 +1,9 @@
 //! Functional editing in the real headless renderer (not a reviewed golden baseline).
 
-use apex_components::widgets::CodeEditor;
-use apex_components::{Role, TextCommand};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::widgets::CodeEditor;
+use apex::components::{Role, TextCommand};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;

@@ -1,8 +1,8 @@
 //! Scene and UI inspection query helpers for headless behavioral assertions.
 
-use apex_components::{Role, Ui};
-use apex_core::{NodeId, Point, Rect};
-use apex_scene::Scene;
+use apex::components::{Role, Ui};
+use apex::core::{NodeId, Point, Rect};
+use apex::scene::Scene;
 
 /// Read-only query facade inspecting mounted UI nodes, layout boxes, hit targets, and draw counts.
 pub struct SceneQuery<'a> {

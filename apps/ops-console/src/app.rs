@@ -3,18 +3,18 @@
 use std::io::{self, Write};
 use std::time::Instant;
 
-use apex_app::{PlatformRuntime, Store};
-use apex_canvas::ChartSeries;
-use apex_components::widgets::{
+use apex::app::{PlatformRuntime, Store};
+use apex::canvas::ChartSeries;
+use apex::components::widgets::{
     ChartKind, ChartViewModel, MeterSpec, TerminalLineSnapshot, TerminalViewModel, chart_view,
     meter_view, terminal_view,
 };
-use apex_components::{ColorToken, Element, Theme, UiConfig};
-use apex_core::{Color, PhysicalSize, Rgba};
-use apex_platform::{Backdrop, WindowOptions};
-use apex_reactive::Reactive;
-use apex_runtime::{Backend, HeadlessWindow, ViewHost, run_view};
-use apex_terminal::TerminalModel;
+use apex::components::{ColorToken, Element, Theme, UiConfig};
+use apex::core::{Color, PhysicalSize, Rgba};
+use apex::platform::{Backdrop, WindowOptions};
+use apex::reactive::Reactive;
+use apex::runtime::{Backend, HeadlessWindow, ViewHost, run_view};
+use apex::terminal::TerminalModel;
 
 const WINDOW_WIDTH: u32 = 960;
 const WINDOW_HEIGHT: u32 = 640;
@@ -115,7 +115,7 @@ pub fn run() -> anyhow::Result<()> {
             non_bg
         );
         io::stdout().write_all(json.as_bytes())?;
-        apex_log::info!(
+        apex::log::info!(
             target: "apex.app.ops_console",
             vt_lines = line_count,
             non_bg = non_bg,

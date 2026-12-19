@@ -1,9 +1,9 @@
 use super::common::View;
 use anyhow::Context as _;
-use apex_components::{ColorToken, Theme};
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
-use apex_runtime::{Backend, HeadlessWindow, ViewHost};
+use apex::components::{ColorToken, Theme};
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
+use apex::runtime::{Backend, HeadlessWindow, ViewHost};
 use apex_workbench::{
     state::WorkbenchState,
     telemetry::{FpsTracker, SamplingMode, TargetRefreshRate},

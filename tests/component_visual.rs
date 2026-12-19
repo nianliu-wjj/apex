@@ -5,17 +5,17 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
-use apex_components::widgets::{
+use apex::components::widgets::{
     BaseState, CheckboxModel, IconButtonShape, Variant, WidgetSize, button_view, checkbox_view,
     icon_button_view,
 };
-use apex_components::{
+use apex::components::{
     ColorToken, ConfigOverrides, Element, PointerInput, ThemePreset, Ui, UiConfig,
 };
-use apex_core::{PhysicalSize, Point};
-use apex_runtime::{HeadlessWindow, Primitive};
+use apex::core::{PhysicalSize, Point};
+use apex::runtime::{HeadlessWindow, Primitive};
+use apex::text::TextSystem;
 use apex_test::{GoldenDiff, GoldenReport, compare_golden};
-use apex_text::TextSystem;
 use image::{ImageEncoder, codecs::png::PngEncoder};
 
 const SIZE: PhysicalSize = PhysicalSize::new(144, 64);

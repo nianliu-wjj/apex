@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use apex_components::widgets::Shimmer;
-use apex_components::{ConfigOverrides, Role, UiConfig};
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
+use apex::components::widgets::Shimmer;
+use apex::components::{ConfigOverrides, Role, UiConfig};
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -55,7 +55,7 @@ fn shimmer_inactive_and_reduced_motion_match_static_skeleton_without_submissions
         }
     })?;
     let static_view = Harness::new(VIEWPORT, 1.0, BACKGROUND, Reactive::default(), || {
-        apex_components::widgets::skeleton(96.0, 32.0, &UiConfig::new())
+        apex::components::widgets::skeleton(96.0, 32.0, &UiConfig::new())
     })?;
     assert_ne!(shimmer.pixels(), static_view.pixels());
     for suppressed in [(false, false), (true, true)] {

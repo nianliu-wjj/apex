@@ -2,12 +2,12 @@
 
 use std::{cell::Cell, rc::Rc, time::Duration};
 
-use apex_components::{
+use apex::components::{
     ColorToken, Element, Role, UiConfig,
     widgets::{BaseState, IconButtonShape, WidgetSize, icon_button_view},
 };
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 const BASE: BaseState = BaseState::new();

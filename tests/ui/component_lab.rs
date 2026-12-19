@@ -1,6 +1,6 @@
 use super::common::View;
-use apex_components::Role;
-use apex_reactive::Reactive;
+use apex::components::Role;
+use apex::reactive::Reactive;
 use apex_test::SceneQuery;
 use apex_workbench::{
     state::WorkbenchState,

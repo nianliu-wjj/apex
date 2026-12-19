@@ -4,9 +4,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use apex_components::{Element, Role, UiConfig, widgets::SpatialScene};
-use apex_core::{Camera3D, Color, PhysicalSize, Point, Rect, Rgba};
-use apex_reactive::Reactive;
+use apex::components::{Element, Role, UiConfig, widgets::SpatialScene};
+use apex::core::{Camera3D, Color, PhysicalSize, Point, Rect, Rgba};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;

@@ -4,9 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use apex_components::{Element, Log, LogEntry, LogEvent, LogLevel, Role, UiError};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::{Element, Log, LogEntry, LogEvent, LogLevel, Role, UiError};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::{Harness, HarnessError};
 
 const LOG: Point = Point::new(60.0, 36.0);

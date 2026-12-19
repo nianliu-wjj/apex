@@ -197,7 +197,7 @@ pub(crate) fn expand_business_template(
         });
     }
 
-    let logger_path: Path = args.logger.unwrap_or_else(|| syn::parse_quote!(apex_log));
+    let logger_path: Path = args.logger.unwrap_or_else(|| syn::parse_quote!(apex::log));
     let target_lit = args
         .target
         .unwrap_or_else(|| LitStr::new("apex.template", method_span));

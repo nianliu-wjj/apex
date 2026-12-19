@@ -1,6 +1,6 @@
 //! Exact pixel lengths, RGB tolerance and half-open masks.
 
-use apex_core::{PhysicalSize, Rect};
+use apex::core::{PhysicalSize, Rect};
 use apex_test::{GoldenDiff, compare_golden};
 
 #[test]

@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use apex_components::{Element, PointerInput, TextCommand, UiError};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
-use apex_runtime::{Clock, FrameStats, HeadlessWindow, ManualClock, ViewHost};
+use apex::components::{Element, PointerInput, TextCommand, UiError};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
+use apex::runtime::{Clock, FrameStats, HeadlessWindow, ManualClock, ViewHost};
 use thiserror::Error;
 
 use crate::query::SceneQuery;

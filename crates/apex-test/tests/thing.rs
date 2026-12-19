@@ -2,11 +2,11 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use apex_components::{
+use apex::components::{
     Direction, Element, Role, UiConfig,
     widgets::{Thing, key_value},
 };
-use apex_core::{Color, PhysicalSize, Point};
+use apex::core::{Color, PhysicalSize, Point};
 use apex_test::Harness;
 
 #[test]

@@ -475,17 +475,31 @@ mod component {
     }
 
     #[test]
-    fn consumer_without_ui_dependency_reports_how_to_resolve_component_and_props() {
-        let message = "add a direct dependency";
+    fn consumer_with_apex_dependency_resolves_component_and_props_root() {
+        // 合并后组件/运行时统一由 `apex` 暴露，`ui_crate` 优先解析 `apex` 并生成 `::apex` 根路径。
+        let result = ui_crate(Span::call_site());
         assert!(
-            matches!(ui_crate(Span::call_site()), Err(error) if error.to_string().contains(message))
+            result.is_ok(),
+            "apex dev-dependency should resolve the UI crate root"
         );
-        assert!(matches!(
-            expand(quote!(), quote!(fn View(cx: Cx<'_>) -> Element {})),
-            Err(error) if error.to_string().contains(message)
-        ));
+        let Ok(resolved) = result else {
+            return;
+        };
+        assert_eq!(resolved.to_string().replace(' ', ""), "::apex");
         assert!(
-            matches!(derive(quote!(struct Props {})), Err(error) if error.to_string().contains(message))
+            expand(
+                quote!(),
+                quote!(
+                    fn View(cx: Cx<'_>) -> Element {}
+                )
+            )
+            .is_ok()
+        );
+        assert!(
+            derive(quote!(
+                struct Props {}
+            ))
+            .is_ok()
         );
     }
 }

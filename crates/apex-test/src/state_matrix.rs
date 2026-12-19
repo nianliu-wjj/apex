@@ -1,7 +1,7 @@
 //! `state_matrix!` 宏与配套的 recipe 状态矩阵审计入口。
 //!
 //! 该宏在测试 crate 中展开为一个 `#[test]`：调用
-//! [`apex_components::StateMatrixAudit::generate`]，检查每个请求控件的 recipe
+//! [`apex::components::StateMatrixAudit::generate`]，检查每个请求控件的 recipe
 //! 是否覆盖「全部交互状态 × 全部内置主题预设」的笛卡尔积。
 //!
 //! 它只做结构审计（recipe 单元格是否存在），不渲染、不做黄金图比对。
@@ -9,12 +9,12 @@
 /// 每个控件期望的单元格数：交互状态数 × 主题预设数。
 #[doc(hidden)]
 pub const STATE_MATRIX_CELLS_PER_WIDGET: usize =
-    apex_components::WidgetStateKind::ALL.len() * apex_components::ThemePreset::ALL.len();
+    apex::components::WidgetStateKind::ALL.len() * apex::components::ThemePreset::ALL.len();
 
 /// 运行核心控件的 recipe 状态矩阵审计，供 [`crate::state_matrix!`] 使用。
 #[must_use]
-pub fn apex_components_state_matrix_audit() -> apex_components::StateMatrixAudit {
-    apex_components::StateMatrixAudit::generate()
+pub fn apex_components_state_matrix_audit() -> apex::components::StateMatrixAudit {
+    apex::components::StateMatrixAudit::generate()
 }
 
 /// 声明一个「状态矩阵完整性」测试。

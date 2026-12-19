@@ -2,9 +2,9 @@
 
 use std::time::Instant;
 
-use apex_components::Element;
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
+use apex::components::Element;
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
 use apex_test::{BenchGate, Harness, RefreshTier};
 
 #[test]

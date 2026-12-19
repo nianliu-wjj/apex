@@ -3,9 +3,9 @@
 use std::path::Path;
 
 use anyhow::Context as _;
-use apex_core::{Color, PhysicalSize};
-use apex_reactive::Reactive;
-use apex_runtime::{HeadlessWindow, ViewHost};
+use apex::core::{Color, PhysicalSize};
+use apex::reactive::Reactive;
+use apex::runtime::{HeadlessWindow, ViewHost};
 use apex_test::{GoldenDiff, compare_golden};
 use apex_workbench::app::{WINDOW_HEIGHT, WINDOW_WIDTH, build_view_host};
 use apex_workbench::state::{WorkbenchState, WorkbenchTab};

@@ -1,11 +1,11 @@
 //! Tab 2: Interactive component catalog and FormModel validation showcase.
 
-use apex_components::widgets::{
+use apex::components::widgets::{
     AccordionItem, AccordionModel, BaseState, CheckboxModel, NumberInputModel, SliderModel,
     SwitchModel, Variant, WidgetSize, accordion_view, alert, badge, button_view, card,
     checkbox_view, flow, kbd, number_input_view, progress, slider_view, switch_view,
 };
-use apex_components::{ColorToken, Element, UiConfig};
+use apex::components::{ColorToken, Element, UiConfig};
 
 use crate::state::WorkbenchState;
 

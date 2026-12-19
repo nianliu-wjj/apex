@@ -1,9 +1,9 @@
 //! Harness scale validation and deterministic clock stepping.
 
-use apex_components::{Element, TextCommand};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
-use apex_runtime::Clock;
+use apex::components::{Element, TextCommand};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
+use apex::runtime::Clock;
 use apex_test::{Harness, HarnessError};
 use std::time::Duration;
 

@@ -1,5 +1,5 @@
 use super::common::View;
-use apex_reactive::Reactive;
+use apex::reactive::Reactive;
 use apex_workbench::{
     state::{WorkbenchState, WorkbenchTab},
     telemetry::{SamplingMode, TargetRefreshRate},

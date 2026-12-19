@@ -2,11 +2,11 @@
 
 fn main() -> anyhow::Result<()> {
     if std::env::var_os("APEX_LOG").is_some() {
-        let _ = apex_log::init_from_env();
+        let _ = apex::log::init_from_env();
     } else {
-        let _ = apex_log::init(apex_log::Config::new().with_level(apex_log::Level::Info));
+        let _ = apex::log::init(apex::log::Config::new().with_level(apex::log::Level::Info));
     }
     let result = apex_app_markdown_studio::run();
-    apex_log::flush();
+    apex::log::flush();
     result
 }

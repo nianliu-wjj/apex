@@ -3,12 +3,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use apex_components::widgets::{
+use apex::components::widgets::{
     CalendarDate, DateTimeFormat, DateTimePickerModel, DateTimeValue, date_time_picker_view,
 };
-use apex_components::{Role, TextCommand, UiConfig};
-use apex_core::{Color, PhysicalSize, Point};
-use apex_reactive::Reactive;
+use apex::components::{Role, TextCommand, UiConfig};
+use apex::core::{Color, PhysicalSize, Point};
+use apex::reactive::Reactive;
 use apex_test::Harness;
 
 type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
