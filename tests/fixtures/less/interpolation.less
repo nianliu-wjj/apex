@@ -1,0 +1,25 @@
+@role: root;
+@prefix: btn;
+@caption: "按钮";
+@selectors: ~".plain, .with";
+@asset: icons;
+@size: 640px;
+@prop: opacity;
+@label: ~"@{caption}/next";
+@{selectors} {
+  .@{prefix}-@{role} {
+    @role: local;
+    &-@{role} { padding: 4px; }
+    @{prop}: 0.5;
+    --token-@{role}: prefix-@{role};
+    --quoted-value: "@{caption}";
+    --escaped-value: ~"@{label}";
+    content: "\@{caption}: @{label} @{a b}";
+    background-image: url("/static/@{asset}/mark.svg");
+    border-width: @size;
+    &[data-role="@{role}"][data-value='@{caption}'] { margin: 4px; }
+  }
+}
+@media (min-width: @{size}) {
+  .@{prefix} { display: block; }
+}

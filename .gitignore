@@ -9,6 +9,7 @@ logs
 
 build
 target
+.audit_tmp
 
 docs
 

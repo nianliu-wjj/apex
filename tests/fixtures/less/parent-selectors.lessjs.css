@@ -1,0 +1,52 @@
+.link .icon,
+.visited .icon,
+.link .label,
+.visited .label {
+  color: red;
+}
+.link + .link,
+.link + .visited,
+.visited + .link,
+.visited + .visited,
+.link--active,
+.visited--active {
+  color: blue;
+}
+.link .shell.link .shell,
+.link .shell.visited .shell,
+.visited .shell.link .shell,
+.visited .shell.visited .shell {
+  color: green;
+}
+:not(.link),
+:not(.visited) {
+  color: purple;
+}
+[data-list="a,b"]:nth-child(2n) [data-symbol="&"],
+.tag\,with\,commas [data-symbol="&"],
+[data-list="a,b"]:nth-child(2n) :is(.one, .two),
+.tag\,with\,commas :is(.one, .two),
+[data-list="a,b"]:nth-child(2n) .edge\&text,
+.tag\,with\,commas .edge\&text {
+  color: red;
+}
+[data-list="a,b"]:nth-child(2n):is(.one, .two),
+.tag\,with\,commas:is(.one, .two) {
+  color: blue;
+}
+.wrap .a .shell + .wrap .a .shell,
+.wrap .a .shell + #board > .b .shell,
+#board > .b .shell + .wrap .a .shell,
+#board > .b .shell + #board > .b .shell {
+  color: red;
+}
+@media (min-width: 900px) {
+  .wrap .a-active,
+  #board > .b-active,
+  .wrap .a > .wrap .a,
+  .wrap .a > #board > .b,
+  #board > .b > .wrap .a,
+  #board > .b > #board > .b {
+    color: blue;
+  }
+}

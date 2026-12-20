@@ -1,38 +1,215 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "apps/*"]
+members = ["apps/*", "examples/workbench", "macros", "testing"]
 
 [package]
-name = "apex-workbench"
-description = "Apex 综合工作台：控件、主题、十万行虚拟表与帧率遥测的桌面演示应用。"
+name = "apex-ui"
+description = "Apex 引擎层：原生优先、零 WebView 的跨平台 Rust 桌面 UI 框架。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.rs/apex-workbench"
+documentation = "https://docs.rs/apex-ui"
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-publish = false
+publish.workspace = true
 exclude.workspace = true
 
-[lints]
-workspace = true
+# 引擎层包含 wasm32 宿主 FFI 导出（web 模块）与 Windows/macOS 原生桥，
+# 逐处 `#[allow(unsafe_code)]` 白名单；其余模块保持禁止裸 unsafe。
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
 
-[dependencies]
-anyhow.workspace = true
-apex = { workspace = true, features = ["logging"] }
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+[lib]
+name = "apex"
+path = "src/lib.rs"
+
+[[bin]]
+name = "apex"
+path = "src/cli/main.rs"
 
 [features]
-default = []
-gpu = ["apex/gpu"]
+default = ["gpu-sdf"]
+# 日志、基础层、渲染层与桌面适配层合并后统一由根 crate 的 feature 控制。
+logging = []
+gpu = ["dep:wgpu"]
+gpu-sdf = []
+native-webview = ["dep:wry"]
+native-dialogs = ["dep:rfd"]
+native-shell = ["dep:muda", "dep:tray-icon", "dep:global-hotkey"]
+i18n-fluent = [
+    "dep:fluent-bundle",
+    "dep:fluent-langneg",
+    "dep:fluent-syntax",
+    "dep:unic-langid",
+]
+js-runtime = []
+web-host = []
+ui-host = []
+# 显式目标平台开关，供 `apex = { workspace = true, features = ["logging", "windows"] }` 等配置使用。
+windows = []
+macos = []
+linux = []
+# 日志级别裁剪开关（与合并前的 apex-ui-base 保持一致）。
+max_level_off = []
+max_level_error = []
+max_level_warn = []
+max_level_info = []
+max_level_debug = []
+max_level_trace = []
+release_max_level_off = []
+release_max_level_error = []
+release_max_level_warn = []
+release_max_level_info = []
+release_max_level_debug = []
+release_max_level_trace = []
+
+[dependencies]
+apex-macros = { workspace = true, features = ["ui"] }
+accesskit.workspace = true
+accesskit_winit.workspace = true
+anyhow.workspace = true
+arboard.workspace = true
+bytemuck.workspace = true
+chacha20poly1305.workspace = true
+ed25519-dalek.workspace = true
+fluent-bundle = { workspace = true, optional = true }
+fluent-langneg = { workspace = true, optional = true }
+fluent-syntax = { workspace = true, optional = true }
+image = { workspace = true, features = ["gif", "ico", "jpeg", "png", "webp"] }
+indexmap.workspace = true
+lru.workspace = true
+memchr.workspace = true
+parley.workspace = true
+pollster.workspace = true
+portable-pty.workspace = true
+qrcodegen.workspace = true
+raw-window-handle.workspace = true
+rfd = { workspace = true, optional = true }
+rquickjs.workspace = true
+slotmap.workspace = true
+softbuffer.workspace = true
+swash.workspace = true
+taffy.workspace = true
+thiserror.workspace = true
+unic-langid = { workspace = true, optional = true }
+unicode-segmentation.workspace = true
+wgpu = { workspace = true, optional = true }
+winit.workspace = true
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+global-hotkey = { workspace = true, optional = true }
+muda = { workspace = true, optional = true }
+tray-icon = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = [
+    "NSArray",
+    "NSEnumerator",
+    "NSGeometry",
+    "NSNotification",
+    "NSObject",
+    "NSProcessInfo",
+    "NSString",
+    "std",
+] }
+objc2-app-kit = { workspace = true, features = [
+    "NSAccessibility",
+    "NSAppearance",
+    "NSApplication",
+    "NSDockTile",
+    "NSGraphics",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSScreen",
+    "NSView",
+    "NSVisualEffectView",
+    "NSWindow",
+    "NSWorkspace",
+    "libc",
+    "objc2-core-foundation",
+    "std",
+] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["dx12"] }
+wry = { workspace = true, features = ["os-webview"], optional = true }
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Credentials",
+] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["vulkan"] }
 
 [dev-dependencies]
-apex-test.workspace = true
 font-test-data.workspace = true
-image.workspace = true
+
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[[example]]
+name = "fluent_view"
+required-features = ["i18n-fluent"]
+
+[[example]]
+name = "fluent_multi_view"
+required-features = ["i18n-fluent"]
+
+[[example]]
+name = "native_view"
+required-features = ["native-webview"]
+
+# 软件光栅测试不需要 gpu；以下集成测试全部针对 wgpu 面，缺 feature 时类型不存在。
+[[test]]
+name = "render_p1_effects_projection_and_16_blends"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_recovery"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_residency"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_shadertoy_and_cache"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_v1_compositor"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_v5_batch_staging_atlas"
+required-features = ["gpu"]
+
+[[test]]
+name = "render_v6_effects_particles_spatial"
+required-features = ["gpu"]
 
 [workspace.package]
 edition = "2024"
@@ -41,7 +218,6 @@ rust-version = "1.96"
 license = "Apache-2.0"
 repository = "https://github.com/nianliu-wjj/apex"
 homepage = "https://github.com/nianliu-wjj/apex#readme"
-documentation = "https://docs.rs/apex-ui"
 readme = "README.md"
 keywords = ["gui", "ui", "desktop", "framework", "rust"]
 categories = ["gui"]
@@ -62,15 +238,10 @@ exclude = [
 ]
 
 [workspace.dependencies]
-# 依赖键保留为本地 crate 名（源码里的 `use apex::…` 不变），发布到 crates.io 时映射到空闲的 apex-ui* 包名。
-apex = { package = "apex-ui", path = "crates/apex", version = "0.1.0" }
-apex-base = { package = "apex-ui-base", path = "crates/apex-base", version = "0.1.0" }
-apex-desktop = { package = "apex-ui-desktop", path = "crates/apex-desktop", version = "0.1.0" }
-apex-icons = { package = "apex-ui-icons", path = "crates/apex-icons", version = "0.1.0" }
-apex-macros = { package = "apex-ui-macros", path = "crates/apex-macros", version = "0.1.0", default-features = false }
-apex-notify = { package = "apex-ui-notify", path = "crates/apex-notify", version = "0.1.0" }
-apex-render = { package = "apex-ui-render", path = "crates/apex-render", version = "0.1.0" }
-apex-test = { package = "apex-ui-test", path = "crates/apex-test", version = "0.1.0" }
+# 根包即 apex 框架；发布名保持 apex-ui，lib name 保持 apex，源码 `use apex::…` 不变。
+apex = { package = "apex-ui", path = ".", version = "0.1.0" }
+apex-macros = { package = "apex-ui-macros", path = "macros", version = "0.1.0", default-features = false }
+apex-test = { package = "apex-ui-test", path = "testing", version = "0.1.0" }
 
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"
@@ -122,15 +293,15 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
-# 渲染层（含逐像素软件光栅热循环）保持最高速度优化，其余 crate 以体积优先，兼顾 ≤7.83 MB 与 120–180 Hz 帧率预算。
-[profile.release.package.apex-ui-render]
+# 渲染热循环已并入 apex-ui，沿用最高速度优化以保住 120–180 Hz 帧率预算。
+[profile.release.package.apex-ui]
 opt-level = 3
 
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
 
-[profile.dev.package.apex-ui-render]
+[profile.dev.package.apex-ui]
 opt-level = 3
 
 [profile.dev.package."*"]
@@ -154,4 +325,3 @@ unimplemented = "deny"
 dbg_macro = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
-

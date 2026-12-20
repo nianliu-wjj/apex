@@ -1,0 +1,31 @@
+[package]
+name = "apex-workbench"
+description = "Apex 综合工作台示例：控件、主题、十万行虚拟表与帧率遥测。"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-workbench"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+exclude.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gpu = ["apex/gpu"]
+
+[dependencies]
+anyhow.workspace = true
+apex = { workspace = true, features = ["logging"] }
+
+[dev-dependencies]
+apex-test.workspace = true
+font-test-data.workspace = true
+image.workspace = true

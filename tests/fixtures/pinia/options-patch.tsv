@@ -1,0 +1,7 @@
+step	state	notifications
+initial	{count=1,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}	-
+object	{count=5,extra=9,prefs={font=16,items=[99],tags=<ui>,theme=dark},remove=0}	sync:patch object:{count=5,extra=9,prefs={font=16,items=[99],tags=<ui>,theme=dark},remove=0}|post:patch object:{count=5,extra=9,prefs={font=16,items=[99],tags=<ui>,theme=dark},remove=0}
+function	{count=6,extra=9,prefs={font=16,items=[99],tags=<native,ui>}}	sync:patch function:{count=6,extra=9,prefs={font=16,items=[99],tags=<native,ui>}}|post:patch function:{count=6,extra=9,prefs={font=16,items=[99],tags=<native,ui>}}
+reset	{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}	sync:patch function:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}|post:patch function:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}
+empty-object	{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}	sync:patch object:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}|post:patch object:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}
+empty-function	{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}	sync:patch function:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}|post:patch function:{count=1,extra=9,prefs={font=14,items=[1,2],tags=<rust>,theme=dark}}

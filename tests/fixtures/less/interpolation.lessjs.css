@@ -1,0 +1,23 @@
+.plain .btn-root,
+.with .btn-root {
+  opacity: 0.5;
+  --token-local: prefix-local;
+  --quoted-value: "按钮";
+  --escaped-value: 按钮/next;
+  content: "\按钮: 按钮/next @{a b}";
+  background-image: url("/static/icons/mark.svg");
+  border-width: 640px;
+}
+.plain .btn-root-local,
+.with .btn-root-local {
+  padding: 4px;
+}
+.plain .btn-root[data-role="local"][data-value='按钮'],
+.with .btn-root[data-role="local"][data-value='按钮'] {
+  margin: 4px;
+}
+@media (min-width: 640px) {
+  .btn {
+    display: block;
+  }
+}

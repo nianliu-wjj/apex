@@ -1,0 +1,29 @@
+@ink: #123456;
+@wash: rgba(240, 80, 20, 0.25);
+@nested: mix(#000000, #010101, 50%);
+.colors {
+  default-mix: mix(#000000, #ffffff);
+  explicit-mix: mix(#000000, #ffffff, 50%);
+  bare-weight: mix(#000000, #ffffff, 25);
+  fractional-weight: mix(#000000, #ffffff, 0.5);
+  zero-weight: mix(#123456, #abcdef, 0%);
+  full-weight: mix(#123456, #abcdef, 100%);
+  over-weight: mix(#000000, #ffffff, 125%);
+  negative-weight: mix(#000000, #ffffff, -25%);
+  tint: tint(@ink, 20%);
+  shade: shade(@ink, 20%);
+  default-tint: tint(@ink);
+  default-shade: shade(@ink);
+  alpha-mix: mix(rgba(255, 0, 0, 0.5), rgba(0, 0, 255, 0.25), 25%);
+  alpha-tint: tint(@wash, 25%);
+  alpha-shade: shade(@wash, 75%);
+  transparent-first: mix(transparent, #ffffff, 100%);
+  transparent-last: mix(#ffffff, transparent, 0%);
+  short-hex: mix(#abc, #1234, 25%);
+  alpha-hex: mix(#ff000080, #0000ff40, 50%);
+  rgb-percent: mix(rgb(100%, 0%, 0%), rgb(0%, 0%, 100%), 25%);
+  nested: mix(tint(@ink, 20%), shade(#abcdef, 25%), 30%);
+  nested-alpha: tint(mix(@wash, rgba(0, 0, 255, 0.75), 30%), 20%);
+  nested-rounding: mix(mix(#000000, #010101, 50%), #000000, 50%);
+  variable-rounding: mix(@nested, #000000, 50%);
+}

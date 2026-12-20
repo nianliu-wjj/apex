@@ -1,0 +1,8 @@
+step	calls	state	notifications	reads
+write-first	1	{count=1,prefs={base=1}}	-	-
+write-reset	2	{count=2,during=2,prefs={base=2}}	patch object:{count=200,during=2,prefs={base=1}}|patch function:{count=2,during=2,prefs={base=2}}	2:before:1|2:after:200
+write-error	3	{count=300,during=3,prefs={base=2}}	patch object:{count=300,during=3,prefs={base=2}}	3:before:2|3:after:300
+write-recovery	4	{count=4,during=4,prefs={base=4}}	patch object:{count=400,during=4,prefs={base=2}}|patch function:{count=4,during=4,prefs={base=4}}	4:before:300|4:after:400
+reentry-first	1	{count=1}	-	-
+reentry-reset	3	{count=2}	patch function:{count=3}|patch function:{count=2}	2:before:1|3:before:1|2:after:3
+reentry-next	4	{count=4}	patch function:{count=4}	4:before:2
