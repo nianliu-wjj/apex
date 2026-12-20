@@ -1,13 +1,23 @@
 [package]
-name = "apex-notify"
-description = "Apex 通知与 Toast 模块（占位骨架）：通知数据结构与内存通知中心。"
+name = "apex-ui-notify"
+description = "Apex 通知与 Toast 模块：通知数据结构与内存通知中心。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-notify"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 [lints]
 workspace = true
+
+[lib]
+name = "apex_notify"
 
 [dependencies]

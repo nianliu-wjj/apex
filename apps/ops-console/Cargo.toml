@@ -1,10 +1,18 @@
 [package]
 name = "apex-app-ops-console"
+description = "Apex 示例应用：终端、系统信息与运维监控控制台。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-app-ops-console"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 [[bin]]
 name = "ops-console"

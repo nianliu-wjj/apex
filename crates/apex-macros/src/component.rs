@@ -78,12 +78,15 @@ pub(crate) fn expand(attribute: TokenStream, input: TokenStream) -> Result<Token
 pub(crate) fn ui_crate(span: Span) -> Result<TokenStream> {
     for (package, own_crate) in [
         ("apex", "apex"),
+        ("apex-ui", "apex"),
         ("apex-runtime", "apex_runtime"),
         ("apex-components", "apex_components"),
     ] {
         if let Ok(result) = crate_name(package) {
             let name = match result {
                 FoundCrate::Itself => own_crate.to_owned(),
+                // crates.io 发布名是 apex-ui，但库目标名（以及工作区依赖键）仍为 apex。
+                FoundCrate::Name(name) if name == "apex_ui" => "apex".to_owned(),
                 FoundCrate::Name(name) => name,
             };
             let alias = Ident::new(&name, span);
@@ -92,7 +95,7 @@ pub(crate) fn ui_crate(span: Span) -> Result<TokenStream> {
     }
     Err(syn::Error::new(
         span,
-        "add a direct dependency on `apex` (or legacy `apex-runtime` / `apex-components`)",
+        "add a direct dependency on `apex` / `apex-ui` (or legacy `apex-runtime` / `apex-components`)",
     ))
 }
 

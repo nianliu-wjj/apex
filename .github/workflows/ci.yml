@@ -46,18 +46,18 @@ jobs:
 
       - name: Architectural & visual golden gates
         run: |
-          cargo test -p apex-macros --test workspace_no_pub_fields
-          cargo test -p apex-cli --test doc_truth
+          cargo test -p apex-ui-macros --test workspace_no_pub_fields
+          cargo test -p apex-ui --test cli_doc_truth
           cargo test -p apex-workbench --test workbench_visual
-          cargo run -p apex-cli -- golden --check
+          cargo run -p apex-ui --bin apex -- golden --check
 
       - name: Native hidden window gate (Windows)
         if: runner.os == 'Windows'
-        run: cargo test -p apex-platform --all-features -- --ignored --test-threads=1
+        run: cargo test -p apex-ui-desktop --all-features -- --ignored --test-threads=1
 
       - name: Offscreen GPU pixel parity and batching gate (Linux Vulkan / macOS Metal)
         if: runner.os == 'Linux' || runner.os == 'macOS'
-        run: cargo test -p apex-render --features gpu -- --ignored --test-threads=1
+        run: cargo test -p apex-ui-render --features gpu -- --ignored --test-threads=1
 
       - name: Doc tests & rustdoc
         env:
@@ -72,12 +72,12 @@ jobs:
           cargo run -p apex-app-markdown-studio --bin markdown-studio -- --headless
           cargo run -p apex-app-ops-console --bin ops-console -- --headless
           cargo run -p apex-app-data-workbench --bin data-workbench -- --headless
-          cargo run -p apex-runtime --example hello -- --headless
-          cargo build --release -p apex-runtime --example hello
+          cargo run -p apex-ui --example hello -- --headless
+          cargo build --release -p apex-ui --example hello
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe > bench-${{ runner.os }}.json
+            cargo run -p apex-ui --bin apex -- bench --stress 256 --json --hello-bin target/release/examples/hello.exe > bench-${{ runner.os }}.json
           else
-            cargo run -p apex-cli -- bench --stress 256 --json --hello-bin target/release/examples/hello > bench-${{ runner.os }}.json
+            cargo run -p apex-ui --bin apex -- bench --stress 256 --json --hello-bin target/release/examples/hello > bench-${{ runner.os }}.json
           fi
 
       - name: Upload benchmark artifact

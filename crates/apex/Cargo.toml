@@ -1,11 +1,18 @@
 [package]
-name = "apex"
+name = "apex-ui"
 description = "Apex 引擎层：原生优先、零 WebView 的跨平台 Rust 桌面 UI 框架。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 # 引擎层包含 wasm32 宿主 FFI 导出（web 模块），逐处 `#[allow(unsafe_code)]` 白名单；
 # 其余模块保持禁止裸 unsafe。
@@ -24,6 +31,7 @@ print_stdout = "deny"
 print_stderr = "deny"
 
 [lib]
+name = "apex"
 path = "src/lib.rs"
 
 [[bin]]
@@ -75,8 +83,9 @@ unicode-segmentation.workspace = true
 wry = { workspace = true, features = ["os-webview"], optional = true }
 
 [dev-dependencies]
-apex-test.workspace = true
 font-test-data.workspace = true
+# 不声明 apex-ui-test 作为 dev-dependency：它依赖 apex-ui，会造成发布依赖环。
+# 使用 Harness 的集成测试放在 crates/apex-test/tests/app_startup_splash.rs。
 
 [[example]]
 name = "fluent_view"

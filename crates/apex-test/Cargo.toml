@@ -1,13 +1,24 @@
 [package]
-name = "apex-test"
+name = "apex-ui-test"
+description = "Apex 测试工具：无头场景、金图对比与组件行为断言的共享测试库。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-test"
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "development-tools::testing"]
 publish.workspace = true
+exclude.workspace = true
 
 [lints]
 workspace = true
+
+[lib]
+name = "apex_test"
 
 [features]
 default = []
@@ -18,4 +29,5 @@ apex.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+anyhow.workspace = true
 image.workspace = true

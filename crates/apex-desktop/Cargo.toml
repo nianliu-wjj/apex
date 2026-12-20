@@ -1,11 +1,18 @@
 [package]
-name = "apex-desktop"
+name = "apex-ui-desktop"
 description = "Apex 桌面平台适配层：跨平台窗口/事件/无障碍/系统服务与 Windows/macOS 原生桥。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-desktop"
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "api-bindings"]
 publish.workspace = true
+exclude.workspace = true
 
 # 平台桥白名单：仅 Windows/macOS 原生桥模块允许在逐处 `#[allow(unsafe_code)]` 下调用系统 API，
 # 其余模块与工作区其余 crate 保持 `forbid(unsafe_code)` 语义。
@@ -22,6 +29,9 @@ unimplemented = "deny"
 dbg_macro = "deny"
 print_stdout = "deny"
 print_stderr = "deny"
+
+[lib]
+name = "apex_desktop"
 
 [features]
 default = []

@@ -3,8 +3,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::software::Framebuffer;
-use apex::text::{TextStyle, TextSystem};
-use apex_base::core::{Color, PhysicalSize, Point, Rect, Rgba};
+use apex_base::core::{Color, PhysicalSize, Rect, Rgba};
 use apex_base::scene::{Bitmap, BitmapFormat, Fill, ImageQuad, LinearGradient, Node, Quad, Scene};
 
 use super::QuadRenderer;
@@ -110,21 +109,21 @@ fn quads_images_and_shaped_glyphs_match_software() -> Result<(), Box<dyn Error>>
             .tinted(Rgba::new(Color::rgb(202, 211, 148), 172));
         scene.insert(Some(group), Node::default().with_draw(Some(image.into())))?;
     }
-    let mut text = TextSystem::without_system_fonts();
-    text.register_font(font_test_data::CANTARELL_VF_TRIMMED.to_vec())?;
-    let label = text.shape(
-        "illi",
-        TextStyle::default()
-            .with_size(9.0)
-            .with_family(Some("Cantarell")),
-        None,
-    )?;
-    let glyphs = text.paint(
-        &label,
-        Point::new(4.0, 24.0),
-        f64::from(scale),
-        Color::rgb(252, 234, 114).into(),
-    )?;
+    // 合成四个字形位图：保留图像/字形四边形与软件光栅的对照语义，
+    // 同时移除 apex-render → apex-ui 的 dev 依赖环（crates.io 发布必需）。
+    let glyph_pixels = vec![240_u8; 8 * 10 * 4];
+    let glyphs = (0..4)
+        .map(|index| {
+            let bitmap = Bitmap::new(
+                PhysicalSize::new(8, 10),
+                BitmapFormat::Rgba8Srgb,
+                glyph_pixels.clone(),
+            )?;
+            let target =
+                Rect::from_xywh(4.0 + index as f32 * 9.0, 24.0, 8.0, 10.0).ok_or("glyph bounds")?;
+            Ok(ImageQuad::new(bitmap, target))
+        })
+        .collect::<Result<Vec<ImageQuad>, Box<dyn Error>>>()?;
     assert_eq!(glyphs.len(), 4);
     let atlas_bytes = glyphs[0].bitmap().bytes().len() as u64;
     for glyph in glyphs {

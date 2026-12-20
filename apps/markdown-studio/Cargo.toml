@@ -1,10 +1,18 @@
 [package]
 name = "apex-app-markdown-studio"
+description = "Apex 示例应用：流式 Markdown 与数学公式编辑工作室。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-app-markdown-studio"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 [[bin]]
 name = "markdown-studio"

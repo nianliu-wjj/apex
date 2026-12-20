@@ -1,14 +1,24 @@
 [package]
-name = "apex-render"
+name = "apex-ui-render"
 description = "Apex 渲染层：wgpu GPU 渲染后端与确定性 CPU 软件光栅后端。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-render"
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "graphics"]
 publish.workspace = true
+exclude.workspace = true
 
 [lints]
 workspace = true
+
+[lib]
+name = "apex_render"
 
 [features]
 default = ["gpu-sdf"]
@@ -25,9 +35,9 @@ thiserror.workspace = true
 wgpu = { workspace = true, optional = true }
 
 [dev-dependencies]
-apex.workspace = true
 pollster.workspace = true
 font-test-data.workspace = true
+# 不声明 apex-ui dev-dependency：渲染层位于引擎层下游，引用它会形成发布依赖环。
 
 [target.'cfg(target_os = "windows")'.dependencies]
 wgpu = { workspace = true, optional = true, features = ["dx12"] }

@@ -693,7 +693,7 @@ pub fn run_command(command: Command) -> Result<String, CliError> {
                 cmd.env("APEX_COMPONENT_ONLY", c);
             }
             let status = cmd.status().map_err(|source| CliError::Io {
-                path: String::from("cargo test -p apex-test --test component_goldens"),
+                path: String::from("cargo test -p apex-ui-test --test component_goldens"),
                 source,
             })?;
             if !status.success() {

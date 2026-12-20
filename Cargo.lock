@@ -203,17 +203,40 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
-name = "apex"
+name = "apex-app-data-workbench"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex-base",
- "apex-desktop",
- "apex-icons",
- "apex-macros",
- "apex-notify",
- "apex-render",
- "apex-test",
+ "apex-ui",
+]
+
+[[package]]
+name = "apex-app-markdown-studio"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-ui",
+]
+
+[[package]]
+name = "apex-app-ops-console"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-ui",
+]
+
+[[package]]
+name = "apex-ui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apex-ui-base",
+ "apex-ui-desktop",
+ "apex-ui-icons",
+ "apex-ui-macros",
+ "apex-ui-notify",
+ "apex-ui-render",
  "chacha20poly1305",
  "ed25519-dalek",
  "fluent-bundle",
@@ -240,46 +263,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-app-data-workbench"
+name = "apex-ui-base"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "apex",
-]
-
-[[package]]
-name = "apex-app-markdown-studio"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apex",
-]
-
-[[package]]
-name = "apex-app-ops-console"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apex",
-]
-
-[[package]]
-name = "apex-base"
-version = "0.1.0"
-dependencies = [
- "apex-macros",
+ "apex-ui-macros",
  "slotmap",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "apex-desktop"
+name = "apex-ui-desktop"
 version = "0.1.0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
- "apex-base",
- "apex-macros",
+ "apex-ui-base",
+ "apex-ui-macros",
  "arboard",
  "global-hotkey",
  "muda",
@@ -295,14 +294,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-icons"
+name = "apex-ui-icons"
 version = "0.1.0"
 
 [[package]]
-name = "apex-macros"
+name = "apex-ui-macros"
 version = "0.1.0"
 dependencies = [
- "apex",
  "proc-macro-crate",
  "proc-macro2",
  "quote",
@@ -310,16 +308,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-notify"
+name = "apex-ui-notify"
 version = "0.1.0"
 
 [[package]]
-name = "apex-render"
+name = "apex-ui-render"
 version = "0.1.0"
 dependencies = [
- "apex",
- "apex-base",
- "apex-macros",
+ "apex-ui-base",
+ "apex-ui-macros",
  "bytemuck",
  "font-test-data",
  "pollster 0.4.0",
@@ -329,10 +326,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "apex-test"
+name = "apex-ui-test"
 version = "0.1.0"
 dependencies = [
- "apex",
+ "anyhow",
+ "apex-ui",
  "image",
  "thiserror 2.0.21",
 ]
@@ -342,8 +340,8 @@ name = "apex-workbench"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "apex",
- "apex-test",
+ "apex-ui",
+ "apex-ui-test",
  "font-test-data",
  "image",
 ]

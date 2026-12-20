@@ -1,14 +1,24 @@
 [package]
-name = "apex-base"
+name = "apex-ui-base"
 description = "Apex 基础层：核心几何/色彩/定点数、结构化日志、保留式场景图、Markdown 解析与矢量画布。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-base"
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "data-structures"]
 publish.workspace = true
+exclude.workspace = true
 
 [lints]
 workspace = true
+
+[lib]
+name = "apex_base"
 
 [features]
 default = []

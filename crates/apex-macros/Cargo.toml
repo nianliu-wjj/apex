@@ -1,12 +1,21 @@
 [package]
-name = "apex-macros"
+name = "apex-ui-macros"
+description = "Apex 过程宏：UI 视图、组件与响应式声明的 derive 宏实现。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-ui-macros"
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "development-tools::procedural-macro-helpers"]
 publish.workspace = true
+exclude.workspace = true
 
 [lib]
+name = "apex_macros"
 proc-macro = true
 
 [features]
@@ -22,5 +31,6 @@ syn.workspace = true
 [lints]
 workspace = true
 
-[dev-dependencies]
-apex.workspace = true
+# 不声明指向 apex-ui 的 dev-dependency：否则 crates.io 发布时会出现
+# apex-ui-macros → apex-ui → apex-ui-macros 的 dev 依赖环。
+# 需要 apex 日志门面的集成测试放在 crates/apex/tests/macros_business_template.rs。

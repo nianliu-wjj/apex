@@ -1,0 +1,102 @@
+name: Publish to crates.io
+
+# 打 v* 标签自动发布；也可在 Actions 页面手动触发并选择仅验证打包。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅验证打包，不实际发布'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cratesio-publish
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+jobs:
+  publish:
+    name: Publish workspace crates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libatk1.0-dev mesa-vulkan-drivers
+
+      - name: Install Rust 1.96.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.96.1
+
+      - name: Verify tag matches workspace version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "tag v${tag} does not match workspace version ${version}"
+            exit 1
+          fi
+
+      - name: Verify package metadata and publish exclusions
+        run: |
+          set -euo pipefail
+          crates="apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-ui-test apex-workbench apex-app-markdown-studio apex-app-ops-console apex-app-data-workbench"
+          for crate in $crates; do
+            list=$(cargo package --list --allow-dirty -p "$crate")
+            echo "$list" | grep -q '^README.md$' || { echo "$crate: README.md missing"; exit 1; }
+            echo "$list" | grep -q '^Cargo.toml$' || { echo "$crate: Cargo.toml missing"; exit 1; }
+            if echo "$list" | grep -Eq '^(docs/|target/|build/|\.github/|\.workbuddy-ai/)'; then
+              echo "$crate: excluded path leaked into package"
+              exit 1
+            fi
+          done
+
+      - name: Dry-run packaging only
+        if: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          for crate in apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-ui-test apex-workbench apex-app-markdown-studio apex-app-ops-console apex-app-data-workbench; do
+            cargo package --no-verify --allow-dirty -p "$crate"
+          done
+
+      - name: Publish in dependency order
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          publish() {
+            crate="$1"
+            for attempt in 1 2 3; do
+              if cargo publish -p "$crate" --allow-dirty; then
+                return 0
+              fi
+              echo "$crate: publish attempt $attempt failed; waiting for crates.io index propagation"
+              sleep 30
+            done
+            return 1
+          }
+          publish apex-ui-macros
+          publish apex-ui-icons
+          publish apex-ui-notify
+          publish apex-ui-base
+          publish apex-ui-render
+          publish apex-ui-desktop
+          publish apex-ui
+          publish apex-ui-test
+          publish apex-workbench
+          publish apex-app-markdown-studio
+          publish apex-app-ops-console
+          publish apex-app-data-workbench

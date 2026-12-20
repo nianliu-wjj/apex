@@ -1,10 +1,18 @@
 [package]
 name = "apex-app-data-workbench"
+description = "Apex 示例应用：十万行虚拟表与大数据量编辑工作台。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-app-data-workbench"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 [[bin]]
 name = "data-workbench"

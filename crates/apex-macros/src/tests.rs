@@ -475,31 +475,24 @@ mod component {
     }
 
     #[test]
-    fn consumer_with_apex_dependency_resolves_component_and_props_root() {
-        // 合并后组件/运行时统一由 `apex` 暴露，`ui_crate` 优先解析 `apex` 并生成 `::apex` 根路径。
+    fn ui_crate_reports_missing_dependency_without_publish_cycle() {
+        // 发布安全：宏 crate 不声明 apex-ui 的 dev-dependency，否则会形成
+        // apex-ui-macros → apex-ui → apex-ui-macros 的发布依赖环。
+        // 因此在本 crate 的单元测试上下文里，ui_crate 应返回明确的可诊断错误；
+        // 真实消费方（含 apex 依赖键）的解析由 apex-ui 的集成测试覆盖。
         let result = ui_crate(Span::call_site());
         assert!(
-            result.is_ok(),
-            "apex dev-dependency should resolve the UI crate root"
+            result.is_err(),
+            "macro crate must not resolve a dependency it does not declare"
         );
-        let Ok(resolved) = result else {
+        let Err(error) = result else {
             return;
         };
-        assert_eq!(resolved.to_string().replace(' ', ""), "::apex");
         assert!(
-            expand(
-                quote!(),
-                quote!(
-                    fn View(cx: Cx<'_>) -> Element {}
-                )
-            )
-            .is_ok()
-        );
-        assert!(
-            derive(quote!(
-                struct Props {}
-            ))
-            .is_ok()
+            error
+                .to_string()
+                .contains("add a direct dependency on `apex` / `apex-ui`"),
+            "error should list both supported dependency keys"
         );
     }
 }

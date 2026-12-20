@@ -4,11 +4,19 @@ members = ["crates/*", "apps/*"]
 
 [package]
 name = "apex-workbench"
+description = "Apex 综合工作台：控件、主题、十万行虚拟表与帧率遥测的桌面演示应用。"
 edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/apex-workbench"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
+exclude.workspace = true
 
 [lints]
 workspace = true
@@ -31,17 +39,38 @@ edition = "2024"
 version = "0.1.0"
 rust-version = "1.96"
 license = "Apache-2.0"
-publish = false
+repository = "https://github.com/nianliu-wjj/apex"
+homepage = "https://github.com/nianliu-wjj/apex#readme"
+documentation = "https://docs.rs/apex-ui"
+readme = "README.md"
+keywords = ["gui", "ui", "desktop", "framework", "rust"]
+categories = ["gui"]
+publish = true
+# 与 .gitignore 对齐：发布包只保留源码、README、清单与必要测试资源。
+exclude = [
+    ".github/",
+    ".idea/",
+    ".vscode/",
+    ".ccgui/",
+    ".workbuddy-ai/",
+    ".audit_tmp/",
+    "logs/",
+    "*.log",
+    "build/",
+    "target/",
+    "docs/",
+]
 
 [workspace.dependencies]
-apex = { path = "crates/apex" }
-apex-base = { path = "crates/apex-base" }
-apex-desktop = { path = "crates/apex-desktop" }
-apex-icons = { path = "crates/apex-icons" }
-apex-macros = { path = "crates/apex-macros", default-features = false }
-apex-notify = { path = "crates/apex-notify" }
-apex-render = { path = "crates/apex-render" }
-apex-test = { path = "crates/apex-test" }
+# 依赖键保留为本地 crate 名（源码里的 `use apex::…` 不变），发布到 crates.io 时映射到空闲的 apex-ui* 包名。
+apex = { package = "apex-ui", path = "crates/apex", version = "0.1.0" }
+apex-base = { package = "apex-ui-base", path = "crates/apex-base", version = "0.1.0" }
+apex-desktop = { package = "apex-ui-desktop", path = "crates/apex-desktop", version = "0.1.0" }
+apex-icons = { package = "apex-ui-icons", path = "crates/apex-icons", version = "0.1.0" }
+apex-macros = { package = "apex-ui-macros", path = "crates/apex-macros", version = "0.1.0", default-features = false }
+apex-notify = { package = "apex-ui-notify", path = "crates/apex-notify", version = "0.1.0" }
+apex-render = { package = "apex-ui-render", path = "crates/apex-render", version = "0.1.0" }
+apex-test = { package = "apex-ui-test", path = "crates/apex-test", version = "0.1.0" }
 
 accesskit = "0.25.2"
 accesskit_winit = "0.34.2"
@@ -94,14 +123,14 @@ codegen-units = 1
 strip = true
 
 # 渲染层（含逐像素软件光栅热循环）保持最高速度优化，其余 crate 以体积优先，兼顾 ≤7.83 MB 与 120–180 Hz 帧率预算。
-[profile.release.package.apex-render]
+[profile.release.package.apex-ui-render]
 opt-level = 3
 
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
 
-[profile.dev.package.apex-render]
+[profile.dev.package.apex-ui-render]
 opt-level = 3
 
 [profile.dev.package."*"]

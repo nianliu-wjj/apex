@@ -95,7 +95,9 @@ pub fn init_project_with_apex_path(
     })?;
 
     let norm = resolved_ws.to_string_lossy().replace('\\', "/");
-    let deps = format!("apex = {{ path = \"{norm}/crates/apex\", features = [\"logging\"] }}\n");
+    let deps = format!(
+        "apex = {{ package = \"apex-ui\", path = \"{norm}/crates/apex\", features = [\"logging\"] }}\n"
+    );
     let cargo_toml = format!(
         "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{deps}"
     );
