@@ -17,9 +17,9 @@ cargo run -p apex-workbench -- --headless
 cargo run -p apex-ui --example hello -- --headless
 
 # 3. 运行三个独立示例应用（Markdown Studio / Ops Console / Data Workbench）
-cargo run -p apex-app-markdown-studio --bin markdown-studio -- --headless
-cargo run -p apex-app-ops-console --bin ops-console -- --headless
-cargo run -p apex-app-data-workbench --bin data-workbench -- --headless
+cargo run -p --bin markdown-studio -- --headless
+cargo run -p --bin ops-console -- --headless
+cargo run -p --bin data-workbench -- --headless
 
 # 4. 使用 CLI 初始化新应用、打包与跑性能基准
 cargo run -p apex-ui --bin apex -- init my-app --apex-path .
@@ -58,18 +58,18 @@ cargo test --workspace --doc --all-features
 
 ## 发布到 crates.io
 
-所有包已补齐 `name / version / edition / description / license / repository / homepage / documentation / readme / keywords / categories` 元数据，并在 `[workspace.package]` 中统一继承通用字段；`readme.workspace = true` 会把仓库根 `README.md` 收录进每个发布包。`crates.io` 上 `apex` 与 `apex-macros` 已被占用，因此采用空闲的 `apex-ui*` 包名，同时保留本地依赖键 `apex` / `apex-macros`（源码无需改动）。外部项目若想沿用 `use apex::…`，在依赖中写：
+核心库已补齐 `name / version / edition / description / license / repository / homepage / documentation / readme / keywords / categories` 元数据，并在 `[workspace.package]` 中统一继承通用字段；`readme.workspace = true` 会把仓库根 `README.md` 收录进每个发布包。`crates.io` 上 `apex` 与 `apex-macros` 已被占用，因此采用空闲的 `apex-ui*` 包名，同时保留本地依赖键 `apex` / `apex-macros`（源码无需改动）。外部项目若想沿用 `use apex::…`，在依赖中写：
 
 ```toml
 [dependencies]
 apex = { package = "apex-ui", version = "0.1.0" }
 ```
 
-发布包通过 `[workspace.package].exclude` 统一排除 `.github/`、`.idea/`、`.vscode/`、`.ccgui/`、`.workbuddy-ai/`、`.audit_tmp/`、`logs/`、`*.log`、`build/`、`target/`、`docs/`（与 `.gitignore` 对齐）。`.github/workflows/publish.yml` 在推送 `v*` 标签时按依赖顺序自动发布；也可在 Actions 页面手动触发并勾选「仅验证打包」。发布前需在仓库 Secrets 中配置 `CARGO_REGISTRY_TOKEN`。
+发布的核心库通过 `[workspace.package].exclude` 统一排除 `.github/`、`.idea/`、`.vscode/`、`.ccgui/`、`.workbuddy-ai/`、`.audit_tmp/`、`logs/`、`*.log`、`build/`、`target/`、`docs/`（与 `.gitignore` 对齐）。`.github/workflows/publish.yml` 在推送 `v*` 标签时按依赖顺序自动发布；也可在 Actions 页面手动触发并勾选「仅验证打包」。发布前需在仓库 Secrets 中配置 `CARGO_REGISTRY_TOKEN`。
 
 ```sh
 # 1. 本地校验（12 个包均可打包、元数据完整）
-for p in apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-ui-test apex-workbench apex-app-markdown-studio apex-app-ops-console apex-app-data-workbench; do
+for p in apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-workbench; do
   cargo package --list --allow-dirty -p "$p" >/dev/null || exit 1
 done
 
@@ -81,11 +81,6 @@ cargo publish -p apex-ui-base
 cargo publish -p apex-ui-render
 cargo publish -p apex-ui-desktop
 cargo publish -p apex-ui
-cargo publish -p apex-ui-test
-cargo publish -p apex-workbench
-cargo publish -p apex-app-markdown-studio
-cargo publish -p apex-app-ops-console
-cargo publish -p apex-app-data-workbench
 ```
 
 文档使用 rustdoc 编写：公共 API 受 `missing_docs = "deny"` 约束，模块与示例入口均有 `//!` 说明，`cargo doc --workspace --all-features --no-deps` 可零警告生成。

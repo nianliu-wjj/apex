@@ -54,7 +54,7 @@ jobs:
       - name: Verify package metadata and publish exclusions
         run: |
           set -euo pipefail
-          crates="apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-ui-test apex-workbench apex-app-markdown-studio apex-app-ops-console apex-app-data-workbench"
+          crates="apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui"
           for crate in $crates; do
             list=$(cargo package --list --allow-dirty -p "$crate")
             echo "$list" | grep -q '^README.md$' || { echo "$crate: README.md missing"; exit 1; }
@@ -69,7 +69,7 @@ jobs:
         if: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          for crate in apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui apex-ui-test apex-workbench apex-app-markdown-studio apex-app-ops-console apex-app-data-workbench; do
+          for crate in apex-ui-macros apex-ui-icons apex-ui-notify apex-ui-base apex-ui-render apex-ui-desktop apex-ui; do
             cargo package --no-verify --allow-dirty -p "$crate"
           done
 
@@ -95,8 +95,7 @@ jobs:
           publish apex-ui-render
           publish apex-ui-desktop
           publish apex-ui
-          publish apex-ui-test
-          publish apex-workbench
-          publish apex-app-markdown-studio
-          publish apex-app-ops-console
-          publish apex-app-data-workbench
+          publish
+          publish
+          publish
+          publish

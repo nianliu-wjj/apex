@@ -15,7 +15,7 @@ documentation = "https://docs.rs/apex-workbench"
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-publish.workspace = true
+publish = false
 exclude.workspace = true
 
 [lints]
