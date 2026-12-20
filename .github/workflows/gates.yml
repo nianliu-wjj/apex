@@ -46,6 +46,6 @@ jobs:
           cargo test -p apex-ui-macros --test workspace_no_pub_fields
           cargo test -p apex-ui --test cli_doc_truth
           cargo test -p apex-ui-test --test maturity_gates
-          cargo test -p apex-ui-desktop --all-features
+          cargo test -p apex-ui --all-features
           cargo test -p apex-ui --all-features --test app_component_locale_parity
           cargo doc --workspace --no-deps --all-features

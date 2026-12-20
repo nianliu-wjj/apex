@@ -53,11 +53,11 @@ jobs:
 
       - name: Native hidden window gate (Windows)
         if: runner.os == 'Windows'
-        run: cargo test -p apex-ui-desktop --all-features -- --ignored --test-threads=1
+        run: cargo test -p apex-ui --all-features -- --ignored --test-threads=1
 
       - name: Offscreen GPU pixel parity and batching gate (Linux Vulkan / macOS Metal)
         if: runner.os == 'Linux' || runner.os == 'macOS'
-        run: cargo test -p apex-ui-render --features gpu -- --ignored --test-threads=1
+        run: cargo test -p apex-ui --features gpu -- --ignored --test-threads=1
 
       - name: Doc tests & rustdoc
         env:
