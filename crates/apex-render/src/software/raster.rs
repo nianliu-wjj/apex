@@ -83,6 +83,66 @@ impl PixelRows<'_> {
     }
 }
 
+/// Resolved fill sampler: vertical gradients are constant along each row, while angled
+/// linear gradients vary per pixel and add their horizontal projection in [`Self::at_pixel`].
+struct QuadPaint {
+    fill: Fill,
+    axis: [f32; 2],
+}
+
+fn lerp_color(from: [f32; 4], to: [f32; 4], t: f32) -> [f32; 4] {
+    std::array::from_fn(|index| from[index] + (to[index] - from[index]) * t)
+}
+
+/// Packs an opaque linear-light premultiplied color into `0x00RRGGBB`.
+fn pack_opaque_linear(color: [f32; 4]) -> u32 {
+    (u32::from(encode_byte(color[0])) << 16)
+        | (u32::from(encode_byte(color[1])) << 8)
+        | u32::from(encode_byte(color[2]))
+}
+
+impl QuadPaint {
+    fn new(quad: &apex_base::scene::Quad) -> Self {
+        let axis = match quad.fill() {
+            Fill::LinearSrgb(gradient) => gradient.axis(quad.bounds().size()),
+            _ => [0.0, 0.0],
+        };
+        Self {
+            fill: quad.fill().clone(),
+            axis,
+        }
+    }
+
+    /// Samples the fill at vertical position `u` in `0.0..=1.0` for the current pixel row.
+    fn at_row(&self, u: f32) -> [f32; 4] {
+        match &self.fill {
+            Fill::Solid(color) => color.linear_premultiplied(),
+            Fill::Vertical { top, bottom } => {
+                lerp_color(top.linear_premultiplied(), bottom.linear_premultiplied(), u)
+            }
+            Fill::VerticalSrgb { top, bottom } => linearize_srgb(lerp_color(
+                top.srgb_premultiplied(),
+                bottom.srgb_premultiplied(),
+                u,
+            )),
+            // Angled gradients are evaluated per pixel from the full offset.
+            Fill::LinearSrgb(_) => [0.0; 4],
+        }
+    }
+
+    /// Refines a row sample at `offset` (pixel center relative to the quad center) for
+    /// fills whose value varies horizontally; other fills reuse the row color unchanged.
+    fn at_pixel(&self, row: [f32; 4], offset: [f32; 2]) -> [f32; 4] {
+        match &self.fill {
+            Fill::LinearSrgb(gradient) => {
+                let fraction = 0.5 + offset[0] * self.axis[0] + offset[1] * self.axis[1];
+                linearize_srgb(gradient.srgb_at(fraction))
+            }
+            _ => row,
+        }
+    }
+}
+
 pub(super) fn draw(
     pixels: &mut [u32],
     size: PhysicalSize,
@@ -148,6 +208,13 @@ pub(super) fn draw(
             }
             Primitive::Quad(quad) => quad,
         };
+        // Fully transparent normal-blend quads leave every pixel unchanged.
+        if let Fill::Solid(color) = quad.fill()
+            && *color.alpha() == 0
+            && blend_mode == BlendMode::Normal
+        {
+            continue;
+        }
         let [l, t, r, b] = quad.bounds().edges();
         let aa = 0.5 / scale;
         let feather = quad.feather();
@@ -183,15 +250,26 @@ pub(super) fn draw(
         };
         let [w, h] = quad.bounds().size();
         let half = [w * 0.5, h * 0.5];
-        // shortcut: strokes and feathered edges keep scalar coverage until proven fully covered.
-        let core = solid
-            .filter(|_| quad.stroke() == 0.0 && feather == 0.0 && (2.0 * aa).is_finite())
-            .and_then(|packed| {
-                let radius = quad.radius();
-                let cols = opaque_span(columns.clone(), [l, r], [cl, cr], scale, aa, radius)?;
-                let rows = opaque_span(rows.clone(), [t, b], [ct, cb], scale, aa, radius)?;
-                Some((packed, cols, rows))
-            });
+        let radius = quad.radius();
+        // Rounded rectangles whose radius fits inside the box can split each row into a
+        // fully-opaque middle span (plain `fill`) and two narrow analytic-AA fringes.
+        // This keeps the exact `quad_coverage` result on fringe pixels while avoiding
+        // scalar coverage evaluation for every interior pixel (the dominant software cost).
+        // Vertical gradients are constant along each row, so opaque rows can use the same
+        // packed row fill as solid quads instead of per-pixel coverage/blend.
+        let row_opaque_fill = matches!(
+            quad.fill(),
+            Fill::Vertical { .. } | Fill::VerticalSrgb { .. }
+        ) && layer_opacity >= 1.0
+            && blend_mode == BlendMode::Normal;
+        let fast_round = (solid.is_some() || row_opaque_fill)
+            && quad.stroke() == 0.0
+            && feather == 0.0
+            && (2.0 * aa).is_finite()
+            && 2.0 * radius <= w
+            && 2.0 * radius <= h;
+        let clip_lo = ((cl * scale - 0.5).ceil().max(0.0) as usize).min(columns.end);
+        let clip_hi = ((cr * scale - 0.5).ceil().max(0.0) as usize).min(columns.end);
         for y in rows {
             let py = (y as f32 + 0.5) / scale;
             if !(ct..cb).contains(&py) {
@@ -199,6 +277,9 @@ pub(super) fn draw(
             }
             let u = ((py - t) / h).clamp(0.0, 1.0);
             let color = paint.at_row(u);
+            let row_packed = solid.or_else(|| {
+                (row_opaque_fill && color[3] >= 1.0).then(|| pack_opaque_linear(color))
+            });
             let row = pixels.row(y, stride);
             let mut paint_edge = |span: Range<usize>| {
                 for x in span {
@@ -209,109 +290,94 @@ pub(super) fn draw(
                     let coverage = quad_coverage(quad, [px - l, py - t], half, aa) * layer_opacity;
                     if coverage > 0.0 {
                         let pixel = &mut row[x];
-                        *pixel = match solid {
-                            Some(packed) if coverage >= 1.0 => packed,
-                            _ => {
-                                let color =
-                                    paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
-                                if blend_mode == BlendMode::Normal {
-                                    blend(*pixel, color, coverage)
-                                } else {
-                                    blend_with_mode(*pixel, color, coverage, blend_mode)
-                                }
-                            }
-                        };
+                        if let Some(packed) = row_packed
+                            && coverage >= 1.0
+                        {
+                            *pixel = packed;
+                        } else {
+                            let color = paint.at_pixel(color, [px - l - half[0], py - t - half[1]]);
+                            *pixel = if blend_mode == BlendMode::Normal {
+                                blend(*pixel, color, coverage)
+                            } else {
+                                blend_with_mode(*pixel, color, coverage, blend_mode)
+                            };
+                        }
                     }
                 }
             };
-            if let Some((packed, inner, rows)) = &core
-                && rows.contains(&y)
-            {
-                paint_edge(columns.start..inner.start);
-                paint_edge(inner.end..columns.end);
-                row[inner.clone()].fill(*packed);
-            } else {
-                paint_edge(columns.clone());
+            if fast_round && let Some(packed) = row_packed {
+                // Vertical distance past the corner-circle centres (negative in the straight band).
+                let dy = ((t + radius) - py).max(py - (b - radius));
+                if radius == 0.0 && dy <= -aa {
+                    // Square-corner interior rows: coverage depends only on the horizontal
+                    // distance, so the analytic fringe skips `quad_coverage`/`box_distance`.
+                    let fs = ((l * scale - 0.5).ceil() as usize)
+                        .saturating_add(1)
+                        .max(columns.start)
+                        .max(clip_lo);
+                    let fe = ((r * scale - 0.5).floor().max(0.0) as usize)
+                        .min(columns.end)
+                        .min(clip_hi);
+                    if fs < fe {
+                        let mut paint_fringe = |span: Range<usize>| {
+                            for x in span {
+                                let px = (x as f32 + 0.5) / scale;
+                                if !(cl..cr).contains(&px) {
+                                    continue;
+                                }
+                                let outside = (l - px).max(px - r);
+                                let coverage = ((aa - outside) / (2.0 * aa)).clamp(0.0, 1.0);
+                                if coverage > 0.0 {
+                                    let pixel = &mut row[x];
+                                    *pixel = if coverage >= 1.0 {
+                                        packed
+                                    } else {
+                                        blend(*pixel, color, coverage)
+                                    };
+                                }
+                            }
+                        };
+                        paint_fringe(columns.start..fs);
+                        paint_fringe(fe..columns.end);
+                        row[fs..fe].fill(packed);
+                        continue;
+                    }
+                }
+                let (full_l, full_r) = if dy > 0.0 {
+                    if dy >= radius + aa {
+                        continue;
+                    }
+                    if dy <= radius - aa {
+                        let dx = if radius > 0.0 {
+                            radius - ((radius - aa).powi(2) - dy * dy).max(0.0).sqrt()
+                        } else {
+                            0.0
+                        };
+                        (l + dx, r - dx)
+                    } else {
+                        (f32::INFINITY, f32::NEG_INFINITY)
+                    }
+                } else {
+                    (l + aa, r - aa)
+                };
+                if full_l < full_r {
+                    // +1 pixel safety margin on each side guarantees every filled centre is >= 1.0 coverage.
+                    let fs = ((full_l * scale - 0.5).ceil() as usize)
+                        .saturating_add(1)
+                        .max(columns.start)
+                        .max(clip_lo);
+                    let fe = ((full_r * scale - 0.5).floor().max(0.0) as usize)
+                        .min(columns.end)
+                        .min(clip_hi);
+                    if fs < fe {
+                        paint_edge(columns.start..fs);
+                        paint_edge(fe..columns.end);
+                        row[fs..fe].fill(packed);
+                        continue;
+                    }
+                }
             }
-        }
-    }
-}
-
-fn opaque_span(
-    limit: Range<usize>,
-    [lo, hi]: [f32; 2],
-    [cl, cr]: [f32; 2],
-    scale: f32,
-    aa: f32,
-    radius: f32,
-) -> Option<Range<usize>> {
-    let inset = aa + radius;
-    let start = limit
-        .start
-        .max(((lo + inset).max(cl) * scale).ceil() as usize);
-    let end = limit
-        .end
-        .min(((hi - inset).min(cr) * scale).floor() as usize);
-    let half = (hi - lo) * 0.5;
-    // Both extreme centers must be past the corner transition and at full coverage.
-    let covers = |i| {
-        let p = (i as f32 + 0.5) / scale;
-        (cl..cr).contains(&p) && (p - lo - half).abs() - half + radius <= -aa
-    };
-    (start < end && covers(start) && covers(end - 1)).then_some(start..end)
-}
-
-#[derive(Clone, Copy)]
-struct QuadPaint<'a> {
-    top: [f32; 4],
-    bottom: Option<[f32; 4]>,
-    srgb: bool,
-    gradient: Option<(&'a apex_base::scene::LinearGradient, [f32; 2])>,
-}
-
-impl<'a> QuadPaint<'a> {
-    fn new(quad: &'a apex_base::scene::Quad) -> Self {
-        let fill = quad.fill();
-        let (top, bottom) = match fill {
-            Fill::Solid(color) => (color.linear_premultiplied(), None),
-            Fill::Vertical { top, bottom } => (
-                top.linear_premultiplied(),
-                Some(bottom.linear_premultiplied()),
-            ),
-            Fill::VerticalSrgb { top, bottom } => {
-                (top.srgb_premultiplied(), Some(bottom.srgb_premultiplied()))
-            }
-            Fill::LinearSrgb(_) => ([0.0; 4], None),
-        };
-        Self {
-            top,
-            bottom,
-            srgb: matches!(fill, Fill::VerticalSrgb { .. }),
-            gradient: match fill {
-                Fill::LinearSrgb(gradient) => Some((gradient, gradient.axis(quad.bounds().size()))),
-                _ => None,
-            },
-        }
-    }
-
-    #[inline]
-    fn at_pixel(self, row_color: [f32; 4], [x, y]: [f32; 2]) -> [f32; 4] {
-        if let Some((gradient, [dx, dy])) = self.gradient {
-            linearize_srgb(gradient.srgb_at(0.5 + (x * dx + y * dy)))
-        } else {
-            row_color
-        }
-    }
-
-    fn at_row(self, u: f32) -> [f32; 4] {
-        let Some(bottom) = self.bottom else {
-            return self.top;
-        };
-        let color = std::array::from_fn(|i| self.top[i] + u * (bottom[i] - self.top[i]));
-        if self.srgb {
-            linearize_srgb(color)
-        } else {
-            color
+            paint_edge(columns.clone());
         }
     }
 }
@@ -970,46 +1036,7 @@ fn blend_rgba_premul(rgba: &mut [u8], idx: usize, src: [f32; 4], coverage: f32) 
 
 #[cfg(test)]
 mod tests {
-    use apex_base::core::{Color, Rect};
-    use apex_base::scene::{Fill, Quad};
-
-    use super::{
-        ENCODE, ENCODE_STEPS, box_distance, encode_byte, encode_reference, opaque_span,
-        quad_coverage,
-    };
-
-    #[test]
-    fn opaque_spans_have_full_scalar_coverage_at_fractional_pixel_centers()
-    -> Result<(), &'static str> {
-        let bounds = Rect::from_edges(-8.625, 6.375, 49.125, 38.625).ok_or("bounds")?;
-        let [l, t, r, b] = bounds.edges();
-        let [w, h] = bounds.size();
-        let mut checked = 0;
-        for scale in [0.75, 1.0, 1.25, 1.5, 2.0, 2.75] {
-            let aa = 0.5 / scale;
-            for radius in [0.0, 1.75, 6.0, 24.0] {
-                let quad =
-                    Quad::new(bounds, Fill::Solid(Color::rgb(193, 132, 90).into())).rounded(radius);
-                let cols = opaque_span(0..81, [l, r], [3.25, 33.0], scale, aa, quad.radius());
-                let rows = opaque_span(0..62, [t, b], [2.5, 43.125], scale, aa, quad.radius());
-                if let (Some(cols), Some(rows)) = (cols, rows) {
-                    for y in rows {
-                        let py = (y as f32 + 0.5) / scale;
-                        for x in cols.clone() {
-                            let px = (x as f32 + 0.5) / scale;
-                            assert!((3.25..33.0).contains(&px) && (2.5..43.125).contains(&py));
-                            let coverage =
-                                quad_coverage(&quad, [px - l, py - t], [w * 0.5, h * 0.5], aa);
-                            assert_eq!(coverage, 1.0, "{x}, {y}; scale {scale}, radius {radius}");
-                            checked += 1;
-                        }
-                    }
-                }
-            }
-        }
-        assert!(checked > 1000);
-        Ok(())
-    }
+    use super::{ENCODE, ENCODE_STEPS, box_distance, encode_byte, encode_reference};
 
     #[test]
     fn box_distance_matches_scalar_formula() {

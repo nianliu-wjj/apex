@@ -28,6 +28,7 @@ use crate::components::widgets::{
     shared_element::SharedTrack,
 };
 use crate::components::{AccessibilityState, Element, Role, Theme, UiError};
+use crate::fast_hash::FastMap;
 
 /// Resolved vertical scrollbar track and thumb rectangles in window-logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -141,13 +142,19 @@ pub struct UiStats {
 /// call [`Self::unmount`] to remove its nodes from a scene that will remain live.
 pub struct Ui {
     pub(crate) root: NodeId,
-    pub(crate) nodes: HashMap<NodeId, Mounted>,
+    pub(crate) nodes: FastMap<NodeId, Mounted>,
     pub(crate) layout: LayoutTree,
     pub(crate) layout_domains: LayoutDomainManager,
     pub(crate) text: TextSystem,
     pub(crate) measure_cache: MeasurementCache,
     pub(crate) layout_dirty: bool,
     pub(crate) geometry_dirty: bool,
+    /// 仅需刷新自身子树几何的滚动根节点（无需整树几何重算）。
+    pub(crate) geometry_roots: Vec<NodeId>,
+    /// 本帧增量重排涉及的边界节点累计表。
+    pub(crate) incremental_boundaries: Vec<NodeId>,
+    /// 本帧是否发生过整树重排。
+    pub(crate) layout_full_this_frame: bool,
     pub(crate) transform_dirty: BTreeSet<NodeId>,
     pub(crate) paint_dirty: BTreeSet<NodeId>,
     pub(crate) shimmers: BTreeSet<NodeId>,
@@ -264,9 +271,13 @@ pub(crate) struct Mounted {
     pub(crate) classes: Option<Rc<str>>,
     pub(crate) ink: Vec<NodeId>,
     pub(crate) geometry: Geometry,
+    /// Cached glyph quads for the node's main text run, reused while only the origin shifts.
+    /// Effective theme after ancestor inheritance, kept in sync by `invalidate_theme`.
+    pub(crate) resolved_theme: crate::components::Theme,
     pub(crate) visual_translation: [f32; 2],
     pub(crate) content_rev: u64,
     pub(crate) dirty_boundary: DirtyBoundary,
+    pub(crate) relayout_boundary: bool,
 }
 
 #[derive(Default)]
@@ -473,13 +484,16 @@ impl Ui {
         let mounted = Mounted::new(element, Rc::new(Owner::default()), 0, None, Weak::new());
         Ok(Self {
             root,
-            nodes: HashMap::from([(root, mounted)]),
+            nodes: FastMap::from_iter([(root, mounted)]),
             layout,
             layout_domains,
             text,
             measure_cache: MeasurementCache::default(),
             layout_dirty: true,
             geometry_dirty: false,
+            geometry_roots: Vec::new(),
+            incremental_boundaries: Vec::new(),
+            layout_full_this_frame: false,
             transform_dirty: BTreeSet::new(),
             paint_dirty: BTreeSet::new(),
             shimmers: BTreeSet::new(),
@@ -945,7 +959,7 @@ impl Ui {
         if node.role == Role::Scroll && node.rows.is_none() {
             self.transform_dirty.insert(id);
         } else {
-            self.geometry_dirty = true;
+            self.geometry_roots.push(id);
         }
         if node.show_scrollbar {
             self.paint_dirty.insert(id);
@@ -1132,7 +1146,12 @@ impl Ui {
         }
         self.layout
             .set_fixed_root(id, element.paint.fixed_watermark_container.is_some())?;
+        let inherited_theme = self
+            .nodes
+            .get(&parent)
+            .map_or(self.theme, |node| node.resolved_theme);
         let mut mounted = Mounted::new(element, owner, depth, scope, context);
+        mounted.resolved_theme = mounted.theme.unwrap_or(inherited_theme);
         mounted.effective_direction = effective_direction;
         mounted.parent = Some(parent);
         mounted.visual_translation = translation;
@@ -1147,6 +1166,12 @@ impl Ui {
         }
         if mounted.rows.is_some() {
             self.virtual_lists.insert(id);
+            // Virtual row windows only reposition their own children; isolate their layout
+            // passes from the rest of the tree (verified by the layout boundary size check).
+            self.layout.set_relayout_boundary(id, true)?;
+        }
+        if mounted.relayout_boundary {
+            self.layout.set_relayout_boundary(id, true)?;
         }
         if mounted.paint.shimmer_phase.is_some() {
             self.shimmers.insert(id);
@@ -1263,6 +1288,13 @@ impl Ui {
             node.sticky = element.pending_sticky;
             self.geometry_dirty = true;
         }
+        if node.relayout_boundary != element.relayout_boundary {
+            node.relayout_boundary = element.relayout_boundary;
+            let boundary = node.relayout_boundary
+                || node.rows.is_some()
+                || node.dirty_boundary.is_relayout_boundary();
+            self.layout.set_relayout_boundary(id, boundary)?;
+        }
         if node.alignment != element.alignment {
             node.alignment = element.alignment;
             self.paint_dirty.insert(id);
@@ -1282,8 +1314,10 @@ impl Ui {
                     .register_domain(id, domain_kind, true, true);
             } else if node.dirty_boundary.is_relayout_boundary() {
                 node.dirty_boundary = DirtyBoundary::default();
-                self.layout.set_relayout_boundary(id, false)?;
                 self.layout_domains.unregister_domain(id);
+                if !node.relayout_boundary && node.rows.is_none() {
+                    self.layout.set_relayout_boundary(id, false)?;
+                }
             }
             self.layout_dirty = true;
         }
@@ -1653,6 +1687,77 @@ impl Ui {
         Ok(())
     }
 
+    /// Slides a fixed-height virtual window by one or more rows without rebuilding retained rows.
+    ///
+    /// `previous_children` are the mounted row nodes for `old` (ascending index order); `fresh`
+    /// holds freshly built row wrappers for indices entering `new`, also ascending. Retained rows
+    /// keep their node identities and scene ink, so scrolling only mounts the entering rows and
+    /// forgets the leaving ones.
+    pub(crate) fn replace_virtual_window(
+        &mut self,
+        scene: &mut Scene,
+        parent: NodeId,
+        old: std::ops::Range<usize>,
+        new: std::ops::Range<usize>,
+        previous_children: &[NodeId],
+        fresh: Vec<(usize, Element)>,
+    ) -> Result<(), UiError> {
+        let mut keep: Vec<(usize, NodeId)> = Vec::with_capacity(new.len());
+        for (slot, &child) in previous_children.iter().enumerate() {
+            let index = old.start + slot;
+            if new.contains(&index) {
+                keep.push((index, child));
+            } else {
+                self.forget(scene, child)?;
+                scene.remove(child)?;
+            }
+        }
+        let mut entered = Vec::with_capacity(fresh.len());
+        for (index, element) in fresh {
+            let id = self.mount(scene, parent, element)?;
+            entered.push((index, id));
+        }
+        let mut order = Vec::with_capacity(new.len());
+        let mut kept = keep.into_iter().peekable();
+        let mut added = entered.into_iter().peekable();
+        for index in new.clone() {
+            if let Some(&(at, id)) = kept.peek()
+                && at == index
+            {
+                order.push(id);
+                kept.next();
+            } else if let Some((at, id)) = added.next()
+                && at == index
+            {
+                order.push(id);
+            }
+        }
+        // Any newly mounted row was appended to the layout and scene; only reorder when the
+        // surviving order plus appended rows differs from the desired ascending order.
+        let mut append_order = previous_children
+            .iter()
+            .enumerate()
+            .filter(|(slot, _)| new.contains(&(old.start + *slot)))
+            .map(|(_, &id)| id)
+            .collect::<Vec<_>>();
+        let fresh_ids: Vec<NodeId> = order
+            .iter()
+            .copied()
+            .filter(|id| !append_order.contains(id))
+            .collect();
+        append_order.extend(fresh_ids);
+        if append_order != order {
+            self.layout.reorder_children(parent, &order)?;
+            self.order_scene_children(scene, parent, &order)?;
+            self.layout_dirty = true;
+        }
+        self.nodes
+            .get_mut(&parent)
+            .ok_or(UiError::Missing(parent))?
+            .children = order;
+        Ok(())
+    }
+
     fn forget(&mut self, scene: &mut Scene, id: NodeId) -> Result<(), UiError> {
         if self.focused == Some(id) {
             self.focus(
@@ -1940,9 +2045,11 @@ impl Mounted {
             classes: element.classes,
             ink: Vec::new(),
             geometry: Geometry::default(),
+            resolved_theme: element.theme.unwrap_or_default(),
             visual_translation: [0.0; 2],
             content_rev: 1,
             dirty_boundary: DirtyBoundary::default(),
+            relayout_boundary: element.relayout_boundary,
         }
     }
 }
@@ -1971,9 +2078,9 @@ pub(crate) fn validate(view: &Element, depth: usize) -> Result<(), UiError> {
     Ok(())
 }
 
-// Mirrors Scene's current inherited compositing contract for logical ancestors
-// bypassed by a visual portal. Geometry clips stay on the real fixed container;
-// opacity, nearest non-normal blend, and backdrop blur retain their rendered values.
+/// Mirrors Scene's current inherited compositing contract for logical ancestors
+/// bypassed by a visual portal. Geometry clips stay on the real fixed container;
+/// opacity, nearest non-normal blend, and backdrop blur retain their rendered values.
 fn portal_layer_spec(parent: Option<LayerSpec>, local: Option<LayerSpec>) -> Option<LayerSpec> {
     match (parent, local) {
         (None, None) => None,

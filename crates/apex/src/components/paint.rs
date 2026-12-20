@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
@@ -124,6 +123,8 @@ impl Ui {
         self.stats.set_last_layout_time(Duration::ZERO);
         self.stats.set_last_paint_time(Duration::ZERO);
         self.stats.set_last_geometry_nodes(0);
+        self.incremental_boundaries.clear();
+        self.layout_full_this_frame = false;
         if !size.is_drawable() {
             // No drawable viewport: remove every fixed visual and keep its
             // logical owner dirty for the first subsequent drawable frame.
@@ -195,14 +196,18 @@ impl Ui {
         let finished_containers = self.sample_animated_containers(now)?;
         let reflow = resized || self.layout_dirty;
         let full_geometry = reflow || scaled || self.geometry_dirty;
+        // 虚拟列表滚动只登记 geometry_roots：仍需跑虚拟窗口挂载，但几何可限定在受影响子树。
+        let geometry_pass = full_geometry || !self.geometry_roots.is_empty();
         let started =
-            (full_geometry || !self.transform_dirty.is_empty() || !self.layout_flips.is_empty())
+            (geometry_pass || !self.transform_dirty.is_empty() || !self.layout_flips.is_empty())
                 .then(Instant::now);
         if reflow {
             self.layout(scene, extent)?;
+            self.layout_dirty = false;
         }
-        if full_geometry {
+        if geometry_pass {
             self.layout_virtual_lists(scene, extent, reflow)?;
+            self.layout_dirty = false;
             // Virtual reconciliation may mount new fixed wrappers during this frame.
             self.sync_fixed_portals(scene, viewport_bounds)?;
             self.retarget_layout_animations(
@@ -211,7 +216,7 @@ impl Ui {
             );
         }
         self.sample_layout_animations(now);
-        if full_geometry {
+        if full_geometry || self.layout_full_this_frame {
             self.refresh_geometry(
                 self.root,
                 false,
@@ -221,9 +226,18 @@ impl Ui {
             )?;
             self.layout_dirty = false;
             self.geometry_dirty = false;
+            self.geometry_roots.clear();
+            self.incremental_boundaries.clear();
             self.transform_dirty.clear();
-        } else if !self.transform_dirty.is_empty() {
-            self.refresh_transformed_geometry(scale as f32)?;
+        } else {
+            let mut roots: Vec<NodeId> = std::mem::take(&mut self.transform_dirty)
+                .into_iter()
+                .collect();
+            roots.extend(std::mem::take(&mut self.geometry_roots));
+            roots.extend(std::mem::take(&mut self.incremental_boundaries));
+            if !roots.is_empty() {
+                self.refresh_partial_geometry(&roots, scale as f32)?;
+            }
         }
         if let Some(started) = started {
             self.stats.set_last_layout_time(started.elapsed());
@@ -241,6 +255,8 @@ impl Ui {
         let shimmer_progress = self.sample_shimmer(now);
         let paint_started = (!self.paint_dirty.is_empty()).then(Instant::now);
         let mut painted_watermark = full_geometry && self.watermark_portal_count != 0;
+        let mut ink_scratch: Vec<Node> = Vec::new();
+        let mut quad_scratch: Vec<ImageQuad> = Vec::new();
         while let Some(id) = self.paint_dirty.first().copied() {
             let focused = self.window_active && self.focused == Some(id);
             let hovered = self.pointer.hovered == Some(id);
@@ -290,6 +306,8 @@ impl Ui {
                 scale,
                 appearance,
                 (self.root, viewport_bounds),
+                &mut ink_scratch,
+                &mut quad_scratch,
             );
             if node.watermark_portal.is_some() != had_portal {
                 if had_portal {
@@ -382,49 +400,77 @@ impl Ui {
         Some(phase as f64 / period as f64)
     }
 
-    fn refresh_transformed_geometry(&mut self, scale: f32) -> Result<(), UiError> {
+    /// 计算某个节点祖先链累积的隐藏状态与投影（与整树 `refresh_geometry` 的遍历口径一致）。
+    fn ancestor_state(&self, id: NodeId) -> Result<(bool, Projection), UiError> {
+        let Some(node) = self.nodes.get(&id) else {
+            return Ok((false, Projection::default()));
+        };
         let mut ancestors = Vec::new();
-        let dirty = std::mem::take(&mut self.transform_dirty);
-        for &id in &dirty {
-            let Some(node) = self.nodes.get(&id) else {
-                continue;
+        let (mut parent, mut child) = (node.parent, id);
+        while let Some(pid) = parent {
+            ancestors.push((pid, child));
+            child = pid;
+            parent = self.nodes.get(&pid).and_then(|node| node.parent);
+        }
+        let mut hidden = false;
+        let mut projection = Projection::default();
+        for &(pid, child) in ancestors.iter().rev() {
+            let node = self.nodes.get(&pid).ok_or(UiError::Missing(pid))?;
+            if node.paint.fixed_watermark_container.is_some() {
+                hidden = false;
+                projection = Projection::default();
+            }
+            hidden |= node.clips_children() && node.geometry.bounds.is_none();
+            let flip = self.layout_flips.get(&pid);
+            let rect = if flip.is_some() {
+                self.layout.rect(pid)
+            } else {
+                None
             };
-            ancestors.clear();
-            let (mut parent, mut child) = (node.parent, id);
-            while let Some(id) = parent {
-                ancestors.push((id, child));
-                child = id;
-                parent = self.nodes.get(&id).and_then(|node| node.parent);
+            let parent = projection.visual(node, flip.zip(rect), self.is_pressed(pid));
+            projection = parent.scrolled(node);
+            if let Some((pinned, position)) = parent.pinned_child(node)
+                && pinned == child
+            {
+                projection.offset[1] = position;
             }
-            if ancestors.iter().any(|(parent, _)| dirty.contains(parent)) {
+        }
+        Ok((hidden, projection))
+    }
+
+    /// 仅刷新给定根节点（及其子树）的几何；若某根的祖先也在集合中则跳过，避免重复遍历。
+    fn refresh_partial_geometry(&mut self, roots: &[NodeId], scale: f32) -> Result<(), UiError> {
+        let mut selected = crate::fast_hash::FastSet::default();
+        let mut ids = Vec::with_capacity(roots.len());
+        for &id in roots {
+            if self.nodes.contains_key(&id) && selected.insert(id) {
+                ids.push(id);
+            }
+        }
+        for id in ids {
+            let mut parent = self.nodes.get(&id).and_then(|node| node.parent);
+            let mut covered = false;
+            while let Some(pid) = parent {
+                if selected.contains(&pid) {
+                    covered = true;
+                    break;
+                }
+                parent = self.nodes.get(&pid).and_then(|node| node.parent);
+            }
+            if covered {
                 continue;
             }
-            let mut hidden = false;
-            let mut projection = Projection::default();
-            for &(id, child) in ancestors.iter().rev() {
-                let node = self.nodes.get(&id).ok_or(UiError::Missing(id))?;
-                if node.paint.fixed_watermark_container.is_some() {
-                    hidden = false;
-                    projection = Projection::default();
-                }
-                hidden |= node.clips_children() && node.geometry.bounds.is_none();
-                let flip = self.layout_flips.get(&id);
-                let rect = if flip.is_some() {
-                    self.layout.rect(id)
-                } else {
-                    None
-                };
-                let parent = projection.visual(node, flip.zip(rect), self.is_pressed(id));
-                projection = parent.scrolled(node);
-                if let Some((pinned, position)) = parent.pinned_child(node)
-                    && pinned == child
-                {
-                    projection.offset[1] = position;
-                }
-            }
+            let (hidden, projection) = self.ancestor_state(id)?;
             self.refresh_geometry(id, hidden, projection, scale, false)?;
         }
         Ok(())
+    }
+
+    fn refresh_transformed_geometry(&mut self, scale: f32) -> Result<(), UiError> {
+        let dirty: Vec<NodeId> = std::mem::take(&mut self.transform_dirty)
+            .into_iter()
+            .collect();
+        self.refresh_partial_geometry(&dirty, scale)
     }
 
     fn refresh_geometry(
@@ -435,10 +481,25 @@ impl Ui {
         scale: f32,
         scaled: bool,
     ) -> Result<(), UiError> {
-        let mut stack = vec![(root, hidden, projection)];
+        let mut stack = vec![(root, hidden, projection, None::<(f32, f32)>)];
         let mut count = 0;
-        while let Some((id, hidden, projection)) = stack.pop() {
+        while let Some((id, hidden, projection, parent_origin)) = stack.pop() {
             count += 1;
+            if hidden && !scaled {
+                let Some(node) = self.nodes.get(&id) else {
+                    return Err(UiError::Missing(id));
+                };
+                if node.paint.fixed_watermark_container.is_none()
+                    && node.role != Role::Scroll
+                    && node.geometry.bounds.is_none()
+                    && node.geometry.content.is_none()
+                {
+                    for &child in node.children.iter().rev() {
+                        stack.push((child, true, projection, None));
+                    }
+                    continue;
+                }
+            }
             let pressed = self.is_pressed(id);
             let node = self.nodes.get_mut(&id).ok_or(UiError::Missing(id))?;
             let (hidden, projection) = if node.paint.fixed_watermark_container.is_some() {
@@ -446,18 +507,30 @@ impl Ui {
             } else {
                 (hidden, projection)
             };
-            let rect = (!hidden).then(|| self.layout.rect(id)).flatten();
-            let projection = projection.visual(node, self.layout_flips.get(&id).zip(rect), pressed);
+            let (rect, raw_content) = if hidden {
+                (None, None)
+            } else {
+                match self.layout.rect_and_content_within(id, parent_origin) {
+                    Some((rect, content)) => (Some(rect), content),
+                    None => (None, None),
+                }
+            };
+            let flip = if self.layout_flips.is_empty() {
+                None
+            } else {
+                self.layout_flips.get(&id).zip(rect)
+            };
+            let projection = projection.visual(node, flip, pressed);
             let snap_scale = (!projection.subpixel).then_some(scale);
             let bounds = rect.and_then(|rect| projection.bounds(rect, snap_scale));
             let content = if bounds.is_some()
                 && (node.label.is_some() || node.editor_line.is_some() || node.role == Role::Image)
             {
-                self.layout.content_rect(id).and_then(|rect| {
+                raw_content.and_then(|content| {
                     if node.role == Role::Image || node.paint.center_text {
-                        projection.bounds(rect, None)
+                        projection.bounds(content, None)
                     } else {
-                        projection.text(rect)
+                        projection.text(content)
                     }
                 })
             } else {
@@ -502,6 +575,10 @@ impl Ui {
             let hide_children = hidden || node.clips_children() && bounds.is_none();
             let pinned = projection.pinned_child(node);
             let projection = projection.scrolled(node);
+            let child_origin = rect.map(|rect| {
+                let [x, y, _, _] = rect.edges();
+                (x, y)
+            });
             stack.extend(node.children.iter().rev().map(|&id| {
                 let mut projection = projection;
                 if let Some((heading, position)) = pinned
@@ -509,7 +586,7 @@ impl Ui {
                 {
                     projection.offset[1] = position;
                 }
-                (id, hide_children, projection)
+                (id, hide_children, projection, child_origin)
             }));
         }
         self.stats
@@ -522,6 +599,7 @@ impl Ui {
             return Err(UiError::Missing(self.root));
         }
         let mut failed = None;
+        let full_before = self.layout.full_layout_generation();
         let (nodes, text, measure_cache) = (&self.nodes, &mut self.text, &mut self.measure_cache);
         let _visited = self.layout.compute_incremental(
             extent.map(AvailableSpace::Definite),
@@ -539,7 +617,13 @@ impl Ui {
         if let Some((id, error)) = failed {
             self.layout.invalidate(id)?;
             self.layout_dirty = true;
+            self.layout_full_this_frame = true;
             return Err(error);
+        }
+        if self.layout.full_layout_generation() != full_before {
+            self.layout_full_this_frame = true;
+        } else if let Some(boundaries) = self.layout.last_incremental_boundaries() {
+            self.incremental_boundaries.extend_from_slice(boundaries);
         }
         self.stats.set_layouts(*self.stats.layouts() + 1);
         Ok(())
@@ -643,16 +727,8 @@ fn logical_size(size: PhysicalSize, scale: f64) -> Size<f32> {
     }
 }
 
-fn available_key(space: AvailableSpace) -> AvailableExtentKey {
-    match space {
-        AvailableSpace::Definite(px) => AvailableExtentKey::definite(px),
-        AvailableSpace::MinContent => AvailableExtentKey::MinContent,
-        AvailableSpace::MaxContent => AvailableExtentKey::MaxContent,
-    }
-}
-
 fn measure(
-    nodes: &HashMap<NodeId, Mounted>,
+    nodes: &crate::fast_hash::FastMap<NodeId, Mounted>,
     text: &mut TextSystem,
     measure_cache: &mut MeasurementCache,
     id: NodeId,
@@ -666,54 +742,57 @@ fn measure(
     let Some(label) = &node.label else {
         return Ok(None);
     };
-    // 文本换行仅依赖水平可用宽度与已知宽高，忽略垂直可用空间以最大化跨帧测量缓存命中率。
-    let cache_key = MeasureCacheKey::new(
-        id,
-        node.content_rev,
-        known.width,
-        known.height,
-        available_key(available.width),
-        AvailableExtentKey::MaxContent,
-    );
-    if let Some(hit) = measure_cache.get(&cache_key) {
-        return Ok(Some(Measurement::with_all(
-            Size {
-                width: hit.width(),
-                height: hit.height(),
-            },
-            hit.baseline(),
-        )));
-    }
+    // 整形结果只取决于换行宽度（known.width 或水平可用空间），与垂直约束无关：
+    // 缓存按换行宽度归一化，命中后再按当前 known.height 与行数上限计算最终高度。
     let wrap = known.width.or(match available.width {
         AvailableSpace::Definite(width) => Some(width.max(0.0)),
         AvailableSpace::MinContent => Some(0.0),
         AvailableSpace::MaxContent => None,
     });
-    let (label, wrap) = if node.edit.is_some() {
-        ("M", None)
+    let wrap_key = if node.edit.is_some() {
+        AvailableExtentKey::MaxContent
     } else {
-        (label.as_ref(), wrap)
+        wrap.map_or(AvailableExtentKey::MaxContent, AvailableExtentKey::definite)
     };
-    // 显示期大小写变换只影响渲染文本，不影响可访问名与测量缓存键（键已含 content_rev）。
-    let transformed = node.paint.text_transform.apply(label);
-    let shaped = text.shape(&transformed, style(node), wrap)?;
-    let [width, height] = shaped.size();
+    let cache_key = MeasureCacheKey::new(
+        id,
+        node.content_rev,
+        wrap,
+        None,
+        wrap_key,
+        AvailableExtentKey::MaxContent,
+    );
+    let shaped_metrics = measure_cache
+        .get(&cache_key)
+        .map(|hit| (hit.width(), hit.height(), hit.baseline()));
+    let (width, height, raw_baseline) = if let Some(hit) = shaped_metrics {
+        hit
+    } else {
+        let (label, wrap) = if node.edit.is_some() {
+            ("M", None)
+        } else {
+            (label.as_ref(), wrap)
+        };
+        // 显示期大小写变换只影响渲染文本，不影响可访问名与测量缓存键（键已含 content_rev）。
+        let transformed = node.paint.text_transform.apply(label);
+        let shaped = text.shape(&transformed, style(node), wrap)?;
+        let [width, height] = shaped.size();
+        let baseline = shaped.first_baseline();
+        measure_cache.insert(cache_key, CachedMeasurement::new(width, height, baseline));
+        (width, height, baseline)
+    };
     let final_w = known.width.unwrap_or(width);
     // `line-clamp-N` / `truncate` 写入的上限在测量阶段夹取：Taffy 不会把叶子的
     // max_size 回传给 measure 函数，只夹布局结果的话内容高度仍会撑开容器。
     let final_h = known.height.unwrap_or(height);
     let final_h = node.max_height.map_or(final_h, |cap| final_h.min(cap));
-    let baseline = shaped.first_baseline().map(|baseline| {
+    let baseline = raw_baseline.map(|baseline| {
         if node.paint.center_text {
             baseline + (final_h - height) * 0.5
         } else {
             baseline
         }
     });
-    measure_cache.insert(
-        cache_key,
-        CachedMeasurement::new(final_w, final_h, baseline),
-    );
     Ok(Some(Measurement::with_all(
         Size {
             width: final_w,
@@ -826,6 +905,7 @@ fn shadow_quad(bounds: Rect, radius: f32, spec: ShadowSpec, inset: bool) -> Shad
         .with_inset(inset)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint(
     scene: &mut Scene,
     text: &mut TextSystem,
@@ -834,6 +914,8 @@ fn paint(
     scale: f64,
     appearance: Appearance,
     fixed: (NodeId, Rect),
+    ink: &mut Vec<Node>,
+    quads: &mut Vec<ImageQuad>,
 ) -> Result<(), UiError> {
     let (root, viewport) = fixed;
     paint_watermark_portal(scene, text, node, root, viewport, scale)?;
@@ -951,7 +1033,7 @@ fn paint(
         .bounds
         .zip(effective_bg)
         .map(|(bounds, fill)| Quad::new(bounds, fill).rounded(effective_radius).into());
-    let mut ink = Vec::new();
+    ink.clear();
     let mut has_outer_shadow = false;
     if geometry.bounds.is_none()
         && !node
@@ -1118,7 +1200,7 @@ fn paint(
     if let Some(line) = &mut node.editor_line {
         line.candidate = None;
         if let Some(content) = geometry.content {
-            paint_editor_line(text, line, content, scale, appearance, &mut ink)?;
+            paint_editor_line(text, line, content, scale, appearance, ink)?;
         }
     } else if let Some(content) = geometry.content
         && let Some(label) = &node.label
@@ -1167,9 +1249,8 @@ fn paint(
                         .then(|| Rect::from_xywh(0.0, 0.0, 1.0, node.font_size))
                         .flatten()
                 });
-            let position = field_decoration(
-                edit, &shaped, content, cursor, decoration, appearance, &mut ink,
-            );
+            let position =
+                field_decoration(edit, &shaped, content, cursor, decoration, appearance, ink);
             origin.set_x(f64::from(left - edit.horizontal_offset));
             position
         } else {
@@ -1187,25 +1268,13 @@ fn paint(
             } else {
                 appearance.theme.color(ColorToken::TextSecondary).into()
             };
-            ink.extend(
-                text.paint(&hint, origin, scale, color)?
-                    .into_iter()
-                    .map(|glyph| visual(glyph, clip)),
-            );
+            push_text(text, &hint, origin, scale, color, clip, ink, quads)?;
         }
         if let Some(([dx, dy], color)) = node.paint.text_shadow {
             let offset = Point::new(*origin.x() + f64::from(dx), *origin.y() + f64::from(dy));
-            ink.extend(
-                text.paint(&shaped, offset, scale, color)?
-                    .into_iter()
-                    .map(|glyph| visual(glyph, clip)),
-            );
+            push_text(text, &shaped, offset, scale, color, clip, ink, quads)?;
         }
-        ink.extend(
-            text.paint(&shaped, origin, scale, foreground)?
-                .into_iter()
-                .map(|glyph| visual(glyph, clip)),
-        );
+        push_text(text, &shaped, origin, scale, foreground, clip, ink, quads)?;
         if node.paint.text_decoration != TextDecoration::None {
             for rect in shaped.decoration_rects(node.paint.text_decoration) {
                 let translation = Projection {
@@ -1223,11 +1292,7 @@ fn paint(
         if let Some(hint) = appearance.input_hint {
             let shaped = text.shape(hint, TextStyle::default().with_size(12.0), Some(width))?;
             let origin = Point::new(left.into(), f64::from(top + 20.0));
-            ink.extend(
-                text.paint(&shaped, origin, scale, foreground)?
-                    .into_iter()
-                    .map(|glyph| visual(glyph, clip)),
-            );
+            push_text(text, &shaped, origin, scale, foreground, clip, ink, quads)?;
         }
     }
     if let Some((ring, _)) = focus_ring
@@ -1328,7 +1393,7 @@ fn paint(
             scene.remove(item)?;
         }
     }
-    for (index, item) in ink.into_iter().enumerate() {
+    for (index, item) in ink.drain(..).enumerate() {
         if let Some(&id) = node.ink.get(index) {
             scene.update(id, item)?;
         } else {
@@ -1595,6 +1660,23 @@ fn apply_filter_to_fill(filter: &crate::components::css::FilterSpec, fill: Fill)
         Fill::Solid(color) => Fill::Solid(filter.apply(color)),
         other => other,
     }
+}
+
+/// 把一段已整形文本绘制成图元并追加进 `ink`，字形四元组经 `quads` 复用缓冲区中转。
+#[allow(clippy::too_many_arguments)]
+fn push_text(
+    text: &mut TextSystem,
+    shaped: &ShapedText,
+    origin: Point,
+    scale: f64,
+    color: Rgba,
+    clip: Option<Rect>,
+    ink: &mut Vec<Node>,
+    quads: &mut Vec<ImageQuad>,
+) -> Result<(), UiError> {
+    text.paint_into(shaped, origin, scale, color, quads)?;
+    ink.extend(quads.drain(..).map(|quad| visual(quad, clip)));
+    Ok(())
 }
 
 fn visual(draw: impl Into<Primitive>, clip: Option<Rect>) -> Node {

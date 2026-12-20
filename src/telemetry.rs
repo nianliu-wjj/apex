@@ -28,6 +28,10 @@ pub const IDLE_DECAY_DELAY: Duration = Duration::from_secs(1);
 /// Minimum visible normalized bar height so fast sub-millisecond frames remain legible.
 const MIN_BAR_HEIGHT_RATIO: f32 = 0.08;
 
+/// Guard band subtracted from the pacer interval so presentation-paced frame intervals stay
+/// within the nominal refresh budget despite sub-millisecond OS timer and callback jitter.
+const PRESENTATION_GUARD: Duration = Duration::from_micros(50);
+
 /// Frame driving mode controlling whether the workbench ticks continuously or sleeps at zero-idle.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum SamplingMode {
@@ -815,7 +819,9 @@ impl FrameScheduleState {
     pub fn new(mode: SamplingMode, target_rate: TargetRefreshRate, vsync: bool) -> Self {
         Self {
             mode,
-            pacer: FramePacer::new(target_rate.hz()).with_vsync_cap(vsync, None),
+            pacer: FramePacer::new(target_rate.hz())
+                .with_vsync_cap(vsync, None)
+                .with_guard(PRESENTATION_GUARD),
             continuous_deadline: None,
             last_hud_publish: None,
             hud_dirty: false,
@@ -835,7 +841,9 @@ impl FrameScheduleState {
         now: Instant,
     ) {
         self.mode = mode;
-        self.pacer = FramePacer::new(target_rate.hz()).with_vsync_cap(vsync, monitor_hz);
+        self.pacer = FramePacer::new(target_rate.hz())
+            .with_vsync_cap(vsync, monitor_hz)
+            .with_guard(PRESENTATION_GUARD);
         self.continuous_deadline = None;
         self.settling_hud = false;
         match mode {

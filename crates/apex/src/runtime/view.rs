@@ -628,6 +628,13 @@ pub trait ViewObserver {
         None
     }
 
+    /// Whether deadlines returned by [`Self::next_frame_deadline`] are presentation boundaries
+    /// that should be paced. When `true`, the runtime wakes the frame early, completes its
+    /// rendering work, and reports [`ViewObserver::on_presented`] at the scheduled deadline.
+    fn paces_presented_frames(&self) -> bool {
+        false
+    }
+
     /// 当托管的 [`crate::runtime::timer::TimerSet`] 在本帧有定时器到期时回调。
     fn on_timers_fired(&mut self, _fired: &[crate::runtime::timer::TimerId], _now: Instant) {}
 
@@ -800,7 +807,8 @@ fn view_callback<O: ViewObserver + 'static>(
                     || animation_due
                     || host.has_pending_work()
             }
-            AppEvent::Presented(presented_backend, mut stats) => {
+            AppEvent::Presented(presented_backend, mut stats, presented_at) => {
+                let now = presented_at;
                 stats.set_view_sync(std::mem::take(&mut host.pending_sync));
                 reported.set(stats);
                 // 呈现完成后先记录采样，再清理本帧点击/滚动响应快照并重算下一次帧截止时间。
@@ -824,7 +832,15 @@ fn view_callback<O: ViewObserver + 'static>(
                     combine_deadlines(ui_dl, host.subsystems_deadline(now))
                 };
                 observer_deadline = observer.next_frame_deadline(now);
-                window.schedule_frame_at(combine_deadlines(reactive_deadline, observer_deadline));
+                let combined = combine_deadlines(reactive_deadline, observer_deadline);
+                if observer.paces_presented_frames()
+                    && observer_deadline.is_some()
+                    && observer_deadline == combined
+                {
+                    window.schedule_present_at(combined);
+                } else {
+                    window.schedule_frame_at(combined);
+                }
                 return Ok(());
             }
             AppEvent::WillTerminate => {

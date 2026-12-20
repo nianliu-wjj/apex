@@ -122,7 +122,11 @@ impl DamageTracker {
         self.rects.clear();
     }
 
-    /// Returns true if damage overflowed the 3-rect cap or full redraw was explicitly requested.
+    /// Returns true if a full redraw was explicitly requested (scene reset, extent change, ...).
+    ///
+    /// Partial-damage overflow no longer forces a full redraw: rects are coalesced into a
+    /// conservative bounding rectangle instead, which keeps large animated scenes on the
+    /// damaged-region path without losing correctness.
     #[must_use]
     pub const fn is_full_redraw(&self) -> bool {
         self.full_redraw
@@ -179,6 +183,14 @@ impl DamageTracker {
     }
 
     fn push_rect(&mut self, incoming: Rect) {
+        // 已有单块伤害矩形完全覆盖新矩形时直接返回（滚动等大面积重绘的稳态路径）。
+        if self.rects.len() == 1 {
+            let [el, et, er, eb] = self.rects[0].edges();
+            let [il, it, ir, ib] = incoming.edges();
+            if il >= el && it >= et && ir <= er && ib <= eb {
+                return;
+            }
+        }
         // 先尝试与已有相交矩形合并，避免重复光栅重叠瓦片。
         for existing in &mut self.rects {
             if existing.intersect(incoming).is_some()
@@ -189,7 +201,15 @@ impl DamageTracker {
             }
         }
         if self.rects.len() >= MAX_DAMAGE_RECTS {
-            self.mark_full();
+            // Over-invalidate into one bounding rectangle instead of escalating to a full
+            // redraw; every changed pixel stays covered, and animated grids keep partial present.
+            let mut merged = incoming;
+            for existing in self.rects.drain(..) {
+                if let Some(union) = union_rect(existing, merged) {
+                    merged = union;
+                }
+            }
+            self.rects.push(merged);
         } else {
             self.rects.push(incoming);
         }

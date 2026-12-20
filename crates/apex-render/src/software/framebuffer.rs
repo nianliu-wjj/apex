@@ -419,8 +419,9 @@ fn draw_opaque(
     let mut repaint = |region: [usize; 4]| {
         let [x0, y0, x1, y1] = region;
         // Scoped threads must amortize startup on a substantial repaint.
+        let area = (x1 - x0) * (y1 - y0);
         let workers = if workers > 1
-            && (x1 - x0) * (y1 - y0) >= 512 * 1024
+            && area >= 512 * 1024
             && y1 - y0 >= workers * 8
             && can_split_bands(items)
         {
@@ -470,11 +471,44 @@ fn paint_region(
     let stride = *size.width() as usize;
     let paint = |pixels: &mut [u32], first_row, start, end| {
         let rows = &mut pixels[(start - first_row) * stride..(end - first_row) * stride];
-        if x0 == 0 && x1 == stride {
-            rows.fill(background);
-        } else {
-            for row in rows.chunks_exact_mut(stride) {
-                row[x0..x1].fill(background);
+        // An opaque, unclipped first quad covering the whole band already writes every pixel;
+        // skipping the clear avoids one full-window pass for root-filled surfaces.
+        let first_opaque = items.first().is_some_and(|item| {
+            let Primitive::Quad(quad) = item.draw() else {
+                return false;
+            };
+            if item.clip().is_some() {
+                return false;
+            }
+            if let Some(layer) = item.layer_spec()
+                && (layer.opacity() < 1.0
+                    || layer.blend() != apex_base::scene::BlendMode::Normal
+                    || layer.backdrop_blur() > 0.0)
+            {
+                return false;
+            }
+            if quad.radius() > 0.0 || quad.stroke() != 0.0 || quad.feather() != 0.0 {
+                return false;
+            }
+            let apex_base::scene::Fill::Solid(color) = quad.fill() else {
+                return false;
+            };
+            if *color.alpha() != 255 {
+                return false;
+            }
+            let [l, t, r, b] = quad.bounds().edges();
+            l * scale <= x0 as f32
+                && t * scale <= y0 as f32
+                && r * scale >= x1 as f32
+                && b * scale >= y1 as f32
+        });
+        if !first_opaque {
+            if x0 == 0 && x1 == stride {
+                rows.fill(background);
+            } else {
+                for row in rows.chunks_exact_mut(stride) {
+                    row[x0..x1].fill(background);
+                }
             }
         }
         raster::draw(pixels, size, scale, items, [x0, start, x1, end], first_row);

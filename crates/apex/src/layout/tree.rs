@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use apex::core::{NodeId, Rect};
 use taffy::style::{LengthPercentage, LengthPercentageAuto};
@@ -6,6 +6,7 @@ use taffy::tree::TraversePartialTree;
 use taffy::{TaffyError, TaffyTree, compute_leaf_layout};
 use thiserror::Error;
 
+use crate::fast_hash::{FastMap, FastSet};
 use crate::layout::{AvailableSpace, Size, Style};
 
 /// Intrinsic size and optional first vertical baseline of a leaf's content box.
@@ -75,16 +76,21 @@ impl ConvergenceReport {
 #[derive(Debug)]
 pub struct LayoutTree {
     tree: TaffyTree<NodeId>,
-    nodes: HashMap<NodeId, taffy::NodeId>,
+    nodes: FastMap<NodeId, taffy::NodeId>,
     root_id: NodeId,
     root: taffy::NodeId,
     computed_space: Option<Size<AvailableSpace>>,
-    relayout_boundaries: HashSet<NodeId>,
-    fixed_roots: HashSet<NodeId>,
-    dirty_boundaries: HashSet<NodeId>,
-    boundary_locations: HashMap<taffy::NodeId, taffy::Point<f32>>,
+    relayout_boundaries: FastSet<NodeId>,
+    fixed_roots: FastSet<NodeId>,
+    dirty_boundaries: FastSet<NodeId>,
+    boundary_locations: FastMap<taffy::NodeId, taffy::Point<f32>>,
     needs_full_layout: bool,
     last_pass_nodes: usize,
+    subtree_sizes: FastMap<taffy::NodeId, usize>,
+    epoch: u64,
+    full_layouts: u64,
+    last_incremental: bool,
+    last_boundaries: Vec<NodeId>,
 }
 
 impl LayoutTree {
@@ -97,16 +103,21 @@ impl LayoutTree {
         let root = tree.new_leaf_with_context(style, id)?;
         Ok(Self {
             tree,
-            nodes: HashMap::from([(id, root)]),
+            nodes: FastMap::from_iter([(id, root)]),
             root_id: id,
             root,
             computed_space: None,
-            relayout_boundaries: HashSet::new(),
-            fixed_roots: HashSet::new(),
-            dirty_boundaries: HashSet::new(),
-            boundary_locations: HashMap::new(),
+            relayout_boundaries: FastSet::default(),
+            fixed_roots: FastSet::default(),
+            dirty_boundaries: FastSet::default(),
+            boundary_locations: FastMap::default(),
             needs_full_layout: true,
             last_pass_nodes: 0,
+            subtree_sizes: FastMap::from_iter([(root, 1)]),
+            epoch: 0,
+            full_layouts: 0,
+            last_incremental: false,
+            last_boundaries: Vec::new(),
         })
     }
 
@@ -114,16 +125,49 @@ impl LayoutTree {
     /// # Errors
     /// Returns an error if the parent is missing or the child identity is already present.
     pub fn append(&mut self, parent: NodeId, id: NodeId, style: Style) -> Result<(), LayoutError> {
-        let parent = self.raw(parent)?;
+        let parent_id = parent;
+        let parent = self.raw(parent_id)?;
         if self.nodes.contains_key(&id) {
             return Err(LayoutError::Duplicate(id));
         }
         let node = self.tree.new_leaf_with_context(style, id)?;
         self.tree.add_child(parent, node)?;
         self.nodes.insert(id, node);
-        self.computed_space = None;
-        self.needs_full_layout = true;
+        // 维护子树节点数缓存，避免每次边界重排都遍历整棵子树统计。
+        self.subtree_sizes.insert(node, 1);
+        let mut cursor = Some(parent);
+        while let Some(raw) = cursor {
+            if let Some(count) = self.subtree_sizes.get_mut(&raw) {
+                *count += 1;
+            }
+            cursor = self.tree.parent(raw);
+        }
+        self.invalidate_container(parent_id);
         Ok(())
+    }
+
+    /// Invalidates layout after a container's child list or intrinsic content changed.
+    /// An enclosing relayout boundary keeps the recomputation inside its own subtree;
+    /// otherwise the whole tree is marked for a full pass.
+    fn invalidate_container(&mut self, container: NodeId) {
+        if self.computed_space.is_none() || self.needs_full_layout {
+            self.needs_full_layout = true;
+            self.computed_space = None;
+            return;
+        }
+        let mut cursor = self.nodes.get(&container).copied();
+        while let Some(raw) = cursor {
+            let Some(&id) = self.tree.get_node_context(raw) else {
+                break;
+            };
+            if self.relayout_boundaries.contains(&id) {
+                self.dirty_boundaries.insert(id);
+                return;
+            }
+            cursor = self.tree.parent(raw);
+        }
+        self.needs_full_layout = true;
+        self.computed_space = None;
     }
 
     /// Marks or unmarks `id` as a relayout boundary whose internal invalidations do not escape to
@@ -215,13 +259,29 @@ impl LayoutTree {
         if node == self.root || self.tree.child_count(node) != 0 {
             return Err(LayoutError::NotRemovable(id));
         }
+        let parent_raw = self.tree.parent(node);
+        let parent_id = parent_raw
+            .and_then(|raw| self.tree.get_node_context(raw))
+            .copied();
         self.tree.remove(node)?;
         self.nodes.remove(&id);
+        self.subtree_sizes.remove(&node);
+        let mut cursor = parent_raw;
+        while let Some(raw) = cursor {
+            if let Some(count) = self.subtree_sizes.get_mut(&raw) {
+                *count = count.saturating_sub(1);
+            }
+            cursor = self.tree.parent(raw);
+        }
         self.fixed_roots.remove(&id);
         self.relayout_boundaries.remove(&id);
         self.dirty_boundaries.remove(&id);
-        self.computed_space = None;
-        self.needs_full_layout = true;
+        if let Some(parent_id) = parent_id {
+            self.invalidate_container(parent_id);
+        } else {
+            self.computed_space = None;
+            self.needs_full_layout = true;
+        }
         Ok(())
     }
 
@@ -241,8 +301,7 @@ impl LayoutTree {
                 return Err(LayoutError::InvalidOrder);
             }
             self.tree.set_children(parent, &order)?;
-            self.computed_space = None;
-            self.needs_full_layout = true;
+            self.invalidate_container(id);
         }
         Ok(())
     }
@@ -282,6 +341,9 @@ impl LayoutTree {
         mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
     ) -> Result<(), LayoutError> {
         validate_space(space)?;
+        self.epoch = self.epoch.wrapping_add(1);
+        self.last_incremental = false;
+        self.last_boundaries.clear();
         // Mutations clear the space or enqueue dirty boundaries, so stale sizes are never reused.
         if !self.needs_full_layout
             && self.dirty_boundaries.is_empty()
@@ -290,6 +352,7 @@ impl LayoutTree {
             self.last_pass_nodes = 0;
             return Ok(());
         }
+        self.full_layouts = self.full_layouts.wrapping_add(1);
         self.computed_space = None;
         self.tree
             .compute_layout_with_measure(self.root, space, |input, _, id, style| {
@@ -314,6 +377,9 @@ impl LayoutTree {
         mut measure: impl FnMut(NodeId, Size<Option<f32>>, Size<AvailableSpace>) -> Option<Measurement>,
     ) -> Result<usize, LayoutError> {
         validate_space(space)?;
+        self.epoch = self.epoch.wrapping_add(1);
+        self.last_incremental = false;
+        self.last_boundaries.clear();
         if !self.needs_full_layout
             && self.computed_space == Some(space)
             && !self.dirty_boundaries.is_empty()
@@ -333,20 +399,61 @@ impl LayoutTree {
                     width: AvailableSpace::Definite(prev_layout.size.width),
                     height: AvailableSpace::Definite(prev_layout.size.height),
                 };
-                self.tree.compute_layout_with_measure(
+                // Recompute the boundary as a definite box of its previous outer size so its
+                // own flex/size rules cannot change the box that encloses the subtree.
+                let prev_style = self.tree.style(raw_boundary)?.clone();
+                let mut forced = prev_style.clone();
+                forced.size.width = apex::layout::style::Dimension::length(prev_layout.size.width);
+                forced.size.height =
+                    apex::layout::style::Dimension::length(prev_layout.size.height);
+                self.tree.set_style(raw_boundary, forced)?;
+                let computed = self.tree.compute_layout_with_measure(
                     raw_boundary,
                     boundary_space,
                     |input, _, id, style| measure_leaf(input, id, style, &mut measure),
-                )?;
+                );
+                self.tree.set_style(raw_boundary, prev_style)?;
+                computed?;
+                // A content-only boundary must keep its outer box; if the recomputed size
+                // differs, the change escaped the boundary and a full layout is required.
+                let new_size = self.tree.layout(raw_boundary)?.size;
+                if new_size != prev_layout.size {
+                    self.boundary_locations.remove(&raw_boundary);
+                    self.needs_full_layout = true;
+                    self.computed_space = None;
+                    self.compute(space, &mut measure)?;
+                    return Ok(self.last_pass_nodes);
+                }
                 self.boundary_locations.insert(raw_boundary, saved_location);
-                visited += self.subtree_node_count(raw_boundary);
+                visited += self.subtree_sizes.get(&raw_boundary).copied().unwrap_or(0);
+                self.last_boundaries.push(boundary_id);
             }
+            self.last_incremental = true;
             self.compute_fixed_roots(space, &mut measure)?;
             self.last_pass_nodes = visited;
             return Ok(visited);
         }
         self.compute(space, measure)?;
         Ok(self.last_pass_nodes)
+    }
+
+    /// 本帧是否发生了整树重排（用于判断几何刷新能否限定在局部子树）。
+    #[must_use]
+    pub const fn full_layout_generation(&self) -> u64 {
+        self.full_layouts
+    }
+
+    /// 布局代数：每次 `compute`/`compute_incremental` 调用都会递增。
+    #[must_use]
+    pub const fn epoch(&self) -> u64 {
+        self.epoch
+    }
+
+    /// 最近一次布局仅做边界子树重排时，返回这些边界节点；整树重排或无需布局时返回 `None`。
+    #[must_use]
+    pub fn last_incremental_boundaries(&self) -> Option<&[NodeId]> {
+        self.last_incremental
+            .then_some(self.last_boundaries.as_slice())
     }
 
     /// Executes up to `max_passes` layout passes in a single frame until `should_discard` returns
@@ -409,18 +516,6 @@ impl LayoutTree {
         self.computed_space = None;
     }
 
-    fn subtree_node_count(&self, root: taffy::NodeId) -> usize {
-        let mut stack = vec![root];
-        let mut count = 0usize;
-        while let Some(node) = stack.pop() {
-            count += 1;
-            if let Ok(children) = self.tree.children(node) {
-                stack.extend(children);
-            }
-        }
-        count
-    }
-
     /// Returns the node's nonempty window-relative border box after layout.
     /// Returns `None` for hidden, stale or not yet laid out nodes.
     #[must_use]
@@ -428,31 +523,113 @@ impl LayoutTree {
         self.computed_space?;
         let node = self.raw(id).ok()?;
         let layout = self.tree.layout(node).ok()?;
-        let loc = self
-            .boundary_locations
-            .get(&node)
-            .copied()
-            .unwrap_or(layout.location);
+        let loc = self.located(node, layout.location);
         let (mut x, mut y) = (loc.x, loc.y);
-        let mut parent = (!self.fixed_roots.contains(&id))
+        let has_fixed = !self.fixed_roots.is_empty();
+        let mut parent = (!(has_fixed && self.fixed_roots.contains(&id)))
             .then(|| self.tree.parent(node))
             .flatten();
         while let Some(id) = parent {
             let layout = self.tree.layout(id).ok()?;
-            let ploc = self
-                .boundary_locations
-                .get(&id)
-                .copied()
-                .unwrap_or(layout.location);
+            let ploc = self.located(id, layout.location);
             x += ploc.x;
             y += ploc.y;
-            let fixed = self
-                .tree
-                .get_node_context(id)
-                .is_some_and(|id| self.fixed_roots.contains(id));
+            let fixed = has_fixed
+                && self
+                    .tree
+                    .get_node_context(id)
+                    .is_some_and(|id| self.fixed_roots.contains(id));
             parent = if fixed { None } else { self.tree.parent(id) };
         }
         Rect::from_xywh(x, y, layout.size.width, layout.size.height)
+    }
+
+    /// Returns the node's border box given its parent's absolute origin, avoiding an ancestor walk.
+    /// Fixed roots ignore `parent_origin` and are positioned in viewport coordinates.
+    #[must_use]
+    pub fn rect_with_origin(&self, id: NodeId, parent_origin: Option<(f32, f32)>) -> Option<Rect> {
+        self.computed_space?;
+        let node = self.raw(id).ok()?;
+        let layout = self.tree.layout(node).ok()?;
+        let loc = self.located(node, layout.location);
+        let (mut x, mut y) = (loc.x, loc.y);
+        if self.fixed_roots.is_empty() || !self.fixed_roots.contains(&id) {
+            let Some((px, py)) = parent_origin else {
+                return self.rect(id);
+            };
+            x += px;
+            y += py;
+        }
+        Rect::from_xywh(x, y, layout.size.width, layout.size.height)
+    }
+
+    /// 一次查询同时返回节点边框盒与内容盒（扣除 padding 与 border，可为空），供几何刷新复用。
+    #[must_use]
+    pub fn rect_and_content_within(
+        &self,
+        id: NodeId,
+        parent_origin: Option<(f32, f32)>,
+    ) -> Option<(Rect, Option<Rect>)> {
+        self.computed_space?;
+        let node = self.raw(id).ok()?;
+        let layout = self.tree.layout(node).ok()?;
+        let content_of = |rect: Rect| {
+            let [left, top, right, bottom] = rect.edges();
+            Rect::from_edges(
+                left + layout.padding.left + layout.border.left,
+                top + layout.padding.top + layout.border.top,
+                right - layout.padding.right - layout.border.right,
+                bottom - layout.padding.bottom - layout.border.bottom,
+            )
+        };
+        let loc = self.located(node, layout.location);
+        let (mut x, mut y) = (loc.x, loc.y);
+        if self.fixed_roots.is_empty() || !self.fixed_roots.contains(&id) {
+            let Some((px, py)) = parent_origin else {
+                let rect = self.rect(id)?;
+                let content = content_of(rect);
+                return Some((rect, content));
+            };
+            x += px;
+            y += py;
+        }
+        let rect = Rect::from_xywh(x, y, layout.size.width, layout.size.height)?;
+        let content = content_of(rect);
+        Some((rect, content))
+    }
+
+    /// 节点内容盒的尺寸（不含 padding 与 border），不回溯祖先坐标，供虚拟窗口求视口大小。
+    #[must_use]
+    pub fn content_size(&self, id: NodeId) -> Option<Size<f32>> {
+        self.computed_space?;
+        let layout = self.tree.layout(self.raw(id).ok()?).ok()?;
+        let width = layout.size.width
+            - layout.padding.left
+            - layout.padding.right
+            - layout.border.left
+            - layout.border.right;
+        let height = layout.size.height
+            - layout.padding.top
+            - layout.padding.bottom
+            - layout.border.top
+            - layout.border.bottom;
+        (width.is_finite() && height.is_finite()).then_some(Size {
+            width: width.max(0.0),
+            height: height.max(0.0),
+        })
+    }
+
+    /// Returns the content box derived from an already resolved border box.
+    #[must_use]
+    pub fn content_rect_within(&self, id: NodeId, rect: Rect) -> Option<Rect> {
+        let layout = self.tree.layout(self.raw(id).ok()?).ok()?;
+        let [left, top, right, bottom] = rect.edges();
+        Rect::from_edges(
+            left + layout.padding.left + layout.border.left,
+            top + layout.padding.top + layout.border.top,
+            right - layout.padding.right - layout.border.right,
+            bottom - layout.padding.bottom - layout.border.bottom,
+        )
     }
 
     /// Returns the laid-out border-box size without converting to absolute coordinates.
@@ -488,6 +665,18 @@ impl LayoutTree {
             .edges()
             .map(|edge| (edge * scale).round() / scale);
         Rect::from_edges(left, top, right, bottom)
+    }
+
+    /// 边界节点的记录位置；绝大多数布局没有重布局边界，空表时直接返回 taffy 位置。
+    #[inline]
+    fn located(&self, raw: taffy::NodeId, fallback: taffy::Point<f32>) -> taffy::Point<f32> {
+        if self.boundary_locations.is_empty() {
+            return fallback;
+        }
+        self.boundary_locations
+            .get(&raw)
+            .copied()
+            .unwrap_or(fallback)
     }
 
     fn raw(&self, id: NodeId) -> Result<taffy::NodeId, LayoutError> {

@@ -398,10 +398,14 @@ impl Ui {
         mut reflow: bool,
     ) -> Result<(), UiError> {
         let mut windows = Vec::new();
+        let mut ids = Vec::new();
         for _ in 0..LAYOUT_PASSES {
             // Reconciliation invalidates layout for every list, not just the changed one.
-            for id in self.virtual_lists.iter().copied().collect::<Vec<_>>() {
-                if let Some(window) = self.virtual_window(id, reflow)? {
+            ids.clear();
+            ids.extend(self.virtual_lists.iter().copied());
+            for id in ids.iter().copied() {
+                let window = self.virtual_window(id, reflow)?;
+                if let Some(window) = window {
                     windows.push(window);
                 }
             }
@@ -426,10 +430,9 @@ impl Ui {
         let Some(rows) = node.rows.as_ref() else {
             return Ok(None);
         };
-        let [width, viewport] = self
-            .layout
-            .content_rect(id)
-            .map_or([0.0; 2], |rect| rect.size().map(f64::from));
+        let [width, viewport] = self.layout.content_size(id).map_or([0.0; 2], |size| {
+            [f64::from(size.width), f64::from(size.height)]
+        });
         let mut measured = Vec::new();
         if reflow
             && viewport > 0.0
@@ -571,6 +574,76 @@ impl Ui {
             .as_ref()
             .is_some_and(|sections| sections.sticky);
         let capacity = range.len() + usize::from(pinned.is_some_and(|row| !range.contains(&row)));
+        // Incremental slide: fixed-height keyless rows with an unchanged source closure and
+        // column window keep every retained row node; only entering rows are built and mounted.
+        let old_range = rows.range.clone();
+        let old_columns = rows.columns.as_ref().map(|columns| columns.range.clone());
+        let new_columns = rows.columns.as_ref().map(|_| columns.clone());
+        let previous_children = node.children.clone();
+        let incremental = pinned.is_none()
+            && !grouped
+            && !dynamic
+            && old_columns == new_columns
+            && old_range.as_ref().is_some_and(|old| {
+                old.len() == previous_children.len()
+                    && previous_children.iter().enumerate().all(|(slot, child)| {
+                        self.nodes
+                            .get(child)
+                            .and_then(|node| node.key.as_deref())
+                            .is_some_and(|key| {
+                                key.strip_prefix("i:")
+                                    .and_then(|rest| rest.parse::<usize>().ok())
+                                    == Some(old.start + slot)
+                            })
+                    })
+            });
+        if incremental && let Some(old) = old_range.clone() {
+            let mut fresh = Vec::new();
+            let mut keyless = true;
+            for index in range.clone() {
+                if old.contains(&index) {
+                    continue;
+                }
+                let row = build(index, columns.clone());
+                if row.key.is_some() {
+                    keyless = false;
+                    break;
+                }
+                let key = format!("i:{index}");
+                let mut wrapper = if role != Role::ListItem || grouped {
+                    row
+                } else {
+                    Element::column([row])
+                }
+                .clip(true)
+                .key(key);
+                wrapper = wrapper.height(height);
+                if !grouped {
+                    wrapper.role = role;
+                }
+                wrapper.style.flex_shrink = 0.0;
+                validate(&wrapper, depth)?;
+                fresh.push((index, wrapper));
+            }
+            if keyless {
+                self.replace_virtual_window(
+                    scene,
+                    id,
+                    old,
+                    range.clone(),
+                    &previous_children,
+                    fresh,
+                )?;
+                if let Some(rows) = self.nodes.get_mut(&id).and_then(|node| node.rows.as_mut()) {
+                    rows.range = Some(range);
+                    rows.pinned = pinned;
+                    if let Some(state) = &mut rows.columns {
+                        state.range = columns;
+                    }
+                }
+                return Ok(());
+            }
+        }
         let mut children = Vec::with_capacity(capacity);
         let mut keys = HashSet::with_capacity(capacity);
         // The same keyed heading is relocated above the flowing rows for paint and input.

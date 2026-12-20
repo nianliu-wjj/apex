@@ -110,11 +110,12 @@ fn telemetry_trend_paints_chart_1_with_each_theme_and_retains_budget_colors() ->
         {
             let key = format!("fps-bar-slot-{}", 37 + i);
             let slot = ui.find_by_key(&key).context(key)?;
+            // 固定 10 格柱体：底部格始终被着色，中心像素应命中健康度语义色。
             let bar = ui
                 .children(slot)
-                .and_then(|children| children.get(1))
+                .and_then(|children| children.last().copied())
                 .context("bar")?;
-            let [l, t, r, b] = ui.bounds(*bar).context("bar bounds")?.edges();
+            let [l, t, r, b] = ui.bounds(bar).context("bar bounds")?.edges();
             let x = ((l + r) * 0.5) as usize;
             let y = ((t + b) * 0.5) as usize;
             assert!(x < *size.width() as usize && y < *size.height() as usize);

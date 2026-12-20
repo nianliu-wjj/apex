@@ -165,6 +165,13 @@ impl ImageQuad {
         Ok(self)
     }
 
+    /// Replaces the destination rectangle while keeping the bitmap, source region and tint.
+    #[must_use]
+    pub const fn with_bounds(mut self, bounds: Rect) -> Self {
+        self.bounds = bounds;
+        self
+    }
+
     /// Multiplies color and opacity by `tint`. For a mask, the tint is the foreground color.
     #[must_use]
     pub const fn tinted(mut self, tint: Rgba) -> Self {

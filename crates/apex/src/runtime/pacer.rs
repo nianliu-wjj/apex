@@ -52,6 +52,19 @@ impl FramePacer {
         self.interval
     }
 
+    /// Shortens the pacing interval by `guard` while keeping the nominal target FPS.
+    ///
+    /// Presentation-deadline pacing uses a small guard band so that observed frame intervals
+    /// stay within the nominal refresh budget despite sub-millisecond timer and callback jitter.
+    #[must_use]
+    pub fn with_guard(self, guard: Duration) -> Self {
+        let interval = self
+            .interval
+            .saturating_sub(guard)
+            .max(Duration::from_nanos(1));
+        Self { interval, ..self }
+    }
+
     /// Computes the next fixed frame deadline without cumulative drift; when behind schedule,
     /// jumps forward by an integer multiple of `interval` instead of burst-catching up.
     #[must_use]

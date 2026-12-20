@@ -26,7 +26,7 @@ const MAX_DIRTY_RECTS: usize = 1024;
 struct GlyphKey {
     face: [u64; 2],
     size: u32,
-    coords: Vec<i16>,
+    coords: std::sync::Arc<[i16]>,
     bold: bool,
     skew: i8,
     /// 水平 1/4 像素相位（0..=3，对应 0.0 / 0.25 / 0.5 / 0.75 px）。
@@ -127,25 +127,143 @@ impl Page {
 type Cached = (Bitmap, Region);
 type Staged = (usize, Region);
 
+/// 一个字形在逻辑坐标中的相对位置及已解析的图集区域，可脱离 `ShapedText` 复用。
+#[derive(Clone)]
+struct Placement {
+    bitmap: Bitmap,
+    region: Region,
+    x: f32,
+    y: f32,
+    brush: Option<Rgba>,
+    /// 水平 1/4 像素相位，复用时用于确认新原点不需要重新光栅化。
+    phase: u8,
+}
+
+/// 一段整形结果的字形布局缓存：与原点、颜色无关，仅按相位校验复用。
+struct GlyphLayout {
+    placements: Vec<Placement>,
+}
+
+fn glyph_phase(origin_x: f64, x: f32, scale: f64, subpixel_x_enabled: bool) -> u8 {
+    if !subpixel_x_enabled {
+        return 0;
+    }
+    let phys_x = (origin_x + f64::from(x)) * scale;
+    ((phys_x * 4.0).round() as i64).rem_euclid(4) as u8
+}
+
+impl GlyphLayout {
+    fn draw(
+        &self,
+        origin: Point,
+        scale: f64,
+        color: Rgba,
+        subpixel_x_enabled: bool,
+        out: &mut Vec<ImageQuad>,
+    ) -> Option<Result<(), TextError>> {
+        let origin_x = *origin.x();
+        let origin_y = *origin.y();
+        for placement in &self.placements {
+            // 相位不一致说明布局缓存与当前原点不匹配；调用方会清空已追加的图元并回退慢路径。
+            if glyph_phase(origin_x, placement.x, scale, subpixel_x_enabled) != placement.phase {
+                return None;
+            }
+            let phys_x = (origin_x + f64::from(placement.x)) * scale;
+            let aligned_x = if subpixel_x_enabled {
+                ((phys_x * 4.0).round() as i64).div_euclid(4) as f64
+            } else {
+                phys_x.round()
+            };
+            let phys_y = ((origin_y + f64::from(placement.y)) * scale).round();
+            let tint = placement.brush.unwrap_or(color);
+            match placement
+                .region
+                .draw(placement.bitmap.clone(), [aligned_x, phys_y], scale, tint)
+            {
+                Ok(quad) => out.push(quad),
+                Err(error) => return Some(Err(error)),
+            }
+        }
+        Some(Ok(()))
+    }
+}
+
+struct RawDraw {
+    source: Result<(Bitmap, Region), Staged>,
+    position: [f64; 2],
+    color: Rgba,
+    x: f32,
+    y: f32,
+    brush: Option<Rgba>,
+    phase: u8,
+}
+
+/// Minimal multiply-xor hasher for dense glyph keys; avoids SipHash cost on every glyph lookup.
+#[derive(Default)]
+struct GlyphHasher(u64);
+
+impl std::hash::Hasher for GlyphHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 = (self.0.rotate_left(5) ^ u64::from(byte)).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+
+    fn write_u16(&mut self, value: u16) {
+        self.0 = (self.0.rotate_left(5) ^ u64::from(value)).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_u64(&mut self, value: u64) {
+        self.0 = (self.0.rotate_left(5) ^ value).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_u32(&mut self, value: u32) {
+        self.0 = (self.0.rotate_left(5) ^ u64::from(value)).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        self.write_u64(value as u64);
+    }
+
+    fn write_i16(&mut self, value: i16) {
+        self.write_u16(value as u16);
+    }
+
+    fn write_i8(&mut self, value: i8) {
+        self.write_u16(value as u16);
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+type GlyphMap = HashMap<GlyphKey, Cached, std::hash::BuildHasherDefault<GlyphHasher>>;
+
 pub(super) struct Atlas {
     scaler: ScaleContext,
     pages: LruCache<Bitmap, Vec<GlyphKey>>,
-    glyphs: HashMap<GlyphKey, Cached>,
+    glyphs: GlyphMap,
     blanks: LruCache<GlyphKey, ()>,
     dirty_rects: Vec<AtlasDirtyRect>,
     /// 最近一次 paint 产出/使用的页位图；`AtlasDirtyRect::page_index` 索引进这里。
     last_pages: Vec<Bitmap>,
+    /// 整形结果 → 字形布局缓存（键：整形身份、缩放位、亚像素开关）。
+    layouts: LruCache<(u64, u64, bool), GlyphLayout>,
 }
+
+const LAYOUT_CACHE_LIMIT: NonZeroUsize = NonZeroUsize::MIN.saturating_add(511);
 
 impl Atlas {
     pub(super) fn new() -> Self {
         Self {
             scaler: ScaleContext::new(),
             pages: LruCache::new(PAGE_LIMIT),
-            glyphs: HashMap::new(),
+            glyphs: GlyphMap::default(),
             blanks: LruCache::new(BLANK_LIMIT),
             dirty_rects: Vec::new(),
             last_pages: Vec::new(),
+            layouts: LruCache::new(LAYOUT_CACHE_LIMIT),
         }
     }
 
@@ -179,19 +297,56 @@ impl Atlas {
         subpixel_x_enabled: bool,
         stats: &mut TextCacheStats,
     ) -> Result<Vec<ImageQuad>, TextError> {
+        let mut quads = Vec::new();
+        self.paint_into(
+            text,
+            origin,
+            scale,
+            color,
+            subpixel_x_enabled,
+            stats,
+            &mut quads,
+        )?;
+        Ok(quads)
+    }
+
+    /// 与 [`Self::paint`] 相同，但把图元追加进调用方提供的缓冲区以复用分配。
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn paint_into(
+        &mut self,
+        text: &ShapedText,
+        origin: Point,
+        scale: f64,
+        color: Rgba,
+        subpixel_x_enabled: bool,
+        stats: &mut TextCacheStats,
+        out: &mut Vec<ImageQuad>,
+    ) -> Result<(), TextError> {
+        out.clear();
         if !(0.25..=16.0).contains(&scale) || !origin.x().is_finite() || !origin.y().is_finite() {
             return Err(TextError::RasterScale(scale));
         }
-        let mut pages = Vec::new();
+        let layout_key = (text.cache_id(), scale.to_bits(), subpixel_x_enabled);
+        if let Some(layout) = self.layouts.get(&layout_key)
+            && let Some(result) = layout.draw(origin, scale, color, subpixel_x_enabled, out)
+        {
+            result?;
+            stats.set_glyph_hits(*stats.glyph_hits() + out.len() as u64);
+            return Ok(());
+        }
+        out.clear();
+        let mut pages = Vec::with_capacity(1);
         let mut staged = HashMap::new();
-        let mut draws = Vec::new();
+        let mut draws = Vec::with_capacity(32);
+        let mut promoted: Option<Bitmap> = None;
         // 遵守 `max_rows`：超出行数的内容不应被光栅化，否则会画出可视区域外。
         for line in text.layout.lines().take(text.visible_rows()) {
             for item in line.items() {
                 let PositionedLayoutItem::GlyphRun(glyphs) = item else {
                     continue;
                 };
-                let color = glyphs.style().brush.unwrap_or(color);
+                let brush = glyphs.style().brush;
+                let color = brush.unwrap_or(color);
                 let run = glyphs.run();
                 let size = (f64::from(run.font_size()) * scale) as f32;
                 if size > 256.0 {
@@ -203,11 +358,12 @@ impl Atlas {
                     continue;
                 };
                 let face_id = [face.data.id(), u64::from(face.index)];
-                let coords: Vec<_> = run
+                let coords: std::sync::Arc<[i16]> = run
                     .normalized_coords()
                     .iter()
                     .map(|coord| coord.to_bits())
-                    .collect();
+                    .collect::<Vec<_>>()
+                    .into();
                 let synthesis = run.synthesis();
                 let bold = synthesis.embolden();
                 let skew = synthesis.skew().unwrap_or_default() as i8;
@@ -233,16 +389,27 @@ impl Atlas {
                     let key = GlyphKey {
                         face: face_id,
                         size: size.to_bits(),
-                        coords: coords.clone(),
+                        coords: std::sync::Arc::clone(&coords),
                         bold,
                         skew,
                         subpixel_x,
                         id,
                     };
                     if let Some((bitmap, region)) = self.glyphs.get(&key) {
-                        self.pages.promote(bitmap);
+                        if promoted.as_ref() != Some(bitmap) {
+                            self.pages.promote(bitmap);
+                            promoted = Some(bitmap.clone());
+                        }
                         stats.set_glyph_hits(*stats.glyph_hits() + 1);
-                        draws.push((Ok((bitmap.clone(), *region)), position, color));
+                        draws.push(RawDraw {
+                            source: Ok((bitmap.clone(), *region)),
+                            position,
+                            color,
+                            x: glyph.x,
+                            y: glyph.y,
+                            brush,
+                            phase: subpixel_x,
+                        });
                     } else if self.blanks.get(&key).is_some() {
                         stats.set_glyph_hits(*stats.glyph_hits() + 1);
                     } else {
@@ -276,7 +443,15 @@ impl Atlas {
                             }
                         };
                         if let Some(value) = pending {
-                            draws.push((Err(value), position, color));
+                            draws.push(RawDraw {
+                                source: Err(value),
+                                position,
+                                color,
+                                x: glyph.x,
+                                y: glyph.y,
+                                brush,
+                                phase: subpixel_x,
+                            });
                         }
                     }
                 }
@@ -286,16 +461,26 @@ impl Atlas {
             .into_iter()
             .map(Page::finish)
             .collect::<Result<Vec<_>, _>>()?;
-        let draws = draws
-            .into_iter()
-            .map(|(source, position, color)| {
-                let (bitmap, region) =
-                    source.unwrap_or_else(|(page, region)| (pages[page].clone(), region));
-                region.draw(bitmap, position, scale, color)
-            })
-            .collect::<Result<_, _>>()?;
+        let mut placements = Vec::with_capacity(draws.len());
+        out.reserve(draws.len());
+        for draw in draws {
+            let (bitmap, region) = match draw.source {
+                Ok(resolved) => resolved,
+                Err((page, region)) => (pages[page].clone(), region),
+            };
+            out.push(region.draw(bitmap.clone(), draw.position, scale, draw.color)?);
+            placements.push(Placement {
+                bitmap,
+                region,
+                x: draw.x,
+                y: draw.y,
+                brush: draw.brush,
+                phase: draw.phase,
+            });
+        }
         self.remember(pages, staged, stats);
-        Ok(draws)
+        self.layouts.put(layout_key, GlyphLayout { placements });
+        Ok(())
     }
 
     fn remember(
@@ -328,6 +513,8 @@ impl Atlas {
                     self.glyphs.remove(&key);
                 }
                 stats.set_atlas_evictions(*stats.atlas_evictions() + 1);
+                // 页位图被淘汰后，缓存布局里的旧位图不再与图集一致，全部失效。
+                self.layouts.clear();
             }
         }
     }

@@ -178,6 +178,8 @@ pub struct Element {
     pub(crate) alignment: Option<apex::text::LineAlignment>,
     /// `sticky_top` 记录的纵向贴附约束。
     pub(crate) pending_sticky: Option<crate::components::StickyAxis>,
+    /// 显式重布局边界：外框固定，内部变化仅重算子树的布局。
+    pub(crate) relayout_boundary: bool,
     /// 显式 Tab 焦点序（0 为自然文档序，>0 为显式优先序，对齐 GPUI `tab_stop` / §6.8.3）。
     pub(crate) tab_index: u32,
 }
@@ -625,8 +627,16 @@ impl Element {
             truncate: false,
             alignment: None,
             pending_sticky: None,
+            relayout_boundary: false,
             tab_index: 0,
         }
+    }
+
+    /// 将节点声明为显式重布局边界：其外框尺寸固定，内部尺寸变化只重算该子树，
+    /// 不会波及祖先或兄弟节点（要求节点自身同时设置了确定宽高，否则会回退整树重排）。
+    pub const fn relayout_boundary(mut self, enabled: bool) -> Self {
+        self.relayout_boundary = enabled;
+        self
     }
 
     /// 设置显式 Tab 焦点序：`0` 遵循自然序，`>0` 按升序优先参与键盘焦点遍历（见 §6.8.3）。

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::ops::Range;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use apex::core::{Point, Rect, Rgba};
 use apex::scene::{BitmapError, ImageQuad};
@@ -526,8 +527,17 @@ pub enum TextDecoration {
     LineThrough,
 }
 
+/// 每个整形结果（及其行数变体）分配一个单调递增的稳定身份，供字形布局缓存做键。
+static NEXT_SHAPE_ID: AtomicU64 = AtomicU64::new(1);
+
+fn next_shape_id() -> u64 {
+    NEXT_SHAPE_ID.fetch_add(1, Ordering::Relaxed)
+}
+
 /// An immutable logical paragraph, independent of paint origin and monitor DPI.
 pub struct ShapedText {
+    /// 稳定缓存身份（不受 `Arc` 地址复用影响）。
+    pub(super) cache_id: u64,
     pub(super) layout: Layout<Option<Rgba>>,
     /// 可见行数上限（egui `max_rows` 对标）。
     ///
@@ -544,6 +554,12 @@ pub struct ShapedText {
 }
 
 impl ShapedText {
+    /// 返回整形结果的稳定缓存身份。
+    #[must_use]
+    pub(super) const fn cache_id(&self) -> u64 {
+        self.cache_id
+    }
+
     /// 返回本次整形记录的书写方向。
     #[must_use]
     pub const fn writing_mode(&self) -> crate::text::WritingMode {
@@ -587,11 +603,13 @@ impl ShapedText {
         match std::sync::Arc::try_unwrap(self) {
             Ok(mut owned) => {
                 owned.max_rows = Some(rows);
+                owned.cache_id = next_shape_id();
                 std::sync::Arc::new(owned)
             }
             Err(shared) => {
                 // 缓存里还有别的持有者：复制一份再改，避免改到共享的整形缓存。
                 let mut owned = Self {
+                    cache_id: next_shape_id(),
                     layout: shared.layout.clone(),
                     max_rows: Some(rows),
                     punctuation_squeeze: shared.punctuation_squeeze,
@@ -1047,6 +1065,7 @@ impl TextSystem {
         apply_alignment(&mut layout, style.alignment, style.centered_lines);
         layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText {
+            cache_id: next_shape_id(),
             layout,
             max_rows: style.max_rows,
             punctuation_squeeze: style.punctuation_squeeze,
@@ -1088,6 +1107,26 @@ impl TextSystem {
     ) -> Result<Vec<ImageQuad>, TextError> {
         self.atlas
             .paint(text, origin, scale, color, self.subpixel_x, &mut self.stats)
+    }
+
+    /// 与 [`Self::paint`] 相同，但把字形图元写入 `out`（先清空），供高频绘制路径复用缓冲区。
+    pub(crate) fn paint_into(
+        &mut self,
+        text: &ShapedText,
+        origin: Point,
+        scale: f64,
+        color: Rgba,
+        out: &mut Vec<ImageQuad>,
+    ) -> Result<(), TextError> {
+        self.atlas.paint_into(
+            text,
+            origin,
+            scale,
+            color,
+            self.subpixel_x,
+            &mut self.stats,
+            out,
+        )
     }
 
     /// Shapes and wraps a UTF-8 paragraph in logical pixels. `None` disables soft wrapping.
@@ -1291,7 +1330,7 @@ impl TextSystem {
         layout.break_all_lines(wrap);
         // `::first-line`：行边界只有断行后才知道，因此需要两遍——先断一次求出首行
         // 的字节范围，再带着范围样式重建。只有显式请求时才付这个代价。
-        let mut layout = if let Some(scale) = style.first_line_scale
+        let layout = if let Some(scale) = style.first_line_scale
             && scale.is_finite()
             && (scale - 1.0).abs() > f32::EPSILON
         {
@@ -1318,9 +1357,8 @@ impl TextSystem {
         } else {
             layout
         };
-        let _ = &mut layout;
-        layout.break_all_lines(wrap);
         let shaped = Arc::new(ShapedText {
+            cache_id: next_shape_id(),
             layout,
             max_rows: style.max_rows,
             punctuation_squeeze: style.punctuation_squeeze,

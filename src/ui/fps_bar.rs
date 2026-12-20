@@ -1,7 +1,7 @@
 //! Collapsible bottom real-time FPS & render-time monitoring bar with live 40-frame trend chart.
 
 use apex::components::widgets::{BaseState, Variant, WidgetSize, badge, button_view, flow, grid};
-use apex::components::{ColorToken, Element, UiConfig};
+use apex::components::{ColorToken, Element, TailwindStyle, UiConfig};
 
 use crate::state::WorkbenchState;
 use crate::telemetry::{
@@ -60,17 +60,22 @@ fn render_collapsed_bar(
         [
             Element::row([
                 dot,
-                Element::text(fps_label)
+                // 固定宽度文本使 100ms 节流遥测刷新只触发绘制而不再触发布局重排。
+                Element::fixed_text(fps_label, 124.0, 20.0)
                     .font_size(14.0)
                     .foreground_token(status),
             ])
             .gap(6.0),
-            Element::text(format!(
-                "渲染 {:.2} ms (Avg {:.2} / P95 {:.2} ms)",
-                snap.last_render_ms(),
-                snap.avg_ms(),
-                snap.p95_ms()
-            ))
+            Element::fixed_text(
+                format!(
+                    "渲染 {:.2} ms (Avg {:.2} / P95 {:.2} ms)",
+                    snap.last_render_ms(),
+                    snap.avg_ms(),
+                    snap.p95_ms()
+                ),
+                300.0,
+                18.0,
+            )
             .font_size(13.0)
             .foreground_token(ColorToken::Text),
             badge(
@@ -264,11 +269,16 @@ fn render_expanded_bar(
         }
         counters
     };
-    let diagnostics = Element::column([stages, counters].map(|line| {
-        Element::text(line)
-            .font_size(11.0)
-            .foreground_token(ColorToken::TextSecondary)
-    }));
+    let diagnostics = Element::column(
+        [
+            Element::fixed_text(stages, 860.0, 14.0),
+            Element::fixed_text(counters, 940.0, 14.0),
+        ]
+        .map(|line| {
+            line.font_size(11.0)
+                .foreground_token(ColorToken::TextSecondary)
+        }),
+    );
     Element::column([top_row, metrics_grid, trend_strip, diagnostics])
         .gap(8.0)
         .padding(10.0)
@@ -288,11 +298,12 @@ fn metric_tile(
         Element::text(title.to_owned())
             .font_size(11.0)
             .foreground_token(ColorToken::TextSecondary),
-        Element::text(primary_value)
+        // 固定尺寸文本让 10Hz 遥测刷新保持纯绘制更新，不触发整树重排。
+        Element::fixed_text(primary_value, 205.0, 22.0)
             .font_size(18.0)
             .tabular_numbers(true)
             .foreground_token(primary_color),
-        Element::text(subtitle)
+        Element::fixed_text(subtitle, 205.0, 14.0)
             .font_size(11.0)
             .foreground_token(ColorToken::Text),
     ])
@@ -302,7 +313,16 @@ fn metric_tile(
     .background_token(ColorToken::Canvas)
 }
 
+/// 趋势柱的高度刻度数（保持 4px 步进的离散高度档位）。
+const TREND_CELLS: usize = 10;
+
+/// 单档逻辑高度（像素）。
+const TREND_CELL_HEIGHT: f32 = CHART_HEIGHT / TREND_CELLS as f32;
+
 /// Renders the live 40-frame color-coded mini bar-chart trend strip aligned to the bottom baseline.
+///
+/// 每个槽位只用一个底部对齐的实心矩形表示已填充部分（高度按 [`TREND_CELL_HEIGHT`] 量化），
+/// 视觉与逐格堆叠一致，但 10Hz 遥测刷新时每个槽位只需协调 1 个子节点而不是 10 个。
 fn render_trend_chart(snap: &TelemetrySnapshot, config: &UiConfig) -> Element {
     let history = snap.history();
     let missing_leading = HISTORY_CAPACITY.saturating_sub(history.len());
@@ -339,39 +359,35 @@ fn render_trend_chart(snap: &TelemetrySnapshot, config: &UiConfig) -> Element {
 }
 
 fn render_empty_bar_slot(slot_idx: usize) -> Element {
-    let tick_h = 3.0;
-    let top_gap = (CHART_HEIGHT - tick_h).max(0.0);
-    Element::column([
-        Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
-        Element::column([])
-            .width(BAR_SLOT_WIDTH)
-            .height(tick_h)
-            .radius(1.0)
-            .background_token(ColorToken::Divider),
-    ])
-    .key(format!("fps-bar-slot-{slot_idx}"))
-    .width(BAR_SLOT_WIDTH)
-    .height(CHART_HEIGHT)
+    let baseline = Element::column([])
+        .width(BAR_SLOT_WIDTH)
+        .height(TREND_CELL_HEIGHT)
+        .background_token(ColorToken::Divider);
+    Element::column([baseline])
+        .justify_end()
+        .key(format!("fps-bar-slot-{slot_idx}"))
+        .relayout_boundary(true)
+        .width(BAR_SLOT_WIDTH)
+        .height(CHART_HEIGHT)
 }
 
 fn render_sample_bar(slot_idx: usize, sample: HistorySample) -> Element {
     let bar_h = (sample.height_ratio() * CHART_HEIGHT).clamp(3.0, CHART_HEIGHT);
-    let top_gap = (CHART_HEIGHT - bar_h).max(0.0);
+    let filled = ((bar_h / TREND_CELL_HEIGHT).ceil() as usize).clamp(1, TREND_CELLS);
     let token = match sample.health() {
         FrameBudgetHealth::Healthy => ColorToken::Chart1,
         health => status_token(health, false),
     };
-    Element::column([
-        Element::column([]).width(BAR_SLOT_WIDTH).height(top_gap),
-        Element::column([])
-            .width(BAR_SLOT_WIDTH)
-            .height(bar_h)
-            .radius(2.0)
-            .background_token(token),
-    ])
-    .key(format!("fps-bar-slot-{slot_idx}"))
-    .width(BAR_SLOT_WIDTH)
-    .height(CHART_HEIGHT)
+    let bar = Element::column([])
+        .width(BAR_SLOT_WIDTH)
+        .height(TREND_CELL_HEIGHT * filled as f32)
+        .background_token(token);
+    Element::column([bar])
+        .justify_end()
+        .key(format!("fps-bar-slot-{slot_idx}"))
+        .relayout_boundary(true)
+        .width(BAR_SLOT_WIDTH)
+        .height(CHART_HEIGHT)
 }
 
 /// Resolves semantic indicator color for budget health or zero-idle standby.

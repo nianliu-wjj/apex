@@ -244,3 +244,45 @@ impl CellEditSession {
         self.original.clear();
     }
 }
+
+/// DataGrid 键盘交互按键（Jalium DataGrid 行为契约：F2 进入/提交编辑、Esc 取消、表头排序循环）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DataGridKey {
+    /// F2：非编辑态进入编辑；编辑态提交当前缓冲。
+    F2,
+    /// Enter：编辑态提交当前缓冲。
+    Enter,
+    /// Escape：编辑态取消并丢弃缓冲。
+    Escape,
+    /// 点击或激活第 `column` 列表头：推进升序 → 降序 → 不排序循环。
+    SortColumn(usize),
+}
+
+/// 解析后的 DataGrid 键盘动作。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DataGridKeyAction {
+    /// 对当前焦点单元格开始编辑。
+    BeginEdit,
+    /// 提交当前编辑缓冲。
+    CommitEdit,
+    /// 取消当前编辑且不触碰模型。
+    CancelEdit,
+    /// 请求对指定列推进表头排序三态循环（由 [`crate::components::TableState::click_header`] 执行）。
+    CycleSort(usize),
+    /// 当前状态下该按键无动作。
+    Ignored,
+}
+
+/// 根据当前是否处于编辑态解析 DataGrid 按键语义。
+///
+/// 该函数为纯函数，不持有模型借用；宿主可据此驱动 [`CellEditSession`] 与表头排序循环。
+#[must_use]
+pub const fn resolve_datagrid_key(key: DataGridKey, editing: bool) -> DataGridKeyAction {
+    match (key, editing) {
+        (DataGridKey::F2, false) => DataGridKeyAction::BeginEdit,
+        (DataGridKey::F2 | DataGridKey::Enter, true) => DataGridKeyAction::CommitEdit,
+        (DataGridKey::Escape, true) => DataGridKeyAction::CancelEdit,
+        (DataGridKey::SortColumn(column), false) => DataGridKeyAction::CycleSort(column),
+        _ => DataGridKeyAction::Ignored,
+    }
+}

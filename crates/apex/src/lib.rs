@@ -20,6 +20,7 @@ pub mod audio;
 pub mod cli;
 pub mod components;
 pub mod editor;
+mod fast_hash;
 pub mod inspector;
 pub mod js;
 pub mod layout;

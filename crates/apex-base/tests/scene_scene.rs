@@ -101,7 +101,7 @@ fn damage_tracker_tile_alignment_and_concave_path_triangulation_work()
     use apex_base::core::{Color, Point};
     use apex_base::scene::{DamageTracker, DirtyFlags, PathPrim, PathStroke, Primitive};
 
-    // 1. 16x16 瓦片对齐 + 3σ 阴影外扩 + 最多 3 矩形聚合（超过则退化为全帧重绘）。
+    // 1. 16x16 瓦片对齐 + 3σ 阴影外扩 + 3 矩形预算（超预算合并为保守包围盒）。
     let mut damage = DamageTracker::default();
     let r1 = Rect::from_xywh(5.0, 7.0, 10.0, 10.0).ok_or("r1")?;
     damage.record_change(None, Some(r1), 2.0);
@@ -118,7 +118,11 @@ fn damage_tracker_tile_alignment_and_concave_path_triangulation_work()
         let far = Rect::from_xywh(i as f32 * 100.0, 0.0, 10.0, 10.0).ok_or("far")?;
         damage.record_change(None, Some(far), 0.0);
     }
-    assert!(damage.is_full_redraw());
+    assert!(!damage.is_full_redraw());
+    // 第 4 个远处矩形触发 3 矩形预算溢出：前 3 个合并为保守包围盒，第 5 个追加为第 2 个矩形。
+    assert_eq!(damage.rects().len(), 2);
+    assert_eq!(damage.rects()[0].edges(), [-16.0, 0.0, 320.0, 32.0]);
+    assert_eq!(damage.rects()[1].edges(), [400.0, 0.0, 416.0, 16.0]);
 
     // DirtyFlags 位操作验证。
     let flags = DirtyFlags::PAINT.union(DirtyFlags::CHILD_NEEDS_LAYOUT);

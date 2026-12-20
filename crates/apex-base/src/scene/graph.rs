@@ -650,10 +650,10 @@ impl Scene {
         culled
     }
 
-    // A stacking context is a list of atomic units. Ordinary nodes contribute
-    // their local-layer primitive units; nested scopes contribute one complete
-    // internally ordered unit at their external layer. Stable sorting preserves
-    // source order at equal z. Neither a large local z nor negative z escapes.
+    /// A stacking context is a list of atomic units. Ordinary nodes contribute
+    /// their local-layer primitive units; nested scopes contribute one complete
+    /// internally ordered unit at their external layer. Stable sorting preserves
+    /// source order at equal z. Neither a large local z nor negative z escapes.
     fn scene_positions(&self) -> HashMap<NodeId, usize> {
         let mut positions = HashMap::with_capacity(self.entries.len());
         let mut stack: Vec<_> = self.roots.iter().rev().copied().collect();

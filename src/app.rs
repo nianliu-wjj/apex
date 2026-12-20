@@ -176,7 +176,7 @@ pub fn build_view_host(graph: Reactive, state: WorkbenchState) -> ViewHost {
     ViewHost::new(graph, move || render_workbench(&state))
 }
 
-// Sixty seconds of presentation metrics, excluding startup and shader warmup.
+/// Sixty seconds of presentation metrics, excluding startup and shader warmup.
 struct DesktopBenchmark {
     scenario: BenchmarkScenario,
     last_scroll_at: Option<Instant>,
@@ -674,6 +674,10 @@ impl ViewObserver for WorkbenchObserver {
     fn next_frame_deadline(&mut self, now: Instant) -> Option<Instant> {
         let _ = self.sync_config_from_state(now);
         self.scheduler.next_deadline(now)
+    }
+
+    fn paces_presented_frames(&self) -> bool {
+        true
     }
 }
 

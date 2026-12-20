@@ -300,7 +300,7 @@ pub(crate) struct SoftwarePresenter {
 
 type SoftwareFrameState = (PhysicalSize, Color, f32);
 
-// The native presenter and headless regression tests share this exact success/failure boundary.
+/// The native presenter and headless regression tests share this exact success/failure boundary.
 struct SoftwareDamageState {
     previous_frame: Option<SoftwareFrameState>,
     history: MultiBufferDamage,

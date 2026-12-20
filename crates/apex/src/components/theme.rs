@@ -1145,35 +1145,38 @@ impl Ui {
     }
 
     pub(crate) fn invalidate_theme(&mut self, root: NodeId) {
-        let mut pending = vec![root];
-        while let Some(id) = pending.pop() {
-            let Some(node) = self.nodes.get(&id) else {
+        let inherited = self
+            .nodes
+            .get(&root)
+            .and_then(|node| node.parent)
+            .and_then(|parent| self.nodes.get(&parent))
+            .map_or(self.theme, |parent| parent.resolved_theme);
+        let mut pending = vec![(root, inherited)];
+        while let Some((id, inherited)) = pending.pop() {
+            let Some(node) = self.nodes.get_mut(&id) else {
                 continue;
             };
             if id != root && node.theme.is_some() {
                 continue;
             }
-            if node.label.is_some()
+            let effective = node.theme.unwrap_or(inherited);
+            node.resolved_theme = effective;
+            let dirty = node.label.is_some()
                 || node.paint.background.is_some()
                 || node.paint.material.is_some()
-                || node.editor_line.is_some()
-            {
+                || node.editor_line.is_some();
+            let children = node.children.clone();
+            if dirty {
                 self.paint_dirty.insert(id);
             }
-            pending.extend(node.children.iter().copied());
+            pending.extend(children.into_iter().map(|child| (child, effective)));
         }
     }
 
     pub(crate) fn theme_for(&self, id: NodeId) -> Theme {
-        // shortcut: walk ancestors only when painting; cache effective themes if deep trees make it hot.
-        let mut current = Some(id);
-        while let Some(node) = current.and_then(|id| self.nodes.get(&id)) {
-            if let Some(theme) = node.theme {
-                return theme;
-            }
-            current = node.parent;
-        }
-        self.theme
+        self.nodes
+            .get(&id)
+            .map_or(self.theme, |node| node.resolved_theme)
     }
 }
 

@@ -30,8 +30,11 @@ pub enum AppEvent {
     Window(Event),
     /// A requested or scheduled frame is about to draw. A due deadline was consumed.
     Frame(Instant),
-    /// A frame has been presented with the indicated backend and cumulative counters.
-    Presented(Backend, FrameStats),
+    /// A frame has been presented with the indicated backend, cumulative counters, and the
+    /// effective presentation time. Paced frames that finish before their vblank boundary report
+    /// that boundary (the frame becomes visible at it); frames whose work overruns the boundary
+    /// report their actual completion time so late intervals reflect genuine dropped frames.
+    Presented(Backend, FrameStats, Instant),
     /// 应用事件循环即将退出（来自 `DesktopApp::will_terminate`）。
     WillTerminate,
     /// 窗口即将关闭或几何状态更新时的持久化快照通知（来自 `DesktopApp::window_state_changed`）。
@@ -64,6 +67,32 @@ impl FrameRequester {
     }
 }
 
+/// Lead used to start the next paced frame right after the previous presentation boundary.
+///
+/// It exceeds every supported refresh interval (240 Hz is ~4.17 ms), so `retry_redraw_at`
+/// returns an already-due instant and the frame starts without waiting on an OS timer whose
+/// wake jitter would otherwise eat into the frame's work budget. Pacing precision is enforced
+/// by [`wait_until_present`] before the frame reports `AppEvent::Presented`.
+const PACING_LEAD: Duration = Duration::from_millis(12);
+
+/// Blocks until `deadline` with sub-millisecond precision: sleeps while comfortably ahead and
+/// spin-waits the final margin so presentation boundaries stay aligned without burning a core.
+fn wait_until_present(deadline: Instant) {
+    const SLEEP_MARGIN: Duration = Duration::from_millis(2);
+    loop {
+        let now = Instant::now();
+        if now >= deadline {
+            return;
+        }
+        let remaining = deadline.saturating_duration_since(now);
+        if remaining > SLEEP_MARGIN {
+            std::thread::sleep(remaining - SLEEP_MARGIN);
+        } else {
+            std::hint::spin_loop();
+        }
+    }
+}
+
 /// Application access to the current desktop window and its state.
 pub struct WindowContext<'a> {
     window: &'a Window,
@@ -72,6 +101,7 @@ pub struct WindowContext<'a> {
     scene: &'a mut Scene,
     scene_dirty: &'a mut bool,
     animation_at: &'a mut Option<Instant>,
+    present_at: &'a mut Option<Instant>,
     accessibility: &'a mut Option<TreeUpdate>,
     pending_atlas_dirty: &'a mut Vec<(apex::scene::Bitmap, apex::text::AtlasDirtyRect)>,
     frame_requests: &'a Arc<FrameRequestState>,
@@ -157,6 +187,15 @@ impl WindowContext<'_> {
     /// pending deadline; `None` cancels it. Only schedule another tick while work remains.
     pub fn schedule_frame_at(&mut self, at: Option<Instant>) {
         *self.animation_at = at;
+        *self.present_at = None;
+    }
+
+    /// Schedules one [`AppEvent::Frame`] at `at` and marks `at` as the frame's presentation
+    /// boundary. The runtime wakes up early enough to finish the frame work, then delays the
+    /// `Presented` notification until `at`, keeping presented cadence aligned to the pacer grid.
+    pub fn schedule_present_at(&mut self, at: Option<Instant>) {
+        *self.animation_at = at;
+        *self.present_at = at;
     }
 
     /// Publishes a semantic tree update without requesting a visual frame.
@@ -217,6 +256,7 @@ pub(crate) struct App<F> {
     occluded: bool,
     retry_at: Option<Instant>,
     animation_at: Option<Instant>,
+    present_at: Option<Instant>,
     accessibility: Option<TreeUpdate>,
     pending_atlas_dirty: Vec<(apex::scene::Bitmap, apex::text::AtlasDirtyRect)>,
     drawable: bool,
@@ -246,6 +286,7 @@ impl<F> App<F> {
             occluded: false,
             retry_at: None,
             animation_at: None,
+            present_at: None,
             accessibility: None,
             pending_atlas_dirty: Vec::new(),
             drawable: false,
@@ -325,6 +366,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
+            present_at: &mut self.present_at,
             accessibility: &mut self.accessibility,
             pending_atlas_dirty: &mut self.pending_atlas_dirty,
             frame_requests: requests,
@@ -358,6 +400,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 scene: &mut self.scene,
                 scene_dirty: &mut self.scene_dirty,
                 animation_at: &mut self.animation_at,
+                present_at: &mut self.present_at,
                 accessibility: &mut self.accessibility,
                 pending_atlas_dirty: &mut self.pending_atlas_dirty,
                 frame_requests: requests,
@@ -381,6 +424,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 scene: &mut self.scene,
                 scene_dirty: &mut self.scene_dirty,
                 animation_at: &mut self.animation_at,
+                present_at: &mut self.present_at,
                 accessibility: &mut self.accessibility,
                 pending_atlas_dirty: &mut self.pending_atlas_dirty,
                 frame_requests: requests,
@@ -404,6 +448,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                 scene: &mut self.scene,
                 scene_dirty: &mut self.scene_dirty,
                 animation_at: &mut self.animation_at,
+                present_at: &mut self.present_at,
                 accessibility: &mut self.accessibility,
                 pending_atlas_dirty: &mut self.pending_atlas_dirty,
                 frame_requests: requests,
@@ -419,7 +464,16 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
 
     fn retry_redraw_at(&self) -> Option<Instant> {
         if self.drawable && !self.occluded {
-            self.retry_at.or(self.animation_at)
+            if self.retry_at.is_some() {
+                return self.retry_at;
+            }
+            self.animation_at.map(|at| {
+                if self.present_at == Some(at) {
+                    at.checked_sub(PACING_LEAD).unwrap_or(at)
+                } else {
+                    at
+                }
+            })
         } else {
             None
         }
@@ -451,6 +505,7 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
             scene: &mut self.scene,
             scene_dirty: &mut self.scene_dirty,
             animation_at: &mut self.animation_at,
+            present_at: &mut self.present_at,
             accessibility: &mut self.accessibility,
             pending_atlas_dirty: &mut self.pending_atlas_dirty,
             frame_requests: requests,
@@ -488,14 +543,23 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                     return Ok(());
                 }
                 self.retry_at = None;
-                let scheduled = context.animation_at.is_some_and(|at| now >= at);
+                // Paced frames start immediately after the previous presentation boundary,
+                // perform all work, and report their presentation at the scheduled boundary
+                // instead of at wake time.
+                let paced_target = context.present_at.filter(|&at| now + PACING_LEAD >= at);
+                let (scheduled, frame_now) = if let Some(at) = paced_target {
+                    *context.present_at = None;
+                    (true, at)
+                } else {
+                    (context.animation_at.is_some_and(|at| now >= at), now)
+                };
                 let requested = requests.pending.swap(false, Ordering::AcqRel);
                 if scheduled {
                     *context.animation_at = None;
                 }
                 if scheduled || requested {
                     context.inside_frame = true;
-                    (self.callback)(&mut context, AppEvent::Frame(now))?;
+                    (self.callback)(&mut context, AppEvent::Frame(frame_now))?;
                     context.inside_frame = false;
                 }
                 let started = Instant::now();
@@ -528,6 +592,15 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                         let finished = Instant::now();
                         self.stats.record(gpu, finished - now, finished - started);
                         self.stats.set_render_stages(paint_list, prepare, present);
+                        if let Some(target) = paced_target {
+                            wait_until_present(target);
+                        }
+                        // A frame whose work finished before its boundary is displayed at that
+                        // boundary even if the waiting thread was descheduled briefly; only a
+                        // genuine overrun (`finished > target`) is reported as a late present.
+                        let presented_at = paced_target
+                            .filter(|&target| finished <= target)
+                            .unwrap_or(finished);
                         let _sample_scope = self.sample_stages.then(|| {
                             FrameSampleScope::new(
                                 self.stats,
@@ -538,7 +611,10 @@ impl<F: FnMut(&mut WindowContext<'_>, AppEvent) -> Result<(), RenderError>> Desk
                                 ),
                             )
                         });
-                        (self.callback)(&mut context, AppEvent::Presented(backend, self.stats))?;
+                        (self.callback)(
+                            &mut context,
+                            AppEvent::Presented(backend, self.stats, presented_at),
+                        )?;
                     }
                     #[cfg(feature = "gpu")]
                     Draw::Retry => self.retry_at = Some(Instant::now() + Duration::from_millis(8)),
