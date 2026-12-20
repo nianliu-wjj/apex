@@ -49,7 +49,7 @@ struct ButtonSample {
     focus_pixels: [u32; 2],
 }
 
-// Original by danilppzz (Uiverse.io, MIT); see evidence/parity/galaxy/LICENSE.
+/// Original by danilppzz (Uiverse.io, MIT); see evidence/parity/galaxy/LICENSE.
 const WET_APE: ButtonSample = ButtonSample {
     title: "Galaxy · wet-ape-7",
     label: "Submit",
@@ -76,7 +76,7 @@ const WET_APE: ButtonSample = ButtonSample {
     focus_pixels: [0x0010_1010, 0x0029_2929],
 };
 
-// Original by AhSiber (Uiverse.io, MIT); CSS padding plus the 1px border.
+/// Original by AhSiber (Uiverse.io, MIT); CSS padding plus the 1px border.
 const GREAT_GECKO: ButtonSample = ButtonSample {
     title: "Galaxy · great-gecko-98",
     label: "Button",
@@ -103,7 +103,7 @@ const GREAT_GECKO: ButtonSample = ButtonSample {
     focus_pixels: [0x0010_1010, 0x00ff_ffff],
 };
 
-// Original by mrhyddenn (Uiverse.io, MIT).
+/// Original by mrhyddenn (Uiverse.io, MIT).
 const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     title: "Galaxy · cuddly-zebra-68",
     label: "MacOS Button",
@@ -131,7 +131,7 @@ const CUDDLY_ZEBRA: ButtonSample = ButtonSample {
     focus_pixels: [0x0043_adfc, 0x003a_a4fc],
 };
 
-// Original by suda-code (Uiverse.io, MIT). Resting border box from the pinned Chrome capture.
+/// Original by suda-code (Uiverse.io, MIT). Resting border box from the pinned Chrome capture.
 const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     title: "Galaxy · unlucky-tiger-39",
     label: "Duolingo Button",
@@ -158,7 +158,7 @@ const UNLUCKY_TIGER: ButtonSample = ButtonSample {
     focus_pixels: [0x0010_1010, 0x0058_cc02],
 };
 
-// Original by amralashi (Uiverse.io, MIT); CSS angle changes while hovered.
+/// Original by amralashi (Uiverse.io, MIT); CSS angle changes while hovered.
 const FAT_MULE: ButtonSample = ButtonSample {
     title: "Galaxy · fat-mule-63",
     label: "Button",
@@ -185,7 +185,7 @@ const FAT_MULE: ButtonSample = ButtonSample {
     focus_pixels: [0x0010_1010, 0x00c5_95d7],
 };
 
-// Original by Artahs (Uiverse.io, MIT); reference box includes a 3px border.
+/// Original by Artahs (Uiverse.io, MIT); reference box includes a 3px border.
 const YELLOW_SKUNK: ButtonSample = ButtonSample {
     title: "Galaxy · yellow-skunk-98",
     label: "Enter the game",

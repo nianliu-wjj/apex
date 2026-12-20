@@ -273,7 +273,7 @@ fn fingerprint(font: &[u8], face: &str) -> Result<(String, String)> {
     Ok((id, manifest))
 }
 
-// Compare exact RGB (no channel tolerance or masks), and enforce the ratio per state image.
+/// Compare exact RGB (no channel tolerance or masks), and enforce the ratio per state image.
 fn within_budget(report: &GoldenReport) -> bool {
     report.compared_pixels() > 0
         && report.compared_pixels() == report.total_pixels()

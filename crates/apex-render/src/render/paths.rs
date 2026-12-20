@@ -90,7 +90,7 @@ impl PathGeometryCache {
             );
             self.order.push_back(key);
         }
-        // `key` 刚刚已确保存在；此处用不可达默认分支以满足 workspace 禁止 unwrap/expect lint。
+        /// `key` 刚刚已确保存在；此处用不可达默认分支以满足 workspace 禁止 unwrap/expect lint。
         static EMPTY: CachedPathMesh = CachedPathMesh {
             fill_triangles: Vec::new(),
             stroke_triangles: Vec::new(),

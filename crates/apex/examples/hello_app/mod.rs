@@ -1,3 +1,5 @@
+//! Apex `hello` 示例的无头/桌面运行器：演示首帧呈现、空闲检查与长稳 soak。
+
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -100,7 +102,7 @@ impl Hello {
                     "Apex window ready"
                 );
             }
-            AppEvent::Presented(backend, stats) => {
+            AppEvent::Presented(backend, stats, _) => {
                 if let Ok(mut latest) = self.presented.lock() {
                     *latest = stats;
                 }

@@ -1,3 +1,5 @@
+//! 十万行虚拟表示例：验证虚拟化窗口、滚动与无障碍树的协同工作。
+
 use std::hint::black_box;
 use std::time::Instant;
 

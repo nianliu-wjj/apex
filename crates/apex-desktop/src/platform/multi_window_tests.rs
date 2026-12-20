@@ -57,7 +57,7 @@ impl DesktopApp for App {
     }
 }
 
-// Winit permits one EventLoop per process; share the existing native test's loop.
+/// Winit permits one EventLoop per process; share the existing native test's loop.
 pub(crate) fn exercise_deadline_requests(
     event_loop: &ActiveEventLoop,
     dispatcher: &Dispatcher,

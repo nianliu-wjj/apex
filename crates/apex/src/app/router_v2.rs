@@ -58,8 +58,8 @@ impl RouteMatchOptions {
     };
 }
 
-// RegExp's legacy /i uppercases one UTF-16 unit without expanding text, folding
-// an astral case pair, or mapping non-ASCII letters into ASCII.
+/// RegExp's legacy /i uppercases one UTF-16 unit without expanding text, folding
+/// an astral case pair, or mapping non-ASCII letters into ASCII.
 fn legacy_upper(ch: char) -> char {
     if ch.len_utf16() != 1 {
         return ch;

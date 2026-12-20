@@ -115,7 +115,7 @@ impl Demo {
                     context.schedule_frame_at(now.checked_add(Duration::from_millis(16)));
                 }
             }
-            AppEvent::Presented(backend, stats) => {
+            AppEvent::Presented(backend, stats, _) => {
                 self.frames.store(stats.frames(), Ordering::Relaxed);
                 if !self.started {
                     self.started = true;

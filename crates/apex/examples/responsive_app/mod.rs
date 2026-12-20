@@ -1,3 +1,5 @@
+//! 响应式布局示例：用 `fr`/`length` 约束演示弹性行列的分配与重排。
+
 use anyhow::{Context, Result, bail, ensure};
 use apex::layout::style::Display;
 use apex::layout::style_helpers::{fr, length};

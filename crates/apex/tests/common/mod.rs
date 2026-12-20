@@ -1,3 +1,5 @@
+//! 集成测试共享工具：构建场景快照与金图对比所需的公共辅助函数。
+
 use apex::components::{Element, Ui};
 use apex::core::{PhysicalSize, Rect};
 use apex::inspector::{Inspector, SceneSnapshot};

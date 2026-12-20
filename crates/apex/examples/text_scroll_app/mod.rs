@@ -1,3 +1,5 @@
+//! 文本滚动示例：验证复杂文本整形结果在滚动裁剪下的稳定表现。
+
 use anyhow::{Context, Result, bail, ensure};
 use apex::core::Point;
 use apex::platform::ScrollDelta;

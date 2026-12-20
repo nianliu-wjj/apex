@@ -2,7 +2,7 @@ use std::sync::LazyLock;
 
 use apex_macros::{AllArgsConstructor, Getter, Setter};
 
-// Every source channel is a byte; share the exact transfer curve between text, quads and contrast.
+/// Every source channel is a byte; share the exact transfer curve between text, quads and contrast.
 static LINEAR_SRGB: LazyLock<[f64; 256]> = LazyLock::new(|| {
     std::array::from_fn(|channel| {
         let encoded = channel as f64 / 255.0;

@@ -1,3 +1,5 @@
+//! 静态卡片基准示例：1080p 场景构建、逐帧遥测与软件光栅性能采样。
+
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -53,7 +55,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
                 *context.scene_mut() = scene;
             }
         }
-        AppEvent::Presented(backend, stats) => {
+        AppEvent::Presented(backend, stats, _) => {
             if bench {
                 if samples.len() < SAMPLES && failure.is_none() {
                     match sample(&mut samples, context.window().physical_size(), stats) {

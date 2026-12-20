@@ -372,7 +372,7 @@ fn compute_font_weight(value: &CssValue, inherited: f32) -> Option<f32> {
     }
 }
 
-// shortcut: handle the line-height units used by the stylesheet adapter; extend when CSS math and other relative lengths are supported.
+/// shortcut: handle the line-height units used by the stylesheet adapter; extend when CSS math and other relative lengths are supported.
 fn compute_line_height(value: &CssValue, font_size: f32) -> Option<CssValue> {
     let nonnegative = |v: f32| (v.is_finite() && v >= 0.0).then_some(v);
     match value {

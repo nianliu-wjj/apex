@@ -708,9 +708,9 @@ fn raster_global(
     Ok(images)
 }
 
-// Periodic bilinear sampling in premultiplied sRGB avoids colors from zero-alpha
-// pixels bleeding into the lattice. Both native backends consume the resulting
-// ordinary ImageQuad. This is not a claim of CSS/Skia resampling equivalence.
+/// Periodic bilinear sampling in premultiplied sRGB avoids colors from zero-alpha
+/// pixels bleeding into the lattice. Both native backends consume the resulting
+/// ordinary ImageQuad. This is not a claim of CSS/Skia resampling equivalence.
 fn sample_lattice(tile: &CachedTile, x: f64, y: f64) -> [f64; 4] {
     let width = *tile.bitmap.size().width() as i64;
     let height = *tile.bitmap.size().height() as i64;
@@ -805,8 +805,8 @@ pub fn watermark_view_with_content(
     container
 }
 
-// Sample the existing glyph quads into one transparent tile. Rotation happens here;
-// the retained scene still uses ordinary axis-aligned ImageQuad primitives.
+/// Sample the existing glyph quads into one transparent tile. Rotation happens here;
+/// the retained scene still uses ordinary axis-aligned ImageQuad primitives.
 fn raster_glyphs(
     glyphs: &[ImageQuad],
     size: PhysicalSize,
@@ -821,8 +821,8 @@ fn raster_glyphs(
     bytes
 }
 
-// Shared only inside Watermark: preserve per-glyph source-over ordering while debug
-// outlines already occupy the cell. The ordinary non-debug caller starts at zero.
+/// Shared only inside Watermark: preserve per-glyph source-over ordering while debug
+/// outlines already occupy the cell. The ordinary non-debug caller starts at zero.
 fn raster_glyphs_into(
     glyphs: &[ImageQuad],
     size: PhysicalSize,
@@ -882,10 +882,10 @@ fn raster_glyphs_into(
     }
 }
 
-// A Canvas strokeRect is the outer rectangle minus its inner rectangle, with
-// miter corners. Its default width is one physical pixel even at nonunit DPI.
-// One coverage test for the whole ring prevents separately painted edges from
-// increasing corner alpha. Debug uses the existing four coverage sample positions.
+/// A Canvas strokeRect is the outer rectangle minus its inner rectangle, with
+/// miter corners. Its default width is one physical pixel even at nonunit DPI.
+/// One coverage test for the whole ring prevents separately painted edges from
+/// increasing corner alpha. Debug uses the existing four coverage sample positions.
 fn raster_debug_stroke(
     bytes: &mut [u8],
     size: PhysicalSize,
@@ -960,10 +960,10 @@ fn raster_debug_stroke(
     }
 }
 
-// Naive calls clearRect after ctx.rotate. This is a transformed clear operation,
-// not a reset of the whole buffer: grey outside that rectangle remains visible.
-// Coverage follows Watermark's own four-sample rasterizer; Canvas pixel equality
-// requires an independent real-browser reference, especially at clear edges.
+/// Naive calls clearRect after ctx.rotate. This is a transformed clear operation,
+/// not a reset of the whole buffer: grey outside that rectangle remains visible.
+/// Coverage follows Watermark's own four-sample rasterizer; Canvas pixel equality
+/// requires an independent real-browser reference, especially at clear edges.
 fn raster_debug_clear(bytes: &mut [u8], size: PhysicalSize, angle: f32) {
     let width = *size.width() as usize;
     let height = *size.height() as usize;

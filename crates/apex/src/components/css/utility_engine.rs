@@ -1936,7 +1936,7 @@ impl UtilityCompiler {
             self.expand_candidate(&cand, 0, StyleLayer::Utilities, &mut expanded);
         }
 
-        // 收集满足当前变体条件的声明，并按 (important, layer, variant_count, property_order, source_idx) 稳定排序。
+        /// 收集满足当前变体条件的声明，并按 (important, layer, variant_count, property_order, source_idx) 稳定排序。
         type DeclRank = (bool, i32, usize, u16, usize);
         let mut active: Vec<(DeclRank, CompiledDecl)> = Vec::new();
         for (src_idx, (layer, cand)) in expanded.into_iter().enumerate() {

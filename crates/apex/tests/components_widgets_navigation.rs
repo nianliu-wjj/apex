@@ -788,7 +788,7 @@ fn assert_label_tint(scene: &Scene, bounds: Rect, color: Color) -> anyhow::Resul
     Ok(())
 }
 
-// The trimmed Cantarell fixture covers the characters of the test labels "fill" and "illi".
+/// The trimmed Cantarell fixture covers the characters of the test labels "fill" and "illi".
 fn headless_navigation() -> anyhow::Result<(Scene, Ui)> {
     let mut text = TextSystem::without_system_fonts();
     text.register_font_with_alias(font_test_data::CANTARELL_VF_TRIMMED.to_vec(), "sans-serif")?;

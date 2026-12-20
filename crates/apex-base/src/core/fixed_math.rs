@@ -92,7 +92,7 @@ const fn atan2_q16_bits(y: i128, x: i128) -> i128 {
     } else {
         (false, ax, bx)
     };
-    // 将 u = num / den 缩放到 Q24 精度避免多项式求值截断损失。
+    /// 将 u = num / den 缩放到 Q24 精度避免多项式求值截断损失。
     const P: i128 = 1 << 24;
     let u = ((num * (P as u128)) / den) as i128;
     let u2 = (u * u) >> 24;
