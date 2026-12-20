@@ -3,7 +3,7 @@ use apex::cli::{BenchMetrics, evaluate_budget};
 
 #[test]
 fn exact_thresholds_pass_and_each_exceeded_budget_is_reported() {
-    let metrics = BenchMetrics::new(0, 8.0, 16.0, 10.0, 20, 0.85, 0.9, 8.0);
+    let metrics = BenchMetrics::new(0, 1.0, 4.0, 1.0, 20, 0.90, 0.98, 7.83);
     assert!(evaluate_budget(metrics).passed());
     assert_eq!(
         (
@@ -16,10 +16,10 @@ fn exact_thresholds_pass_and_each_exceeded_budget_is_reported() {
             metrics.glyph_hit_rate(),
             metrics.hello_binary_mb()
         ),
-        (0, 8.0, 16.0, 10.0, 20, 0.85, 0.9, Some(8.0))
+        (0, 1.0, 4.0, 1.0, 20, 0.90, 0.98, Some(7.83))
     );
     assert!(metrics.to_json(true).starts_with("{\"passed\":true,"));
-    let failed = evaluate_budget(BenchMetrics::new(1, 9.0, 17.0, 11.0, 21, 0.8, 0.8, 9.0));
+    let failed = evaluate_budget(BenchMetrics::new(1, 1.1, 4.1, 1.1, 21, 0.89, 0.97, 7.84));
     assert!(!failed.passed());
     assert_eq!(failed.violations().len(), 8);
     for failure in failed.violations() {

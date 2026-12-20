@@ -201,27 +201,27 @@ pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
             limit: 0.0,
         });
     }
-    if !(0.0..=8.0).contains(&metrics.static_1080p_p50_ms) {
+    if !(0.0..=1.0).contains(&metrics.static_1080p_p50_ms) {
         violations.push(BudgetViolation {
             metric: "static_1080p_p50_ms",
             actual: metrics.static_1080p_p50_ms,
-            limit: 8.0,
+            limit: 1.0,
         });
     }
-    if !(0.0..=16.0).contains(&metrics.static_1080p_p99_ms)
+    if !(0.0..=4.0).contains(&metrics.static_1080p_p99_ms)
         || metrics.static_1080p_p99_ms < metrics.static_1080p_p50_ms
     {
         violations.push(BudgetViolation {
             metric: "static_1080p_p99_ms",
             actual: metrics.static_1080p_p99_ms,
-            limit: 16.0,
+            limit: 4.0,
         });
     }
-    if !(0.0..=10.0).contains(&metrics.list_100k_scroll_ms) {
+    if !(0.0..=1.0).contains(&metrics.list_100k_scroll_ms) {
         violations.push(BudgetViolation {
             metric: "list_100k_scroll_ms",
             actual: metrics.list_100k_scroll_ms,
-            limit: 10.0,
+            limit: 1.0,
         });
     }
     if !(1..=20).contains(&metrics.scene_batches) {
@@ -231,28 +231,28 @@ pub fn evaluate_budget(metrics: BenchMetrics) -> BudgetReport {
             limit: 20.0,
         });
     }
-    if !(0.85..=1.0).contains(&metrics.shaping_hit_rate) {
+    if !(0.90..=1.0).contains(&metrics.shaping_hit_rate) {
         violations.push(BudgetViolation {
             metric: "shaping_hit_rate",
             actual: metrics.shaping_hit_rate,
-            limit: 0.85,
+            limit: 0.90,
         });
     }
-    if !(0.90..=1.0).contains(&metrics.glyph_hit_rate) {
+    if !(0.98..=1.0).contains(&metrics.glyph_hit_rate) {
         violations.push(BudgetViolation {
             metric: "glyph_hit_rate",
             actual: metrics.glyph_hit_rate,
-            limit: 0.90,
+            limit: 0.98,
         });
     }
     if let Some(actual) = metrics
         .hello_binary_mb
-        .filter(|&size| !size.is_finite() || size <= 0.0 || size > 8.0)
+        .filter(|&size| !size.is_finite() || size <= 0.0 || size > 7.83)
     {
         violations.push(BudgetViolation {
             metric: "hello_binary_mb",
             actual,
-            limit: 8.0,
+            limit: 7.83,
         });
     }
     BudgetReport { violations }

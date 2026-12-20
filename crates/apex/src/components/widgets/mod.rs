@@ -87,6 +87,8 @@ pub use qr_code::{
     qr_code_view_with_options,
 };
 mod search;
+pub mod typeahead;
+pub use typeahead::{DEFAULT_TYPEAHEAD_TIMEOUT_MS, ListTypeahead};
 pub(crate) mod shared_element;
 pub use shared_element::SharedElement;
 mod spatial_scene;

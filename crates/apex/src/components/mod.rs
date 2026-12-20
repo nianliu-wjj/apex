@@ -78,7 +78,9 @@ pub use datagrid::{
     DockArea, DockPanel, DockWorkspace, GroupSummary, InputMask, KeyedRow, KeystrokeValidator,
     MenuBarItem, MenuBarModel, RowSelectionMode, group_and_aggregate,
 };
-pub use datagrid_edit::{CellEditSession, EditError, EditState};
+pub use datagrid_edit::{
+    CellEditSession, DataGridKey, DataGridKeyAction, EditError, EditState, resolve_datagrid_key,
+};
 pub use directives::{
     ClickOutsideDirective, MousewheelDirective, NormalizedWheel, RepeatClickDirective,
     TrapFocusDirective,

@@ -102,7 +102,7 @@ fn scaffold_packages_signs_and_updates_end_to_end() -> Result<(), Box<dyn std::e
     );
 
     // 5. Performance regression gate pass & fail checks.
-    let good = evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 6.0));
+    let good = evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 0.8, 4, 0.96, 0.99, 6.0));
     assert!(good.passed());
     let bad = evaluate_budget(BenchMetrics::new(
         1, 12.0, 22.0, 15.0, 200, 0.70, 0.80, 25.0,
@@ -234,7 +234,7 @@ fn cli_supports_verify_update_dev_docs_lsui_element_and_live_headless_bench()
     let live = run_live_headless_bench()?;
     assert_eq!(live.idle_software_frames(), 0);
     assert!((2..=20).contains(&live.scene_batches()));
-    assert!(evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 7.9)).passed());
+    assert!(evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 0.8, 4, 0.96, 0.99, 7.8)).passed());
     assert!(!evaluate_budget(BenchMetrics::new(0, 0.2, 0.7, 2.8, 4, 0.96, 0.99, 9.5)).passed());
 
     let bench_json = run_from_args(&["bench".into(), "--json".into()])?;
